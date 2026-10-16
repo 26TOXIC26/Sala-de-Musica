@@ -1,0 +1,146 @@
+from rest_framework import viewsets, views, permissions, status
+from rest_framework.response import Response
+from rest_framework.decorators import action
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from django.contrib.auth import get_user_model
+from drf_spectacular.utils import extend_schema
+from .models import EventRoom, EventTrack, EventInvite
+from .serializers import (
+    EventRoomSerializer, EventTrackSerializer,
+    SuggestTrackSerializer, VotePayloadSerializer,
+    InviteUserSerializer
+)
+from .services import (
+    validate_voting_eligibility, cast_track_vote_atomic,
+    broadcast_queue_update
+)
+
+User = get_user_model()
+
+@extend_schema(tags=['Events & Live Voting'])
+class EventRoomViewSet(viewsets.ModelViewSet):
+    serializer_class = EventRoomSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        # Return public events OR events created by user OR events user is invited to
+        return EventRoom.objects.filter(
+            Q(is_public=True) |
+            Q(creator=user) |
+            Q(invitations__user=user)
+        ).distinct()
+
+    def perform_create(self, serializer):
+        serializer.save(creator=self.request.user)
+
+    @action(detail=True, methods=['get'])
+    def queue(self, request, pk=None):
+        """Get the live ranked queue of tracks for this event."""
+        event = self.get_object()
+        tracks = event.tracks.all().order_by('-score', 'added_at')
+        serializer = EventTrackSerializer(tracks, many=True, context={'request': request})
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def invite(self, request, pk=None):
+        """Invite a friend to a private/licensed event."""
+        event = self.get_object()
+        if event.creator != request.user:
+            return Response({'error': 'Only the event host can send invites.'}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = InviteUserSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        target_user = get_object_or_404(User, id=serializer.validated_data['user_id'])
+        EventInvite.objects.get_or_create(event=event, user=target_user)
+        return Response({'message': f'{target_user.display_name} has been invited to the event.'})
+
+    @action(detail=False, methods=['get'])
+    def invitations(self, request):
+        """List private event rooms that the user was invited to."""
+        events = EventRoom.objects.filter(invitations__user=request.user).order_by('-created_at')
+        serializer = EventRoomSerializer(events, many=True)
+        return Response(serializer.data)
+
+@extend_schema(tags=['Events & Live Voting'])
+class SuggestTrackView(views.APIView):
+    """
+    Suggest and add a new song to the live event queue.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(request=SuggestTrackSerializer, responses={201: EventTrackSerializer})
+    def post(self, request, event_id):
+        event = get_object_or_404(EventRoom, id=event_id)
+
+        serializer = SuggestTrackSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if already in queue
+        existing = EventTrack.objects.filter(event=event, track_id=serializer.validated_data['track_id']).first()
+        if existing:
+            return Response({'error': 'Track is already in the queue. You can upvote it!'}, status=status.HTTP_400_BAD_REQUEST)
+
+        track = EventTrack.objects.create(
+            event=event,
+            track_id=serializer.validated_data['track_id'],
+            title=serializer.validated_data['title'],
+            artist=serializer.validated_data['artist'],
+            album_art_url=serializer.validated_data.get('album_art_url'),
+            preview_audio_url=serializer.validated_data.get('preview_audio_url'),
+            duration_sec=serializer.validated_data.get('duration_sec', 0),
+            added_by=request.user,
+            score=0
+        )
+
+        # Broadcast queue update to all WebSocket listeners
+        broadcast_queue_update(event.id)
+
+        return Response(EventTrackSerializer(track, context={'request': request}).data, status=status.HTTP_201_CREATED)
+
+@extend_schema(tags=['Events & Live Voting'])
+class VoteTrackView(views.APIView):
+    """
+    Cast an upvote (+1) or downvote (-1) on a track.
+    Enforces geo-fencing, time windows, and concurrency locks.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(request=VotePayloadSerializer)
+    def post(self, request, event_id, track_id):
+        event = get_object_or_404(EventRoom, id=event_id)
+        track = get_object_or_404(EventTrack, id=track_id, event=event)
+
+        serializer = VotePayloadSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        # 1. License & Geo/Time Eligibility Check
+        eligible, message = validate_voting_eligibility(
+            event=event,
+            user=request.user,
+            client_lat=serializer.validated_data.get('latitude'),
+            client_lng=serializer.validated_data.get('longitude')
+        )
+        if not eligible:
+            return Response({'error': message}, status=status.HTTP_403_FORBIDDEN)
+
+        # 2. Concurrency-safe atomic vote
+        updated_track, user_vote = cast_track_vote_atomic(
+            event_track_id=track.id,
+            user=request.user,
+            vote_value=serializer.validated_data['value']
+        )
+
+        # 3. Broadcast real-time queue reorder to all connected WebSocket room participants
+        broadcast_queue_update(event.id)
+
+        return Response({
+            'track_id': str(updated_track.id),
+            'new_score': updated_track.score,
+            'my_vote': user_vote
+        }, status=status.HTTP_200_OK)

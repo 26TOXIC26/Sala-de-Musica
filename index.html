@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Room — Subject Master Roadmap & Interactive Checklist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ----------------------------------------------------
+       THEME VARIABLES (DEFAULT: BRIGHT WHITE THEME)
+       ---------------------------------------------------- */
+    :root, [data-theme="light"] {
+      --bg-main: #F8FAFC;
+      --bg-ambient-1: rgba(99, 102, 241, 0.08);
+      --bg-ambient-2: rgba(14, 165, 233, 0.06);
+      --bg-ambient-3: rgba(236, 72, 153, 0.05);
+      
+      --card-bg: #FFFFFF;
+      --card-bg-subtle: #F1F5F9;
+      --card-bg-hover: #F8FAFC;
+      --card-border: #E2E8F0;
+      --card-border-hover: #CBD5E1;
+      
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --text-dim: #94A3B8;
+      
+      --primary: #6366F1;
+      --primary-hover: #4F46E5;
+      --primary-light: #EEF2FF;
+      --primary-glow: rgba(99, 102, 241, 0.2);
+      
+      --accent-green: #10B981;
+      --accent-green-light: #ECFDF5;
+      --accent-blue: #0284C7;
+      --accent-rose: #E11D48;
+      
+      --tag-mandatory-bg: #EEF2FF;
+      --tag-mandatory-text: #4F46E5;
+      --tag-mandatory-border: #C7D2FE;
+      
+      --tag-bonus-bg: #FDF2F8;
+      --tag-bonus-text: #BE185D;
+      --tag-bonus-border: #FBCFE8;
+
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+      --shadow-md: 0 4px 20px -2px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
+      --shadow-lg: 0 20px 40px -15px rgba(0, 0, 0, 0.08);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg-main: #090D16;
+      --bg-ambient-1: rgba(139, 92, 246, 0.12);
+      --bg-ambient-2: rgba(56, 189, 248, 0.08);
+      --bg-ambient-3: rgba(236, 72, 153, 0.08);
+      
+      --card-bg: rgba(18, 24, 38, 0.85);
+      --card-bg-subtle: rgba(15, 23, 42, 0.8);
+      --card-bg-hover: rgba(26, 34, 52, 0.9);
+      --card-border: rgba(255, 255, 255, 0.09);
+      --card-border-hover: rgba(139, 92, 246, 0.35);
+      
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      
+      --primary: #8B5CF6;
+      --primary-hover: #7C3AED;
+      --primary-light: rgba(139, 92, 246, 0.15);
+      --primary-glow: rgba(139, 92, 246, 0.3);
+      
+      --accent-green: #10B981;
+      --accent-green-light: rgba(16, 185, 129, 0.15);
+      --accent-blue: #38BDF8;
+      --accent-rose: #F43F5E;
+      
+      --tag-mandatory-bg: rgba(139, 92, 246, 0.2);
+      --tag-mandatory-text: #DDD6FE;
+      --tag-mandatory-border: rgba(139, 92, 246, 0.35);
+      
+      --tag-bonus-bg: rgba(236, 72, 153, 0.2);
+      --tag-bonus-text: #FBCFE8;
+      --tag-bonus-border: rgba(236, 72, 153, 0.35);
+
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: 
+        radial-gradient(circle at 10% 10%, var(--bg-ambient-1) 0%, transparent 40%),
+        radial-gradient(circle at 90% 25%, var(--bg-ambient-2) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, var(--bg-ambient-3) 0%, transparent 50%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+      padding-bottom: 80px;
+    }
+
+    header {
+      padding: 48px 24px 24px;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .hero-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .header-top-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .badge-subject {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary-light);
+      border: 1px solid var(--tag-mandatory-border);
+      color: var(--primary-hover);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--card-bg-subtle);
+      color: var(--text-main);
+      border-color: var(--primary);
+    }
+
+    h1 {
+      font-size: 2.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      max-width: 700px;
+      font-weight: 400;
+    }
+
+    /* Overall Progress Card */
+    .progress-overview-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      display: flex;
+      gap: 32px;
+      align-items: center;
+      box-shadow: var(--shadow-md);
+      min-width: 320px;
+    }
+
+    .radial-progress-box {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .radial-progress-box svg {
+      width: 100px;
+      height: 100px;
+      transform: rotate(-90deg);
+    }
+
+    .circle-bg {
+      fill: none;
+      stroke: var(--card-bg-subtle);
+      stroke-width: 9;
+    }
+
+    .circle-val {
+      fill: none;
+      stroke: url(#grad);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-dasharray: 251.2;
+      stroke-dashoffset: 251.2;
+      transition: stroke-dashoffset 0.6s ease;
+    }
+
+    .progress-val-text {
+      position: absolute;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .progress-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.92rem;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .stat-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Controls Bar: Search & Filters */
+    .controls-container {
+      max-width: 1300px;
+      margin: 28px auto;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 280px;
+      max-width: 460px;
+    }
+
+    .search-input-wrapper input {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px 12px 42px;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-input-wrapper input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      font-size: 1rem;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--card-bg);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .filter-btn:hover {
+      color: var(--text-main);
+      background: var(--card-bg-subtle);
+    }
+
+    .filter-btn.active {
+      color: #FFFFFF;
+      background: var(--primary);
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .action-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      background: var(--card-bg-subtle);
+      color: var(--text-main);
+      border-color: var(--card-border-hover);
+    }
+
+    /* Main Content Layout */
+    main {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Category Section */
+    .phase-section {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .phase-header {
+      padding: 22px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .phase-header:hover {
+      background: var(--card-bg-hover);
+    }
+
+    .phase-title-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .phase-icon-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      background: var(--primary-light);
+      border: 1px solid var(--tag-mandatory-border);
+      color: var(--primary);
+    }
+
+    .phase-icon-badge.bonus {
+      background: var(--tag-bonus-bg);
+      border-color: var(--tag-bonus-border);
+      color: var(--tag-bonus-text);
+    }
+
+    .phase-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .phase-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .tag-man {
+      background: var(--tag-mandatory-bg);
+      color: var(--tag-mandatory-text);
+      border: 1px solid var(--tag-mandatory-border);
+    }
+
+    .tag-bon {
+      background: var(--tag-bonus-bg);
+      color: var(--tag-bonus-text);
+      border: 1px solid var(--tag-bonus-border);
+    }
+
+    .phase-desc {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 3px;
+    }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .phase-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--card-bg-subtle);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .toggle-arrow {
+      color: var(--text-dim);
+      font-size: 1.1rem;
+      transition: transform 0.3s ease;
+    }
+
+    .phase-section.collapsed .toggle-arrow {
+      transform: rotate(-90deg);
+    }
+
+    .phase-section.collapsed .task-list {
+      display: none;
+    }
+
+    /* Task Items List */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .task-card {
+      padding: 20px 28px;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--card-border);
+      background: var(--card-bg);
+    }
+
+    .task-card:last-child {
+      border-bottom: none;
+    }
+
+    .task-card:hover {
+      background: var(--card-bg-hover);
+    }
+
+    .task-card.completed {
+      background: var(--accent-green-light);
+    }
+
+    /* Custom Checkbox */
+    .checkbox-container {
+      position: relative;
+      margin-top: 3px;
+      cursor: pointer;
+    }
+
+    .checkbox-container input {
+      position: absolute;
+      opacity: 0;
+      cursor: pointer;
+      height: 0;
+      width: 0;
+    }
+
+    .checkmark {
+      height: 24px;
+      width: 24px;
+      background-color: var(--card-bg);
+      border: 2px solid #CBD5E1;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .checkbox-container:hover .checkmark {
+      border-color: var(--primary);
+      background-color: var(--primary-light);
+    }
+
+    .checkbox-container input:checked ~ .checkmark {
+      background-color: var(--accent-green);
+      border-color: var(--accent-green);
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+    }
+
+    .checkmark::after {
+      content: "";
+      display: none;
+      width: 5px;
+      height: 10px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+
+    .checkbox-container input:checked ~ .checkmark::after {
+      display: block;
+    }
+
+    .task-body {
+      flex: 1;
+    }
+
+    .task-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .task-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .task-card.completed .task-title {
+      color: var(--text-dim);
+      text-decoration: line-through;
+    }
+
+    .task-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .role-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    .role-be {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+    }
+
+    .role-fe {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+    }
+
+    .role-both {
+      background: #FFFBEB;
+      color: #B45309;
+      border: 1px solid #FDE68A;
+    }
+
+    .subject-chapter-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--card-bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+    }
+
+    .task-desc {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 12px;
+    }
+
+    /* Details Drawer inside Task */
+    .task-details-box {
+      background: var(--card-bg-subtle);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+    }
+
+    .detail-heading {
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Warning callout inside task */
+    .subject-warning {
+      background: #FEF2F2;
+      border-left: 3px solid var(--accent-rose);
+      padding: 8px 12px;
+      margin-top: 8px;
+      border-radius: 0 6px 6px 0;
+      color: #991B1B;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0F172A;
+      border: 1px solid var(--accent-green);
+      padding: 14px 22px;
+      border-radius: var(--radius-md);
+      color: #FFF;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      h1 { font-size: 2.2rem; }
+      .hero-banner { flex-direction: column; }
+      .progress-overview-card { width: 100%; }
+      .controls-container { flex-direction: column; align-items: stretch; }
+      .search-input-wrapper { max-width: 100%; }
+      .phase-header { padding: 18px 20px; }
+      .task-card { padding: 16px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <svg style="position: absolute; width: 0; height: 0;">
+    <defs>
+      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6366F1" />
+        <stop offset="50%" stop-color="#0284C7" />
+        <stop offset="100%" stop-color="#10B981" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <header>
+    <div class="hero-banner">
+      <div>
+        <div class="header-top-bar">
+          <div class="badge-subject">
+            <span>🎧</span> 42 School — Music Room (v6)
+          </div>
+          <button class="theme-toggle-btn" id="themeToggleBtn">
+            <span id="themeIcon">☀️</span>
+            <span id="themeText">Light Bright</span>
+          </button>
+        </div>
+        <h1>Interactive Project Roadmap</h1>
+        <p class="subtitle">Complete requirement tracker for Music, Collaboration & Mobility. Includes all mandatory specs, concurrency requirements, audit logging, and bonus modules with persistent progress.</p>
+      </div>
+
+      <div class="progress-overview-card">
+        <div class="radial-progress-box">
+          <svg>
+            <circle class="circle-bg" cx="50" cy="50" r="40" />
+            <circle class="circle-val" id="progressCircle" cx="50" cy="50" r="40" />
+          </svg>
+          <div class="progress-val-text" id="progressPercent">0%</div>
+        </div>
+
+        <div class="progress-stats">
+          <div class="stat-row">
+            <span class="stat-label">Total Completed:</span>
+            <span class="stat-num" id="statCompleted">0 / 48</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Mandatory Part:</span>
+            <span class="stat-num" id="statMandatory">0 / 38</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Bonus Part:</span>
+            <span class="stat-num" id="statBonus">0 / 10</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Controls & Filters -->
+  <div class="controls-container">
+    <div class="search-input-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search tasks, APIs, headers, or subject chapters...">
+    </div>
+
+    <div class="filter-tabs">
+      <button class="filter-btn active" data-filter="all">All Tasks</button>
+      <button class="filter-btn" data-filter="mandatory">Mandatory</button>
+      <button class="filter-btn" data-filter="bonus">Bonus Part</button>
+      <button class="filter-btn" data-filter="be">Backend (Person A)</button>
+      <button class="filter-btn" data-filter="fe">Mobile (Person B)</button>
+    </div>
+
+    <div class="action-btn-group">
+      <button class="btn-secondary" id="expandAllBtn">Expand All</button>
+      <button class="btn-secondary" id="collapseAllBtn">Collapse All</button>
+      <button class="btn-secondary" id="resetProgressBtn">Reset</button>
+    </div>
+  </div>
+
+  <main id="tasksContainer">
+    <!-- Tasks dynamically rendered by JavaScript -->
+  </main>
+
+  <div id="toast">
+    <span>✅</span>
+    <span id="toastMsg">Progress saved</span>
+  </div>
+
+  <script>
+    // -----------------------------------------------------------
+    // COMPLETE DATA MODEL BASED ON 42 SUBJECT en.subject (1).pdf
+    // -----------------------------------------------------------
+    const SECTIONS = [
+      {
+        id: "sec_env",
+        title: "Environment, DevOps & Secret Hygiene",
+        icon: "🛠️",
+        isBonus: false,
+        desc: "Strict 42 zero-credential policy, Docker Compose orchestration, and reproducible Makefile builds.",
+        tasks: [
+          {
+            id: "t_env_1",
+            title: "Strict Secret Isolation (.env Ignored in Git)",
+            desc: "Prevent any credentials, API keys, or JWT secrets from ever entering git commits.",
+            role: "be",
+            chapter: "IV.1 & V.8",
+            details: "Create .env.example with dummy values and place real secrets in .env. Ensure .gitignore explicitly ignores .env.",
+            warning: "Subject Warning: Publicly stored credentials will lead directly to a failure of the project (0/100)."
+          },
+          {
+            id: "t_env_2",
+            title: "Multi-Service Docker Compose Setup",
+            desc: "Containerize PostgreSQL, Redis (WebSocket channel layer), Mailhog (SMTP catch-all), and Daphne backend.",
+            role: "be",
+            chapter: "IV.1 & V.3",
+            details: "Services must have healthchecks. Backend container depends on postgres and redis healthy status."
+          },
+          {
+            id: "t_env_3",
+            title: "Makefile Standard Targets (all, up, down, migrate, test, re)",
+            desc: "Provide single-command build, execution, and cleanup scripts compliant with 42 grading conventions.",
+            role: "be",
+            chapter: "IV.1",
+            details: "Run 'make up' to start, 'make migrate' to apply ORM models, 'make test' to trigger unit test suite."
+          },
+          {
+            id: "t_env_4",
+            title: "Mobile App Dynamic Server URL Configurator",
+            desc: "Allow evaluators to change backend IP address directly in mobile settings screen without recompiling.",
+            role: "fe",
+            chapter: "IV.2 & V.5",
+            details: "Store URL in SharedPreferences. The app acts as a 'remote control' whose target address is editable on the fly.",
+            warning: "Subject Requirement: 'the back-end’s address must be configurable on the application for tests.'"
+          }
+        ]
+      },
+
+      {
+        id: "sec_auth",
+        title: "User Management & Social Authentication",
+        icon: "👤",
+        isBonus: false,
+        desc: "Email/password signup with validation, password reset, Google/Facebook OAuth token verification, and account linking.",
+        tasks: [
+          {
+            id: "t_auth_1",
+            title: "Email & Password Registration Flow",
+            desc: "Register new user with hashed password (Argon2 / bcrypt) and set is_email_verified to false.",
+            role: "be",
+            chapter: "V.1",
+            details: "Endpoint: POST /api/auth/register/. Store display_name, email, password_hash."
+          },
+          {
+            id: "t_auth_2",
+            title: "Mandatory Email Validation via Mailhog",
+            desc: "Send email with verification token to Mailhog (localhost:1025). User is blocked until verified.",
+            role: "be",
+            chapter: "V.1",
+            details: "Subject requirement: 'the application must demand a mail validation'. Inspect outgoing mail in Mailhog UI on port 8025.",
+            warning: "Login must return 403 Forbidden if is_email_verified is False."
+          },
+          {
+            id: "t_auth_3",
+            title: "Password Reset Workflow ('Forgot Password')",
+            desc: "Allow users who forgot password to request reset link/code and update password securely.",
+            role: "be",
+            chapter: "V.1",
+            details: "Endpoints: POST /api/auth/forgot-password/ and POST /api/auth/reset-password/."
+          },
+          {
+            id: "t_auth_4",
+            title: "Social Authentication Support (Google or Facebook)",
+            desc: "Mobile client signs in via Google/Facebook SDK and passes OAuth token to backend for verification.",
+            role: "both",
+            chapter: "V.1 & V.5",
+            details: "Backend verifies ID Token via Google API or Facebook Graph API and returns JWT access & refresh tokens."
+          },
+          {
+            id: "t_auth_5",
+            title: "Social Account Linking to Existing User",
+            desc: "Allow authenticated users to link their Google or Facebook account to their existing email profile.",
+            role: "both",
+            chapter: "V.1",
+            details: "Subject requirement: 'Once the user has an account on your platform, the application must allow them to link their network account (Facebook or Google).'"
+          },
+          {
+            id: "t_auth_6",
+            title: "3-Tier Profile Privacy Model + Music Preferences",
+            desc: "Store and update: (1) Public info, (2) Friends-only info, (3) Private info, (4) Music preferences.",
+            role: "both",
+            chapter: "V.1",
+            details: "Enforce visibility: Strangers only see public info + music tastes. Friends see public + friends info. Private notes are strictly isolated."
+          },
+          {
+            id: "t_auth_7",
+            title: "Friendship System (Requests & Acceptance)",
+            desc: "Send friend requests, accept/reject, and list friends to control access to friends-only information and private rooms.",
+            role: "both",
+            chapter: "V.1 & V.2",
+            details: "Endpoints: POST /api/users/friendships/, POST /api/users/friendships/<id>/accept/."
+          }
+        ]
+      },
+
+      {
+        id: "sec_service1",
+        title: "Service 1: Music Track Vote (Live Queue)",
+        icon: "🗳️",
+        isBonus: false,
+        desc: "Live music chain with voting. Highest-voted tracks play earlier. Public/Private events, licensing, and Geo-fencing.",
+        tasks: [
+          {
+            id: "t_s1_1",
+            title: "Event Room Creation (Public vs Private)",
+            desc: "Allow hosts to create rooms. By default events are public; private events are restricted to invitees.",
+            role: "both",
+            chapter: "V.2.1",
+            details: "Public: all users can discover and vote. Private: only invited users can find the event and vote."
+          },
+          {
+            id: "t_s1_2",
+            title: "Song Suggestion & Live Queue Representation",
+            desc: "Attendees can suggest tracks from music provider (Deezer/Spotify) into the active event queue.",
+            role: "both",
+            chapter: "V.2.1",
+            details: "Tracks are ordered in descending order of score, with arrival timestamp as tie-breaker."
+          },
+          {
+            id: "t_s1_3",
+            title: "Atomic Voting Mechanism (Race Condition Proof)",
+            desc: "Users upvote (+1) or downvote (-1). Use DB transactions and atomic increments (F('score') + delta).",
+            role: "be",
+            chapter: "V.2.1",
+            details: "Prevent double-voting using unique composite key [track_id, user_id]. Tapping active vote toggles it off.",
+            warning: "Subject Warning: 'You should especially care about the management of competition problematics: for instance, if several people vote for different tracks or the same one in a playlist.'"
+          },
+          {
+            id: "t_s1_4",
+            title: "License Rule: Invite-Only Voting",
+            desc: "With this license mode enabled, only users present on the invitation list are permitted to cast votes.",
+            role: "be",
+            chapter: "V.2.1",
+            details: "Subject requirement: 'With the right license, the invited people are the only one who can vote.'"
+          },
+          {
+            id: "t_s1_5",
+            title: "License Rule: Geolocation & Time-Window Voting",
+            desc: "Restrict voting to users physically located at the venue within a specific time window (e.g. 4 PM - 6 PM).",
+            role: "both",
+            chapter: "V.2.1",
+            details: "Backend computes great-circle distance using Haversine formula against venue coords and verifies current server time.",
+            warning: "Subject Requirement: 'With the right license, the people located in a specific place for at a specific time (between 4 and 6PM for instance) will be able to vote.'"
+          },
+          {
+            id: "t_s1_6",
+            title: "Real-Time WebSocket Queue Broadcasting",
+            desc: "Broadcast 'QUEUE_UPDATED' event to all connected attendees via WebSockets whenever any vote changes.",
+            role: "both",
+            chapter: "V.2.1",
+            details: "Connect to ws://<server>/ws/events/<id>/. Mobile client updates queue positions without pulling."
+          }
+        ]
+      },
+
+      {
+        id: "sec_service2",
+        title: "Service 2: Real-Time Multi-User Playlist Editor",
+        icon: "📻",
+        isBonus: false,
+        desc: "Collaborative radio station playlists. Public/Private scopes, license restrictions, and concurrency conflict handling.",
+        tasks: [
+          {
+            id: "t_s2_1",
+            title: "Collaborative Playlist Creation & Permissions",
+            desc: "Create shared playlists. By default public (all users view/edit); private restricts access to invited users.",
+            role: "both",
+            chapter: "V.2.3",
+            details: "Subject requirement: 'Collaborate with your friends or people with the same musical tastes to create playlists in real-time.'"
+          },
+          {
+            id: "t_s2_2",
+            title: "Fractional Indexing for Collision-Free Drag & Drop",
+            desc: "Order tracks using float positions (e.g. 1000.0, 1500.0) so moving a track does not trigger bulk row re-indexing.",
+            role: "be",
+            chapter: "V.2.3",
+            details: "New position = (prev_pos + next_pos) / 2.0. Clean, scalable reordering."
+          },
+          {
+            id: "t_s2_3",
+            title: "Optimistic Concurrency Control (OCC) Versioning",
+            desc: "Detect and resolve conflicts when two users reorder the playlist simultaneously.",
+            role: "be",
+            chapter: "V.2.3",
+            details: "Client sends expected_version. If playlist version has changed on server, return 409 Conflict triggering resync.",
+            warning: "Subject Warning: 'You should especially care about the management of competition problems: for instance, if several people move different tracks or the same one in a playlist.'"
+          },
+          {
+            id: "t_s2_4",
+            title: "Playlist License: Invited-Only Editing",
+            desc: "When license is applied, spectators can listen but only invited editors can add/reorder tracks.",
+            role: "be",
+            chapter: "V.2.3",
+            details: "Subject requirement: 'With the right license, the invited users are the only ones who can edit the playlist.'"
+          },
+          {
+            id: "t_s2_5",
+            title: "Real-Time Collaborative WebSocket Synchronization",
+            desc: "Broadcast 'PLAYLIST_SYNCED' event to all editors on ws://<server>/ws/playlists/<id>/ upon any modification.",
+            role: "both",
+            chapter: "V.2.3",
+            details: "Ensures all connected mobile devices reflect track reorderings instantly."
+          }
+        ]
+      },
+
+      {
+        id: "sec_service3",
+        title: "Service 3: Music Control Delegation (Alternative / Optional)",
+        icon: "🎛️",
+        isBonus: false,
+        desc: "Device-specific licensing allowing a host to delegate playback controls (play, pause, skip) to chosen friends.",
+        tasks: [
+          {
+            id: "t_s3_1",
+            title: "Device Registration & License Binding",
+            desc: "Attach connected physical device to user account and configure control delegation permissions.",
+            role: "both",
+            chapter: "V.2.2",
+            details: "Subject requirement: 'A license management must be integrated to the service. It must be specific for each device attached to the user’s account.'"
+          },
+          {
+            id: "t_s3_2",
+            title: "Playback Control Hand-off to Friends",
+            desc: "Allow user to designate friends authorized to trigger playback actions (play, pause, skip, seek).",
+            role: "both",
+            chapter: "V.2.2",
+            details: "Subject requirement: 'The user can choose to give the music control to different friends.'"
+          }
+        ]
+      },
+
+      {
+        id: "sec_security",
+        title: "Securing, Audit Logging & API Documentation",
+        icon: "🛡️",
+        isBonus: false,
+        desc: "Subject-mandated device activity logs, data isolation, brute-force mitigation, and OpenAPI Swagger UI.",
+        tasks: [
+          {
+            id: "t_sec_1",
+            title: "Mandatory Device Activity Logging Middleware",
+            desc: "Every mobile client request MUST log: (1) Platform, (2) Device Model, and (3) Application Version.",
+            role: "both",
+            chapter: "V.6",
+            details: "Mobile attaches headers x-client-platform, x-device-model, x-app-version. Backend middleware logs and persists to AuditLog table.",
+            warning: "Subject Requirement: 'Any action on the mobile application must generate logs on the back-end: Platform (Android, iOS), Device (iPhone 6G, iPad Air, Samsung Edge), Application Version.'"
+          },
+          {
+            id: "t_sec_2",
+            title: "User Data Isolation & Privilege Checks",
+            desc: "Authenticated users must only access their own data; protect private notes, draft rooms, and credentials.",
+            role: "be",
+            chapter: "V.6",
+            details: "Enforce ownership verification guards on all mutation and retrieval endpoints."
+          },
+          {
+            id: "t_sec_3",
+            title: "Brute-force & Malicious Behavior Protections",
+            desc: "Implement rate-limiting on authentication and voting routes; secure CORS headers.",
+            role: "be",
+            chapter: "V.6",
+            details: "Subject requirement: 'You must plan malicious behaviors (bruteforce of your API, session theft, etc.)'."
+          },
+          {
+            id: "t_sec_4",
+            title: "Interactive Swagger / OpenAPI 3.0 Documentation",
+            desc: "Auto-generate full API reference documentation with inputs, outputs, schemas, and live test interface at /api/docs/.",
+            role: "be",
+            chapter: "V.4",
+            details: "Subject requirement: 'API reference documentation must introduce methods, inputs and outputs. It can be self-generated with Swagger, for instance.'"
+          }
+        ]
+      },
+
+      {
+        id: "sec_rampup",
+        title: "Ramp-up, Benchmarking & Peer-Evaluation Readiness",
+        icon: "⚡",
+        isBonus: false,
+        desc: "Load testing concurrent capacity with k6/ab, server specs justification, and automated test suite.",
+        tasks: [
+          {
+            id: "t_ramp_1",
+            title: "Ramp-Up Stress Testing Scripts (k6 / Apache Benchmark)",
+            desc: "Script concurrent load tests simulating 100 to 500+ users hammering voting and queue read endpoints.",
+            role: "be",
+            chapter: "V.7",
+            details: "Benchmark script located in backend/benchmarks/load_test_k6.js."
+          },
+          {
+            id: "t_ramp_2",
+            title: "Server Hardware Specification & Capacity Justification",
+            desc: "Measure and document CPU, RAM, OS, RPS throughput, p95 latency, and max concurrent users.",
+            role: "be",
+            chapter: "V.7",
+            details: "Subject requirement: 'Don’t forget to specify the servers characteristics (CPU, RAM, Cloud or Premise, etc.). The maximum number of users should be consistent with the platform choice.'"
+          },
+          {
+            id: "t_ramp_3",
+            title: "Layered Automated Test Suite Execution",
+            desc: "Run unit and integration tests covering Auth flow, Geo-fencing math, Atomic votes, and OCC conflicts.",
+            role: "be",
+            chapter: "V.8",
+            details: "Execute 'make test' to run backend/apps/*/tests.py and verify 100% pass rate."
+          },
+          {
+            id: "t_ramp_4",
+            title: "Database Seeding for Instant Defense Demo",
+            desc: "One command to seed realistic demo data (Admin, Alice, Bob, rooftop party, and playlists).",
+            role: "be",
+            chapter: "VII",
+            details: "Command: 'docker compose exec backend python manage.py seed_data'."
+          }
+        ]
+      },
+
+      {
+        id: "sec_bonus",
+        title: "Bonus Part (Strict Evaluation Rules)",
+        icon: "⭐",
+        isBonus: true,
+        desc: "Evaluated ONLY if the mandatory part is 100% perfect and bug-free. Real business mobility problematics.",
+        tasks: [
+          {
+            id: "t_bon_1",
+            title: "Bonus VI.1: Multi-Platform Responsive Web Support",
+            desc: "Make your service responsive and fully usable on desktop and mobile web browsers alongside the mobile app.",
+            role: "fe",
+            chapter: "VI.1",
+            details: "Subject requirement: 'As a bonus, you could also make your service web responsive so it can adapt to any screen size.'"
+          },
+          {
+            id: "t_bon_2",
+            title: "Bonus VI.2: IoT Proximity Integration (iBeacon / BLE)",
+            desc: "When users physically approach an event location, detect Bluetooth beacon and automatically push event info & music details.",
+            role: "both",
+            chapter: "VI.2",
+            details: "Subject requirement: 'Implement a mechanism such as IBeacon on your event. For instance, when people get near a public event registered on your service, they automatically receive informations about the event, how to access it, the kind of music etc.'"
+          },
+          {
+            id: "t_bon_3",
+            title: "Bonus VI.3: Freemium Subscription Model (Free vs Paid Tiers)",
+            desc: "Establish two tiers (Free vs Paid). Gate advanced features (e.g. Playlist Editor or unlimited voting) behind paid subscriptions.",
+            role: "both",
+            chapter: "VI.3",
+            details: "Subject requirement: 'Allow users to switch between two offers you will have established beforehand. Some of your application’s functionalities (Music Playlist Editor for instance) will only be available to users with a paid subscription.'"
+          },
+          {
+            id: "t_bon_4",
+            title: "Bonus VI.4: Offline Mode & Reconnection Synchronization",
+            desc: "Allow offline playback/browsing when disconnected, then resolve conflicts and synchronize when mobile connection resumes.",
+            role: "both",
+            chapter: "VI.4",
+            details: "Subject requirement: 'Plan a synchronisation: managing conflicts and concurrency, managing obsolete data on the mobile application.'",
+            warning: "Subject Warning: The bonus part will only be assessed if the mandatory part is PERFECT without malfunctioning."
+          }
+        ]
+      }
+    ];
+
+    // LocalStorage Keys
+    const STORAGE_KEY = "musicroom_checklist_state_v1";
+    const THEME_KEY = "musicroom_theme_v1";
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // Theme Management (Default: Light Bright)
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      updateThemeButton(savedTheme);
+    }
+
+    function updateThemeButton(theme) {
+      const icon = document.getElementById("themeIcon");
+      const text = document.getElementById("themeText");
+      if (theme === "light") {
+        icon.textContent = "☀️";
+        text.textContent = "Bright White";
+      } else {
+        icon.textContent = "🌙";
+        text.textContent = "Dark Mode";
+      }
+    }
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      const nextTheme = current === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      localStorage.setItem(THEME_KEY, nextTheme);
+      updateThemeButton(nextTheme);
+    });
+
+    // Render Checklist
+    function render() {
+      const container = document.getElementById("tasksContainer");
+      const searchVal = document.getElementById("searchInput").value.toLowerCase().trim();
+      const activeFilter = document.querySelector(".filter-btn.active").dataset.filter;
+
+      let html = "";
+      let totalTasks = 0;
+      let completedTasks = 0;
+      let mandatoryTasks = 0;
+      let completedMandatory = 0;
+      let bonusTasks = 0;
+      let completedBonus = 0;
+
+      SECTIONS.forEach(sec => {
+        // Filter tasks inside section
+        const matchingTasks = sec.tasks.filter(t => {
+          const matchSearch = 
+            t.title.toLowerCase().includes(searchVal) ||
+            t.desc.toLowerCase().includes(searchVal) ||
+            (t.details && t.details.toLowerCase().includes(searchVal)) ||
+            (t.chapter && t.chapter.toLowerCase().includes(searchVal));
+
+          if (!matchSearch) return false;
+
+          if (activeFilter === "mandatory" && sec.isBonus) return false;
+          if (activeFilter === "bonus" && !sec.isBonus) return false;
+          if (activeFilter === "be" && t.role !== "be" && t.role !== "both") return false;
+          if (activeFilter === "fe" && t.role !== "fe" && t.role !== "both") return false;
+
+          return true;
+        });
+
+        sec.tasks.forEach(t => {
+          totalTasks++;
+          const isDone = !!state[t.id];
+          if (isDone) completedTasks++;
+
+          if (sec.isBonus) {
+            bonusTasks++;
+            if (isDone) completedBonus++;
+          } else {
+            mandatoryTasks++;
+            if (isDone) completedMandatory++;
+          }
+        });
+
+        if (matchingTasks.length === 0) return;
+
+        const secDoneCount = matchingTasks.filter(t => !!state[t.id]).length;
+        const isCollapsed = sec.collapsed;
+
+        html += `
+          <div class="phase-section ${isCollapsed ? 'collapsed' : ''}" id="${sec.id}">
+            <div class="phase-header" onclick="toggleSection('${sec.id}')">
+              <div class="phase-title-group">
+                <div class="phase-icon-badge ${sec.isBonus ? 'bonus' : ''}">
+                  ${sec.icon}
+                </div>
+                <div>
+                  <div class="phase-name">
+                    ${sec.title}
+                    <span class="phase-tag ${sec.isBonus ? 'tag-bon' : 'tag-man'}">
+                      ${sec.isBonus ? 'Bonus Part' : 'Mandatory'}
+                    </span>
+                  </div>
+                  <div class="phase-desc">${sec.desc}</div>
+                </div>
+              </div>
+
+              <div class="phase-meta">
+                <span class="phase-counter">${secDoneCount} / ${matchingTasks.length}</span>
+                <span class="toggle-arrow">▼</span>
+              </div>
+            </div>
+
+            <div class="task-list">
+              ${matchingTasks.map(t => {
+                const isChecked = !!state[t.id];
+                const roleLabel = t.role === 'be' ? 'Backend' : (t.role === 'fe' ? 'Mobile' : 'Fullstack / Both');
+                const roleClass = t.role === 'be' ? 'role-be' : (t.role === 'fe' ? 'role-fe' : 'role-both');
+
+                return `
+                  <div class="task-card ${isChecked ? 'completed' : ''}" id="card_${t.id}">
+                    <label class="checkbox-container">
+                      <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+                      <span class="checkmark"></span>
+                    </label>
+
+                    <div class="task-body">
+                      <div class="task-header-row">
+                        <span class="task-title">${t.title}</span>
+                        <div class="task-badges">
+                          <span class="role-badge ${roleClass}">${roleLabel}</span>
+                          <span class="subject-chapter-badge">Chap. ${t.chapter}</span>
+                        </div>
+                      </div>
+
+                      <div class="task-desc">${t.desc}</div>
+
+                      ${t.details ? `
+                        <div class="task-details-box">
+                          <div class="detail-heading">
+                            <span>📋</span> Acceptance Criteria & Test Strategy
+                          </div>
+                          <div style="color: var(--text-muted); line-height: 1.5;">${t.details}</div>
+                        </div>
+                      ` : ''}
+
+                      ${t.warning ? `
+                        <div class="subject-warning">
+                          <span>⚠️</span>
+                          <span><strong>Subject Warning:</strong> ${t.warning}</span>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      if (!html) {
+        html = `
+          <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">🔍</div>
+            <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-main);">No matching roadmap tasks found</div>
+            <div style="font-size: 0.9rem; margin-top: 6px;">Try adjusting your search query or filter tags.</div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+
+      // Update statistics
+      const pct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("statCompleted").textContent = `${completedTasks} / ${totalTasks}`;
+      document.getElementById("statMandatory").textContent = `${completedMandatory} / ${mandatoryTasks}`;
+      document.getElementById("statBonus").textContent = `${completedBonus} / ${bonusTasks}`;
+
+      // Update circular SVG
+      const circle = document.getElementById("progressCircle");
+      const radius = 40;
+      const circumference = 2 * Math.PI * radius; // 251.2
+      const offset = circumference - (pct / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+    }
+
+    // Toggle Task
+    window.toggleTask = function(taskId) {
+      state[taskId] = !state[taskId];
+      saveState();
+      render();
+
+      const isNowChecked = state[taskId];
+      showToast(isNowChecked ? "Task marked as completed! 🎉" : "Task marked as incomplete.");
+    };
+
+    // Toggle Section Accordion
+    window.toggleSection = function(sectionId) {
+      const sec = SECTIONS.find(s => s.id === sectionId);
+      if (sec) {
+        sec.collapsed = !sec.collapsed;
+        render();
+      }
+    };
+
+    // Toast Notification
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      toast.classList.add("show");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2400);
+    }
+
+    // Search & Filter Listeners
+    document.getElementById("searchInput").addEventListener("input", render);
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render();
+      });
+    });
+
+    // Expand / Collapse All
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      SECTIONS.forEach(s => s.collapsed = false);
+      render();
+    });
+
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      SECTIONS.forEach(s => s.collapsed = true);
+      render();
+    });
+
+    // Reset Progress
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      if (confirm("Are you sure you want to reset all checklist progress?")) {
+        state = {};
+        saveState();
+        render();
+        showToast("All progress has been reset.");
+      }
+    });
+
+    // Initialize Theme & Render
+    initTheme();
+    render();
+  </script>
+</body>
+</html>

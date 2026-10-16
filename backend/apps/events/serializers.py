@@ -1,0 +1,51 @@
+from rest_framework import serializers
+from .models import EventRoom, EventTrack, TrackVote, EventInvite
+
+class EventTrackSerializer(serializers.ModelSerializer):
+    my_vote = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EventTrack
+        fields = [
+            'id', 'track_id', 'title', 'artist', 'album_art_url',
+            'duration_sec', 'preview_audio_url', 'score',
+            'added_by', 'added_at', 'my_vote'
+        ]
+
+    def get_my_vote(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            vote = TrackVote.objects.filter(event_track=obj, user=request.user).first()
+            return vote.value if vote else 0
+        return 0
+
+class EventRoomSerializer(serializers.ModelSerializer):
+    creator_name = serializers.CharField(source='creator.display_name', read_only=True)
+    tracks_count = serializers.IntegerField(source='tracks.count', read_only=True)
+
+    class Meta:
+        model = EventRoom
+        fields = [
+            'id', 'title', 'description', 'creator', 'creator_name',
+            'is_public', 'requires_invite_license', 'requires_geo_time_license',
+            'geo_latitude', 'geo_longitude', 'geo_radius_meters',
+            'time_window_start', 'time_window_end', 'tracks_count',
+            'created_at'
+        ]
+        read_only_fields = ['creator', 'created_at']
+
+class SuggestTrackSerializer(serializers.Serializer):
+    track_id = serializers.CharField()
+    title = serializers.CharField()
+    artist = serializers.CharField()
+    album_art_url = serializers.URLField(required=False, allow_blank=True)
+    preview_audio_url = serializers.URLField(required=False, allow_blank=True)
+    duration_sec = serializers.IntegerField(default=0)
+
+class VotePayloadSerializer(serializers.Serializer):
+    value = serializers.ChoiceField(choices=[(1, 1), (-1, -1)])
+    latitude = serializers.FloatField(required=False, allow_null=True)
+    longitude = serializers.FloatField(required=False, allow_null=True)
+
+class InviteUserSerializer(serializers.Serializer):
+    user_id = serializers.UUIDField()

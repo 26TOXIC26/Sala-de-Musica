@@ -1,0 +1,248 @@
+from django.test import TestCase, TransactionTestCase
+from django.contrib.auth import get_user_model
+from rest_framework.test import APIClient
+from rest_framework import status
+from apps.events.models import EventRoom, EventTrack, TrackVote
+from apps.events.services import calculate_haversine_distance, cast_track_vote_atomic
+
+User = get_user_model()
+
+class EventVotingTests(TestCase):
+    def setUp(self):
+        self.user1 = User.objects.create_user(email='u1@42.fr', password='Password123!', display_name='User One', is_email_verified=True)
+        self.user2 = User.objects.create_user(email='u2@42.fr', password='Password123!', display_name='User Two', is_email_verified=True)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user1)
+
+        self.event = EventRoom.objects.create(
+            title='Paris Venue Party',
+            creator=self.user1,
+            is_public=True,
+            requires_geo_time_license=True,
+            geo_latitude=48.8566,
+            geo_longitude=2.3522,
+            geo_radius_meters=100.0  # 100 meters
+        )
+
+        self.track = EventTrack.objects.create(
+            event=self.event,
+            track_id='12345',
+            title='Get Lucky',
+            artist='Daft Punk',
+            score=0,
+            added_by=self.user1
+        )
+
+    def test_haversine_calculation(self):
+        # Distance between Eiffel Tower and Louvre Museum is approx 3,200 - 3,500 meters
+        eiffel_lat, eiffel_lng = 48.8584, 2.2945
+        louvre_lat, louvre_lng = 48.8606, 2.3376
+        dist = calculate_haversine_distance(eiffel_lat, eiffel_lng, louvre_lat, louvre_lng)
+        self.assertTrue(3000 < dist < 3600)
+
+    def test_atomic_voting_and_toggle(self):
+        # 1. First upvote -> score = 1
+        track, my_vote = cast_track_vote_atomic(self.track.id, self.user1, 1)
+        self.assertEqual(track.score, 1)
+        self.assertEqual(my_vote, 1)
+
+        # 2. Upvote again from same user -> toggles OFF -> score = 0
+        track, my_vote = cast_track_vote_atomic(self.track.id, self.user1, 1)
+        self.assertEqual(track.score, 0)
+        self.assertEqual(my_vote, 0)
+
+        # 3. Two different users upvote -> score = 2
+        cast_track_vote_atomic(self.track.id, self.user1, 1)
+        cast_track_vote_atomic(self.track.id, self.user2, 1)
+        self.track.refresh_from_db()
+        self.assertEqual(self.track.score, 2)
+
+    def test_geofencing_rejection(self):
+        vote_url = f'/api/events/{self.event.id}/tracks/{self.track.id}/vote/'
+
+        # User is far outside the 100m perimeter (e.g. lat + 0.1 deg away)
+        res = self.client.post(vote_url, {
+            'value': 1,
+            'latitude': 48.9566,
+            'longitude': 2.3522
+        })
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn('outside the event perimeter', res.data['error'])
+
+        # User is right at the venue coordinates
+        res_ok = self.client.post(vote_url, {
+            'value': 1,
+            'latitude': 48.8566,
+            'longitude': 2.3522
+        })
+        self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+
+    def test_public_vs_private_event_visibility(self):
+        # 1. User1 creates a private event
+        priv_event = EventRoom.objects.create(
+            title='Private VIP Room',
+            creator=self.user1,
+            is_public=False
+        )
+
+        # 2. User2 lists events -> private event is HIDDEN
+        client2 = APIClient()
+        client2.force_authenticate(user=self.user2)
+        res = client2.get('/api/events/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        event_ids = [e['id'] for e in res.data]
+        self.assertNotIn(str(priv_event.id), event_ids)
+
+        # 3. User1 invites User2
+        invite_res = self.client.post(f'/api/events/{priv_event.id}/invite/', {'user_id': str(self.user2.id)})
+        self.assertEqual(invite_res.status_code, status.HTTP_200_OK)
+
+        # 4. User2 lists events again -> private event is NOW visible
+        res_after = client2.get('/api/events/')
+        event_ids_after = [e['id'] for e in res_after.data]
+        self.assertIn(str(priv_event.id), event_ids_after)
+
+    def test_song_suggestion_and_queue_ranking(self):
+        # Simple public room without restrictions
+        open_event = EventRoom.objects.create(
+            title='Open Jukebox',
+            creator=self.user1,
+            is_public=True
+        )
+
+        # 1. Suggest Song 1
+        res1 = self.client.post(f'/api/events/{open_event.id}/tracks/', {
+            'track_id': 'song-1',
+            'title': 'Around the World',
+            'artist': 'Daft Punk',
+            'duration_sec': 240
+        })
+        self.assertEqual(res1.status_code, status.HTTP_201_CREATED)
+        track1_id = res1.data['id']
+
+        # 2. Suggest duplicate song -> rejected
+        res_dup = self.client.post(f'/api/events/{open_event.id}/tracks/', {
+            'track_id': 'song-1',
+            'title': 'Around the World',
+            'artist': 'Daft Punk'
+        })
+        self.assertEqual(res_dup.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # 3. Suggest Song 2
+        res2 = self.client.post(f'/api/events/{open_event.id}/tracks/', {
+            'track_id': 'song-2',
+            'title': 'One More Time',
+            'artist': 'Daft Punk',
+            'duration_sec': 320
+        })
+        self.assertEqual(res2.status_code, status.HTTP_201_CREATED)
+        track2_id = res2.data['id']
+
+        # 4. Upvote Song 2 so it ranks higher than Song 1
+        self.client.post(f'/api/events/{open_event.id}/tracks/{track2_id}/vote/', {'value': 1})
+
+        # 5. Fetch queue -> Song 2 must be first (score = 1), Song 1 second (score = 0)
+        queue_res = self.client.get(f'/api/events/{open_event.id}/queue/')
+        self.assertEqual(queue_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(queue_res.data[0]['id'], track2_id)
+        self.assertEqual(queue_res.data[0]['score'], 1)
+        self.assertEqual(queue_res.data[1]['id'], track1_id)
+        self.assertEqual(queue_res.data[1]['score'], 0)
+
+    def test_invite_only_license_voting(self):
+        licensed_event = EventRoom.objects.create(
+            title='Invite-Only Party',
+            creator=self.user1,
+            is_public=True,
+            requires_invite_license=True
+        )
+        track = EventTrack.objects.create(
+            event=licensed_event,
+            track_id='inv-track',
+            title='Licensed Track',
+            artist='Artist',
+            added_by=self.user1
+        )
+
+        client2 = APIClient()
+        client2.force_authenticate(user=self.user2)
+
+        # 1. Uninvited User2 tries to vote -> rejected
+        res = client2.post(f'/api/events/{licensed_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn('invitation license', res.data['error'])
+
+        # 2. Host invites User2
+        self.client.post(f'/api/events/{licensed_event.id}/invite/', {'user_id': str(self.user2.id)})
+
+        # 3. User2 votes successfully now
+        res_ok = client2.post(f'/api/events/{licensed_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_ok.data['new_score'], 1)
+
+    def test_time_window_license_voting(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        now = timezone.now()
+        expired_event = EventRoom.objects.create(
+            title='Yesterday Party',
+            creator=self.user1,
+            is_public=True,
+            requires_geo_time_license=True,
+            time_window_start=now - timedelta(days=2),
+            time_window_end=now - timedelta(days=1)
+        )
+        track = EventTrack.objects.create(
+            event=expired_event,
+            track_id='old-track',
+            title='Old Song',
+            artist='Old Artist',
+            added_by=self.user1
+        )
+
+        # Voting outside allowed time window is blocked
+        res = self.client.post(f'/api/events/{expired_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn('Voting is only permitted between', res.data['error'])
+
+
+class ConcurrentVotingTests(TransactionTestCase):
+    """
+    Subject Warning: 'You should especially care about the management of competition problematics:
+    for instance, if several people vote for different tracks or the same one in a playlist.'
+    """
+    def test_concurrent_multi_user_voting_race_condition_proof(self):
+        import concurrent.futures
+        from django.db import connection
+
+        user_host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
+        test_event = EventRoom.objects.create(title='Concurrency Room', creator=user_host, is_public=True)
+        concurrent_track = EventTrack.objects.create(
+            event=test_event, track_id='conc-1', title='Harder Better Faster', artist='Daft Punk', added_by=user_host
+        )
+
+        # Create 10 distinct voters
+        voters = [
+            User.objects.create_user(email=f'voter{i}@42.fr', password='Password123!', display_name=f'Voter {i}', is_email_verified=True)
+            for i in range(10)
+        ]
+
+        from django.db import connection, connections
+
+        def cast_vote(voter):
+            connection.close()
+            try:
+                cast_track_vote_atomic(concurrent_track.id, voter, 1)
+            finally:
+                connection.close()
+
+        # Execute all 10 votes in parallel across worker threads
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+            list(executor.map(cast_vote, voters))
+
+        connections.close_all()
+
+        concurrent_track.refresh_from_db()
+        # Assert exact algebraic sum without lost updates: 10 voters = score 10
+        self.assertEqual(concurrent_track.score, 10)

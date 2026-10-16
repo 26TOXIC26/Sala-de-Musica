@@ -1,0 +1,137 @@
+from rest_framework import generics, viewsets, permissions, status, serializers
+from rest_framework.response import Response
+from rest_framework.decorators import action
+from django.db.models import Q
+from django.contrib.auth import get_user_model
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from .models import Friendship
+from .serializers import (
+    MyProfileSerializer, PublicProfileSerializer,
+    FriendProfileSerializer, FriendshipSerializer
+)
+
+User = get_user_model()
+
+@extend_schema(tags=['Users'])
+class MyProfileView(generics.RetrieveUpdateAPIView):
+    """
+    Get or update authenticated user profile (including private notes).
+    """
+    serializer_class = MyProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
+
+@extend_schema(tags=['Users'])
+class UserProfileDetailView(generics.RetrieveAPIView):
+    """
+    Get profile of another user.
+    Enforces privacy rules:
+    - Strangers see public information only.
+    - Accepted friends see public + friends-only information.
+    - Private notes are NEVER exposed to others.
+    """
+    queryset = User.objects.all()
+    permission_classes = [permissions.IsAuthenticated]
+
+    def retrieve(self, request, *args, **kwargs):
+        target_user = self.get_object()
+        current_user = request.user
+
+        if target_user == current_user:
+            return Response(MyProfileSerializer(target_user).data)
+
+        # Check if accepted friendship exists
+        is_friend = Friendship.objects.filter(
+            Q(sender=current_user, receiver=target_user, status='ACCEPTED') |
+            Q(sender=target_user, receiver=current_user, status='ACCEPTED')
+        ).exists()
+
+        if is_friend:
+            serializer = FriendProfileSerializer(target_user)
+        else:
+            serializer = PublicProfileSerializer(target_user)
+
+        return Response(serializer.data)
+
+@extend_schema(
+    tags=['Users'],
+    parameters=[
+        OpenApiParameter(
+            name='q',
+            description='Search query to match against display name or email (e.g. "admin", "bob")',
+            required=True,
+            type=str,
+            location=OpenApiParameter.QUERY
+        )
+    ]
+)
+class UserSearchView(generics.ListAPIView):
+    """
+    Search registered users by display name or email.
+    """
+    serializer_class = PublicProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        query = self.request.query_params.get('q', '').strip()
+        if not query:
+            return User.objects.none()
+        return User.objects.filter(
+            Q(display_name__icontains=query) | Q(email__icontains=query)
+        ).exclude(id=self.request.user.id)[:20]
+
+@extend_schema(tags=['Friends'])
+class FriendshipViewSet(viewsets.ModelViewSet):
+    """
+    Manage friend requests, list friends, accept/decline.
+    """
+    serializer_class = FriendshipSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        return Friendship.objects.filter(Q(sender=user) | Q(receiver=user))
+
+    def perform_create(self, serializer):
+        receiver_id = self.request.data.get('receiver')
+        if str(self.request.user.id) == str(receiver_id):
+            raise serializers.ValidationError("You cannot send a friend request to yourself.")
+        serializer.save(sender=self.request.user, status='PENDING')
+
+    @action(detail=False, methods=['get'])
+    def received(self, request):
+        """
+        List incoming pending friend requests received by the authenticated user.
+        """
+        pending = Friendship.objects.filter(receiver=request.user, status='PENDING').order_by('-created_at')
+        serializer = FriendshipSerializer(pending, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'])
+    def sent(self, request):
+        """
+        List outgoing friend requests sent by the authenticated user.
+        """
+        sent_reqs = Friendship.objects.filter(sender=request.user).order_by('-created_at')
+        serializer = FriendshipSerializer(sent_reqs, many=True)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def accept(self, request, pk=None):
+        friendship = self.get_object()
+        if friendship.receiver != request.user:
+            return Response({'error': 'Only the recipient can accept a friend request.'}, status=status.HTTP_403_FORBIDDEN)
+        friendship.status = 'ACCEPTED'
+        friendship.save(update_fields=['status', 'updated_at'])
+        return Response({'message': 'Friend request accepted.', 'friendship': FriendshipSerializer(friendship).data})
+
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        friendship = self.get_object()
+        if friendship.receiver != request.user:
+            return Response({'error': 'Only the recipient can reject a friend request.'}, status=status.HTTP_403_FORBIDDEN)
+        friendship.status = 'REJECTED'
+        friendship.save(update_fields=['status', 'updated_at'])
+        return Response({'message': 'Friend request rejected.'})
