@@ -1,40 +1,26 @@
 import 'package:app/app/music_room_app.dart';
+import 'package:app/app/router/main_shell.dart';
 import 'package:app/app/theme/app_colors.dart';
-import 'package:app/app/theme/app_text.dart';
-import 'package:app/app/theme/app_theme.dart';
-import 'package:app/features/dev/style_guide_page.dart';
+import 'package:app/features/home/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // `flutter test` is not a release app, so the app opens on the style guide.
-  testWidgets('while we develop, the app opens on the style guide', (
-    tester,
-  ) async {
+  testWidgets('the app opens on the Home tab', (tester) async {
     await tester.pumpWidget(const MusicRoomApp());
+    await tester.pumpAndSettle();
 
-    expect(find.byType(StyleGuidePage), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('the app uses the dark theme with the Figma colors', (
     tester,
   ) async {
     await tester.pumpWidget(const MusicRoomApp());
+    await tester.pumpAndSettle();
 
-    final context = tester.element(find.byType(StyleGuidePage));
+    final context = tester.element(find.byType(HomePage));
     expect(Theme.of(context).scaffoldBackgroundColor, AppColors.backgroundPage);
-  });
-
-  testWidgets('the Hello page says "Music Room" in the title font', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.dark, home: const HelloPage()),
-    );
-
-    expect(find.text('Music Room'), findsOneWidget);
-    final text = tester.widget<Text>(find.text('Music Room'));
-    expect(text.style?.fontFamily, AppText.titleFont);
   });
 
   testWidgets('on a wide window the page is a 390 px column', (tester) async {
@@ -43,8 +29,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const MusicRoomApp());
+    await tester.pumpAndSettle();
 
     // The page fills the column from top to bottom.
-    expect(tester.getSize(find.byType(StyleGuidePage)), const Size(390, 800));
+    expect(tester.getSize(find.byType(MainShell)), const Size(390, 800));
   });
 }

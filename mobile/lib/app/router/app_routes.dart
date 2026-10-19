@@ -1,0 +1,18 @@
+/// The addresses of the app.
+///
+/// An address is the part of a web link after the name of the site. In
+/// `localhost:5000/events` the address is `/events`. We write each address once,
+/// here, so nobody makes a typo in a page.
+class AppRoutes {
+  // This class only holds names, so nobody should make an object of it.
+  AppRoutes._();
+
+  // The 4 tabs of the bottom bar.
+  static const String home = '/home';
+  static const String events = '/events';
+  static const String playlists = '/playlists';
+  static const String profile = '/profile';
+
+  /// The style guide, for us (the developers). It does not exist in the release app.
+  static const String styleGuide = '/dev';
+}

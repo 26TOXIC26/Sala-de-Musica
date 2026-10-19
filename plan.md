@@ -366,7 +366,7 @@ Some colors are used with transparency (for example the bottom bar is `backgroun
 | Sizes | Side padding 20, icon buttons 32 or 44, bottom bar 64 high |
 | Fonts | **Plus Jakarta Sans** for titles (SemiBold; italic accent words use *SemiBold Italic*). **Inter** for text (12 and 14 px, Regular, Medium, SemiBold). Small uppercase labels are 12 px, letter spacing 0.6. |
 
-Put the fonts in `assets/fonts` (both are free). Export the icons from Figma as SVG into `assets/icons`. The Figma download links expire after 7 days, so save the files in the project.
+Put the fonts in `assets/fonts` (both are free). Export the icons from Figma as SVG into `assets/icons`. The Figma download links expire after 7 days, so save the files in the project. The 4 icons of the bottom bar are there since 0.7 (`nav_home.svg`, `nav_events.svg`, `nav_playlists.svg`, `nav_profile.svg`).
 
 **In the code (made in 0.6):** the fonts are in `mobile/assets/fonts` (Inter 4.1 and Plus Jakarta Sans 2.7.1: 5 files, their license texts and a README) and are registered in `mobile/pubspec.yaml`. The text styles are in `mobile/lib/app/theme/app_text.dart`: the Figma style `Title/22/SemiBold` is `AppText.title22`. `AppTheme` puts them in the Material text theme, so the top bar, the buttons and the text fields use them too. The page `/dev` shows every style with its numbers. The test `app_text_test.dart` compares the code with a snapshot of the Figma styles read on 2026-10-19. We also compared 5 real Figma texts with the same texts in Flutter, and the sizes were the same (1 px more or less is only anti-aliasing).
 
@@ -425,6 +425,14 @@ Figma has 22 text styles. Most of them are the same font, size and weight with a
 | `/devices` | Delegation (later) |
 | `/search-track` (modal) | Track search. Gets a "where to add" value: event or playlist. |
 
+**In the code (made in 0.7):** the addresses are written once in `mobile/lib/app/router/app_routes.dart` (`AppRoutes.events` is `/events`). The router is `createRouter()` in `app_router.dart`: the 4 tabs are a `StatefulShellRoute.indexedStack`, so each tab you opened stays alive and keeps its place. `main_shell.dart` is the frame with the bottom bar (`lib/shared/widgets/app_bottom_bar.dart`). The 4 tab pages are empty (`PlaceholderPage`). In Chrome the address is clean (`/events`, not `/#/events`) because `main()` calls `usePathUrlStrategy()`. The plain address `/` goes to `/home`, and `/dev` is the style guide (not in the release app).
+
+Two things to remember for the next pages:
+- **`context.go` changes the browser address, `context.push` does not.** go_router only shows the address of the pages that `go` opened. Use `go` for pages that must have a real address (like `/events/:id`). Use `push` only for short-lived things (a dialog or a bottom sheet).
+- **The router is made once.** Hot reload (`r`) shows a change in a page or in the bar, but a change in `createRouter` needs a restart (`R`).
+
+The bottom bar has no mini player yet. In Figma the mini player sits above the tabs inside the same blurred background (Phase 3). The bar is 68 pixels high (4 + 64), plus the safe area of the phone. The icons are the SVG files in `mobile/assets/icons` (from the Figma nodes `1:1079`, `1:1084`, `1:1089`, `1:1094`). One file per icon is enough, because Figma uses the same shape for the open and the closed tab and only the color changes (`#5FA8B3` or `#BBC6CA`); the code paints it with `colorFilter`. We compared the bar with Figma for the 4 states: the biggest difference was 1 pixel.
+
 ### 4.6 Problems inside the Figma file
 
 Fixed in Figma on 2026-10-17:
@@ -441,7 +449,7 @@ Still open (on purpose):
 - Chips and cards cut at the right edge on Events Discovery, Home and Playlists Library are **sideways-scrolling rows**. Build them as horizontal lists.
 - The Welcome teaser card ("Now streaming nearby") needs a login to read real data (see 5.1).
 - Error, warning and info banners all look similar in the teal theme (see 4.3).
-- The 11 original frames (`1:*`) use raw text values, not the Figma text styles: about 500 text pieces (for example Inter Medium 12 px with letter spacing 0.24, where the style has 0). The 30 new frames (`17:*`) and the Components page use the 22 styles (782 pieces). In Flutter we use the nearest `AppText` style (see 4.3), and the difference is a pixel or two. A few sizes have no style at all: 9, 10 and 11 px (pills, avatar letters), 16 px, and some Bold text. We decide for each one on the page that needs it: use the nearest style, or add a style in Figma and in `AppText`.
+- The 11 original frames (`1:*`) use raw text values, not the Figma text styles: about 500 text pieces (for example Inter Medium 12 px with letter spacing 0.24, where the style has 0). The 30 new frames (`17:*`) and the Components page use the 22 styles (782 pieces). In Flutter we use the nearest `AppText` style (see 4.3), and the difference is a pixel or two. For example, the names in the bottom bar are Inter Medium 12 px with line 16 and letter spacing 0.24 (no style), so the bar writes `AppText.body12Medium.copyWith(height: 16 / 12, letterSpacing: 0.24)`. A few sizes have no style at all: 9, 10 and 11 px (pills, avatar letters), 16 px, and some Bold text. We decide for each one on the page that needs it: use the nearest style, or add a style in Figma and in `AppText`.
 
 ---
 
@@ -766,7 +774,7 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
    - `change` or `split 4.9` — we change the step or make it smaller, in this file first.
    - `next` — go on.
 5. **Small shopping list.** A package, a widget, an icon or a picture is added in the first mini phase that needs it, not before. For a *look* step I read the Figma frame first. The icons and pictures are saved in `assets/` in that step (the Figma download links die after 7 days).
-6. **No surprises.** I ask before I install something big (for example the Android SDK, about 3 GB) or delete something. I make one git commit after every mini phase, on the branch `flutter-app`, and I never push unless you ask.
+6. **No surprises.** I ask before I install something big (for example the Android SDK, about 3 GB) or delete something. I make one git commit after every mini phase, on `main`, and I never push unless you ask.
 7. **Green before the next step.** `flutter analyze` has no errors and `flutter test` passes (for a **[BACKEND]** step: `make test`). Logic gets a test. A screen gets a side-by-side picture with Figma.
 8. **Backend steps** are marked **[BACKEND]**. They change the Django code, they are small, and each one has a test. If a teammate owns the backend, you can send them the text of the step.
 9. **Chrome first.** The early steps run in Chrome, inside a phone-wide column (390 px, like Figma). The Android emulator comes in 0.10 (we can wait until Phase 4, where GPS matters). To test two people at the same time, use a normal window and a private (incognito) window.
@@ -776,11 +784,11 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
 
 - **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
 - **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready. The **Android SDK is not installed**. To see the app live: open a terminal in the repo root and run `make mobile-run`. Chrome opens. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4).
-- **`mobile/`:** the Flutter project exists (made in 0.3). In development it opens on the style guide page `/dev` (the text styles and the colors). The release app shows a "Music Room" text. Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
+- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
 - **Figma:** ready (41 frames; colors and fonts as in 4.3).
-- **Git:** the work is on the branch `flutter-app`, one commit per mini phase (the commit message starts with the mini phase number). `main` is not touched, and nothing is pushed. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
-- **Done so far:** 6 of 110 mini phases (0.1 to 0.6).
-- **Next mini phase: 0.7**
+- **Git:** all the work is on `main`, one commit per mini phase (the commit message starts with the mini phase number). The branch `flutter-app` was merged into `main` and deleted on 2026-10-19 at your request. Nothing is pushed to GitHub yet. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
+- **Done so far:** 7 of 110 mini phases (0.1 to 0.7).
+- **Next mini phase: 0.8**
 
 ### 8.3 The map
 
@@ -807,7 +815,7 @@ How to read the tables below: **Done** is the box we tick. **Figma · Backend** 
 | [x] | 0.4 | **Makefile targets** `mobile-deps`, `mobile-run`, `mobile-test`, `mobile-analyze`. The subject wants the dependencies to install with one command. | Root `Makefile`. Gap C3 (only if you agree). | From the repo root: `make mobile-deps && make mobile-test` works. |
 | [x] | 0.5 | **Colors.** `AppColors` from the Figma color variables (table in 4.3) and a dark theme. A dev-only page `/dev` shows every color. *You learn: `ThemeData`.* | Figma variables "Music Room — Colors" | On `/dev` each of the 27 colors has the same name and value as in Figma. (The helper variables like `…/opacity-30` are not copied: we use `withValues(alpha: …)`.) |
 | [x] | 0.6 | **Fonts and text styles.** Inter and Plus Jakarta Sans in `assets/fonts`. About 10 styles in `AppText`, shown on `/dev`. | Figma text styles (4.3) | The text on `/dev` looks like the Figma text (side-by-side picture). |
-| [ ] | 0.7 | **Router and 4 tabs.** `go_router` with Home, Events, Playlists, Profile (empty pages) and the bottom bar. *You learn: routes.* | Figma bottom bar (inside `1:779`) | Tabs switch the page and the address (`/events`). Each tab keeps its place. Browser Back works. |
+| [x] | 0.7 | **Router and 4 tabs.** `go_router` with Home, Events, Playlists, Profile (empty pages) and the bottom bar. *You learn: routes.* | Figma bottom bar (inside `1:779`) | Tabs switch the page and the address (`/events`). Each tab keeps its place. Browser Back works. |
 | [ ] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
 | [ ] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |
 | [ ] | 0.10 | **Android emulator** (optional now). I ask before I install the Android SDK (about 3 GB). Plain `http://` is allowed in the *debug* build only. | Section 2.5 | The same app runs in the emulator and *Connected* is green with `10.0.2.2:8000`. |

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
@@ -49,19 +51,20 @@ String _number(double value) {
 ///
 /// It lists every text style and every color of the design with its Figma name
 /// and its value, so we can check the app against Figma. It does not exist in
-/// the release app (see `MusicRoomApp`).
+/// the release app (see `createRouter`). Its address is `AppRoutes.styleGuide`.
 class StyleGuidePage extends StatelessWidget {
   const StyleGuidePage({super.key});
-
-  /// The address of this page.
-  static const String routeName = '/dev';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // No back arrow: this page is where the app starts while we develop.
       appBar: AppBar(
-        automaticallyImplyLeading: false,
+        // The arrow goes back to the app (the Home tab).
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back to the app',
+          onPressed: () => context.go(AppRoutes.home),
+        ),
         title: const Text('Style guide'),
       ),
       body: SingleChildScrollView(

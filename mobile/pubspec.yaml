@@ -9,6 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Gives `usePathUrlStrategy()`: clean addresses in the browser (/events, not /#/events).
+  flutter_web_plugins:
+    sdk: flutter
+  # Draws the SVG icons that we export from Figma.
+  flutter_svg: ^2.3.0
+  # Connects an address (like /events) to a page.
+  go_router: ^18.1.0
 
 dev_dependencies:
   flutter_test:
@@ -17,6 +24,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # The icons exported from Figma as SVG files. A folder name with a `/` at the
+  # end means: take every file inside it.
+  assets:
+    - assets/icons/
 
   # The fonts of the design (see assets/fonts/README.md).
   # `weight` tells Flutter which file to use for FontWeight.w400, w500 and so on.
