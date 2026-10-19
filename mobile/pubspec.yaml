@@ -16,6 +16,11 @@ dependencies:
   flutter_svg: ^2.3.0
   # Connects an address (like /events) to a page.
   go_router: ^18.1.0
+  # State: a "provider" is a box that holds a value. Widgets watch the box and
+  # redraw when the value changes.
+  flutter_riverpod: ^3.4.3
+  # Saves small settings on the device (in Chrome: in the browser storage).
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:

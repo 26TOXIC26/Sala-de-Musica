@@ -13,6 +13,9 @@ class AppRoutes {
   static const String playlists = '/playlists';
   static const String profile = '/profile';
 
+  /// The Settings page. It is not a tab: it covers the whole screen.
+  static const String settings = '/settings';
+
   /// The style guide, for us (the developers). It does not exist in the release app.
   static const String styleGuide = '/dev';
 }

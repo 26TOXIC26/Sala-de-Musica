@@ -1,14 +1,15 @@
-import 'package:app/app/music_room_app.dart';
-import 'package:app/app/router/app_router.dart';
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/features/dev/style_guide_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
 import 'package:app/features/playlists/playlists_page.dart';
 import 'package:app/features/profile/profile_page.dart';
+import 'package:app/features/settings/settings_page.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../helpers/pump_app.dart';
 
 /// The address that the app shows now, for example `/events`.
 String _address(GoRouter router) {
@@ -24,21 +25,9 @@ Finder _tab(String label) {
   );
 }
 
-/// Starts the whole app with a router that begins at [location].
-Future<GoRouter> _startApp(
-  WidgetTester tester, {
-  String location = AppRoutes.home,
-}) async {
-  final router = createRouter(initialLocation: location);
-  addTearDown(router.dispose);
-  await tester.pumpWidget(MusicRoomApp(router: router));
-  await tester.pumpAndSettle();
-  return router;
-}
-
 void main() {
   testWidgets('the app opens on the Home tab', (tester) async {
-    final router = await _startApp(tester);
+    final router = await pumpApp(tester);
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(AppBottomBar), findsOneWidget);
@@ -46,7 +35,7 @@ void main() {
   });
 
   testWidgets('the plain address / goes to the Home tab', (tester) async {
-    final router = await _startApp(tester, location: '/');
+    final router = await pumpApp(tester, location: '/');
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(_address(router), AppRoutes.home);
@@ -55,7 +44,7 @@ void main() {
   testWidgets('a tap on a tab shows its page and changes the address', (
     tester,
   ) async {
-    final router = await _startApp(tester);
+    final router = await pumpApp(tester);
 
     final steps = <(String, String, Finder)>[
       ('Events', AppRoutes.events, find.byType(EventsPage)),
@@ -75,7 +64,7 @@ void main() {
   testWidgets('a tab that you left stays alive, so it keeps its place', (
     tester,
   ) async {
-    await _startApp(tester);
+    await pumpApp(tester);
 
     await tester.tap(_tab('Events'));
     await tester.pumpAndSettle();
@@ -87,10 +76,42 @@ void main() {
     expect(find.byType(EventsPage, skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets(
+    'the Profile tab opens Settings, and the back button comes back',
+    (tester) async {
+      final router = await pumpApp(tester);
+
+      await tester.tap(_tab('Profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      // Settings has its own address, and it covers the bottom bar.
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(AppBottomBar), findsNothing);
+      expect(_address(router), AppRoutes.settings);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(_address(router), AppRoutes.profile);
+    },
+  );
+
+  testWidgets('Settings can be opened by its address (a reload of the page)', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: AppRoutes.settings);
+
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(_address(router), AppRoutes.settings);
+  });
+
   testWidgets('the style guide has its own address, without the bottom bar', (
     tester,
   ) async {
-    final router = await _startApp(tester, location: AppRoutes.styleGuide);
+    final router = await pumpApp(tester, location: AppRoutes.styleGuide);
 
     expect(find.byType(StyleGuidePage), findsOneWidget);
     expect(find.byType(AppBottomBar), findsNothing);
@@ -99,7 +120,7 @@ void main() {
 
   testWidgets('the Home page opens the style guide, and the back arrow comes '
       'back', (tester) async {
-    final router = await _startApp(tester);
+    final router = await pumpApp(tester);
 
     await tester.tap(find.text('Open the style guide (/dev)'));
     await tester.pumpAndSettle();

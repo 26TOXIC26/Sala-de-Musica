@@ -117,7 +117,7 @@ Alice and Bob are already friends. The seed event "42 School Rooftop Party" has 
 | `make clean` | Stop and **delete the volumes** (database is lost) |
 | `make fclean` / `make re` | Same as `clean` plus `docker system prune -af`. **This deletes all unused Docker images and containers on your whole computer, not only this project.** |
 | `make mobile-deps` | Download the Dart packages of the app (`flutter pub get`) |
-| `make mobile-run` | Run the app in Chrome (`flutter run -d chrome`). Press `q` to stop it. Another device: `make mobile-run DEVICE=<id>` |
+| `make mobile-run` | Run the app in Chrome at `http://localhost:5000` (`flutter run -d chrome --web-port=5000`). The port is fixed because the browser keeps saved settings for one address and one port. Another port: `make mobile-run WEB_PORT=5001`. Press `q` to stop it. Another device: `make mobile-run DEVICE=<id>` |
 | `make mobile-test` | Run the tests of the app |
 | `make mobile-analyze` | Look for mistakes and style problems in the code |
 
@@ -170,6 +170,8 @@ Two things that block plain `http://` in development:
 - **iOS:** add an App Transport Security exception in `Info.plist` for local network.
 
 Use HTTPS and WSS for any real deployment.
+
+**In the app (made in 0.8):** the address is a setting. `mobile/lib/core/config/server_address.dart` has the plain functions: the default address for the device, `cleanServerAddress` and `serverAddressError`. `server_address_provider.dart` has the Riverpod box `serverAddressProvider`: it starts with the saved address or the default one, and `save` and `useDefault` keep it on the device (`shared_preferences`). The page is `/settings` (Profile tab, then the *Settings* button), with only the Server card for now. A good address starts with `http://` or `https://`, has a host name, has an optional port from 1 to 65535, and has no path (a `/` at the end is removed). In Chrome the saved value lives in the browser storage (key `flutter.server_address`) **for one address and one port**. That is why `make mobile-run` always uses `http://localhost:5000`: with a random port, the saved address would look lost after each run. The API client (0.9) will read `serverAddressProvider`.
 
 ### 2.6 What the backend logs (subject V.6)
 
@@ -334,6 +336,8 @@ Flow of data: **widget → provider → repository → API client**. The subject
 
 Choose these now. Changing the state or routing package later is expensive.
 
+In the project so far (0.8): `go_router`, `flutter_svg`, `flutter_riverpod` and `shared_preferences`. The others come in the mini phase that first needs them.
+
 ### 4.3 Theme (taken from Figma)
 
 The design is **dark only**. The **Figma color variables are the source of truth** (collection "Music Room — Colors"). On 2026-10-17 the whole file was moved to a cool teal/cyan theme (the old peach and gold colors are gone). Use these values for the Flutter `ColorScheme`:
@@ -450,6 +454,7 @@ Still open (on purpose):
 - The Welcome teaser card ("Now streaming nearby") needs a login to read real data (see 5.1).
 - Error, warning and info banners all look similar in the teal theme (see 4.3).
 - The 11 original frames (`1:*`) use raw text values, not the Figma text styles: about 500 text pieces (for example Inter Medium 12 px with letter spacing 0.24, where the style has 0). The 30 new frames (`17:*`) and the Components page use the 22 styles (782 pieces). In Flutter we use the nearest `AppText` style (see 4.3), and the difference is a pixel or two. For example, the names in the bottom bar are Inter Medium 12 px with line 16 and letter spacing 0.24 (no style), so the bar writes `AppText.body12Medium.copyWith(height: 16 / 12, letterSpacing: 0.24)`. A few sizes have no style at all: 9, 10 and 11 px (pills, avatar letters), 16 px, and some Bold text. We decide for each one on the page that needs it: use the nearest style, or add a style in Figma and in `AppText`.
+- The Figma Server card (Settings) has no *Save* or *Use default* button: it has *Test connection* and a *Connected* pill. The plan adds Save and Use default (0.8), and the app copies the look of the two small buttons of Figma (cyan for Save, dark grey for Use default). The Text field component has an error border but no error message, so the app writes the message under the field in the helper-text style, with the error color. The Figma top bar has a profile button on the right: it comes with the real top bar (1.4).
 
 ---
 
@@ -783,12 +788,12 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
 ### 8.2 Where we are (2026-10-19)
 
 - **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
-- **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready. The **Android SDK is not installed**. To see the app live: open a terminal in the repo root and run `make mobile-run`. Chrome opens. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4).
-- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
+- **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready. The **Android SDK is not installed**. To see the app live: open a terminal in the repo root and run `make mobile-run`. Chrome opens at `http://localhost:5000`. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4).
+- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). The Profile tab has a *Settings* button that opens `/settings` with the Server address card (made in 0.8). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
 - **Figma:** ready (41 frames; colors and fonts as in 4.3).
 - **Git:** all the work is on `main`, one commit per mini phase (the commit message starts with the mini phase number). The branch `flutter-app` was merged into `main` and deleted on 2026-10-19 at your request. Nothing is pushed to GitHub yet. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
-- **Done so far:** 7 of 110 mini phases (0.1 to 0.7).
-- **Next mini phase: 0.8**
+- **Done so far:** 8 of 110 mini phases (0.1 to 0.8).
+- **Next mini phase: 0.9**
 
 ### 8.3 The map
 
@@ -816,8 +821,8 @@ How to read the tables below: **Done** is the box we tick. **Figma · Backend** 
 | [x] | 0.5 | **Colors.** `AppColors` from the Figma color variables (table in 4.3) and a dark theme. A dev-only page `/dev` shows every color. *You learn: `ThemeData`.* | Figma variables "Music Room — Colors" | On `/dev` each of the 27 colors has the same name and value as in Figma. (The helper variables like `…/opacity-30` are not copied: we use `withValues(alpha: …)`.) |
 | [x] | 0.6 | **Fonts and text styles.** Inter and Plus Jakarta Sans in `assets/fonts`. About 10 styles in `AppText`, shown on `/dev`. | Figma text styles (4.3) | The text on `/dev` looks like the Figma text (side-by-side picture). |
 | [x] | 0.7 | **Router and 4 tabs.** `go_router` with Home, Events, Playlists, Profile (empty pages) and the bottom bar. *You learn: routes.* | Figma bottom bar (inside `1:779`) | Tabs switch the page and the address (`/events`). Each tab keeps its place. Browser Back works. |
-| [ ] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
-| [ ] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |
+| [x] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
+| [ ] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. It goes in the Server card of the Settings page (the row of Figma with the *Connected* pill). | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |
 | [ ] | 0.10 | **Android emulator** (optional now). I ask before I install the Android SDK (about 3 GB). Plain `http://` is allowed in the *debug* build only. | Section 2.5 | The same app runs in the emulator and *Connected* is green with `10.0.2.2:8000`. |
 | [ ] | 0.11 | **Phase 0 check.** Run all the checks above again. | | The app starts, looks dark and teal, and can call the backend. |
 
@@ -826,9 +831,9 @@ How to read the tables below: **Done** is the box we tick. **Figma · Backend** 
 | Done | ID | Mini phase (what we build) | Figma · Backend | Check |
 |---|---|---|---|---|
 | [ ] | 1.1 | **Error messages** (no screen). One `ApiException` and a parser for `{error}`, `{detail}`, `{field: [messages]}`, no network and time-out. | Section 3.5 | `make mobile-test` shows a passing test for each shape. |
-| [ ] | 1.2 | **Buttons.** `PrimaryButton`, `SecondaryButton`, `SocialButton` and the "OR CONNECT WITH" line. States: normal, pressed, disabled, loading. Shown on `/dev`. | Figma components: Primary `17:50727`, Secondary `17:50782`, Social `17:50835` | `/dev` matches the Figma components. A test: a loading button shows a spinner and ignores taps. |
-| [ ] | 1.3 | **Text field.** `AppTextField`: label, hint, helper, error, focus line, password eye. | Figma Text field `17:51323` | `/dev` shows all the states. Tests: the eye shows and hides the password; an error shows its message. |
-| [ ] | 1.4 | **Top bar and banner.** `AppTopBar` (back button, small "MUSIC ROOM", title) and `AppBanner` (info, success, warning, error). | Figma Top bar `17:51830`, Banner `17:52580` | `/dev` shows the 4 banner kinds. A long title ends with "…" and is never cut. |
+| [ ] | 1.2 | **Buttons.** `PrimaryButton`, `SecondaryButton`, `SocialButton` and the "OR CONNECT WITH" line. States: normal, pressed, disabled, loading. Shown on `/dev`. They replace the 2 small private buttons of the Settings page (made in 0.8). | Figma components: Primary `17:50727`, Secondary `17:50782`, Social `17:50835` | `/dev` matches the Figma components. A test: a loading button shows a spinner and ignores taps. |
+| [ ] | 1.3 | **Text field.** `AppTextField`: label, hint, helper, error, focus line, password eye. It replaces the simple field of the Settings page (made in 0.8). Remember: Flutter adds 4 pixels on each side of the text (`inputGap`), so `contentPadding` is the Figma padding minus 4, and set `visualDensity: VisualDensity.standard`. | Figma Text field `17:51323` | `/dev` shows all the states. Tests: the eye shows and hides the password; an error shows its message. |
+| [ ] | 1.4 | **Top bar and banner.** `AppTopBar` (back button, small "MUSIC ROOM", title, and the profile button on the right) and `AppBanner` (info, success, warning, error). The top bar replaces the private one of the Settings page (made in 0.8). | Figma Top bar `17:51830`, Banner `17:52580` | `/dev` shows the 4 banner kinds. A long title ends with "…" and is never cut. |
 | [ ] | 1.5 | **Register — look.** The page. The button does nothing yet. | Figma `17:48555` | Matches the Figma picture at 390 px. |
 | [ ] | 1.6 | **Register — checks on the phone.** Name needed, email shape, password at least 8 characters. Messages under the fields. The button waits until all is valid. | Section 6.1 | Wrong values show the messages. Tests for the 3 rules. |
 | [ ] | 1.7 | **Register — live.** Send the form, show loading, go to the Verify page with the email, show backend errors under the field. | `POST auth/register/` | A new email gives 201 and the email appears in Mailhog. The same email again shows an error under the email field. |

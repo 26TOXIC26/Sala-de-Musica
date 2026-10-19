@@ -56,6 +56,10 @@ FLUTTER ?= $(shell which flutter 2>/dev/null || echo $(HOME)/develop/flutter/bin
 # The device for `make mobile-run`. chrome = the browser.
 # To use another one:       make mobile-run DEVICE=<device id>   (list them: flutter devices)
 DEVICE ?= chrome
+# The port of the page in Chrome (http://localhost:5000). We fix it on purpose: a browser
+# keeps the saved settings (like the server address) for one address AND one port, and
+# a random port would lose them at every run. If 5000 is busy:  make mobile-run WEB_PORT=5001
+WEB_PORT ?= 5000
 
 # Stops with a clear message when Flutter is not installed.
 check-flutter:
@@ -65,9 +69,9 @@ check-flutter:
 mobile-deps: check-flutter
 	cd mobile && $(FLUTTER) pub get
 
-# Run the app. Press q in the terminal to stop it.
+# Run the app (in Chrome: http://localhost:5000). Press q in the terminal to stop it.
 mobile-run: check-flutter
-	cd mobile && $(FLUTTER) run -d $(DEVICE)
+	cd mobile && $(FLUTTER) run -d $(DEVICE) $(if $(filter chrome web-server,$(DEVICE)),--web-port=$(WEB_PORT))
 
 # Run the tests of the app.
 mobile-test: check-flutter

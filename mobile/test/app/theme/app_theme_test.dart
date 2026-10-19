@@ -1,6 +1,7 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +15,19 @@ void main() {
     expect(theme.colorScheme.onPrimary, AppColors.textOnPrimary);
     expect(theme.colorScheme.surface, AppColors.surfaceCard);
     expect(theme.colorScheme.onSurface, AppColors.textPrimary);
+  });
+
+  test('controls have the same size on a phone and on a computer', () {
+    // By default Flutter uses a smaller "compact" size on a computer. The
+    // design has fixed sizes, so the theme asks for the normal size.
+    for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        expect(AppTheme.dark.visualDensity, VisualDensity.standard);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
   });
 
   test('the dark theme gives Material widgets the text styles of Figma', () {

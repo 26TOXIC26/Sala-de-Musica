@@ -22,6 +22,10 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      // The design has fixed sizes. By default Flutter makes controls smaller
+      // on a computer or in Chrome ("compact"), so we ask for the normal size
+      // everywhere.
+      visualDensity: VisualDensity.standard,
       // The page behind everything.
       scaffoldBackgroundColor: AppColors.backgroundPage,
       // The text styles of Figma. Material widgets (the top bar, buttons, text
