@@ -282,10 +282,13 @@ Kol mini phase katmchi b nfs l-tartib:
 2. *Mochkil (bug dyali)*: kan-7ayd l-`/` men l-lekhr, w `http://` bo7do kan-ydir `http:` (7aydt `//` dyal protocole). *7all*: l-boucle kat-wqaf 9bel ma t-7ayd `://`. Test jdid.
 3. *Mochkil*: l-champ fl-Chrome ban **40 px** w Figma **48 px**; w l-text bda b **4 px** zyada. *Sbab 1*: Flutter f kompyuter/Chrome kayst3ml **densité "compact"** (kay-sghr l-controls b 8 px). *7all*: `visualDensity: VisualDensity.standard` f theme (w f l-champ). *Sbab 2*: Flutter kay-zid 4 px mn 3ndo f kol janib (`inputGap`) → `contentPadding` kter men Figma b 4: `12` w `10` bach ywsl **16** w **14**. Test jdid kay-chof l-champ b **android** w b **linux**. Daba l-champ **b nfs l-9iyas dyal Figma** (48 px, l-text men 16 px).
 4. *Mochkil*: `flutter run` kay-khtar **port 3chwa2i** f Chrome, w localStorage **kay7fd l-data l kol adresse+port**. Ya3ni mor ma t3awd `make mobile-run`, l-adresse l-mahfouda **kat-ban dayra**. *7all*: **port tabit 5000** (`WEB_PORT`).
-5. **Figma ma fihch kolchi**: card Server f Figma **ma fihach Save w Use default** (fiha "Test connection" w pill "Connected"). L-plan hna zad Save w Use default, w nsakhna l-chakl dyal l-boutons sghar dyal Figma (Save cyan, Use default gris). Champ f Figma f 7alat l-error 3ndo ghir **khat 7awlih**, **bla message**: ana ktebt l-message taht l-champ b style dyal l-helper w couleur l-error. W top bar f Figma fih **bouton dyal profile** l-lyamin: ma tzadch (ghadi yji m3a l-top bar l-7a9i9i f 1.4).
+5. *Mochkil (ban mor ma kmlat phase, f terminal dyalk)*: `MissingPluginException(No implementation found for method getAll on channel plugins.flutter.io/shared_preferences)`.
+   *Sbab*: `flutter run` kan khdam men **15:59**, w `shared_preferences` tzad f **19:37**. Package li fih **plugin** (code dyal platform) kaytsjjel f l-app **mra wa7da mli kaybda** `flutter run`; `r` (hot reload) w `R` (hot restart) **ma kay3awdoush** had t-sjil. Ma kayn ta ghalat f l-code: t2akkdt belli build jdid kay-tsjjel `SharedPreferencesPlugin`.
+   *7all*: `q` f terminal (twqqaf `flutter run`) w men jdid `make mobile-run`. **9a3ida l-mostaqbal**: kol mra kan-zido package jdid (khssatan li fih plugin: `shared_preferences`, `device_info_plus`, `package_info_plus`, `geolocator`...), **twqqaf w 3awd lanci** `flutter run`, ma tkfich `r` wlla `R`.
+6. **Figma ma fihch kolchi**: card Server f Figma **ma fihach Save w Use default** (fiha "Test connection" w pill "Connected"). L-plan hna zad Save w Use default, w nsakhna l-chakl dyal l-boutons sghar dyal Figma (Save cyan, Use default gris). Champ f Figma f 7alat l-error 3ndo ghir **khat 7awlih**, **bla message**: ana ktebt l-message taht l-champ b style dyal l-helper w couleur l-error. W top bar f Figma fih **bouton dyal profile** l-lyamin: ma tzadch (ghadi yji m3a l-top bar l-7a9i9i f 1.4).
 
 **Kifach tchecki** (hadi hiya l-check dyal l-plan; jerrebtha ana f Chrome 7a9i9i b l-protocole DevTools):
-1. `make mobile-run` → Chrome f `http://localhost:5000`.
+1. Ila kan `flutter run` khdam men 9bel, **twqqfo b `q`** (chof mochkil #5 fo9). Mor `make mobile-run` → Chrome f `http://localhost:5000`.
 2. Tab **Profile** → **Settings**.
 3. Mse7 l-adresse w kteb `http://192.168.1.20:8000/` → **Save** → kat-ban "Saved." w l-adresse **bla `/`** f l-lekhr.
 4. **F5** (reload): l-adresse **mazal temma**.
@@ -308,6 +311,7 @@ Kol mini phase katmchi b nfs l-tartib:
 - **`shared_preferences`**: 7fd data sghira (kay-khdem b localStorage f web).
 - **`ProviderScope`**: l-mkan fin kay3ichou l-providers dyal l-app.
 - **`VisualDensity`**: 7ajm l-controls (compact/standard).
+- **plugin**: package fih code dyal platform (Android, iOS, web), khassu y-tsjjel f l-app mra wa7da mli kaybda `flutter run`.
 
 ---
 
@@ -367,7 +371,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **test / testWidgets** | code li kay-tchecki bli l-code l-akhor khddam sa7i7. |
 | **flutter analyze** | kay9ra l-code w kay-qoul wach kayn ghalat awla qawa3id ma mtbou3ach. |
 | **hot reload (`r`)** | kay-tbddel l-code f Chrome f tawani bla ma y-khssr l-état. |
-| **hot restart (`R`)** | kay3awd kaylanci l-app men l-awal. |
+| **hot restart (`R`)** | kay3awd kaylanci l-app men l-awal (walakin ma kay-tsjjelch plugins jdad: khass twqqaf `flutter run` w t3awd tlanci). |
 | **commit** | "nqta" f l-historique dyal git: tswira dyal l-code f dak l-wa9t m3a smiya. |
 | **branch** | khit mouwazi dyal l-commits. |
 | **rollback** | rje3 l l-7ala l-9dima (l-code li kteb tmsa7). |
