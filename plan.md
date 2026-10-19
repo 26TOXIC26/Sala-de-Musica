@@ -368,6 +368,35 @@ Some colors are used with transparency (for example the bottom bar is `backgroun
 
 Put the fonts in `assets/fonts` (both are free). Export the icons from Figma as SVG into `assets/icons`. The Figma download links expire after 7 days, so save the files in the project.
 
+**In the code (made in 0.6):** the fonts are in `mobile/assets/fonts` (Inter 4.1 and Plus Jakarta Sans 2.7.1: 5 files, their license texts and a README) and are registered in `mobile/pubspec.yaml`. The text styles are in `mobile/lib/app/theme/app_text.dart`: the Figma style `Title/22/SemiBold` is `AppText.title22`. `AppTheme` puts them in the Material text theme, so the top bar, the buttons and the text fields use them too. The page `/dev` shows every style with its numbers. The test `app_text_test.dart` compares the code with a snapshot of the Figma styles read on 2026-10-19. We also compared 5 real Figma texts with the same texts in Flutter, and the sizes were the same (1 px more or less is only anti-aliasing).
+
+Figma has 22 text styles. Most of them are the same font, size and weight with another line height, so `AppText` has 11 styles. If a page needs another line height, write `AppText.body14SemiBold.copyWith(height: 20 / 14)` (the line height divided by the font size). *Auto* means that Figma lets the line follow the font (about 1.21 times the font size). The normal `AppText` style has a taller line, so use `.copyWith(height: 1.21)` only when a box must be exactly as high as in Figma. The numbers are text pieces in Figma (Page 1 and the Components page).
+
+| Figma text style (after `Music Room/`) | Used | In Dart |
+|---|---|---|
+| `Title/28/SemiBold — 36 tracking -0.5` | 10 | `AppText.title28` |
+| `Title/28/SemiBold Italic — 36 tracking -0.5` | 10 | `AppText.title28Italic` (one accent word, for example "together.") |
+| `Title/28/SemiBold — Auto tracking -0.7` | 1 | `AppText.title28.copyWith(letterSpacing: -0.7)` |
+| `Title/22/SemiBold — 28 tracking -0.5` | 64 | `AppText.title22` |
+| `Title/18/SemiBold — 28 tracking -0.5` | 14 | `AppText.title18` |
+| `Title/18/SemiBold — 26` | 0 | not used in Figma (use `AppText.title18`) |
+| `Body/14/Regular — 22` | 90 | `AppText.body14` |
+| `Body/14/Regular — Auto` | 6 | `AppText.body14` |
+| `Body/14/Medium — 22` | 16 | `AppText.body14Medium` |
+| `Body/14/Medium — 20` | 2 | `AppText.body14Medium.copyWith(height: 20 / 14)` |
+| `Body/14/Medium — Auto` | 6 | `AppText.body14Medium` |
+| `Body/14/Semi Bold — 22` | 92 | `AppText.body14SemiBold` |
+| `Body/14/Semi Bold — 20` | 30 | `AppText.body14SemiBold.copyWith(height: 20 / 14)` (button text) |
+| `Body/14/Semi Bold — Auto` | 2 | `AppText.body14SemiBold` |
+| `Body/12/Regular — 18` | 148 | `AppText.body12` |
+| `Body/12/Medium — 18` | 139 | `AppText.body12Medium` |
+| `Body/12/Medium — 20` | 34 | `AppText.body12Medium.copyWith(height: 20 / 12)` |
+| `Body/12/Medium — Auto` | 23 | `AppText.body12Medium` |
+| `Body/12/Medium — 18 tracking 0.8` | 6 | `AppText.body12Medium.copyWith(letterSpacing: 0.8)` |
+| `Body/12/Semi Bold — 20` | 37 | `AppText.body12SemiBold` |
+| `Label/12/Medium — 16 tracking 0.6` | 48 | `AppText.label` (type the text in capital letters) |
+| `Label/12/Medium — Auto tracking 0.6` | 4 | `AppText.label` |
+
 ### 4.4 Rules for the whole app
 
 1. **Server address is a setting** (saved on the phone). Default is by platform (see 2.5).
@@ -412,7 +441,7 @@ Still open (on purpose):
 - Chips and cards cut at the right edge on Events Discovery, Home and Playlists Library are **sideways-scrolling rows**. Build them as horizontal lists.
 - The Welcome teaser card ("Now streaming nearby") needs a login to read real data (see 5.1).
 - Error, warning and info banners all look similar in the teal theme (see 4.3).
-- Figma has 22 text styles, some almost the same (they differ only in line height). Flutter needs about 10 text styles, so map them by size and weight.
+- The 11 original frames (`1:*`) use raw text values, not the Figma text styles: about 500 text pieces (for example Inter Medium 12 px with letter spacing 0.24, where the style has 0). The 30 new frames (`17:*`) and the Components page use the 22 styles (782 pieces). In Flutter we use the nearest `AppText` style (see 4.3), and the difference is a pixel or two. A few sizes have no style at all: 9, 10 and 11 px (pills, avatar letters), 16 px, and some Bold text. We decide for each one on the page that needs it: use the nearest style, or add a style in Figma and in `AppText`.
 
 ---
 
@@ -743,15 +772,15 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
 9. **Chrome first.** The early steps run in Chrome, inside a phone-wide column (390 px, like Figma). The Android emulator comes in 0.10 (we can wait until Phase 4, where GPS matters). To test two people at the same time, use a normal window and a private (incognito) window.
 10. **The plan can change.** If a step is too big or wrong, we fix this file first. Then we build.
 
-### 8.2 Where we are (2026-10-18)
+### 8.2 Where we are (2026-10-19)
 
 - **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
 - **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready. The **Android SDK is not installed**. To see the app live: open a terminal in the repo root and run `make mobile-run`. Chrome opens. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4).
-- **`mobile/`:** the Flutter project exists (made in 0.3). In development it opens on the style guide page `/dev` (the colors). The release app shows a "Music Room" text. Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
+- **`mobile/`:** the Flutter project exists (made in 0.3). In development it opens on the style guide page `/dev` (the text styles and the colors). The release app shows a "Music Room" text. Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
 - **Figma:** ready (41 frames; colors and fonts as in 4.3).
-- **Git:** the work is on the branch `flutter-app`, one commit per mini phase (the commit message starts with the mini phase number). `main` is not touched, and nothing is pushed.
-- **Done so far:** 5 of 110 mini phases (0.1 to 0.5).
-- **Next mini phase: 0.6**
+- **Git:** the work is on the branch `flutter-app`, one commit per mini phase (the commit message starts with the mini phase number). `main` is not touched, and nothing is pushed. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
+- **Done so far:** 6 of 110 mini phases (0.1 to 0.6).
+- **Next mini phase: 0.7**
 
 ### 8.3 The map
 
@@ -777,7 +806,7 @@ How to read the tables below: **Done** is the box we tick. **Figma · Backend** 
 | [x] | 0.3 | **Flutter project "hello".** Remove the empty `mobile/` folders, run `flutter create`, replace the demo with a centered "Music Room" text inside a phone-wide column. Decide the Android package name (Google sign-in needs it later). *You learn: widget, `main()`, hot reload.* | `~/develop/flutter` | `flutter run -d chrome` shows the text. `flutter analyze` and `flutter test` are green. |
 | [x] | 0.4 | **Makefile targets** `mobile-deps`, `mobile-run`, `mobile-test`, `mobile-analyze`. The subject wants the dependencies to install with one command. | Root `Makefile`. Gap C3 (only if you agree). | From the repo root: `make mobile-deps && make mobile-test` works. |
 | [x] | 0.5 | **Colors.** `AppColors` from the Figma color variables (table in 4.3) and a dark theme. A dev-only page `/dev` shows every color. *You learn: `ThemeData`.* | Figma variables "Music Room — Colors" | On `/dev` each of the 27 colors has the same name and value as in Figma. (The helper variables like `…/opacity-30` are not copied: we use `withValues(alpha: …)`.) |
-| [ ] | 0.6 | **Fonts and text styles.** Inter and Plus Jakarta Sans in `assets/fonts`. About 10 styles in `AppText`, shown on `/dev`. | Figma text styles (4.3) | The text on `/dev` looks like the Figma text (side-by-side picture). |
+| [x] | 0.6 | **Fonts and text styles.** Inter and Plus Jakarta Sans in `assets/fonts`. About 10 styles in `AppText`, shown on `/dev`. | Figma text styles (4.3) | The text on `/dev` looks like the Figma text (side-by-side picture). |
 | [ ] | 0.7 | **Router and 4 tabs.** `go_router` with Home, Events, Playlists, Profile (empty pages) and the bottom bar. *You learn: routes.* | Figma bottom bar (inside `1:779`) | Tabs switch the page and the address (`/events`). Each tab keeps its place. Browser Back works. |
 | [ ] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
 | [ ] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |

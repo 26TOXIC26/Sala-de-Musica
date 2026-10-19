@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_text.dart';
 
 /// The look of the whole app.
 ///
@@ -8,7 +9,7 @@ import 'app_colors.dart';
 /// (a button, a text, a page...) asks the theme: "which color should I use?".
 /// So when we set the theme once, the whole app follows.
 ///
-/// The fonts and text styles come in mini phase 0.6.
+/// The colors come from `AppColors`, the text styles from `AppText`.
 class AppTheme {
   // This class only holds the theme, so nobody should make an object of it.
   AppTheme._();
@@ -23,6 +24,9 @@ class AppTheme {
       brightness: Brightness.dark,
       // The page behind everything.
       scaffoldBackgroundColor: AppColors.backgroundPage,
+      // The text styles of Figma. Material widgets (the top bar, buttons, text
+      // fields...) take their text style from here.
+      textTheme: AppText.textTheme,
       // `ColorScheme` is the small set of main colors that Material widgets use.
       colorScheme: const ColorScheme.dark(
         primary: AppColors.actionPrimary,

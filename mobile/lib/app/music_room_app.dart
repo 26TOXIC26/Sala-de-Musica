@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../features/dev/style_guide_page.dart';
 import '../shared/widgets/phone_column.dart';
+import 'theme/app_text.dart';
 import 'theme/app_theme.dart';
 
 /// The biggest widget: it holds the whole app.
@@ -48,12 +49,12 @@ class HelloPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `const` means "this never changes", so Flutter can reuse it (faster).
-    return const Scaffold(
+    return Scaffold(
       // `Scaffold` is the frame of a page: background, top bar, body...
       body: Center(
         // `Center` puts its child in the middle.
-        child: Text('Music Room', style: TextStyle(fontSize: 28)),
+        // `Text` shows words. `AppText.title28` is the biggest title of Figma.
+        child: Text('Music Room', style: AppText.title28),
       ),
     );
   }

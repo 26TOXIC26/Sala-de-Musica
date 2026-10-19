@@ -1,5 +1,6 @@
 import 'package:app/app/music_room_app.dart';
 import 'package:app/app/theme/app_colors.dart';
+import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/features/dev/style_guide_page.dart';
 import 'package:flutter/material.dart';
@@ -24,12 +25,16 @@ void main() {
     expect(Theme.of(context).scaffoldBackgroundColor, AppColors.backgroundPage);
   });
 
-  testWidgets('the Hello page says "Music Room"', (tester) async {
+  testWidgets('the Hello page says "Music Room" in the title font', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.dark, home: const HelloPage()),
     );
 
     expect(find.text('Music Room'), findsOneWidget);
+    final text = tester.widget<Text>(find.text('Music Room'));
+    expect(text.style?.fontFamily, AppText.titleFont);
   });
 
   testWidgets('on a wide window the page is a 390 px column', (tester) async {
