@@ -1,0 +1,980 @@
+# Music Room — Flutter Front-End Plan
+
+Date: 2026-10-16 (updated 2026-10-18: the work is now cut into mini phases, see part 8)
+Design: [Figma file](https://www.figma.com/design/5MmL1ZqWdpRW1DGLKcUvcJ/Untitled?node-id=0-1) (11 original phone screens, plus 30 added on 2026-10-17, all 390 px wide)
+Rules: `en.subject.pdf` (42 "Music Room")
+Backend: `backend/` in this repo (Django)
+
+This plan says **what we build in Flutter, page by page, and how each page talks to the backend**. It also describes the whole infrastructure: what runs, how to start it, and how a phone reaches it.
+
+**Start at part 8.** There the work is cut into small mini phases (one page, or less). We do one at a time and stop after each.
+
+> I wrote this by reading the backend code and looking at the Figma screens. I did not start the backend. Things marked "(code read)" were not run. On 2026-10-18 I checked that the backend runs on this computer and that the alice login works.
+
+Status words used in this file:
+- **Ready** = the code exists in the backend today.
+- **Partly** = it works, but something the design needs is missing.
+- **Missing** = nothing in the backend yet.
+
+## Contents
+
+1. [Big picture](#1-big-picture)
+2. [Infrastructure](#2-infrastructure)
+3. [Backend cheat sheet](#3-backend-cheat-sheet)
+4. [The Flutter app](#4-the-flutter-app)
+5. [Pages drawn in Figma (11)](#5-pages-drawn-in-figma)
+6. [Extra pages (now drawn in Figma)](#6-extra-pages-now-drawn-in-figma)
+7. [Backend problems and decisions](#7-backend-problems-and-decisions)
+8. [Mini phases (the build order)](#8-mini-phases-the-build-order)
+9. [Subject checklist](#9-subject-checklist)
+10. [Be ready to explain](#10-be-ready-to-explain)
+11. [Small glossary](#11-small-glossary)
+
+---
+
+## 1. Big picture
+
+Music Room is a mobile app where people share music live. They suggest tracks, vote on the queue, and edit playlists together.
+
+- The **Flutter app** is only a *remote control*. It shows data and sends actions. It does not keep the truth.
+- The **backend** is the truth. All data is stored in Postgres.
+- **Live parts** (queue votes, playlist changes) use a WebSocket. This is a connection that stays open, so the server can push changes to every phone.
+
+The subject asks for 3 services. We must do at least 2.
+
+| Service | Backend | Figma | Our plan |
+|---|---|---|---|
+| Music Track Vote (events) | Ready | yes | Phase 4 |
+| Music Playlist Editor | Ready, small fixes needed | yes | Phase 5 |
+| Music Control Delegation | **Missing** | yes | Phase 7, optional |
+
+```
+  PHONE (Flutter app)                       COMPUTER / SERVER (Docker)
+ +---------------------+   REST (JSON)    +-----------------------------+
+ | Screens             | ---------------> | backend (Django + Daphne)   |----> postgres (all data)
+ | State (Riverpod)    | <--------------- |   /api/...      port 8000   |----> redis    (live messages)
+ | API client (Dio)    |   WebSocket      |   /ws/...                   |----> mailhog  (test emails)
+ | Audio player        | <==============> |                             |
+ +---------------------+                  +--------------+--------------+
+    |         |                                           |
+    |         +-- Google / Facebook login SDK             +----> Deezer API (search + 30 s previews)
+    |             gives a token -> we send it to backend  +----> Google / Facebook (token check)
+    +-- GPS (only for rooms limited by location)
+```
+
+---
+
+## 2. Infrastructure
+
+### 2.1 What runs today (`docker-compose.yml`)
+
+| Service | Image | Port on your computer | Job |
+|---|---|---|---|
+| `postgres` | postgres:16-alpine | 5433 | Main database (`musicroom_db`). Data kept in volume `postgres_data`. |
+| `redis` | redis:7-alpine | 6379 | Carries live messages between backend processes (Django Channels). |
+| `mailhog` | mailhog/mailhog | 1025 (SMTP), **8025** (web) | Catches the verification and password-reset emails. Read them at http://localhost:8025. |
+| `backend` | built from `backend/Dockerfile` (Python 3.11) | **8000** | Waits for the DB, runs migrations, starts `daphne` (serves REST and WebSocket). |
+
+Useful addresses (replace `localhost` with the server address on a phone):
+
+| What | URL |
+|---|---|
+| API base | `http://localhost:8000/api/` |
+| Swagger (API docs, required by the subject) | `http://localhost:8000/api/docs/` |
+| ReDoc / OpenAPI file | `/api/redoc/` and `/api/schema/` |
+| Django admin (see data and audit logs) | `/admin/` |
+| WebSocket base | `ws://localhost:8000/ws/` |
+| Old web test player (dev only) | `/player/` |
+
+### 2.2 First run
+
+1. Create the `.env` file in the repo root (see 2.4). The backend container will not start without it.
+2. `make up` (build and start everything).
+3. `make seed` (demo users, one event, one playlist).
+4. Open `/api/docs/` and `localhost:8025` to check.
+
+Demo accounts created by `make seed` (these are already in the repo, dev only):
+
+| Account | Password |
+|---|---|
+| `alice@42.fr` | `Password123!` |
+| `bob@42.fr` | `Password123!` |
+| `admin@musicroom.local` | `AdminPassword123!` |
+
+Alice and Bob are already friends. The seed event "42 School Rooftop Party" has no license switched on, so voting is open. To test location rules, create a new event with the location license on.
+
+### 2.3 Makefile commands
+
+| Command | What it does |
+|---|---|
+| `make up` / `make down` | Start (and build) / stop |
+| `make logs` | Follow backend logs |
+| `make migrate` | `makemigrations` + `migrate` |
+| `make seed` | Demo data |
+| `make createsuperuser` | Admin user |
+| `make shell` | Django shell |
+| `make test` | Backend tests (auth, users, music, events, playlists, audit logs) |
+| `make clean` | Stop and **delete the volumes** (database is lost) |
+| `make fclean` / `make re` | Same as `clean` plus `docker system prune -af`. **This deletes all unused Docker images and containers on your whole computer, not only this project.** |
+| `make mobile-deps` | Download the Dart packages of the app (`flutter pub get`) |
+| `make mobile-run` | Run the app in Chrome (`flutter run -d chrome`). Press `q` to stop it. Another device: `make mobile-run DEVICE=<id>` |
+| `make mobile-test` | Run the tests of the app |
+| `make mobile-analyze` | Look for mistakes and style problems in the code |
+
+Tip: `daphne` does not reload by itself. After you change backend code, run `docker compose restart backend`.
+
+The `mobile-*` commands find Flutter in your PATH, or in `~/develop/flutter/bin`. To use another Flutter: `make mobile-test FLUTTER=/path/to/flutter`. If Flutter is missing, they stop with a clear message.
+
+### 2.4 The `.env` file
+
+The repo has `.env.example` (committed, no real secret). Your own `.env` is a copy of it with a new random `SECRET_KEY`. Git ignores `.env` (a rule in the root `.gitignore`). Both files were made in mini phase 0.1.
+
+To make `.env` on a new computer:
+
+```
+cp .env.example .env
+```
+
+Then change `SECRET_KEY` in `.env` to a long random text, for example the output of `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`.
+
+The settings have defaults for everything, so a very small file is enough. These lines are active in `.env.example`:
+
+```
+SECRET_KEY=...
+DEBUG=True
+ALLOWED_HOSTS=*
+JWT_ACCESS_MINUTES=60
+JWT_REFRESH_DAYS=7
+APP_URL=http://localhost:8000
+```
+
+The subject is strict about this: **passwords and keys must live only in `.env`, and `.env` must be ignored by git.** (See C6 in part 7: the dev database password is still written in `docker-compose.yml`.)
+
+Other settings you can change in `.env` are in the example file, commented out: `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `DB_*`, `REDIS_HOST/PORT`, `USE_SQLITE`. If you change a `DB_*` value, change it in `docker-compose.yml` too.
+
+### 2.5 How the phone finds the backend
+
+The app must let the user type the server address (subject V.5). Defaults:
+
+| Where the app runs | Server address to use |
+|---|---|
+| Android emulator | `http://10.0.2.2:8000` |
+| iOS simulator | `http://localhost:8000` |
+| Real phone, same Wi-Fi | `http://<your computer IP>:8000` (open port 8000 in the firewall) |
+| Real Android phone with USB | run `adb reverse tcp:8000 tcp:8000`, then use `http://localhost:8000` |
+
+The WebSocket address is the same host with `ws://` instead of `http://` (and `wss://` for `https://`).
+
+Two things that block plain `http://` in development:
+- **Android:** allow clear-text traffic in the *debug* manifest (`android:usesCleartextTraffic="true"`).
+- **iOS:** add an App Transport Security exception in `Info.plist` for local network.
+
+Use HTTPS and WSS for any real deployment.
+
+### 2.6 What the backend logs (subject V.6)
+
+The app sends 3 headers on every request. The backend saves them in the `AuditLog` table (with user, method, path, status, IP, time):
+
+| Header | Example |
+|---|---|
+| `X-Client-Platform` | `Android` or `iOS` |
+| `X-Device-Model` | `Pixel 8` |
+| `X-App-Version` | `1.0.0` |
+
+WebSocket connections are not logged. Every *change* goes through REST, so every action is still logged.
+
+### 2.7 Testing, load test and CI
+
+- **Backend:** `make test`.
+- **Flutter:** unit tests (API client, token refresh, models), widget tests for key pages, one integration test for the happy path. Run `flutter analyze` too.
+- **Load test (subject V.7):** the k6 script is `backend/benchmarks/load_test_k6.js`. It ramps to 500 users and checks that 95% of requests are under 400 ms with fewer than 2% errors. Run it with:
+  `k6 run -e TARGET_URL=http://localhost:8000 -e TEST_JWT=<access token> -e EVENT_ID=<uuid> -e TRACK_ID=<uuid> backend/benchmarks/load_test_k6.js`
+  The report must also say what machine ran the server (CPU, RAM, cloud or local). The script tests REST only, not WebSocket.
+- **CI (subject V.8):** there is no CI file yet. Add a GitHub Actions workflow with two jobs: (1) backend tests with Postgres and Redis, (2) `flutter analyze` and `flutter test`.
+
+### 2.8 Later: running it on a server
+
+Use the same `docker-compose.yml` on a small VPS. Put Caddy or Nginx in front for HTTPS and WSS. Set `DEBUG=False`, a real `SECRET_KEY`, a real `ALLOWED_HOSTS`, and close CORS. To handle more users, run more backend containers that share the same Postgres and Redis.
+
+---
+
+## 3. Backend cheat sheet
+
+All paths start with `/api/`. Lists are **not paged** (they return a plain JSON array).
+
+### 3.1 Login rules
+
+- Send `Authorization: Bearer <access token>` on every call, except the public ones: `register`, `verify-email`, `resend-verification`, `login`, `refresh`, `forgot-password`, `reset-password`, and `social` (when logging in).
+- Do **not** attach a token to public calls. An old token makes them fail with 401.
+- Access token lives 60 min. Refresh token lives 7 days.
+- **Refresh tokens rotate:** `POST auth/refresh/` returns a *new* refresh token and blocks the old one. Always save the new one. Never run two refreshes at the same time.
+
+### 3.2 Calls
+
+| Area | Call | Body → Result |
+|---|---|---|
+| Auth | `POST auth/register/` | `{email, password (min 8), display_name}` → 201, sends the verification email |
+| | `POST auth/verify-email/` | `{token}` → `{tokens, user}` (logs the user in). `GET ?token=` also works. |
+| | `POST auth/resend-verification/` | `{email}` → always 200 |
+| | `POST auth/login/` | `{email, password}` → `{tokens:{access,refresh}, user}`. 401 wrong password. **403 with `needs_verification:true`** if email not verified. |
+| | `POST auth/refresh/` | `{refresh}` → `{access, refresh}` |
+| | `POST auth/logout/` | `{refresh}` (with Bearer) → blocks that refresh token |
+| | `POST auth/forgot-password/` | `{email}` → always 200 |
+| | `POST auth/reset-password/` | `{token, new_password}` |
+| | `POST auth/change-password/` | `{old_password, new_password}` (Bearer) |
+| | `POST auth/social/` | `{provider:"google" or "facebook", token}`. Without Bearer = log in or register. **With Bearer = link the account to me.** |
+| | `GET auth/me/` | → my short user object |
+| Users | `GET` / `PATCH users/me/` | my full profile (see 3.3) |
+| | `GET users/search/?q=` | up to 20 users (public fields), not me |
+| | `GET users/{id}/` | someone's profile. Friends also get `friends_only_bio`. |
+| | `GET users/friendships/` | all my friend rows (all statuses) |
+| | `POST users/friendships/` | `{receiver: <user id>}` → new request (PENDING) |
+| | `GET users/friendships/received/` and `.../sent/` | incoming pending / my sent |
+| | `POST users/friendships/{id}/accept/` and `.../reject/` | only the receiver can do it |
+| Music | `GET music/search/?q=&limit=` | list of tracks from Deezer |
+| Events | `GET events/` | events I can see: public + mine + invited |
+| | `POST events/` | create (I become the host) |
+| | `GET events/{id}/` | one event |
+| | `GET events/{id}/queue/` | tracks sorted by score, with `my_vote` |
+| | `POST events/{id}/tracks/` | suggest a track. 400 if already in the queue. |
+| | `POST events/{id}/tracks/{trackRowId}/vote/` | `{value: 1 or -1, latitude?, longitude?}` → `{track_id, new_score, my_vote}`. Same value again = remove my vote. |
+| | `POST events/{id}/invite/` | `{user_id}` (host only) |
+| | `GET events/invitations/` | events I was invited to |
+| Playlists | `GET playlists/` | public + mine + I am a member. Each one includes its `tracks`. |
+| | `POST playlists/` | `{title, description?, is_public?, requires_license?}` → I become OWNER |
+| | `GET playlists/{id}/` | one playlist with `version` and sorted `tracks` |
+| | `POST playlists/{id}/members/` | `{user_id, role: "EDITOR" or "VIEWER"}` (creator only) |
+| | `POST playlists/{id}/tracks/` | add a track at the end |
+| | `DELETE playlists/{id}/tracks/{trackRowId}/` | remove a track |
+| | `PUT playlists/{id}/reorder/` | `{track_id (row id), prev_position?, next_position?, expected_version}` → `{new_version, new_position}`. **409** `{conflict:true}` if someone else changed the order first. |
+| Logs | `GET logs/` | last 100 audit rows (see G4) |
+
+### 3.3 Main objects (JSON fields)
+
+| Object | Fields |
+|---|---|
+| User (login) | `id, email, display_name, avatar_url, is_email_verified` |
+| My profile | `id, email, display_name, avatar_url, public_bio, friends_only_bio, private_notes, music_preferences (list of text), date_joined` |
+| Other profile | `id, display_name, avatar_url, public_bio, music_preferences` (+ `friends_only_bio` for friends) |
+| Friendship | `id, sender, sender_name, sender_avatar, receiver, receiver_name, receiver_avatar, status (PENDING, ACCEPTED, REJECTED), created_at` |
+| Track (search) | `track_id, title, artist, album, album_art_url, duration_sec, preview_audio_url` |
+| Event | `id, title, description, creator, creator_name, is_public, requires_invite_license, requires_geo_time_license, geo_latitude, geo_longitude, geo_radius_meters, time_window_start, time_window_end, tracks_count, created_at` |
+| Event track | `id, track_id, title, artist, album_art_url, duration_sec, preview_audio_url, score, added_by (id only), added_at, my_vote (1, -1 or 0)` |
+| Playlist | `id, title, description, creator, creator_name, is_public, requires_license, version, tracks_count, tracks, created_at, updated_at` |
+| Playlist track | `id, track_id, title, artist, album_art_url, preview_audio_url, duration_sec, position (decimal), added_by (id only), added_at` |
+
+**Two ids per track.** `track_id` is the Deezer id (text). `id` is our own row id (UUID). Voting, removing and reordering use the row `id`. In the reorder body the field is called `track_id`, but it must be the row `id`.
+
+### 3.4 WebSocket (the server only pushes; changes are made with REST)
+
+| Address | Message from server | What to do |
+|---|---|---|
+| `/ws/events/{eventId}/` | `{"type":"QUEUE_UPDATED","queue":[...]}` after every suggest or vote | Replace the order and scores. **Keep your own `my_vote`** — the pushed items always say `my_vote: 0`. |
+| `/ws/playlists/{playlistId}/` | `{"type":"PLAYLIST_SYNCED","version":N,"tracks":[...]}` after add, remove or reorder | Replace the track list and the version. Your own changes come back too. That is fine. |
+
+The events socket answers `{"action":"ping"}` with `{"action":"pong"}`. There is no replay. After a reconnect, load the data again with REST.
+
+### 3.5 Errors
+
+| Code | Meaning | The app should |
+|---|---|---|
+| 400 | Wrong input. Body is `{field:[messages]}` or `{error:"text"}`. | Show the message at the field |
+| 401 | No token or expired (`{detail}`) | Refresh once. If it fails, go to Welcome. |
+| 403 | Not allowed (`{error}`, for example "outside the event perimeter") | Show the `error` text |
+| 404 | Not found, or a private item you cannot see | "Not found" page |
+| 409 | Playlist order conflict | Reload the playlist and show the conflict card |
+| 5xx or no network | Server problem | Retry button. Keep old data on screen. |
+
+---
+
+## 4. The Flutter app
+
+### 4.1 Where it lives
+
+A new folder `mobile/` next to `backend/`. Flutter 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH, so run `export PATH="$HOME/develop/flutter/bin:$PATH"` first. Chrome works as a test device. The Android SDK is not installed yet (mini phase 0.10). iOS builds need a Mac.
+
+```
+mobile/
+  pubspec.yaml            pubspec.lock is committed
+  env/dev.json            default server address, Google client id (used with --dart-define-from-file)
+  assets/                 fonts/, icons/ (SVG from Figma), images/
+  lib/
+    main.dart
+    app/                  router (go_router), theme
+    core/                 api client (Dio), interceptors, WebSocket client, config (server address),
+                          secure storage, error parser, helpers (distance, time)
+    data/                 models (Dart classes), repositories: auth, users, music, events, playlists
+    features/
+      auth/  home/  events/  playlists/  player/  profile/  delegation/ (later)
+    shared/               AppCard, Pill, PrimaryButton, TrackTile, Avatar, EmptyState, ErrorView, AppHeader
+  test/
+```
+
+Flow of data: **widget → provider → repository → API client**. The subject also says dependencies must install from a clone with a Makefile. The Makefile targets (`make mobile-deps`, `make mobile-run`, `make mobile-test`, `make mobile-analyze`) were added in mini phase 0.4. The folders above are the goal: we create each one in the mini phase that first needs it.
+
+### 4.2 Packages
+
+| Need | Package |
+|---|---|
+| Navigation | `go_router` |
+| State | `flutter_riverpod` |
+| HTTP | `dio` |
+| Live connection | `web_socket_channel` |
+| Save login tokens | `flutter_secure_storage` |
+| Save small settings (server address) | `shared_preferences` |
+| Play 30 s previews | `just_audio` |
+| GPS | `geolocator` |
+| Platform, device, version for the logs | `device_info_plus`, `package_info_plus` |
+| Google and Facebook login | `google_sign_in`, `flutter_facebook_auth` |
+| Images and SVG icons | `cached_network_image`, `flutter_svg` |
+| Share text | `share_plus` |
+| Dates | `intl` |
+| JSON models | `json_annotation`, `json_serializable`, `build_runner` |
+| Tests | `flutter_test`, `mocktail`, `integration_test` |
+
+Choose these now. Changing the state or routing package later is expensive.
+
+### 4.3 Theme (taken from Figma)
+
+The design is **dark only**. The **Figma color variables are the source of truth** (collection "Music Room — Colors"). On 2026-10-17 the whole file was moved to a cool teal/cyan theme (the old peach and gold colors are gone). Use these values for the Flutter `ColorScheme`:
+
+| Figma variable | Value | Used for |
+|---|---|---|
+| `background/page` | `#0D0E11` | Page background (also **text on the primary button**, as `text/on-primary`) |
+| `surface/card` | `#292A2D` | Cards (radius 12) |
+| `surface/text-field` | `#1B1B1F` | Text fields |
+| `surface/chip` | `#1F1F23` | Small buttons, chips |
+| `surface/raised` | `#343538` | Cover box, progress track |
+| `text/primary` | `#E3E2E6` | Main text |
+| `text/soft` | `#BBC6CA` | Secondary text |
+| `text/muted` | `#8C9DA3` | Hints, disabled |
+| `action/primary` (also `accent/cyan`) | `#5FA8B3` | Buttons, links, active tab, progress |
+| `status/success` | `#A5D2A2` | Live, public, success (text on it: `text/on-success` `#113816`) |
+| `status/warning`, `text/warning` | `#8FC7D1` | Warnings, gold-style badges |
+| `text/error` / `surface/error` | `#A9DCE5` / `#17343B` | Error banner text / background |
+| `brand/google-red/blue/yellow/green` | `#EA4335`, `#4285F4`, `#FBBC05`, `#34A853` | Google logo only |
+
+Some colors are used with transparency (for example the bottom bar is `background/page` at 95% with a blur, and photo badges are 80–90%). Read the opacity from the node, not from the variable name.
+
+**In the code (made in 0.5):** the colors are in `mobile/lib/app/theme/app_colors.dart`. The Figma name `surface/card` is `AppColors.surfaceCard` (no slash, next word with a capital letter). Figma has 45 variables: 27 are real colors, and 18 are helpers named like `action/primary/opacity-30`. We copy only the 27 and write `withValues(alpha: 0.3)` for the helpers. The dark `ThemeData` is `AppTheme.dark`. The page `/dev` lists the colors (it exists only outside the release app). The test `app_colors_test.dart` compares the code with a snapshot of the Figma variables read on 2026-10-19.
+
+**Heads up on error and warning:** in this teal theme the error banner is dark teal and the warning banner is also cyan, so they look like normal info banners. If you want errors to look different (for example soft red `#FFB4AB` on `#93000A`), add `status/error` in Figma first and then use it in the app.
+
+| Other token | Value |
+|---|---|
+| Shapes | Card radius 12, small radius 8, chips and badges fully round |
+| Sizes | Side padding 20, icon buttons 32 or 44, bottom bar 64 high |
+| Fonts | **Plus Jakarta Sans** for titles (SemiBold; italic accent words use *SemiBold Italic*). **Inter** for text (12 and 14 px, Regular, Medium, SemiBold). Small uppercase labels are 12 px, letter spacing 0.6. |
+
+Put the fonts in `assets/fonts` (both are free). Export the icons from Figma as SVG into `assets/icons`. The Figma download links expire after 7 days, so save the files in the project.
+
+### 4.4 Rules for the whole app
+
+1. **Server address is a setting** (saved on the phone). Default is by platform (see 2.5).
+2. **Every request** carries `X-Client-Platform`, `X-Device-Model`, `X-App-Version`.
+3. **Tokens** are kept in secure storage. A Dio interceptor adds the Bearer token and skips it on public calls. On 401 it refreshes **once at a time**, saves the **new** refresh token, and retries. If refresh fails, it logs out.
+4. **One error parser** turns `error`, `detail`, or the first field error into a friendly text.
+5. **Live data = REST first, then WebSocket updates.** Reconnect with a short wait that grows. After each reconnect, load again with REST. Show a small "Reconnecting" pill while the socket is down (this is the "Synced" chip in the Home header).
+6. **The server decides.** Hide buttons by role to be nice, but always show the server's `error` text if it says no.
+7. **Ask for permissions only when needed.** Location is asked only in rooms that use the location license.
+8. **Time:** send UTC ISO-8601 (`toUtc().toIso8601String()`). Show local time.
+9. **Every list has 3 states:** loading, empty, error.
+10. **Do not show fake data.** If the backend has nothing for a design element (for example "142 Followers"), hide it. Fake numbers will look bad in the defense.
+11. **Real images come from the API** (`album_art_url`, `avatar_url`). The photos in Figma are only examples. Use a placeholder when the value is empty.
+
+### 4.5 Routes
+
+| Route | Page |
+|---|---|
+| `/welcome`, `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Auth |
+| `/home`, `/events`, `/playlists`, `/profile` | The 4 tabs (bottom bar + mini player) |
+| `/events/create`, `/events/create/review` | Create room, step 1 and 2 |
+| `/events/:id` | Live room |
+| `/playlists/:id`, `/playlists/:id/members` | Playlist editor, members |
+| `/player` | Now Playing (full screen) |
+| `/profile/edit`, `/profile/friends`, `/profile/:userId`, `/settings` | Profile area |
+| `/devices` | Delegation (later) |
+| `/search-track` (modal) | Track search. Gets a "where to add" value: event or playlist. |
+
+### 4.6 Problems inside the Figma file
+
+Fixed in Figma on 2026-10-17:
+- Header titles ("Music Roon", and the cut titles on Live Room and Delegation). The empty logo placeholders in the 7 headers were removed.
+- The **Apple** button on Welcome is now **Facebook** (the backend only knows Google and Facebook).
+- "Invited Circle Only" now says *only invited people can vote on upcoming tracks*.
+- Text that was cut off: the Playlist Editor title (now ends with "…") and sync banner, the Welcome teaser card, the Create Room geofence line, and the Delegation standby device (its badge now wraps under the name). Some sample texts were shortened to fit.
+- Create Room step 2: the Edit / Launch buttons are now a real **bottom action bar** (same style as the other bottom bars), and the Launch label is one line.
+- Button label colors, banner link contrast, and badges that wrapped onto two lines.
+- The Google logo is colored everywhere. The italic accent words use Plus Jakarta Sans. The eyebrow labels are 12 px like the original design. The avatar button is hidden on the pre-login pages.
+- Colors on the original screens are bound to the Figma variables (only the green "Live / Public" pill colors are still fixed values). Transparent overlays keep their original opacity.
+
+Still open (on purpose):
+- Chips and cards cut at the right edge on Events Discovery, Home and Playlists Library are **sideways-scrolling rows**. Build them as horizontal lists.
+- The Welcome teaser card ("Now streaming nearby") needs a login to read real data (see 5.1).
+- Error, warning and info banners all look similar in the teal theme (see 4.3).
+- Figma has 22 text styles, some almost the same (they differ only in line height). Flutter needs about 10 text styles, so map them by size and weight.
+
+---
+
+## 5. Pages drawn in Figma
+
+Each page shows: what it does, the backend calls, what is missing, and notes. IDs like `G9` point to part 7.
+
+### 5.1 Welcome & Auth
+Route `/welcome` · Figma `1:2487`
+
+The user sees: a big picture, the logo, "Music sounds better together.", a teaser card ("Now streaming nearby"), the buttons Create account, Log in with Email, Google, Facebook, and the terms text.
+
+| User action | Call |
+|---|---|
+| App starts and tokens are saved | `GET auth/me/` → OK: go to `/home`. Fail: stay here. |
+| Create account | Open Register (6.1) |
+| Log in with Email | Open Login (6.2) |
+| Google | The Google SDK returns an ID token → `POST auth/social/ {provider:"google", token}` → `{tokens, user}` |
+| Facebook | Same call with `provider:"facebook"` and the Facebook access token |
+
+Missing: Apple login (the Apple button was replaced by Facebook in Figma). The teaser card needs a login to read events, so make it a fixed picture or remove it.
+
+Notes:
+- For social **login**, send no `Authorization` header.
+- While `DEBUG=True`, the backend accepts the fake token `dev-google-token:alice@42.fr`. Use it to build everything before Google Cloud is set up. This is dangerous outside dev (G7).
+- Set up the Google SDK with the *web* client ID, or it will not return an ID token.
+
+### 5.2 Home & Discovery
+Route `/home` (tab 1) · Figma `1:779`
+
+The user sees: header (title, cast icon, avatar), "Good evening, Maya" with a "Synced" chip, a nearby-room card with Join, three quick actions (Join Event, Create Room, New Playlist), "Community Queue In Play", "Curated Active Events", "Based on Your Taste", the mini player, and the bottom bar.
+
+| UI | Call |
+|---|---|
+| Name in the greeting, avatar | `GET auth/me/` |
+| Event cards | `GET events/`. The phone sorts and filters them (live now, near me). |
+| "Nearby" card and "120m away" | Computed on the phone: GPS against `geo_latitude/geo_longitude` of each event |
+| Community Queue card | Take the live event with the most tracks, then `GET events/{id}/queue/` and show the first track (title, artist, cover, `score`) |
+| "Based on Your Taste" | `GET playlists/` (public ones, newest first). Real matching by taste is not possible yet: playlists have no genre. |
+| Join Event | Go to the Events tab |
+| Create Room | Go to `/events/create` |
+| New Playlist | Open the create sheet (6.9) → `POST playlists/` |
+| "Synced" chip | Local state of the WebSocket |
+
+Missing: listener counts, RSVP counts, a "Live" flag, "Up next in 1:42", "+25 voting" (number of voters), a real beacon (iBeacon is a bonus).
+
+Notes: "Live" means *now is between `time_window_start` and `time_window_end`*. An event with no time window counts as always open. The header, mini player and bottom bar are shared by the 4 tabs.
+
+### 5.3 Events Discovery
+Route `/events` (tab 2) · Figma `1:502`
+
+The user sees: a search box, filter chips (Live now, Nearby, Starting soon, Public…), "Live Near You" with Join Room, "Your Invitations" with Accept / Decline, and "Popular Tonight" with RSVP / Request Invite.
+
+| UI | Call |
+|---|---|
+| All lists | `GET events/` once. Everything below is filtered on the phone. |
+| Search | Text match on `title`, `description`, `creator_name` |
+| Chips | Live now = inside time window. Nearby = distance from GPS is small. Starting soon = starts in the next 60 min (our rule). Public = `is_public`. |
+| Your Invitations | `GET events/invitations/` |
+| Join Room / Tune In | Open the live room (5.6). No "join" call exists or is needed. |
+| Popular Tonight | Sort by `tracks_count` (there is no listener count) |
+
+Missing (G12): Accept / Decline on invites (an invite already gives access). For now: **Accept** opens the room, **Decline** hides it on the phone only. Also missing: RSVP, Request Invite, listener count, co-hosts, "Lossless", "Up next" countdown, search on the server. Hide the buttons we cannot support.
+
+### 5.4 Create Room — step 1
+Route `/events/create` · Figma `1:1098`
+
+The user sees: session title, cover choices with "Upload Custom", description, start and close time, place and radius, Public / Private switch, and 3 voting rules.
+
+| UI | Field sent in `POST events/` |
+|---|---|
+| Session Title | `title` |
+| Atmosphere & Queue Etiquette | `description` |
+| Public (Nearby) / Private (Invite) | `is_public` true / false |
+| Everyone in Room | both license flags false |
+| Invited Circle Only | `requires_invite_license: true` |
+| Location + Time Restricted | `requires_geo_time_license: true` plus `geo_latitude`, `geo_longitude`, `geo_radius_meters` (slider, 50 m in Figma), `time_window_start`, `time_window_end` |
+| Starts / Closes | `time_window_start`, `time_window_end` (UTC). The server only *enforces* them when the location license is on. |
+
+Missing: cover picture and presets, the "Sonos Arc" hardware, "IoT Active". Hide them, or keep the cover picker as a local-only visual (G12).
+
+Notes: the call is sent at the end of step 2. Get the place from the phone GPS or a map pin. The two licenses are separate flags, so the server also accepts both together.
+
+### 5.5 Create Room — step 2 (review)
+Route `/events/create/review` · Figma `1:286`
+
+The user sees: a summary card (name, host, quote, public and perimeter badges), voting rules, hardware anchor, broadcast window, nearby people, and the buttons Edit and Launch Room & Open Queue.
+
+| UI | Call |
+|---|---|
+| Launch Room & Open Queue | `POST events/` with the step 1 data → 201 → open `/events/{id}` |
+| After create (private or invite-only room) | Show the invite picker (6.8) → `POST events/{id}/invite/ {user_id}` for each friend |
+| Edit | Go back to step 1 and keep what the user typed |
+
+Missing: "Sonos Arc Master Node", "12 Nearby Audiophiles". Work out "5 Hours Live" from the two times. Put Edit and Launch in a bottom bar (see 4.6).
+
+### 5.6 Live Room Session & Live Voting
+Route `/events/:id` · Figma `1:1355`
+
+The user sees: a "LIVE ROOM" chip, title, host, "Public Room", listener count, a big now-playing card (ON AIR, progress, "Suggest Skip 2/5", heart, play/pause), "Suggest a track", the "Up Next" queue with rank, NEXT tag and vote buttons, and a toast like "Julian just voted".
+
+| UI | Call |
+|---|---|
+| Open the room | `GET events/{id}/` and `GET events/{id}/queue/` |
+| Live changes | WebSocket `/ws/events/{id}/` → `QUEUE_UPDATED` (replace order and scores, keep my own `my_vote`) |
+| Vote button | `POST events/{id}/tracks/{trackRowId}/vote/ {value:1, latitude?, longitude?}`. Update the UI at once, then use `new_score` and `my_vote` from the answer. Tap again to remove the vote. |
+| Suggest a track | Open track search (6.7) → `POST events/{id}/tracks/`. On 400 "already in the queue", scroll to that track and offer to upvote it. |
+| Invite (host only) | Invite picker (6.8) → `POST events/{id}/invite/` |
+
+Rules this page must handle (the server checks all of them):
+- **Private room:** only the host and invited users can open it. Others get 404.
+- **Location license:** ask for GPS here, and send `latitude` and `longitude` with every vote. The phone may disable the button when it is clearly too far, but the server decides. Show its text, for example "You are outside the event perimeter (120m away, max allowed 50m)".
+- **Time window:** the server answers 403 outside the window. Show the text.
+- **Invite license:** 403 if the user is not invited.
+
+Missing: what is playing now, the position in the song, skip votes (2/5), "who voted", listener count, co-hosts, the ">20 votes priority buffer" (G11, G12). Show the top-ranked track as "NEXT". Decide who plays the audio (D1).
+
+### 5.7 Now Playing
+Route `/player` (full screen, opens from the mini player) · Figma `1:1906`
+
+The user sees: room name and listeners, a big cover, title and artist, tags (Lossless, Proximity Rig), progress, shuffle / previous / play / next / repeat, Save to Crate, Share Session, "Up Next in Queue", Suggest a Track, and the output device.
+
+| UI | Call or source |
+|---|---|
+| Sound | `preview_audio_url` (a **30-second** Deezer preview) played with `just_audio`. The bar can only go to 0:30. |
+| Up Next | First item of the event queue (REST, then WebSocket) |
+| Save to Crate | Pick a playlist → `POST playlists/{id}/tracks/` with the current track |
+| Suggest a Track | Track search (6.7) → `POST events/{id}/tracks/` |
+| Share Session | System share sheet with room name and id (no backend) |
+| Heart | In an event: vote +1 on the current track. In a playlist: hide it. |
+| Shuffle / repeat | Local only |
+
+Missing: skip votes, output device (Sonos, AirPlay), "Lossless" label. Hide them.
+
+Notes: one app-wide player controller (Riverpod) holds the current track and state. The mini player and this page both read it.
+
+### 5.8 Playlists Library
+Route `/playlists` (tab 3) · Figma `1:2093`
+
+The user sees: "Crate Library" with counts, New Playlist, tabs (Your Playlists, Shared With You, Recently Edited, Public), a "Recently edited" card with Edit Tracks and Play Crate, a grid of playlists, "Shared with you", and a "Start a collaborative crate" box.
+
+| UI | Call or rule |
+|---|---|
+| All data | `GET playlists/` once (each playlist already has `tracks`, `tracks_count`, `version`, `updated_at`) |
+| Your Playlists | `creator == my id` |
+| Recently Edited | Sort by `updated_at` |
+| Public | `is_public` |
+| Shared With You | Playlists where I am a member but not the creator. **Not possible yet** (G9). |
+| Cover | A 2×2 picture of the first 4 `album_art_url` values (the Figma card does this too) |
+| Total time | Add up `duration_sec` |
+| Lock icon / "Everyone can edit" | `is_public == false` / `requires_license == false` |
+| New Playlist / Create Playlist | Open the create sheet (6.9) → `POST playlists/` |
+| Play Crate | Play the previews one after another (local) |
+| Edit Tracks / tap a card | Open `/playlists/{id}` |
+
+Missing: member count ("5 members"), likes (128), "+2 tuning" (who is online), "Downloaded for offline" (bonus).
+
+### 5.9 Collaborative Playlist Editor
+Route `/playlists/:id` · Figma `1:2`
+
+The user sees: a header card (cover, title, "Curated by", share and settings, members), "Real-time sync active", a pending-sync banner, the ordered track list with drag handles, an activity note, an "Order Conflict Resolved" card, Collaborator Settings, Add Track, and the mini player.
+
+| UI | Call |
+|---|---|
+| Open | `GET playlists/{id}/`. **Do not use** `GET playlists/{id}/tracks/` — it answers 405 today (G8). |
+| Live | WebSocket `/ws/playlists/{id}/` → `PLAYLIST_SYNCED` → replace the list and `version` |
+| Drag and drop | `PUT playlists/{id}/reorder/ {track_id: row id, prev_position, next_position, expected_version}`. `prev_position` and `next_position` are the `position` values of the tracks that will be right above and below the moved track (`null` at the ends). `expected_version` is the latest `version` the phone has. |
+| After reorder | **200:** save `new_version`. **409:** show the conflict card, reload with `GET playlists/{id}/`, let the user try again. |
+| Add Track | Track search (6.7) → `POST playlists/{id}/tracks/` |
+| Remove (⋮ menu) | `DELETE playlists/{id}/tracks/{trackRowId}/` |
+| Collaborator Settings | Members page (6.10) |
+| Settings (gear) | Edit sheet (6.9) → `PATCH playlists/{id}/` (show only to the owner, see G1) |
+| Share | System share sheet (no backend) |
+
+Rules:
+- If `requires_license` is true and my role is not OWNER or EDITOR, hide drag handles, Add and Remove. The server also says 403. Today the phone cannot know its role (G9), so show the controls and handle the 403 nicely.
+- Move the row at once on screen. If the call fails, move it back.
+- Fractions in `position` mean moving one track changes only one row.
+
+Missing: "Sara is currently editing" (who is online), "Elena moved this up from #6" (who did what), "Added by Sara" (the API gives only an id — G10), the pending-sync banner (offline bonus), member avatars and count (G9). For the conflict card, use a plain text such as "Someone changed the order at the same time. We loaded the latest order."
+
+### 5.10 Listener Profile
+Route `/profile` (tab 4) · Figma `1:1569`
+
+The user sees: avatar, name, handle, "Premium Member", Edit Profile and Privacy Controls, then **3 layers**: Public (bio, stats, genres), Friends-Only (bio, recent rooms, radar switch), Private Vault (devices, delegated control, security email). Then "Curated Vinyl Crates" and "Queue Democracy Rep".
+
+The 3 layers match the subject exactly:
+
+| Layer in Figma | Backend field |
+|---|---|
+| Public Information | `public_bio` and `music_preferences` (genre chips) |
+| Friends-Only Circle | `friends_only_bio` |
+| Private Vault | `private_notes` (only the user sees it) |
+
+| UI | Call |
+|---|---|
+| Load | `GET users/me/` |
+| Edit Profile / Privacy Controls | Edit page (6.5) → `PATCH users/me/` |
+| Security email "Verify" | Show `is_email_verified` from `auth/me/`. Button: `POST auth/resend-verification/ {email}` |
+| Curated Vinyl Crates | My playlists (from `GET playlists/`, `creator == me`) |
+| "Rooms Hosted" number | Count events where `creator == me` (from `GET events/`) |
+| Gear | Settings (6.11) |
+| Share | System share sheet |
+| Looking at another person | Same layout, but with `GET users/{id}/`. The server returns only the layers this viewer may see. Add a friend button (6.6). |
+
+Missing: `@handle`, "Premium Member" (subscription is a bonus), followers, "recent rooms attended", the radar switch, the devices list (G14), "Queue Democracy Rep". Hide them.
+
+### 5.11 Delegated Music Control & Devices (optional, service 3)
+Route `/devices` · Figma `1:2360`
+
+The user sees: "Active Sound Systems" with Rescan, device cards (Wi-Fi or Bluetooth, who has control, Revoke, Delegate Control), a standby device, and a safety note.
+
+**Backend: Missing completely** (G14). The subject says the license is *per device*, and the user can give control to different friends. A small design that fits:
+- `Device` — id, owner, name, platform, model. The app registers itself after login.
+- `DeviceDelegation` — device, friend, scope (play/pause, skip, add to queue, full), created, revoked.
+- REST: `GET` and `POST devices/`, `DELETE devices/{id}/`, `POST devices/{id}/delegate/ {user_id, scope}`, `DELETE devices/{id}/delegate/{user_id}/`, `GET devices/shared-with-me/`, `POST devices/{id}/command/ {action}`. The server checks the license on every command.
+- A WebSocket `/ws/devices/{id}/` so the owner's phone receives the command and really plays or pauses.
+- Only accepted friends can be given control.
+
+Do this only after Phase 6. The subject needs 2 of the 3 services, and the backend already has 2.
+
+---
+
+## 6. Extra pages (now drawn in Figma)
+
+The backend or the subject needs these pages. They were first missing in Figma. Figma AI drew them on 2026-10-17 in three sections on Page 1: **Account**, **Profile & Friends**, **Music & Playlists**. The reusable parts are on the page **Music Room — Components**. The *Figma* column gives the node id of each frame (open it with `node-id=17-48555` style links, replace `:` with `-`). Variants are listed after the main frame.
+
+| # | Page | Route | What it has | Calls | Figma |
+|---|---|---|---|---|---|
+| 6.1 | Register | `/register` | email, display name, password (min 8) | `POST auth/register/` → go to Verify | `17:48555` |
+| 6.2 | Login | `/login` | email, password, "Forgot password?" | `POST auth/login/`. On 403 `needs_verification` go to Verify. | `17:48605` (wrong password `17:48649`, not verified `17:48697`) |
+| 6.3 | Verify email | `/verify-email` | "We sent an email", a field to paste the token, Resend | `POST auth/verify-email/ {token}` (logs the user in), `POST auth/resend-verification/` | `17:48746` |
+| 6.4 | Forgot / Reset password | `/forgot-password`, `/reset-password` | email → then token + new password | `POST auth/forgot-password/`, `POST auth/reset-password/` | Forgot `17:48774` (sent `17:48795`), Reset `17:48821`, Updated `17:48854` |
+| 6.5 | Edit profile | `/profile/edit` | display name, avatar URL, 3 labeled text boxes (Everyone / Friends only / Only me), genre chips | `PATCH users/me/` | `17:48887` |
+| 6.6 | Friends | `/profile/friends` | tabs: Friends, Requests, Sent, Find people | `GET users/friendships/` (friends = ACCEPTED), `.../received/`, `.../sent/`, `POST .../{id}/accept/` or `reject/`, `GET users/search/?q=`, `POST users/friendships/ {receiver}` | `17:48989` (requests `17:49050`, find people `17:49097`, empty `17:49185`) |
+| 6.7 | Track search | `/search-track` (modal) | search box (wait 400 ms after typing), result rows with a preview play button and Add | `GET music/search/?q=`, then add to the event or the playlist | `17:49452` (start `17:49571`, no results `17:49618`, already queued `17:49663`) |
+| 6.8 | Invite picker | modal | my friends with check boxes | `POST events/{id}/invite/` or `POST playlists/{id}/members/ {user_id, role}` | Room `17:49787`, Playlist `17:49856` |
+| 6.9 | Create / edit playlist | bottom sheet | title, description, "Public" switch, "Only invited people can edit" switch | `POST playlists/` or `PATCH playlists/{id}/` | New `17:49930`, Settings `17:49986` |
+| 6.10 | Playlist members | `/playlists/:id/members` | invite a friend as EDITOR or VIEWER. **List and remove are missing (G9).** | `POST playlists/{id}/members/` | `17:50042` |
+| 6.11 | Settings | `/settings` | **Server address**, linked accounts (Google, Facebook: a "Link" button, plus "Linked" once G16 is done), change password, log out, app version and device info | `POST auth/social/` **with Bearer** (links the account), `POST auth/change-password/`, `POST auth/logout/ {refresh}` | `17:49316` (change password sheet `17:49383`) |
+| 6.12 | Splash | `/` | logo while we check the saved login | `GET auth/me/` | `17:48873` |
+
+Also drawn in Figma (they are variants of pages in part 5): someone else's profile `17:49214` and `17:49266` (see 5.10), "Can't reach server" `17:49434`, and the "Reconnecting" pill `17:53682` (see 4.4, rule 5).
+
+Notes:
+- **Verify and reset use a token that the user copies from the email.** The email contains `Token: ...`. The verify link works in a browser on the same computer. The reset link opens a page that only accepts POST, so it shows an error (405). Paste the token in the app instead. The link uses `APP_URL` (`http://localhost:8000` by default), so tapping it on a phone will not work. In development, read the email in Mailhog on the computer.
+- Avatar: the backend only stores a URL. Use the picture from Google or Facebook, or let the user type a URL (G13).
+- Friendship has no "unfriend" button in the design. `DELETE users/friendships/{id}/` exists if you need it.
+
+---
+
+## 7. Backend problems and decisions
+
+Found by reading the code (not by running it). **A** is security and privacy. The subject says an authenticated user must not reach other users' data, so fix these before the demo.
+
+> **Where each fix lives (part 8):** C1 was fixed in 0.1. C2 is half fixed in 0.1 (`.DS_Store`), and `backend/player.html` waits for your decision. C3 was not changed in 0.4: it needs your OK. C4 is in 6.10. C5 needs no fix, because the app asks you to paste the code. G6 is in 1.19. G16 is in 2.4. G2 is in 2.14. G3 is in 4.1. G5 is in 4.2. G8, G9 and G10 are in 5.1, 5.2 and 5.3. G1 is in 5.17. G4 is in 6.7. G7 and C6 are in 6.8. G14 is in 7.1 and 7.2.
+
+### A. Security and privacy
+
+| ID | Problem | Fix |
+|---|---|---|
+| G1 | Anyone who can *see* a public event or playlist can also edit or delete it (`PUT`, `PATCH`, `DELETE`). There is no owner check in `events/views.py` and `playlists/views.py`. | Only the creator may update or delete. |
+| G2 | A user can accept their *own* friend request with `PATCH users/friendships/{id}/ {"status":"ACCEPTED"}`, then read the other person's friends-only text. | Make `status` and `receiver` read-only on update, and block PUT/PATCH. Keep `accept` and `reject` only. |
+| G3 | The WebSockets do not check login or permissions. Anyone with an event or playlist id can listen, even to private ones. | Add a small JWT check (`?token=<access>` in the address) and the same visibility rules as REST. The app will connect that way. |
+| G4 | `GET logs/` returns the last 100 log rows of **all users**, including IP addresses. | Return only my rows, or admin only. |
+| G5 | Suggesting a track to a **private** event does not check that the user can see the event (only voting does). | Use the same visibility check in `SuggestTrackView`. |
+| G6 | No rate limit on login, register, or forgot password, so brute force is possible. The subject asks for protection. | Add DRF throttling on the auth endpoints. |
+| G7 | `DEBUG` is `True` by default, and then the token `dev-google-token:<any email>` logs in **as that email**. The Google ID token is not checked against our own client ID (`aud`). The Facebook token is not checked against our app either. | `DEBUG=False` everywhere except local dev, a real `SECRET_KEY`, `ALLOWED_HOSTS`, closed CORS. Check `aud` and the Facebook app. |
+
+### B. Missing or broken features the design needs
+
+| ID | Problem | Fix |
+|---|---|---|
+| G8 | `GET playlists/{id}/tracks/` answers **405**. A POST-only route with the same address is listed first in `playlists/urls.py`. (Code read. No test covers it.) | Add a `get` method, or remove the duplicate. For now use `GET playlists/{id}/`. |
+| G9 | Playlist members: you can only add. There is no list, remove, or change role. The playlist data has no `my_role` and no `members_count`. | Add `GET` members, `DELETE members/{user_id}/`, and `my_role` and `members_count` in the serializer. This unlocks "Shared With You", "5 members", and hiding edit buttons. |
+| G10 | Event tracks and playlist tracks give `added_by` as an id only. | Add `added_by_name`. |
+| G11 | An event has **no "now playing"**: no current track, start time, or next. Phones cannot agree on what is on air. | Add `current_track` and `current_started_at`, a host-only `POST events/{id}/next/`, and a WebSocket message `NOW_PLAYING`. Skip votes are optional. |
+| G12 | Event list has no status (live, soon, ended), listener count, cover, genre, server search or filters. Invitations have no accept or decline. | Add only what the UI really uses. |
+| G13 | No avatar upload (only `avatar_url`). | Later. Use the social picture. |
+| G14 | The delegation service does not exist. | See 5.11. |
+| G15 | Bonus items (paid plan, offline sync, iBeacon, web) have nothing in the backend. | Only after the mandatory part is perfect. |
+| G16 | `GET auth/me/` does not say which social accounts are linked, so Settings cannot show "Linked". The friend calls also have no bio, only name and picture. | Add `linked_providers` to `auth/me/`. For friends, show name and picture only. |
+
+### C. Cleanup
+
+| ID | Problem | Fix |
+|---|---|---|
+| C1 | **Fixed (mini phase 0.1).** There was no `.gitignore`, no `.env.example` and no `.env`. The subject fails the project if keys are public. | Now there is a root `.gitignore`, a `.env.example` (committed) and your own `.env` (ignored by git). |
+| C2 | **Half fixed (mini phase 0.1).** The two `.DS_Store` files are removed from git (staged, they leave the repo with your next commit). `backend/player.html` is still tracked, and `/player/` still serves the old web player. | Your decision: keep the player for debugging on purpose, or remove it. |
+| C3 | The `Makefile` has macOS Docker paths. `fclean` and `re` prune **all** Docker data. | Keep the fallback to `which docker`. Warn people, or make prune project-only. |
+| C4 | No CI. | See 2.7. |
+| C5 | Email links use `APP_URL` and the reset link does not work in a browser. | See the notes in part 6. |
+| C6 | `docker-compose.yml` has the database password (`musicroom_password`) written in plain text. `settings.py` has a default `SECRET_KEY` text and the same default database password. The subject says every key and password must live only in `.env`, so a strict reader may call these public credentials. The demo passwords in `seed_data.py` are in git too. | Read them from `.env` (in compose: `${DB_PASSWORD}`), and stop the backend when `SECRET_KEY` is missing and `DEBUG=False`. Be ready to explain that the seed passwords are only for the demo. This changes backend files, so it needs your OK. Planned inside 6.8. |
+
+### Decisions the team must take
+
+| ID | Question | My suggestion |
+|---|---|---|
+| D1 | **Who plays the music in a live room?** (a) Only the host's phone plays and the others are remote controls. This needs G11. (b) Every phone plays the top track's 30-second preview alone, not in sync. | Start with **(b)**. It needs no backend change and the vote flow is what the subject grades. Move to (a) later with G11. |
+| D2 | Google only, or Google and Facebook? | Google first, Facebook second. The subject says Facebook *or* Google. The Apple button is already replaced by Facebook in Figma. |
+| D3 | Do we build the third service (delegation)? | Not now. The subject needs 2 of 3 and the backend already has 2. |
+
+---
+
+## 8. Mini phases (the build order)
+
+The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each Phase is cut into **mini phases**: one page, or less than one page. After every mini phase we stop, you check it, and only then we go on.
+
+### 8.1 How we work (the rules)
+
+1. **Small.** One mini phase = one small thing you can see or test: one page, or a part of a page. If it grows bigger than about one hour, we cut it in two (for example `4.9a` and `4.9b`).
+2. **Each page is built in layers.** First the **look** (the screen from Figma, with fake data). Then **live** (the real backend calls). Then the **edge cases** (loading, empty, error). Long pages get one mini phase per layer. Short pages share one.
+3. **The loop for every mini phase:**
+   1. I tell you in 3 lines what I will build.
+   2. I build **only that**.
+   3. I run `flutter analyze` and `flutter test`. For a screen I show it next to the Figma picture.
+   4. I tick the box in this file, write the next step, and make **one git commit** for this mini phase.
+   5. **I stop** and wait for you. Nothing else changes in the meantime.
+4. **You stay in charge.** You can always say:
+   - `go 0.1` — build that mini phase.
+   - `explain` — I explain the new code in 5 to 10 simple lines.
+   - `change` or `split 4.9` — we change the step or make it smaller, in this file first.
+   - `next` — go on.
+5. **Small shopping list.** A package, a widget, an icon or a picture is added in the first mini phase that needs it, not before. For a *look* step I read the Figma frame first. The icons and pictures are saved in `assets/` in that step (the Figma download links die after 7 days).
+6. **No surprises.** I ask before I install something big (for example the Android SDK, about 3 GB) or delete something. I make one git commit after every mini phase, on the branch `flutter-app`, and I never push unless you ask.
+7. **Green before the next step.** `flutter analyze` has no errors and `flutter test` passes (for a **[BACKEND]** step: `make test`). Logic gets a test. A screen gets a side-by-side picture with Figma.
+8. **Backend steps** are marked **[BACKEND]**. They change the Django code, they are small, and each one has a test. If a teammate owns the backend, you can send them the text of the step.
+9. **Chrome first.** The early steps run in Chrome, inside a phone-wide column (390 px, like Figma). The Android emulator comes in 0.10 (we can wait until Phase 4, where GPS matters). To test two people at the same time, use a normal window and a private (incognito) window.
+10. **The plan can change.** If a step is too big or wrong, we fix this file first. Then we build.
+
+### 8.2 Where we are (2026-10-18)
+
+- **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
+- **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready. The **Android SDK is not installed**. To see the app live: open a terminal in the repo root and run `make mobile-run`. Chrome opens. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4).
+- **`mobile/`:** the Flutter project exists (made in 0.3). In development it opens on the style guide page `/dev` (the colors). The release app shows a "Music Room" text. Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
+- **Figma:** ready (41 frames; colors and fonts as in 4.3).
+- **Git:** the work is on the branch `flutter-app`, one commit per mini phase (the commit message starts with the mini phase number). `main` is not touched, and nothing is pushed.
+- **Done so far:** 5 of 110 mini phases (0.1 to 0.5).
+- **Next mini phase: 0.6**
+
+### 8.3 The map
+
+| Phase | What we build | Mini phases | What you can show at the end |
+|---|---|---|---|
+| 0 Ground | Repo, backend check, Flutter project, colors, fonts, router, server address, API client | 11 | The app starts, looks dark and teal, and talks to the backend |
+| 1 Account | Welcome, Register, Verify, Log in, Forgot, Reset, Splash, Google | 21 | Register, get the email, verify, log in, stay signed in |
+| 2 Profile and friends | Settings, Profile, Edit profile, Friends, Find people, Other profile | 17 | Friends-only text is visible only after the friend accepts |
+| 3 Music and player | Track search, preview player, mini player, Now Playing | 7 | Search a song and play a preview from any page |
+| 4 Events (service 1) | Events list, Create Room, Live room (vote, WebSocket), Invite | 20 | Two accounts vote and see the same new order at once |
+| 5 Playlists (service 2) | Library, Editor (drag, versions, WebSocket), Members | 18 | Two devices drag at the same time and end with the same order |
+| 6 Home, safety, polish | Home, states, security fixes, load test, CI, README | 12 | The whole mandatory part works with no known bug |
+| 7 Optional | Delegation (service 3), bonuses | 4 | Only if Phase 6 is perfect (the subject says so) |
+
+How to read the tables below: **Done** is the box we tick. **Figma · Backend** says which frame and which calls the step uses (the details are in sections 3, 5 and 6). **Check** is what you can do yourself to see that it works.
+
+### Phase 0 — Ground (tools and project, no real page yet)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [x] | 0.1 | **Repo hygiene and `.env`.** A root `.gitignore`, a `.env.example` and a real `.env` (never committed). Stop tracking the two `.DS_Store` files. | Gap C1, and C2 for the `.DS_Store` files. `docker-compose.yml` reads `.env`. | `make up` works again (it said `.env not found`). `git status` never shows `.env`. |
+| [x] | 0.2 | **Backend smoke check** (no code). Run `make seed`, open Swagger and Mailhog, log in as alice with `curl`. *You learn what the 4 containers do.* | Swagger `localhost:8000/api/docs/`. Mailhog `localhost:8025`. `POST auth/login/` | Swagger opens. Mailhog opens. The `curl` login prints `{"tokens": …}`. |
+| [x] | 0.3 | **Flutter project "hello".** Remove the empty `mobile/` folders, run `flutter create`, replace the demo with a centered "Music Room" text inside a phone-wide column. Decide the Android package name (Google sign-in needs it later). *You learn: widget, `main()`, hot reload.* | `~/develop/flutter` | `flutter run -d chrome` shows the text. `flutter analyze` and `flutter test` are green. |
+| [x] | 0.4 | **Makefile targets** `mobile-deps`, `mobile-run`, `mobile-test`, `mobile-analyze`. The subject wants the dependencies to install with one command. | Root `Makefile`. Gap C3 (only if you agree). | From the repo root: `make mobile-deps && make mobile-test` works. |
+| [x] | 0.5 | **Colors.** `AppColors` from the Figma color variables (table in 4.3) and a dark theme. A dev-only page `/dev` shows every color. *You learn: `ThemeData`.* | Figma variables "Music Room — Colors" | On `/dev` each of the 27 colors has the same name and value as in Figma. (The helper variables like `…/opacity-30` are not copied: we use `withValues(alpha: …)`.) |
+| [ ] | 0.6 | **Fonts and text styles.** Inter and Plus Jakarta Sans in `assets/fonts`. About 10 styles in `AppText`, shown on `/dev`. | Figma text styles (4.3) | The text on `/dev` looks like the Figma text (side-by-side picture). |
+| [ ] | 0.7 | **Router and 4 tabs.** `go_router` with Home, Events, Playlists, Profile (empty pages) and the bottom bar. *You learn: routes.* | Figma bottom bar (inside `1:779`) | Tabs switch the page and the address (`/events`). Each tab keeps its place. Browser Back works. |
+| [ ] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
+| [ ] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |
+| [ ] | 0.10 | **Android emulator** (optional now). I ask before I install the Android SDK (about 3 GB). Plain `http://` is allowed in the *debug* build only. | Section 2.5 | The same app runs in the emulator and *Connected* is green with `10.0.2.2:8000`. |
+| [ ] | 0.11 | **Phase 0 check.** Run all the checks above again. | | The app starts, looks dark and teal, and can call the backend. |
+
+### Phase 1 — Account (Welcome, Register, Verify, Log in, Forgot, Reset, Splash)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 1.1 | **Error messages** (no screen). One `ApiException` and a parser for `{error}`, `{detail}`, `{field: [messages]}`, no network and time-out. | Section 3.5 | `make mobile-test` shows a passing test for each shape. |
+| [ ] | 1.2 | **Buttons.** `PrimaryButton`, `SecondaryButton`, `SocialButton` and the "OR CONNECT WITH" line. States: normal, pressed, disabled, loading. Shown on `/dev`. | Figma components: Primary `17:50727`, Secondary `17:50782`, Social `17:50835` | `/dev` matches the Figma components. A test: a loading button shows a spinner and ignores taps. |
+| [ ] | 1.3 | **Text field.** `AppTextField`: label, hint, helper, error, focus line, password eye. | Figma Text field `17:51323` | `/dev` shows all the states. Tests: the eye shows and hides the password; an error shows its message. |
+| [ ] | 1.4 | **Top bar and banner.** `AppTopBar` (back button, small "MUSIC ROOM", title) and `AppBanner` (info, success, warning, error). | Figma Top bar `17:51830`, Banner `17:52580` | `/dev` shows the 4 banner kinds. A long title ends with "…" and is never cut. |
+| [ ] | 1.5 | **Register — look.** The page. The button does nothing yet. | Figma `17:48555` | Matches the Figma picture at 390 px. |
+| [ ] | 1.6 | **Register — checks on the phone.** Name needed, email shape, password at least 8 characters. Messages under the fields. The button waits until all is valid. | Section 6.1 | Wrong values show the messages. Tests for the 3 rules. |
+| [ ] | 1.7 | **Register — live.** Send the form, show loading, go to the Verify page with the email, show backend errors under the field. | `POST auth/register/` | A new email gives 201 and the email appears in Mailhog. The same email again shows an error under the email field. |
+| [ ] | 1.8 | **Verify email — look.** Mail badge, code field with *Paste*, resend text with a timer. | Figma `17:48746` | Matches the Figma picture. |
+| [ ] | 1.9 | **Saved login** (no screen). `TokenStore` (secure storage) and `AuthController` (signed in or not; sign in; sign out). *You learn: provider and notifier.* | | Tests: sign in saves, sign out clears, a restart reads it back (with a fake storage). |
+| [ ] | 1.10 | **Verify — live.** Send the code, you are signed in and go to Home. Resend with a 30 s wait. | `POST auth/verify-email/`, `POST auth/resend-verification/` | Paste the code from the Mailhog email: you land on Home. A wrong code shows an error. |
+| [ ] | 1.11 | **Log in — look.** The page and its 2 banners (wrong password; not verified). | Figma `17:48605`, `17:48649`, `17:48697` | The 3 pictures match Figma. |
+| [ ] | 1.12 | **Log in — live.** Success: Home. 401: the banner "Wrong email or password." and both fields in error. 403 `needs_verification`: the *not verified* banner; *Verify now* opens Verify with the email. | `POST auth/login/` | `alice@42.fr` logs in. A wrong password shows the banner. A new unverified account shows the other banner. |
+| [ ] | 1.13 | **Token on every call, and refresh.** Add `Authorization: Bearer` (never on public calls). On 401 do **one** `POST auth/refresh/`, save the *new* refresh token, repeat the call. If refresh fails, sign out. *You learn: interceptor.* | `POST auth/refresh/` (it rotates the token) | Tests with a fake server: 5 calls fail together and only 1 refresh happens. The new refresh token is saved. A bad refresh signs out. |
+| [ ] | 1.14 | **Splash, keep me signed in, route guard.** Read the saved login, call `GET auth/me/`, go to Home or Welcome. Signed-out people cannot open the tabs. | Figma `17:48873`. `GET auth/me/` | Log in and reload the page: still signed in. Clear the site data in Chrome (DevTools, Application) and reload: you land on Welcome. |
+| [ ] | 1.15 | **Forgot password** (look and live). It always shows the *sent* banner. | Figma `17:48774`, `17:48795`. `POST auth/forgot-password/` | Send alice's email: the reset email is in Mailhog. |
+| [ ] | 1.16 | **Reset password** (look and live) and the *Password updated* page. | Figma `17:48821`, `17:48854`. `POST auth/reset-password/` | Use the code from Mailhog: *Password updated*. Log in with the new password works; the old one fails. |
+| [ ] | 1.17 | **Welcome — look and links.** Hero picture, teaser card, buttons. *Create account* opens Register, *Log in with Email* opens Log in. | Figma `1:2487` | Matches Figma. Google and Facebook do nothing yet. |
+| [ ] | 1.18 | **Social login with the dev token** (debug build only). Google and Facebook send `dev-google-token:alice@42.fr`. Works while the backend has `DEBUG=True`. | `POST auth/social/` | Tap Google in a debug build: you are signed in as that user. |
+| [ ] | 1.19 | **[BACKEND] Too many tries (G6).** Limit login, register and forgot-password. The app shows "Too many tries. Wait a minute." for 429. | Gap G6 | After a few wrong logins in a row the backend answers 429 and the app shows the message. A backend test. |
+| [ ] | 1.20 | **Real Google sign-in.** Set up Google Cloud together (web client first, Android SHA-1 later). `google_sign_in` gives an ID token and we send it. Facebook comes later (D2). | `POST auth/social/`. Decision D2. Android package name `com.musicroom.app` (chosen in 0.3) | You sign in with your own Google account in Chrome. |
+| [ ] | 1.21 | **Phase 1 check.** | | A new account gets its email in Mailhog, is verified and is signed in. A restart keeps the session. Google (or the dev token) works. |
+
+### Phase 2 — Profile and friends (Settings, Profile, Edit, Friends, Find, Other profile)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 2.1 | **Settings — the other cards (look).** Linked accounts, Security, This device, Log out button. | Figma `17:49316` | Matches Figma. |
+| [ ] | 2.2 | **Settings — device info and log out.** Real platform, device and app version. Log out clears the login. | `POST auth/logout/` | The card shows your real device. After log out the old refresh token is refused (Swagger `refresh` gives 401). |
+| [ ] | 2.3 | **Change password** (sheet, look and live). | Figma `17:49383`. `POST auth/change-password/` | A wrong current password shows an error. The right one works, and the new password logs in. |
+| [ ] | 2.4 | **[BACKEND] `linked_providers` in `auth/me/` (G16).** | Gap G16 | `GET auth/me/` lists the linked accounts. A backend test. |
+| [ ] | 2.5 | **Settings — link Google or Facebook.** Send the token *with* the login to link it. The pill says *Linked*. (Debug builds use the dev token.) | `POST auth/social/` with Bearer | Tap *Link* on Facebook: the pill becomes *Linked* and stays after a reload. |
+| [ ] | 2.6 | **Profile — top part (look).** Avatar, name, *Edit* button, *Public information* card with bio and genre chips. Hide what the API does not have: followers, Premium, stats, handle. | Figma `1:1569` (top). Section 5.10 | Looks like the top of the Figma page (without the hidden items). |
+| [ ] | 2.7 | **Profile — Friends-only and Private vault cards (look).** | Figma `1:1569` (middle) | Matches Figma for the parts we show. |
+| [ ] | 2.8 | **Profile — live.** Load, loading state, error with *Try again*. | `GET users/me/` | Alice shows her real bio and genres. With the backend stopped you see the error. |
+| [ ] | 2.9 | **Edit profile — look.** Avatar link, name, locked email, 3 privacy cards, genre chips. | Figma `17:48887` | Matches Figma. |
+| [ ] | 2.10 | **Edit profile — live.** Save the changes. | `PATCH users/me/` | Change the bio and Save: the Profile shows it. The email cannot be changed. |
+| [ ] | 2.11 | **Friends — look.** Tabs, rows, search box, empty state. | Figma `17:48989`, `17:49185` | Matches Figma. The *Sent* tab reuses the *Requests* look. |
+| [ ] | 2.12 | **Friends — live list.** | `GET users/friendships/` (status ACCEPTED) | Alice sees Bob and Bob sees Alice (from `make seed`). |
+| [ ] | 2.13 | **Friends — Requests tab** (look and live). Accept and reject. | Figma `17:49050`. `…/received/`, `…/sent/`, `…/accept/`, `…/reject/` | Send a request (Swagger): it appears. Accept: the person moves to *Friends*. |
+| [ ] | 2.14 | **[BACKEND] Friend request tampering (G2).** | Gap G2 | A sender who sends `PATCH status=ACCEPTED` is refused. A backend test. |
+| [ ] | 2.15 | **Find people** (look and live). The buttons *Add friend*, *Request sent*, *Friends*. | Figma `17:49097`. `GET users/search/?q=`, `POST users/friendships/` | A new user searches "bob" and taps *Add friend*: it says *Request sent*, and Bob sees it. |
+| [ ] | 2.16 | **Someone else's profile** (look and live). A stranger sees the public info and a lock card. A friend also sees the friends-only text. | Figma `17:49214`, `17:49266`. `GET users/{id}/` | Open Bob as a stranger: locked. Open him as a friend: you read his friends-only bio. |
+| [ ] | 2.17 | **Phase 2 check.** | | Alice sees Bob's friends-only text only after Bob accepts. |
+
+### Phase 3 — Music and player (Track search, preview player, mini player, Now Playing)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 3.1 | **Track search sheet — look.** The 4 states: start, results, none, already queued. Fake rows. | Figma `17:49452`, `17:49571`, `17:49618`, `17:49663` | All 4 match Figma. |
+| [ ] | 3.2 | **Track search — live.** Wait 400 ms after typing. Recent searches are saved on the device. | `GET music/search/?q=&limit=` | "daft punk" shows tracks with covers. "zzzxq" shows *No songs found*. |
+| [ ] | 3.3 | **Play one preview.** One app-wide audio player (`just_audio`). A play button in each result row. Only one plays at a time. *You learn: stream.* | `preview_audio_url` (30 s) | Tap play: you hear 30 seconds. Tap another row: it switches. |
+| [ ] | 3.4 | **Mini player bar** above the tab bar, on every tab. | Figma bottom bar (inside `1:779`) | Start a preview and change tabs: the bar stays and the progress moves. |
+| [ ] | 3.5 | **Now Playing — look.** Hide what the API does not have (Lossless, output device, skip votes). | Figma `1:1906` | Matches Figma for the parts we show. |
+| [ ] | 3.6 | **Now Playing — live.** Opens from the mini player. Play and pause, seek inside the 30 s, share text. | | Tap the mini player: same track and time. Seek works. |
+| [ ] | 3.7 | **Phase 3 check.** | | Search "Daft Punk" and play a preview from any page. |
+
+### Phase 4 — Events, service 1 (Events list, Create Room, Live room, Invite)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 4.1 | **[BACKEND] WebSocket login and visibility (G3).** The socket address takes `?token=<access>`. People who cannot see the event or playlist are refused. (Used by Phase 4 and 5.) | Gap G3 | Connecting without a token, or to a private event you cannot see, is refused. A backend test. |
+| [ ] | 4.2 | **[BACKEND] Suggest-track check (G5).** Same visibility rule as voting. | Gap G5 | A user who is not allowed is refused when suggesting into a private event. A backend test. |
+| [ ] | 4.3 | **Location helper.** Ask for permission, read the position (`geolocator`), distance in meters (same formula as the backend). | Section 5.6 | Unit tests for the distance. A button on `/dev` shows your position after you allow it in Chrome. |
+| [ ] | 4.4 | **Events — look (top).** Title, radar button, search box, filter chips (they scroll sideways). | Figma `1:502` (top) | Matches Figma. The chips scroll sideways. |
+| [ ] | 4.5 | **Events — look (cards).** *Live Near You* card, *Popular Tonight* cards, *Your Invitations* card. Fake data. | Figma `1:502` | Matches Figma. Hide what the API does not have (RSVP, Lossless, listener counts). |
+| [ ] | 4.6 | **Events — live.** Load events and invitations. The chips filter on the phone: Live now, Nearby, Starting soon, Public. Text search. | `GET events/`, `GET events/invitations/` | The seed event *42 School Rooftop Party* is listed. A private event made in Swagger shows only for the invited user. |
+| [ ] | 4.7 | **Create Room 1 — Room identity (look).** Title and description. (The cover picker is hidden: the backend has no cover.) | Figma `1:1098` (top) | Matches Figma for the parts we show. |
+| [ ] | 4.8 | **Create Room 1 — Time and place (look).** Start, close, place and radius slider. | Figma `1:1098` (middle) | Matches Figma. |
+| [ ] | 4.9 | **Create Room 1 — Voting rules (look).** The Public/Private switch and 3 rules: Everyone, Invited only, Location and time. | Figma `1:1098` (bottom). Section 5.4 | Matches Figma. Choosing *Location and time* shows the radius and window box. |
+| [ ] | 4.10 | **Create Room 1 — form rules.** Keep the values. Title needed, close after start, the location rule needs a position (use mine). | Section 5.4 | Tests for the rules. Wrong values show messages. |
+| [ ] | 4.11 | **Create Room 2 — Review (look).** Summary from the form and a bottom bar with *Edit* and *Launch*. | Figma `1:286` | Matches Figma. *Edit* keeps what you typed. |
+| [ ] | 4.12 | **Create Room — live.** *Launch* sends the room and opens it. | `POST events/` | The new room is in the Events list and in Swagger. A bad value shows the server message. |
+| [ ] | 4.13 | **Live room — look.** Header, now-playing card, *Suggest a track*, *Up Next* list. Hide skip votes and listener counts. | Figma `1:1355` | Matches Figma for the parts we show. |
+| [ ] | 4.14 | **Live room — queue.** Load the room and its ranked queue, with my vote on each track. | `GET events/{id}/`, `GET events/{id}/queue/` | The seed room shows 3 tracks, highest score first. |
+| [ ] | 4.15 | **Live room — vote.** Tap to vote, tap again to take the vote back. Send my position when the room needs it. Show the server text if it says no. | `POST events/{id}/tracks/{trackId}/vote/` | A vote changes the score by 1, and tapping again brings it back. Outside the radius you see the *outside the perimeter* message. |
+| [ ] | 4.16 | **Live room — real time.** The new order and scores arrive by themselves (WebSocket). Reconnect with a growing wait and show the *Reconnecting…* pill. Keep my own votes. *You learn: sockets.* | `/ws/events/{id}/` (`QUEUE_UPDATED`). Figma `17:53682` | A normal window and an incognito window (two accounts): a vote in one moves the track in the other at once. |
+| [ ] | 4.17 | **Live room — suggest a track.** Open the search sheet with the room as target. If the track is already queued, show the warning banner. | `POST events/{id}/tracks/`. Figma `17:49663` | A new song shows in both windows. The same song again shows *already in the queue*. |
+| [ ] | 4.18 | **Invite friends (room).** Friend list with check circles and *Send invites*. | Figma `17:49787`. `POST events/{id}/invite/` | In a private room only the invited friend can open it. |
+| [ ] | 4.19 | **Play the top track in a room** (decision D1: each phone plays the 30 s preview of the top track). | Decision D1 | Open a room: the top track plays with the mini player. |
+| [ ] | 4.20 | **Phase 4 check.** | | Two accounts vote on one queue and both see the new order at once. The private, invite-only and location rules work. |
+
+### Phase 5 — Playlists, service 2 (Library, Editor, Members)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 5.1 | **[BACKEND] `GET playlists/{id}/tracks/` works (G8).** | Gap G8 | The call returns the tracks (today it answers 405). A backend test. |
+| [ ] | 5.2 | **[BACKEND] Members (G9).** List, remove, change role. `my_role` and `members_count` on the playlist. | Gap G9 | Swagger shows them. Backend tests. |
+| [ ] | 5.3 | **[BACKEND] `added_by_name` on tracks (G10).** | Gap G10 | Tracks show who added them. A backend test. |
+| [ ] | 5.4 | **Library — look (top).** Title, *New Playlist*, tabs, *Recently edited* card. | Figma `1:2093` (top) | Matches Figma. |
+| [ ] | 5.5 | **Library — look (cards).** Playlist grid, *Shared with you*, empty state. | Figma `1:2093` | Matches Figma. |
+| [ ] | 5.6 | **Library — live.** Load. Tabs on the phone: Your, Shared (needs `my_role`), Recently edited, Public. A 2×2 cover from the first 4 tracks. | `GET playlists/` | The seed playlist *Late Night Coding Radio* shows for Bob and Alice. |
+| [ ] | 5.7 | **New playlist** (sheet, look and live). | Figma `17:49930`. `POST playlists/` | The new playlist is in *Your Playlists*. |
+| [ ] | 5.8 | **Editor — look.** Header card, sync banner, track rows with drag handles. Hide what the API does not have. | Figma `1:2` | Matches Figma for the parts we show. |
+| [ ] | 5.9 | **Editor — live read.** Load the tracks and the `version`. | `GET playlists/{id}/` | The seed playlist shows 3 tracks in order. |
+| [ ] | 5.10 | **Editor — add and remove.** Add with the search sheet. Remove from the ⋮ menu. | `POST playlists/{id}/tracks/`, `DELETE playlists/{id}/tracks/{trackId}/` | Add a song: it shows at the end. Remove it: it goes. |
+| [ ] | 5.11 | **Editor — drag to reorder (phone only).** `ReorderableListView` and a small function that finds the tracks above and below the dropped one. | Section 5.9 | Dragging works. Unit tests for the function (start, middle, end). |
+| [ ] | 5.12 | **Editor — save the order (versions).** Send the move with the version we saw. On 409: reload and show *someone changed the order*. | `PUT playlists/{id}/reorder/` | A drag is saved. Change the order in Swagger first, then drag: the conflict card shows and the list reloads. |
+| [ ] | 5.13 | **Editor — real time.** Other people's changes arrive by themselves (WebSocket). | `/ws/playlists/{id}/` (`PLAYLIST_SYNCED`) | Normal window and incognito window: a drag in one moves the row in the other. |
+| [ ] | 5.14 | **Playlist settings** (sheet, owner only). | Figma `17:49986`. `PATCH playlists/{id}/` | Change the title: it updates in the list. |
+| [ ] | 5.15 | **Members page** (look and live). Role pills. Menu *Make viewer* and *Remove*. | Figma `17:50042`. The calls from 5.2 | The members list is real. Remove works. |
+| [ ] | 5.16 | **Invite friends (playlist).** Editor or Viewer. | Figma `17:49856`. `POST playlists/{id}/members/` | The invited friend can open (or edit) the playlist. |
+| [ ] | 5.17 | **[BACKEND] Only the creator can edit or delete (G1)**, for events and playlists. | Gap G1 | Another user's `PATCH` or `DELETE` is refused. Backend tests. |
+| [ ] | 5.18 | **Phase 5 check.** | | Two devices drag in the same playlist at the same time and end with the same order. The conflict card shows. |
+
+### Phase 6 — Home, safety, polish
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 6.1 | **Home — look (top).** Greeting, *Synced* chip, beacon card, 3 quick actions. | Figma `1:779` (top) | Matches Figma. |
+| [ ] | 6.2 | **Home — look (lists).** Community queue card, curated events, *Based on Your Taste* row (it scrolls sideways). | Figma `1:779` | Matches Figma for the parts we show. |
+| [ ] | 6.3 | **Home — live.** Events, the top track of the busiest live room, public playlists. | `GET events/`, `GET events/{id}/queue/`, `GET playlists/` | Home shows real data. |
+| [ ] | 6.4 | **Profile — crates and rooms hosted.** My playlists and the count of my events. | Figma `1:1569` (bottom) | Profile shows real numbers. |
+| [ ] | 6.5 | **Can't reach the server** page and the global *Reconnecting…* pill. | Figma `17:49434`, `17:53682` | Stop the backend: the page shows with *Try again*. The pill shows while a socket reconnects. |
+| [ ] | 6.6 | **Loading, empty and error pass.** Go through every page and fix the missing states. | Section 4.4, rule 9 | A list of all pages, each with loading, empty and error checked. |
+| [ ] | 6.7 | **[BACKEND] Logs show only my rows (G4).** | Gap G4 | `GET logs/` returns only my rows. A backend test. |
+| [ ] | 6.8 | **[BACKEND] Safe defaults (G7, C6).** `DEBUG=False` by default, a real `SECRET_KEY` (no default text), check the Google token audience, and move the database password from `docker-compose.yml` into `.env`. | Gaps G7, C6 | The dev token is refused when `DEBUG=False`. `docker-compose.yml` has no password text. Backend tests. |
+| [ ] | 6.9 | **Load test and report.** Run k6. Write down the machine (CPU, RAM) and the result. | `backend/benchmarks/load_test_k6.js`. Section 2.7 | The report says how many users it handles. |
+| [ ] | 6.10 | **CI.** GitHub Actions: backend tests, `flutter analyze`, `flutter test`. | Section 2.7. Gap C4 | A green check after a push. |
+| [ ] | 6.11 | **README and defense notes.** How to run it, what we chose and why, how AI was used. | Section 10 | A teammate runs everything from a fresh clone with the README only. |
+| [ ] | 6.12 | **Final check with the subject.** | Section 9 | Every mandatory line in section 9 is ticked. |
+
+### Phase 7 — Optional (only if Phase 6 is perfect)
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [ ] | 7.1 | **[BACKEND] Devices and delegation — the plan.** Tables, REST calls and one WebSocket, on paper first. | Section 5.11. Gap G14 | A short design note that you approve. |
+| [ ] | 7.2 | **[BACKEND] Build it**, with tests. | | Swagger works for devices and delegation. |
+| [ ] | 7.3 | **Delegation page** (look, then live). | Figma `1:2360` | Delegate to a friend, then revoke it. |
+| [ ] | 7.4 | **Bonuses** (web, iBeacon, paid plan, offline). We plan them only when we get here. | Section 9 | |
+
+---
+
+## 9. Subject checklist
+
+| Subject point | Where | Backend |
+|---|---|---|
+| Sign up with email or Google / Facebook | 5.1, 6.1 | Ready |
+| Email check and password reset | 6.3, 6.4 | Ready |
+| Link a Google / Facebook account | 6.11 | Ready |
+| Profile: public, friends, private, music taste | 5.10, 6.5 | Ready |
+| Track Vote: public / private, invite license, location + time license, concurrency | 5.3–5.6 | Ready (needs G3, G5) |
+| Playlist Editor: public / private, edit license, concurrency | 5.8, 5.9 | Ready (needs G1, G8, G9) |
+| Control Delegation (needs 2 of 3 services only) | 5.11 | Missing, optional |
+| App is only a remote control, server address can be changed | 4.4, 6.11 | OK |
+| API documentation | Swagger at `/api/docs/` | Ready |
+| Protect users, brute force, logs with platform, device, version | G1–G7, headers (2.6) | Partly |
+| Measure how many users it can handle | 2.7 | Script exists. Run it and write the report. |
+| Agile, tests, CI, secrets only in `.env` | 2.4, 2.7, C1, C4 | Missing |
+| Bonus: web, iBeacon, paid plan, offline | Phase 7 | Not started |
+
+---
+
+## 10. Be ready to explain
+
+The subject says each person must be able to explain and defend the choices (and be open about AI use). Know these:
+
+1. **Why Flutter:** one code base for Android and iOS (and web as a bonus).
+2. **Why REST and JSON:** simple, easy to document with Swagger, works for any client. **Why WebSocket** only for live parts: the server can push changes.
+3. **Why Postgres and Redis:** Postgres for related data and transactions. Redis to send live messages to every backend process.
+4. **How votes stay safe:** the database locks the track row (`select_for_update`). A user has one vote per track. The score changes in one atomic step. Tapping again removes the vote.
+5. **How playlist editing stays safe:** every reorder sends the `version` it saw. If the version changed, the server answers 409 and the app reloads. Positions are fractions, so one move changes one row.
+6. **How licenses work:** flags on the event (`requires_invite_license`, `requires_geo_time_license`). The server checks them on every vote. Distance uses the haversine formula. The time window is checked too.
+7. **How users are protected:** JWT with refresh rotation and blocking, Argon2 password hashing, privacy tiers decided on the server, audit logs. Rate limits are still to add (G6).
+
+---
+
+## 11. Small glossary
+
+| Word | Meaning |
+|---|---|
+| REST / JSON | Normal web calls (`GET`, `POST`…) that send and receive text in JSON format |
+| WebSocket | A connection that stays open, so the server can send news without being asked |
+| JWT / token | A signed text that proves who you are. Access = short life. Refresh = gets a new access token. |
+| License (in this subject) | A rule about who may do something, for example "only invited people can vote" |
+| Geo-fence | A circle on the map. You must be inside it to vote. |
+| Concurrency | Many people changing the same thing at the same time |
+| Optimistic concurrency | Send the version you saw. If it is old, the server says 409 (conflict). |
+| Fractional position | Order numbers like 1000, 1500, 2000, so you can insert between two items by taking the middle |
+| Daphne / ASGI | The server program that can run REST and WebSocket together |
+| Mailhog | A fake mailbox for development. It shows the emails the backend sends. |
+| Mini phase | One small step of the work: one page, or a part of a page. The big Phases 0–7 are cut into mini phases (part 8). |
+| Widget | A piece of the screen in Flutter: a button, a text, a whole page. You build a page by putting widgets inside widgets. |
+| State | Data that can change while the app runs (for example the text in a field). When it changes, the screen redraws. |
+| Provider / notifier (Riverpod) | A place that holds some state (for example "who is logged in") so many pages can read it. A *notifier* is the class that changes it. |
+| Router (go_router) | The map from addresses (`/events`, `/settings`) to pages. |
+| Interceptor (Dio) | A small helper on every web call. It can add headers, turn errors into messages, or retry a call. |
+| Hot reload | Flutter shows a code change on the screen in about a second, without restarting the app. |
+| `pubspec.yaml` | The file that lists the packages, fonts and pictures of the app. |
+| Stream | A flow of values over time, for example the audio position or the messages of a WebSocket. |
+| Fake data | Sample values we use to draw a page before the backend is connected. |
