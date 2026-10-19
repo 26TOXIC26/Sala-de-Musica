@@ -1,0 +1,380 @@
+# Mini phases b Darija (0.1 → 0.8)
+
+Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
+
+- L-Darija mktouba b l7oruf latiniya: `3` = ع, `7` = ح, `9` = ق, `kh` = خ, `gh` = غ, `ch` = ش.
+- L-kelmat dyal l-programmation (widget, commit, test, router...) khallithom b l-englizia, 7it hiya li ghadi tlqaha f code w f Google. Kolma kelma jdida kanchra7-ha mra lawla, w kayn **Glossaire** f l-lekhr.
+- L-plan kamel kayn f [`plan.md`](plan.md). Hna l-charh dyal chno tdar fi3lan.
+- Mor kol mini phase kaytzad hna section jdida.
+
+---
+
+## Fihrist
+
+| Phase | Smiya | Commit | Tests mor l-phase |
+|---|---|---|---|
+| 0.1 | Nadafa dyal repo w `.env` | `26d9f0e` | — |
+| 0.2 | Backend smoke check (bla code) | ma kaynch commit | — |
+| 0.3 | Flutter project "hello" | `cccdeca` | 5 |
+| 0.4 | Makefile targets | `5218632` | 5 |
+| 0.5 | Colors, theme w page `/dev` | `cccdeca` | 14 |
+| 0.6 | Fonts w text styles | `8ab4b06` | 24 |
+| 0.7 | Router w 4 tabs | `efe5f2f` | 36 |
+| 0.8 | Server address setting | `25d3372` | 69 |
+
+(0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
+
+---
+
+## Kifach kankhdmou (la méthode)
+
+Kol mini phase katmchi b nfs l-tartib:
+
+1. Kanakhtaro mini phase wa7da men `plan.md` (b l-commande dyalk "go 0.X").
+2. Kan9olo f **3 stor** achno ghadi nbniw.
+3. Kanbniw **ghir hadchi**, 7ta chi 7aja okhra.
+4. Kan-lanciw `flutter analyze` (kay9ra l-code w kay-qoul wach kayn ghalat) w `flutter test` (kay-dir l-tests).
+5. Kanchofou natija f l-**vrai Chrome** w kan9arnouha m3a Figma b tswira.
+6. Kan-tickiw l-box f `plan.md` w kan-bddlo "Next mini phase".
+7. Kandiro **commit wa7ed** l had mini phase.
+8. Kanwqfou w kanstenaw "go" jdid.
+
+---
+
+## 9bel l-phases: `plan.md`, Figma w l-rollback
+
+**Achno tzad**
+- `plan.md` (f root): l-plan kamel dyal l-projet: kol page dyal l-app w l-backend call dyalha, l-infrastructure (Docker...), w f part 8 **110 mini phases** (men 0.1 7ta 7.4) b check boxes.
+- Commit: `3ef9d57`.
+
+**Achno tsl7**
+- L-mra lawla bghina nbniw "Phase 0" kamla f marra wa7da (project, theme, router, API, settings, 100 tests...). Wqafti-ha w gelti: *"bghitk tkhli khdma w plan 3la chkl mini phases, page page awla chi 7aja sghira men hadchi"*. Hadchi howa sbab dyal had l-mini phases.
+- L-rollback mcha m3ah `plan.md`; rje3nah men l-historique dyal Claude w ktebna part 8 men jdid.
+- **Figma**: 9bel ma nbdaw, sle7na l-mochkilat li kanu f design (mktoubin f `plan.md` 4.6): titres ghalat ("Music Roon"), l-bouton dyal **Apple** tbddl l **Facebook** (7it l-backend kay3ref ghir Google w Facebook), nos ma9tou3a (cut), l-bar dyal l-boutons f Create Room, les couleurs tdkhlo f **variables** dyal Figma, w tzado 30 frames jdad (login, settings, forms...).
+
+**Kelmat jdad**: *commit*, *plan*, *rollback*, *Figma variable*.
+
+---
+
+## Mini phase 0.1: Nadafa dyal repo w `.env`
+
+**Chno bghina**: l-projet fih **secrets** (passwords, keys). L-secrets ma khassuhomch yt-commitaw f git. W kanu fichiers zayda (`.DS_Store`) men macOS.
+
+**Achno tzad**
+1. **`.gitignore`** (f root): lista dyal chno git **ma ydirch lih commit**. Fiha:
+   - `.env` w `.env.*` (l-secrets), b exception `!.env.example`;
+   - fichiers dyal Python (`__pycache__/`, `.venv/`, `*.log`...);
+   - fichiers li kaydirhom l-ordinateur bnefsso (`.DS_Store`, `Thumbs.db`...);
+   - fichiers dyal l-editors (`.idea/`, `*.iml`);
+   - Flutter (`.dart_tool/`, `mobile/build/`);
+   - clés dyal Android (`*.jks`, `*.keystore`, `key.properties`) — hadi secrets tani.
+2. **`.env.example`**: namodaj dyal l-settings dyal backend, b **valeurs mzeyfin** (ma fih ta secret 7a9i9i): `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS`, `APP_URL`, w settings ikhtiyariya (email, database, redis). Hada **kayt-commita** 7it ma fih ta secret 7a9i9i.
+3. **`.env`** l-7a9i9i: tsawb men `.env.example`, w `SECRET_KEY` tbddel b 9ima tawila 3chwa2iya (68 7arf). L-fichier 3ndo permissions `600` (ghir sa7b l-ordinateur li y9dr y9rah). Hada **ma kayt-commitach** (`git check-ignore .env` kay9ol "ignored").
+4. 7aydna joj fichiers **`.DS_Store`** men git (wa7ed f root w wa7ed f `backend/`).
+
+**Achno tsl7 (mochkil → 7all)**
+- *Mochkil*: `docker-compose.yml` kay9ra `.env`; ila ma kaynch, `make up` w `make seed` kaywqfou b "`.env` not found".
+  *7all*: dernaha `.env` + `.env.example`. (Gap **C1** f `plan.md`.)
+- `.DS_Store`: tsl7 (jzé2i men gap **C2**). Walakin `backend/player.html` mazal f git → **9rar dyalk**: n7aydouh awla nkhalliwh?
+
+**Kifach tchecki**: `git status` ma ykhrej-ch fih `.env` abadan, w `make up` kaykhdem.
+
+**Kelmat jdad**: *secret*, `.env`, `.gitignore`, *ignored*.
+
+---
+
+## Mini phase 0.2: Backend smoke check (bla code)
+
+**Chno bghina**: nfhmou chno kaydir l-backend 9bel ma nbdaw nkhdmou b Flutter.
+
+**Achno dernah** (ma tzad ta fichier):
+- `make seed`: kay3mr l-database b data dyal demo w users:
+  - `alice@42.fr` / `Password123!`
+  - `bob@42.fr` / `Password123!`
+  - `admin@musicroom.local` / `AdminPassword123!`
+  - (**intiba**: `make seed` kay3awd kay-reset had l-passwords.)
+- **Swagger** (`http://localhost:8000/api/docs/`): documentation interactive dyal l-API; tqdr t-jreb l-requests men l-browser.
+- **Mailhog** (`http://localhost:8025`): kay9bed kol l-emails li kayssifto l-backend (verify email, reset password) w kay-warrihom lik, bla ma yskhdem email 7a9i9i. Kan fih email dyal tjrba.
+- Login b `curl`: `POST /api/auth/login/` → l-jawab `{"tokens": {"access": ..., "refresh": ...}, "user": ...}`.
+- Fhemna l-**4 containers**: `backend` (Django), `postgres` (database), `redis` (messages dyal WebSocket), `mailhog` (emails).
+
+**Mor ma kmelna**: gelti "tfi servers" → wqqfna backend w Mailhog (Postgres w Redis b9aw khdamin; `make up` kayrje3 kolchi).
+
+**Achno tsl7**: walou, hadi phase dyal t7a99oq.
+
+**Commit**: ma kaynch (ma tbddel ta fichier).
+
+**Kelmat jdad**: *container*, *API*, *token*, *Swagger*, *seed*.
+
+---
+
+## Mini phase 0.3: Flutter project "hello"
+
+**Chno bghina**: nkhl9o l-project Flutter w nchofou chi 7aja kat-ban f Chrome.
+
+**Achno tzad** (kolchi f dossier `mobile/`)
+- L-project nkhla9 b had l-commande:
+  `flutter create --empty --org com.musicroom --project-name app --platforms=android,ios,web mobile`
+  - Smiyat l-app: `com.musicroom.app` (Android w iOS). Smiyat l-package dyal Dart: `app` (ghadi tchof `import 'package:app/...'`).
+  - Platforms: Android, iOS w web (Chrome).
+- Fichiers li khl9 Flutter: `pubspec.yaml` (l-"identité" dyal l-app w les packages dyalha), `analysis_options.yaml` (qawa3id dyal l-lint), dossiers `android/`, `ios/`, `web/`.
+- Fichiers li kteb-na:
+  - `lib/main.dart`: l-fonction `main()` (hiya l-awla li kat-lanci Dart) w `runApp(...)` kat7ot l-widget l-lowel f l-écran.
+  - `lib/app/music_room_app.dart`: `MusicRoomApp` (l-widget l-kbir, fih `MaterialApp`) w `HelloPage` (page mou2a99ata kat-ktb "Music Room" f l-west).
+  - `lib/shared/widgets/phone_column.dart`: `PhoneColumn`. Ila l-window **3rida** (> 600 px, bhal kompyuter) kat-dir **colonne dyal 390 px** (b7al telefon, nfs l-3ard dyal Figma). Ila sghira (telefon) kat-khdem b l-3ard kamel.
+  - Tests: `phone_column_test.dart` (3) w `music_room_app_test.dart` (2) = **5 tests**.
+
+**Achno tsl7 (mochkil → 7all)**
+- *Mochkil*: terminal dyalk 3tak "Target file lib/main.dart not found" w "Changing current working directory to: …/Trash/files".
+  *Sbab*: terminal kan **dakhl dossier `mobile` l-9dim** (li mcha l Trash mor l-rollback). Mli khl9na `mobile` jdid f nfs l-blasa, terminal b9a mrbout b l-9dim li f Trash.
+  *7all*: `cd ~/Desktop/Sala-De-Musica` (awla terminal jdid). Ya3ni ila 7aydna awla 3awdna khl9na dossier w terminal dakhlo, khass tkhrej w tdkhl men jdid.
+- `flutter run` bla `-d chrome` t7mlat 3lih fichiers dyal Linux desktop (36 MB). Hadchi 3lach daba **dima kandiro `-d chrome`**.
+- Flutter mdkhol f `~/develop/flutter` w machi f PATH dyal l-tool li kankhdem bih (Claude Code); kanzid `export PATH="$HOME/develop/flutter/bin:$PATH"`. (L-terminal dyalk 3ndo `flutter` f PATH.)
+
+**Kifach tchecki**: `flutter analyze` w `flutter test` khadrin; `flutter build web` nj7; `flutter run -d chrome` kaybayyen "Music Room".
+
+**Kelmat jdad**
+- **widget**: 7aja f l-écran (text, bouton, page kamla). Widgets kaydkhlo f ba3d b7al sanadi9.
+- **`StatelessWidget`** + **`build`**: widget ma 3ndo walou kay-tbddel b rasso; `build` kay-qoul "kifach kay-ban".
+- **`const`**: "had l-9ima ma ghadi tbddel" → Flutter kay-3awd kay-stkhdmha (asra3).
+- **`Scaffold`**: l-haykal dyal page (background, bar, body). **`Center`**: kay7ot l-child f l-west.
+
+---
+
+## Mini phase 0.4: Makefile targets
+
+**Chno bghina**: l-subject dyal 42 kay9ol bli l-dependencies khassha ttinstalla b **commande wa7da** men clone jdid. Hadchi kayt-dar b **Makefile**.
+
+**Achno tzad** (f `Makefile` dyal root)
+- `make mobile-deps` → `flutter pub get` (kay-telecharger les packages, b7al "npm install").
+- `make mobile-run` → kay-lanci l-app f Chrome. (`q` f terminal bach twqqfha.)
+- `make mobile-test` → `flutter test`.
+- `make mobile-analyze` → `flutter analyze`.
+- `check-flutter`: ila Flutter ma mtsabch, kay-ktb message wadi7 3wad ma ykhrej error ghamed.
+- Variables: `FLUTTER=` (ila bghiti Flutter akhor) w `DEVICE=` (default `chrome`).
+- Targets l-9dima dyal Docker (`up`, `down`, `seed`...) **ma tmssouch**.
+
+**Achno tsl7 / mazal mftou7**
+- Gap **C3**: `make fclean` w `make re` (l-9dam) kay-7aydo **kol data dyal Docker** f l-ordinateur (machi ghir dyal projet). Ma bdelnahomch 7it **9rar dyalk**: n-sle7ouhom awla la.
+
+**Kifach tchof result live** (soualk "kifach n9dr nchof result live"):
+- Mn root: `make mobile-run` → Chrome kayt7l.
+- F terminal: `r` = **hot reload** (kayt-bddel l-code f jouj tawani w kayb9a l-état), `R` = **hot restart** (kay3awd men l-awal), `q` = tfi.
+- "Bla ma npress r": f VS Code, `dart.hotReloadOnSave` = `allIfDirty` (m3a `files.autoSave: afterDelay` li 3ndk). **Walakin** kaykhdem **ghir ila VS Code houwa li lanca l-app** (F5, device Chrome), machi `make mobile-run` f terminal.
+
+**Kelmat jdad**: *Makefile* / *target*, *hot reload*, *hot restart*, *dependency*, *package*.
+
+---
+
+## Mini phase 0.5: Colors, theme w page `/dev`
+
+**Chno bghina**: l-couleurs dyal design (Figma) f l-code, f blasa wa7da, bla ma n-ktbou hex f kol page.
+
+**Achno tzad**
+- `lib/app/theme/app_colors.dart`: **`AppColors`** fiha **27 couleur** nfs smiyat dyal **variables** dyal Figma (collection "Music Room — Colors"). L-qa3ida: `surface/card` f Figma = `AppColors.surfaceCard` f Dart. L-couleurs li fihom transparence (b7al `surface/teal-tint`) kaykounu **getters**. W `AppColors.all` = lista dyal kolchi (ghadi n-st3mlouha f page `/dev` w f tests).
+- `lib/app/theme/app_theme.dart`: **`AppTheme.dark`** = `ThemeData` (dark only, l-design ma fihch light mode). Fih `ColorScheme` li kayrbt l-couleurs b widgets dyal Material (primary = cyan `#5FA8B3`, surface = card...).
+- `lib/features/dev/style_guide_page.dart`: page **`/dev`** li kat-warri kol couleur (carré + smiya dyal Figma + hex). Hiya **ghir l-développeurs**: ma kaykounch f l-release app (`!kReleaseMode`).
+- Tests: `app_colors_test.dart` (kay9arn l-code m3a **snapshot** dyal Figma dyal 2026-10-19: lista, 9iyam, alias), `app_theme_test.dart`, `style_guide_page_test.dart`, w tbddlat tests dyal l-app → **14 tests**.
+
+**Achno tsl7 (mochkil → 7all)**
+- Figma fiha **45 variables**: **27 couleur 7a9i9iya** + **18 "helpers"** b7al `action/primary/opacity-30` (nfs couleur b transparence). Ma n-copiw-hom-ch: f Dart kan-ktbo `AppColors.actionPrimary.withValues(alpha: 0.3)`.
+- Hot reload ma kay3awdch y-khdem `static final`. Hadchi 3lach `AppTheme.dark` w `AppColors.all` **getters**, w l-couleurs l-3adiya `static const`. Hakka ila bddelti couleur w dreti `r`, kat-ban.
+- L-app f dev kat-bda f `/dev`, w f release kat-bda f page 3adiya.
+
+**Kifach tchecki**: `/dev` fih kol 27 couleur b nfs smiya w nfs hex dyal Figma.
+
+**Kelmat jdad**
+- **`Color(0xFF5FA8B3)`**: hex b l-format ARGB (alpha, red, green, blue).
+- **`ThemeData` / `ColorScheme`**: sanduq dyal couleurs w styles; kol widget kay-9ra menno ("achmen couleur nst3ml?").
+- **`static const`** (9ima tabta) vs **getter** (kay-tt7sab men jdid kol mra).
+- **`kReleaseMode`**: true ila l-app "release" (nhai2iya), false f dev.
+
+---
+
+## Mini phase 0.6: Fonts w text styles
+
+**Chno bghina**: l-fonts w l-styles dyal l-ktaba kif f Figma (Plus Jakarta Sans l-titres, Inter l-baqi).
+
+**Achno tzad**
+- **Fonts** f `mobile/assets/fonts/` (men l-releases rassmiya dyal GitHub): **Inter 4.1** (Regular, Medium, SemiBold) w **Plus Jakarta Sans 2.7.1** (SemiBold, SemiBold Italic) = **5 fichiers**, m3ahom licenses OFL (7orra) w `README.md`. Msjlin f `pubspec.yaml` (`fonts:` + `weight:` 400/500/600).
+- `lib/app/theme/app_text.dart`: **`AppText`** fiha **11 styles**: `title28`, `title28Italic`, `title22`, `title18`, `body14`, `body14Medium`, `body14SemiBold`, `body12`, `body12Medium`, `body12SemiBold`, `label`. Kol wa7ed mnhom nsakha men style dyal Figma (b `_make`: font, size, line height, tracking). Fiha tani `AppText.all` (lista) w `AppText.textTheme` (kat7ot styles f les widgets dyal Material: AppBar, boutons, TextField).
+- `AppTheme` daba kay-st3ml `AppText.textTheme`.
+- Page `/dev` daba kat-warri **text styles lowel**, w mor-hom les couleurs; kol style kayban b **jomla mital** mktouba b style nafso, w taht-ha l-arqam li 9rathom l-code men style nafso (`describeTextStyle`: "Plus Jakarta Sans SemiBold · 22 px · line 28 · tracking -0.5").
+- `plan.md` 4.3: jadwal dyal **22 style dyal Figma → smiya f Dart**.
+- Tests: `app_text_test.dart` (6) w tbddlat tests okhra → **24 tests**.
+
+**Achno tsl7 (mochkil → 7all)**
+- Material kay-zid **letter spacing** mn 3ndo → kol style 3ndo **`inherit: false`** (ya3ni "khod ghir li ktbt hna") m3a `textBaseline`.
+- F Flutter, line height kayt-ktb b **kam mra men l-size** (`height` = line ÷ size). Mataln: Figma 3ndo line 28 l size 22 → `height` = 28 ÷ 22.
+- Mli l-line tkon a7wal men l-7orouf, kayn fra8 zayd. Figma kay-qsmo **b l-3adl** fo9 w ta7t l-text; Flutter b7dha kay-qsmo b nisba mkhtalfa → zedna `leadingDistribution: even`.
+- Figma fiha 22 styles, walakin ghalban kat-khtalf ghir f **line height** → khallina 11 w l-bqiya kan-dirohom b `copyWith(height: ...)`.
+- Zedna test kay9ra `FontManifest.json` w y-t2akked bli smiyat (`Inter`, `Plus Jakarta Sans`) f code dyal Dart homa nfs li f `pubspec.yaml`. 7it ila ktebti smiya ghalat, l-app kat-khdem b font akhor **bla ma t3ref** (ma kayn ta error).
+- **Lqina f Figma**: l-**11 frames l-asliya** (`1:*`) fihom ~500 text **bla style** (size w spacing mktoubin f kol blasa). L-30 frames jdad w l-Components kay-st3mlo l-styles. Ghadi nst3mlo "a9reb style" w nakhdo l-9rar page b page (mktoub f `plan.md` 4.6).
+
+**Kifach tchecki**: `/dev` → text styles; qarenhom m3a Figma. Dernahom b 5 nass 7a9i9iyin men Figma w l-9iyas f Chrome: mfarq **1 pixel** (anti-aliasing). L-tswira "side-by-side" tsiftha lik.
+
+**Kelmat jdad**
+- **`TextStyle`**: objet dyal Dart li kay-wasf kifach nass kayban (font, size, weight...).
+- **`copyWith`**: kaakhod style w kay-dir wa7ed bddel: `AppText.body12.copyWith(color: ...)`.
+- **`assets`** / **`pubspec.yaml`**: fin kanqolo l-Flutter achno fichiers kayn (fonts, icons).
+- **OFL**: license 7orra dyal fonts (khass t7ot l-license m3a l-font).
+
+---
+
+## Mini phase 0.7: Router w 4 tabs
+
+**Chno bghina**: l-navigation: 4 tabs (Home, Events, Playlists, Profile) b bottom bar, w **kol tab 3ndo adresse** (`/events`...).
+
+**Achno tzad**
+- **Packages jdad**: `go_router` (router), `flutter_svg` (kay-rsm icons SVG), w `flutter_web_plugins` (men Flutter: adresses nqiya f Chrome).
+- `lib/app/router/app_routes.dart`: **`AppRoutes`**: kol adresse mktouba **mra wa7da** (`AppRoutes.events` = `/events`).
+- `lib/app/router/app_router.dart`: **`createRouter()`**. Les 4 tabs ghir **`StatefulShellRoute.indexedStack`**: kol tab "branch" mstqil, w **ila khrjti men tab w rje3ti lih, kayb9a kif khrjti** (kol tab y7afd 3la blastou). `/` kay-wddi l `/home`.
+- `lib/app/router/main_shell.dart`: **`MainShell`** = frame (page dyal tab + bottom bar).
+- `lib/shared/widgets/app_bottom_bar.dart`: **`AppBottomBar`**, mnqola men `Nav` dyal Figma: khalfiya `background/page` b 95%, **blur 12**, **ombre**, 4 tabs b icon SVG + smiya, tab l-mftou7 **cyan** (`#5FA8B3`) w l-baqi gris (`#BBC6CA`), kol tab **>= 44×44 px** (7ajm dyal sbe3). Hauteur = 68 px (4 + 64) + safe area dyal telefon.
+- `assets/icons/nav_home.svg`, `nav_events.svg`, `nav_playlists.svg`, `nav_profile.svg`: icons li **n9alnahom men Figma** (links dyal Figma kat-sali men ba3d 7 ayam, hadchi 3lach kansjlouhom f project). Wa7ed SVG l-kol icon, w l-couleur kat-tbdel b `colorFilter`.
+- `lib/shared/widgets/placeholder_page.dart` + 4 pages khawyin (`HomePage`, `EventsPage`, `PlaylistsPage`, `ProfilePage`): kol wa7da fiha ghir smiya w "ghadi tt-bna f Phase X".
+- `MusicRoomApp` wlla **`StatefulWidget`** w kat-st3ml **`MaterialApp.router`**. `HelloPage` t7aydat.
+- `main()` kat-nadi `usePathUrlStrategy()`: Chrome kayban `/events` w machi `/#/events`.
+- L-app daba kat-bda f **Home** (machi `/dev`). `/dev` mazal kayn: f Home kayn **bouton "Open the style guide (/dev)"** (ghir f dev) w f `/dev` fih **flèch back**.
+- Tests: `app_bottom_bar_test.dart` (7), `app_router_test.dart` (8), tests dyal l-app → **36 tests**.
+
+**Achno tsl7 (mochkil → 7all)**
+- Test t-fshl: mli kan-dir `context.push('/dev')` l-adresse f Chrome **ma kat-tbddelch**. Hadchi tabi3i f go_router: `go` kat-bddel l-adresse, `push` la. *7all*: `context.go('/dev')` + flèche back f page `/dev`. **9a3ida l-mostaqbal**: page li khassha adresse (`/events/:id`) = **`go`**; `push` ghir l-chi 7aja 9asira (dialog, bottom sheet).
+- Les noms dyal tabs f Figma **bla text style** (l-frames l-asliya) → khdemna b `AppText.body12Medium.copyWith(height: 16/12, letterSpacing: 0.24)`.
+- Mini player li f Figma fo9 l-tabs **mazal**: ghadi yji f Phase 3. Daba l-bar b7dha.
+- Router kayt-sna3 **mra wa7da**: ila bddelti `createRouter` khass **`R`** (hot restart) machi `r`.
+
+**Kifach tchecki**: `make mobile-run` → dos 3la kol tab w chof l-adresse (`/events`...), khrej men Events w rje3 lih, jreb **Back dyal browser** (hadi ma qdritch njerrebha b headless, jerrebha b rassk). 9arnna l-bar m3a Figma f l-4 7alat: aqsa farq **1 pixel**.
+
+**Kelmat jdad**
+- **router** / **route**: ya3ni "l-adresse (`/events`) l-ay page".
+- **`StatefulShellRoute`**: frame (b bottom bar) 7awl tabs li kay7fdo l-état dyalhom.
+- **`StatefulWidget`** + **`State`**: widget li kay7fed chi 7aja bin build w build (hna l-router).
+- **SVG**: fichier dyal tswira vectoriel (icons) li kay-tkbr bla ma tkhsr jawda.
+- **`colorFilter`**: kay-lawwen l-SVG b couleur akhra.
+
+---
+
+## Mini phase 0.8: Server address setting
+
+**Chno bghina**: l-subject kay9ol bli **adresse dyal l-serveur khassha tkoun setting**. Page `/settings` fiha ghir card **Server**: champ dyal l-adresse, **Save**, **Use default**. L-adresse **kat-t7fd f l-appareil**.
+
+**Achno tzad**
+- **Packages**: `flutter_riverpod` (state) w `shared_preferences` (7fd settings sghar f l-appareil; f Chrome f **localStorage**).
+- `lib/core/config/server_address.dart` (fonctions bssita, sahlin l-test):
+  - `defaultServerAddress` → `http://localhost:8000` (Chrome, iOS simulator, kompyuter) w `http://10.0.2.2:8000` (Android emulator).
+  - `cleanServerAddress` → kay7ayd l-fra8at w `/` men l-lekhr.
+  - `serverAddressError` → kay-checki l-text: khass yb9a b `http://` awla `https://`, 3ndo host, port men 1 7ta 65535 (ila ktbto), w **bla path**. Ila ghalat kayrj3 message b l-englizia l-bssita.
+- `lib/core/config/server_address_provider.dart`:
+  - `sharedPreferencesProvider`: fin kay7fd (main kay7to, tests kay7to fake).
+  - **`ServerAddressNotifier`** (Riverpod): sanduq fih l-adresse (`state`); `build()` kaybda b l-adresse l-mahfoud awla l-default; `save()` w `useDefault()`.
+  - **`serverAddressProvider`**: hada li ghadi y9ra l-API client f 0.9.
+- `lib/features/settings/settings_page.dart`: **`SettingsPage`** (route `/settings`, bla bottom bar). Fiha top bar (back + "MUSIC ROOM" + "Settings"), card **Server** (titre, champ, message taht l-champ, **Use default** / **Save**, "Only change this for testing."). Message: **akhdar** "Saved." ila nj7at, w **cyan fate7** m3a **khat 7awl l-champ** ila l-adresse ghalat. **Enter** (Done) kay-dir Save.
+- `lib/shared/widgets/app_card.dart`: **`AppCard`** (card couleur `surface/card`, radius 12, padding 16, ombre) — wa7da men l-widgets l-mchtarka.
+- `ProfilePage` fiha daba bouton **Settings** → `/settings`. L-route `/settings` f `createRouter` (khargh l-tabs).
+- `main()` daba **`async`**: kat7ell `SharedPreferences` mra wa7da w kat7ot l-app f **`ProviderScope`**.
+- `assets/icons/chevron_left.svg`: flèch dyal back.
+- `Makefile`: `make mobile-run` daba kay-lanci Chrome f **`http://localhost:5000`** (variable `WEB_PORT`).
+- Tests: `server_address_test.dart` (15), `server_address_provider_test.dart` (5), `settings_page_test.dart` (10), tests dyal router/theme → **69 tests**. W kayn `test/helpers/pump_app.dart` (kay-lanci l-app kamla b "SharedPreferences fake").
+
+**Achno tsl7 (mochkil → 7all)**
+1. *Mochkil*: `Uri` dyal Dart **kay-9bl bzaf**: `http://my host:8000` (b l-space) w port `99999999` kay-douzo. *7all*: zedna checks: ma ykounch fih space, port men 1 7ta 65535.
+2. *Mochkil (bug dyali)*: kan-7ayd l-`/` men l-lekhr, w `http://` bo7do kan-ydir `http:` (7aydt `//` dyal protocole). *7all*: l-boucle kat-wqaf 9bel ma t-7ayd `://`. Test jdid.
+3. *Mochkil*: l-champ fl-Chrome ban **40 px** w Figma **48 px**; w l-text bda b **4 px** zyada. *Sbab 1*: Flutter f kompyuter/Chrome kayst3ml **densité "compact"** (kay-sghr l-controls b 8 px). *7all*: `visualDensity: VisualDensity.standard` f theme (w f l-champ). *Sbab 2*: Flutter kay-zid 4 px mn 3ndo f kol janib (`inputGap`) → `contentPadding` kter men Figma b 4: `12` w `10` bach ywsl **16** w **14**. Test jdid kay-chof l-champ b **android** w b **linux**. Daba l-champ **b nfs l-9iyas dyal Figma** (48 px, l-text men 16 px).
+4. *Mochkil*: `flutter run` kay-khtar **port 3chwa2i** f Chrome, w localStorage **kay7fd l-data l kol adresse+port**. Ya3ni mor ma t3awd `make mobile-run`, l-adresse l-mahfouda **kat-ban dayra**. *7all*: **port tabit 5000** (`WEB_PORT`).
+5. **Figma ma fihch kolchi**: card Server f Figma **ma fihach Save w Use default** (fiha "Test connection" w pill "Connected"). L-plan hna zad Save w Use default, w nsakhna l-chakl dyal l-boutons sghar dyal Figma (Save cyan, Use default gris). Champ f Figma f 7alat l-error 3ndo ghir **khat 7awlih**, **bla message**: ana ktebt l-message taht l-champ b style dyal l-helper w couleur l-error. W top bar f Figma fih **bouton dyal profile** l-lyamin: ma tzadch (ghadi yji m3a l-top bar l-7a9i9i f 1.4).
+
+**Kifach tchecki** (hadi hiya l-check dyal l-plan; jerrebtha ana f Chrome 7a9i9i b l-protocole DevTools):
+1. `make mobile-run` → Chrome f `http://localhost:5000`.
+2. Tab **Profile** → **Settings**.
+3. Mse7 l-adresse w kteb `http://192.168.1.20:8000/` → **Save** → kat-ban "Saved." w l-adresse **bla `/`** f l-lekhr.
+4. **F5** (reload): l-adresse **mazal temma**.
+5. **Use default**: kat-rj3 l `http://localhost:8000`.
+6. Kteb `localhost:8000` (bla `http://`) → **Save**: message l-ghalat w **ma kayt-7fdch**.
+
+**Natija dyal t-jriba f Chrome** (chno kan f `localStorage`, f l-key `flutter.server_address`):
+- 9bel ma ndir walou: **khawi**.
+- Mor ma ktebt `http://192.168.1.20:8000/` w dert Save: `"http://192.168.1.20:8000"` (**bla `/`**).
+- Mor reload: **mazal temma**.
+- Mor **Use default**: **khawi** men jdid.
+- Mor nass ghalat (`localhost:8000`) + Save: **b9a khawi**.
+
+**Kelmat jdad**
+- **provider** (Riverpod): sanduq dyal 9ima li l-widgets kay-chofouha w kay3awdo rsm ila tbddlat.
+- **`Notifier`**: provider fih l-9ima (`state`) w l-methodes li kat-bddlha.
+- **`ConsumerStatefulWidget`** / **`ref`**: widget li kay9ra providers.
+- **`async` / `await` / `Future`**: "stenna chi 7aja bti2a (7fd f l-appareil) bla ma t-jmd l-app".
+- **`TextEditingController`**: kay7fed text dyal l-champ w kay-khllik tbddlo men l-code.
+- **`shared_preferences`**: 7fd data sghira (kay-khdem b localStorage f web).
+- **`ProviderScope`**: l-mkan fin kay3ichou l-providers dyal l-app.
+- **`VisualDensity`**: 7ajm l-controls (compact/standard).
+
+---
+
+## Git: kifach dernah l-commits
+
+- Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
+- Fl-lowel dert branch **`flutter-app`** (bach ma nmsouch `main`). Mor 0.7 gelti: *"all commits i want them in main branch so mergi w m7i new branch"* → dert **merge** l `main` (**fast-forward**: l-commits bqaw b smiyathom, bla merge commit) w **7aydt** l-branch `flutter-app`. Daba **kol l-commits f `main`**.
+- `main` **mazal ma tssiftch** l GitHub (**push**): l-remote `origin` howa `elmahdidiab/Sala-De-Musica`. Ila bghiti ndiro push, 9olha liya.
+- Lista dyal commits:
+
+| Commit | Chno |
+|---|---|
+| `3ef9d57` | Add plan.md |
+| `26d9f0e` | 0.1 Git and env hygiene |
+| `cccdeca` | 0.3 + 0.5 Flutter project, colors, theme, style guide |
+| `5218632` | 0.4 Makefile targets |
+| `8ab4b06` | 0.6 Fonts and text styles |
+| `efe5f2f` | 0.7 Router and 4 tabs |
+| `25d3372` | 0.8 Server address setting |
+
+---
+
+## L-7ajat li mazal khassha 9rar dyalk
+
+| # | Sou2al | Fin kayn |
+|---|---|---|
+| C2 | `backend/player.html` mazal f git: n7aydouh awla nkhalliwh? | `plan.md` part 7 |
+| C3 | `make fclean` w `make re` kay-7aydo **kol data dyal Docker**: n-sle7ouhom? | `plan.md` part 7 |
+| C6 | Password dyal DB f `docker-compose.yml` w `SECRET_KEY` l-default f `settings.py`: n-7aydouhom (Phase 6.8)? | `plan.md` part 7 |
+| — | Les erreurs w les warnings f theme teal **kaybanu b7al info** (couleurs gar9in). N-zido `status/error` f Figma? | `plan.md` 4.3 |
+| — | L-11 frames l-asliya f Figma **bla text style**. N-7awlohom l styles? | `plan.md` 4.6 |
+| — | Pills l-khdr (Live / Public): **couleur dyalhom tabta** (hard-coded), machi variable | `plan.md` 4.6 |
+| D1 | Audio f live room: kol telefon kay-khdem preview dyal 30s men Deezer? | `plan.md` |
+| D2 | Google lowel w Facebook tani? | `plan.md` |
+| D3 | Delegation (service 3): n-khelliwha mor? | `plan.md` |
+| — | **Push** l GitHub: imta? | — |
+| 0.10 | Android SDK (~3 GB): n-instalouh? **Ghadi nsawlk 9bel.** | `plan.md` 0.10 |
+| — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
+
+---
+
+## Glossaire (9amous sghir)
+
+| Kelma | Ma3na b Darija |
+|---|---|
+| **widget** | 7aja f l-écran (text, bouton, page...). L-app kolha widgets f ba3d. |
+| **build** | l-fonction dyal widget li kat-9ol "kifach kan-ban". Flutter kay-nadiha. |
+| **const** | 9ima li ma ghadi tbddel abadan (Flutter kay-st3mlha b sra3a). |
+| **getter** | 7aja kat-tt7sab men jdid kol mra (b7al fonction bla `()`). |
+| **State** | l-7ala (data) li kat-tbddel w kat-khlli l-écran y3awd yt-rsm. |
+| **Provider (Riverpod)** | sanduq dyal 9ima; l-widgets kay-chofouha w kay3awdo rsm ila tbddlat. |
+| **async / await** | "stenna" chi 7aja bti2a bla ma t-jmd l-app. |
+| **route / router** | l-adresse (`/events`) w chkon l-page lli katdkhol lih. |
+| **asset** | fichier dyal l-app li machi code (font, icon, tswira). |
+| **pubspec.yaml** | l-fichier li kay9ol l-Flutter: smiyat l-app, les packages, les assets. |
+| **package** | code jahz men nass okhrin (go_router, flutter_svg...). |
+| **test / testWidgets** | code li kay-tchecki bli l-code l-akhor khddam sa7i7. |
+| **flutter analyze** | kay9ra l-code w kay-qoul wach kayn ghalat awla qawa3id ma mtbou3ach. |
+| **hot reload (`r`)** | kay-tbddel l-code f Chrome f tawani bla ma y-khssr l-état. |
+| **hot restart (`R`)** | kay3awd kaylanci l-app men l-awal. |
+| **commit** | "nqta" f l-historique dyal git: tswira dyal l-code f dak l-wa9t m3a smiya. |
+| **branch** | khit mouwazi dyal l-commits. |
+| **rollback** | rje3 l l-7ala l-9dima (l-code li kteb tmsa7). |
+| **merge / fast-forward** | tjm3 branch m3a branch; fast-forward = main kayrfa3 ghir l l-commits l-jdad. |
+| **push** | tssift l-commits l GitHub. |
+| **`.env`** | fichier fih l-secrets w settings dyal l-machine. Ma kayt-commitach. |
+| **API** | l-bab li kat-kellem bih l-app l-backend (requests HTTP). |
+| **localStorage** | blasa f Chrome fin kay7fd l-site data sghira, **l kol adresse+port**. |
+| **SVG** | tswira vectoriel (icons) li ma kaykhsr-ch jawda mli kat-kbr. |
+| **Figma variable** | smiya l-couleur (`surface/card`) li kay-3awn bach design w code ykounu nfs chi. |

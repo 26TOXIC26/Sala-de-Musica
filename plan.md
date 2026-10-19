@@ -771,7 +771,7 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
    1. I tell you in 3 lines what I will build.
    2. I build **only that**.
    3. I run `flutter analyze` and `flutter test`. For a screen I show it next to the Figma picture.
-   4. I tick the box in this file, write the next step, and make **one git commit** for this mini phase.
+   4. I tick the box in this file, write the next step, add a section for this mini phase to `mini-phases-darija.md` (what was added and what was fixed, in Darija with Latin letters), and make **one git commit** for this mini phase.
    5. **I stop** and wait for you. Nothing else changes in the meantime.
 4. **You stay in charge.** You can always say:
    - `go 0.1` — build that mini phase.
