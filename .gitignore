@@ -1,0 +1,44 @@
+# What git must NOT save.
+# One rule per line. A line that starts with # is only a comment.
+
+# --- Secrets -----------------------------------------------------------
+# Keys and passwords live only in .env (the 42 subject says so).
+.env
+.env.*
+# The example file has no real secret, so we DO keep it in git:
+!.env.example
+
+# --- Python (the backend) ----------------------------------------------
+__pycache__/
+*.py[cod]
+*.sqlite3
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# --- Files that your computer makes by itself --------------------------
+.DS_Store
+Thumbs.db
+*~
+*.swp
+
+# --- Editors and tools -------------------------------------------------
+.idea/
+*.iml
+# Local settings of the Claude Code tool (they are only for your computer):
+.claude/settings.local.json
+
+# --- Flutter (the phone app in mobile/) --------------------------------
+# `flutter create` will also add mobile/.gitignore. These lines are a second safety net.
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+mobile/build/
+# Android signing keys are secrets too:
+*.jks
+*.keystore
+key.properties
