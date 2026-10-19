@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+
+import 'app_colors.dart';
+
+/// The look of the whole app.
+///
+/// A `ThemeData` is a box of default colors, fonts and shapes. Every widget
+/// (a button, a text, a page...) asks the theme: "which color should I use?".
+/// So when we set the theme once, the whole app follows.
+///
+/// The fonts and text styles come in mini phase 0.6.
+class AppTheme {
+  // This class only holds the theme, so nobody should make an object of it.
+  AppTheme._();
+
+  /// The dark theme. It is the only one: the design has no light mode.
+  ///
+  /// It is a getter and not a stored value on purpose: Flutter asks for it
+  /// again after a hot reload, so a change here shows up without a restart.
+  static ThemeData get dark {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      // The page behind everything.
+      scaffoldBackgroundColor: AppColors.backgroundPage,
+      // `ColorScheme` is the small set of main colors that Material widgets use.
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.actionPrimary,
+        onPrimary: AppColors.textOnPrimary,
+        secondary: AppColors.accentCyan,
+        onSecondary: AppColors.textOnPrimary,
+        tertiary: AppColors.statusSuccess,
+        onTertiary: AppColors.textOnSuccess,
+        error: AppColors.textError,
+        onError: AppColors.textOnPrimary,
+        errorContainer: AppColors.surfaceError,
+        onErrorContainer: AppColors.textError,
+        surface: AppColors.surfaceCard,
+        onSurface: AppColors.textPrimary,
+        onSurfaceVariant: AppColors.textSoft,
+        surfaceContainerHighest: AppColors.surfaceRaised,
+        outline: AppColors.textMuted,
+      ),
+    );
+  }
+}
