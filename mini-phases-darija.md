@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 0.8)
+# Mini phases b Darija (0.1 → 0.9)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -21,6 +21,7 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.6 | Fonts w text styles | `8ab4b06` | 24 |
 | 0.7 | Router w 4 tabs | `efe5f2f` | 36 |
 | 0.8 | Server address setting | `25d3372` | 69 |
+| 0.9 | API client, 3 headers w Test connection | «0.9 API client and the 3 headers» (chof `git log`) | 114 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -315,6 +316,65 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 0.9: API client, 3 headers w Test connection
+
+**Chno bghina**: l-app khassha t-kellem l-backend. W l-subject kay9ol bli **kol action** khass tt-sjjl f l-backend m3a 3 7ajat: **platform**, **device**, **version dyal l-app**. Kan-sifto hado ka 3 **headers** (stor sghar li kayms7bo m3a kol request). W bghina bouton **Test connection** f Settings.
+
+**Achno tzad**
+- **Packages jdad**: `dio` (kay-dir HTTP calls), `device_info_plus` (model dyal telefon), `package_info_plus` (version dyal l-app). **Device_info w package_info homa plugins** → khass **twqqaf `flutter run` (`q`) w t3awd lanci** (chof mochkil #5 f 0.8).
+- `lib/core/api/client_info.dart`: **`ClientInfo`** (platform, deviceModel, appVersion) w `loadClientInfo()` (kat-t-nada mra wa7da f `main()`).
+  - Platform: `Android`, `iOS` wla `Web`.
+  - Device: `Pixel 8` f telefon, w f Chrome kayban `Chrome on Linux x86_64` (smiyt l-browser + l-système).
+  - Version: men `package_info_plus`. F Chrome m3a `flutter run` ma kayn version → kan-st3mlo `fallbackAppVersion` (`0.1.0`); test kay-t2akkd bli howa nfs version li f `pubspec.yaml`.
+  - Kol 9ima **kat-tnadef** (`cleanHeaderValue`): ghir 7orouf 3adiya (ma kayn la accent, la emoji, la retour l-ligne), w **ma katfoutch l-7ad** li y9dr l-backend y-7fdo (50 / 100 / 50 7arf).
+- `lib/core/api/api_client.dart`:
+  - `createDio(...)` kay-sna3 client Dio l-adresse wa7d. L-base howa `<server>/api/` (mataln `http://localhost:8000/api/`), w l-3 headers f `BaseOptions` → **kol call** kay7mlhom (GET, POST, PATCH, DELETE...), w ila request zadet headers dyalha, kay-b9aw.
+  - `dioProvider` = client dyal l-app: kay-khdem b l-adresse l-mahfoud w **kayt-3awd kay-tsna3 mli kat-tbddel l-adresse**.
+  - `dioFactoryProvider` = fonction kat-sna3 Dio l-**ay** adresse (Test connection kat-st3mlha).
+  - `clientInfoProvider` w `httpClientAdapterProvider` (bach f tests nkhdmo b "chbaka" mzeyyfa).
+  - Timeouts: 5 tawani bach ywsl l-server, 10 l-jawab.
+- `lib/core/api/connection_check.dart`: `checkConnection(dio)` kat-sowl `GET auth/me/`. **Ay jawab** men l-backend (200, 401, 404, 500...) = `connected` (l-backend kay9ol 401 7it ma dkhlnach, hada howa jawab). Ghir ila **ma jawb walou** (server mtfi, adresse ghalat, bla internet, bti2) = `unreachable`.
+- `settings_page.dart`: f card Server tzad **row dyal Connection** kif f Figma, bin l-champ w l-boutons Save:
+  - bouton **Test connection** (l-isar) w pill (l-lymen): `Testing…` (spinner) → `Connected` (akhdar + check) wla `Can't reach the server` (couleur dyal error + x).
+  - Bouton kay-testi **l-adresse li f l-champ**, 7ta ila ma t-sjjlatch: t9dr ttesti 9bel Save. Mli tkteb chi 7aja jdida, n-natija l-9dima kat-tms7, w ila kan test mazal kay-stenna jawabo, jawabo l-9dim kayt-jahl.
+- `main()`: kat-7ell `loadClientInfo()` 9bel `runApp`.
+- Icons men Figma: `assets/icons/check.svg` w `x.svg` (12×12).
+- Tests: `client_info_test.dart`, `api_client_test.dart`, `connection_check_test.dart`, tests jdad f `settings_page_test.dart`, w helpers `fake_http_adapter.dart` (chbaka mzeyyfa: **ta test ma kay-st3mel l-vrai réseau**) w `load_fonts.dart` → **114 tests** (men 69).
+
+**Achno tsl7 (mochkil → 7all)**
+1. *Mochkil f l-backend*: table `AuditLog` 3ndha l-7ad: platform 50, device 100, version 50 7arf. Ila header tal, database kat-rfd l-ligne w l-middleware kat-khbi l-ghalat (`except Exception: pass`) → **l-log kaydouz bla ma t3ref**. *7all*: l-app kat-9ass l-9iyam (`cleanHeaderValue`) w test kay-tchecki l-7oudoud. (Dernah note f `plan.md` 2.6; mor n9dro n-sle7o l-backend nafso.)
+2. *Mochkil*: `package_info_plus` f web kay9ra fichier `version.json`, li **ma kaytsawbch** m3a `flutter run` (ghir m3a `flutter build web`). *7all*: `fallbackAppVersion` w test li kay9ra `pubspec.yaml` bach ma ykhtalfouch.
+3. *Mochkil f tests*: row "Test connection + Connected" ban "overflow" (zayd men l-3ard). *Sbab*: f tests kol 7arf kay-khdem b font dyal test fin l-3ard dyal kol 7arf = size dyalo (Ahem), donc l-text kbir bzaf 3la l-7a9i9a. *7all*: `loadAppFonts()` kat-7ell Inter w Plus Jakarta Sans f tests.
+4. *Ghalat dyali f tests*: kteb f l-champ **nfs l-adresse li kayna** → Flutter ma kay-3ayyt-ch `onChanged` (l-text ma tbddlch). *7all*: nktbo adresse mkhtalfa.
+5. `pumpAndSettle` ma kayb9ach y-khdem mli kayn spinner (kaydwwer dima) → kan-st3mlo `pump` b ch7al men frame.
+6. **Figma ma fihch pill dyal "Can't reach the server"** (ghir "Connected" l-akhdar). Khdemt b couleurs dyal error dyal design (`text/error` 3la `surface/error`) + icon `x` men pill akhor. W f theme teal had l-"error" kaybane b7al info (chof `plan.md` 4.3).
+
+**Kifach tchecki**
+0. **Twqqaf `flutter run`** (`q` f terminal) — 7it zdna plugins.
+1. `make up` (kay-lanci backend + Mailhog; kay9bel chwiya d l-wa9t).
+2. `make mobile-run` → Chrome f `http://localhost:5000` → tab **Profile** → **Settings** → **Test connection** → pill **Connected** (akhdar).
+3. `docker stop musicroom_backend` → **Test connection** → **Can't reach the server**. Mor `docker start musicroom_backend` → **Test connection** → Connected men jdid.
+4. `http://localhost:8000/admin/` (`admin@musicroom.local` / `AdminPassword123!`) → **Audit logs** → l-ligne l-jdida: Platform `Web`, Device `Chrome on Linux x86_64`, Version `0.1.0`.
+5. Mor ma tkmel: `docker stop musicroom_backend musicroom_mailhog` (tfi).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i):
+- Backend khddam → **Connected**.
+- `docker stop` → **Can't reach the server**. `docker start` → **Connected** men jdid.
+- L-ligne l-jdida f `AuditLog`: `Web | Chrome on Linux x86_64 | 0.1.0 | GET /api/auth/me/ 401`. (L-lignes li fihom `Unknown` kanu men `curl` dyali: bla headers, l-backend kay7ot `Unknown`.)
+- Test connection **ma kay-7fedch** l-adresse.
+- Row dyal Connection m3a Figma: farq **1 pixel**.
+
+**Kelmat jdad**
+- **header**: stor sghar li kayms7bo m3a request (mataln `X-App-Version: 0.1.0`).
+- **Dio**: package li kay-dir HTTP calls (GET, POST...). **`BaseOptions`**: l-settings l-3amma dyalo (adresse, timeouts, headers).
+- **timeout**: aqsa wa9t li kanstenaw (5 tawani l-ittissal, 10 l-jawab).
+- **adapter**: l-joz2 dyal Dio li kay-kellem chbaka. F tests kan7to wa7ed **mzeyyef** (fake).
+- **CORS / preflight**: Chrome 9bel request fih headers khassa, kay-sowl l-backend ("wach 3ndi l7a9 nsift had l-headers?") b request `OPTIONS`; l-backend kay-jaweb b `Access-Control-Allow-Headers`. Ila ma jawbch b "iyeh", Chrome kay-7bs l-request.
+- **AuditLog**: jadwal f database fih kol action: user, platform, device, version, method, path, status.
+- **fake**: 7aja mzeyyfa f test (chbaka, preferences...) bach l-test ykoun sari3 w bla réseau.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -331,6 +391,9 @@ Kol mini phase katmchi b nfs l-tartib:
 | `8ab4b06` | 0.6 Fonts and text styles |
 | `efe5f2f` | 0.7 Router and 4 tabs |
 | `25d3372` | 0.8 Server address setting |
+| `d237168` | Add mini-phases-darija.md (had l-fichier) |
+| `b3ea0d8` | Docs: after a new package, stop flutter run and start it again |
+| (had l-commit) | 0.9 API client and the 3 headers |
 
 ---
 
@@ -348,6 +411,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | D2 | Google lowel w Facebook tani? | `plan.md` |
 | D3 | Delegation (service 3): n-khelliwha mor? | `plan.md` |
 | — | **Push** l GitHub: imta? | — |
+| — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |
+| — | Figma ma fihch pill dyal "Can't reach the server". N-zidouha f Figma? | `plan.md` 4.6 |
 | 0.10 | Android SDK (~3 GB): n-instalouh? **Ghadi nsawlk 9bel.** | `plan.md` 0.10 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 
@@ -382,3 +447,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | **localStorage** | blasa f Chrome fin kay7fd l-site data sghira, **l kol adresse+port**. |
 | **SVG** | tswira vectoriel (icons) li ma kaykhsr-ch jawda mli kat-kbr. |
 | **Figma variable** | smiya l-couleur (`surface/card`) li kay-3awn bach design w code ykounu nfs chi. |
+| **header** | stor sghar li kayms7bo m3a request HTTP (`X-App-Version: 0.1.0`). |
+| **Dio** | package dyal Flutter li kay-dir HTTP calls. |
+| **CORS** | qa3ida dyal browser: l-site ma ykellemch server akhor ila ma 9bel-ch had l-server. |
+| **AuditLog** | table f backend fin kayt-sjjl kol action (platform, device, version...). |
+| **fake** | 7aja mzeyyfa f test (chbaka, settings...) bach ma nst3mlouch l-vrai. |

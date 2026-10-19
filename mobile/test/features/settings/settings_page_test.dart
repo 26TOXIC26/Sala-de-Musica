@@ -1,15 +1,29 @@
+import 'dart:async';
+
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/core/config/server_address.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
 /// The text that is in the address field now.
 String _fieldText(WidgetTester tester) {
   return tester.widget<TextField>(find.byType(TextField)).controller!.text;
+}
+
+/// Lets a few frames pass while a test is still waiting for its answer.
+///
+/// `pumpAndSettle` cannot be used then: the spinner of "Testing…" never stops.
+Future<void> _letItRun(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
 }
 
 /// Types [text] in the address field and taps the Save button.
@@ -20,6 +34,9 @@ Future<void> _typeAndSave(WidgetTester tester, String text) async {
 }
 
 void main() {
+  // The pills need the real width of the text (see `loadAppFonts`).
+  setUpAll(loadAppFonts);
+
   testWidgets('shows the Server card of the design', (tester) async {
     await pumpApp(tester, location: AppRoutes.settings);
 
@@ -191,4 +208,193 @@ void main() {
       expect(_fieldText(tester), 'http://192.168.1.20:8000');
     },
   );
+
+  group('Test connection', () {
+    testWidgets('is in the card, and shows no result at first', (tester) async {
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      expect(find.text('Test connection'), findsOneWidget);
+      expect(find.text('Connected'), findsNothing);
+      expect(find.text("Can't reach the server"), findsNothing);
+      expect(find.text('Testing…'), findsNothing);
+    });
+
+    testWidgets('is under the field and above the Save buttons, like Figma', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      final field = tester.getCenter(find.byType(TextField)).dy;
+      final test = tester.getCenter(find.text('Test connection')).dy;
+      final save = tester.getCenter(find.text('Save')).dy;
+      expect(test, greaterThan(field));
+      expect(save, greaterThan(test));
+    });
+
+    testWidgets('says Connected when the backend answers, even with a 401', (
+      tester,
+    ) async {
+      // 401 = "who are you?". The server is there, so the app is connected.
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        adapter: FakeHttpAdapter.answers(401),
+      );
+
+      await tester.tap(find.text('Test connection'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Connected'), findsOneWidget);
+      expect(find.text("Can't reach the server"), findsNothing);
+    });
+
+    testWidgets("says Can't reach the server when nothing answers", (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        adapter: FakeHttpAdapter.down(),
+      );
+
+      await tester.tap(find.text('Test connection'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Can't reach the server"), findsOneWidget);
+      expect(find.text('Connected'), findsNothing);
+    });
+
+    testWidgets('tests the address of the field, with the 3 headers', (
+      tester,
+    ) async {
+      final adapter = FakeHttpAdapter.answers(401);
+      final preferences = await fakePreferences();
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        preferences: preferences,
+        adapter: adapter,
+      );
+
+      await tester.enterText(
+        find.byType(TextField),
+        '  http://192.168.1.20:8000/  ',
+      );
+      await tester.tap(find.text('Test connection'));
+      await tester.pumpAndSettle();
+
+      // The typed address was tested (cleaned), and it was not saved.
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.toString(), 'http://192.168.1.20:8000/api/auth/me/');
+      expect(request.headers['X-Client-Platform'], 'Android');
+      expect(request.headers['X-Device-Model'], 'Pixel 8');
+      expect(request.headers['X-App-Version'], '0.1.0');
+      expect(preferences.containsKey(serverAddressKey), isFalse);
+    });
+
+    testWidgets('does not test an address that is not valid', (tester) async {
+      final adapter = FakeHttpAdapter.answers(200);
+      await pumpApp(tester, location: AppRoutes.settings, adapter: adapter);
+
+      await tester.enterText(find.byType(TextField), 'localhost:8000');
+      await tester.tap(find.text('Test connection'));
+      await tester.pumpAndSettle();
+
+      // The same problem as for Save, and nothing was sent.
+      expect(
+        find.text('The address must start with http:// or https://'),
+        findsOneWidget,
+      );
+      expect(adapter.requests, isEmpty);
+      expect(find.text('Connected'), findsNothing);
+    });
+
+    testWidgets('shows Testing… and turns the button off while it waits', (
+      tester,
+    ) async {
+      final answer = Completer<ResponseBody>();
+      final adapter = FakeHttpAdapter((options) => answer.future);
+      await pumpApp(tester, location: AppRoutes.settings, adapter: adapter);
+
+      await tester.tap(find.text('Test connection'));
+      await _letItRun(tester);
+
+      expect(find.text('Testing…'), findsOneWidget);
+      // A second tap does nothing: only one question was sent.
+      await tester.tap(find.text('Test connection'));
+      await _letItRun(tester);
+      expect(adapter.requests.length, 1);
+
+      answer.complete(ResponseBody.fromString('{}', 401));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Testing…'), findsNothing);
+      expect(find.text('Connected'), findsOneWidget);
+    });
+
+    testWidgets('typing removes the result, and an old answer is ignored', (
+      tester,
+    ) async {
+      final answer = Completer<ResponseBody>();
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        adapter: FakeHttpAdapter((options) => answer.future),
+      );
+
+      await tester.tap(find.text('Test connection'));
+      await _letItRun(tester);
+      expect(find.text('Testing…'), findsOneWidget);
+
+      // The user changes the address while the test waits. (It must be another
+      // address than the one in the field, or Flutter sends no "changed" event.)
+      await tester.enterText(
+        find.byType(TextField),
+        'http://192.168.1.20:8000',
+      );
+      await tester.pump();
+      expect(find.text('Testing…'), findsNothing);
+
+      // The old answer comes late. It is about the old address, so it is ignored.
+      answer.complete(ResponseBody.fromString('{}', 200));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsNothing);
+    });
+
+    testWidgets('typing also removes an old Connected', (tester) async {
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        adapter: FakeHttpAdapter.answers(200),
+      );
+      await tester.tap(find.text('Test connection'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsOneWidget);
+
+      await tester.enterText(
+        find.byType(TextField),
+        'http://192.168.1.20:8000',
+      );
+      await tester.pump();
+
+      expect(find.text('Connected'), findsNothing);
+    });
+
+    testWidgets('Use default also removes the old result', (tester) async {
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        adapter: FakeHttpAdapter.answers(200),
+      );
+      await tester.tap(find.text('Test connection'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsOneWidget);
+
+      await tester.tap(find.text('Use default'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Connected'), findsNothing);
+    });
+  });
 }

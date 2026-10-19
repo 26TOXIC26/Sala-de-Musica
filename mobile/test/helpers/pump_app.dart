@@ -1,11 +1,23 @@
 import 'package:app/app/music_room_app.dart';
 import 'package:app/app/router/app_router.dart';
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/core/api/api_client.dart';
+import 'package:app/core/api/client_info.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_http_adapter.dart';
+
+/// What the app says about itself in the tests (the 3 headers).
+const fakeClientInfo = ClientInfo(
+  platform: 'Android',
+  deviceModel: 'Pixel 8',
+  appVersion: '0.1.0',
+);
 
 /// A fake place to save settings, for a test. It starts with [values].
 ///
@@ -22,10 +34,13 @@ Future<SharedPreferences> fakePreferences([
 /// - [location]: the address where the app starts.
 /// - [preferences]: the place where settings are saved. Give the same one to
 ///   a second call to pretend that the app was closed and opened again.
+/// - [adapter]: the fake network. By default nothing answers (the server is
+///   off), so no test can use the real network by mistake.
 Future<GoRouter> pumpApp(
   WidgetTester tester, {
   String location = AppRoutes.home,
   SharedPreferences? preferences,
+  HttpClientAdapter? adapter,
 }) async {
   final saved = preferences ?? await fakePreferences();
   final router = createRouter(initialLocation: location);
@@ -33,7 +48,13 @@ Future<GoRouter> pumpApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(saved)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(saved),
+        clientInfoProvider.overrideWithValue(fakeClientInfo),
+        httpClientAdapterProvider.overrideWithValue(
+          adapter ?? FakeHttpAdapter.down(),
+        ),
+      ],
       child: MusicRoomApp(router: router),
     ),
   );
