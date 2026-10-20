@@ -11,13 +11,21 @@ class FakeHttpAdapter implements HttpClientAdapter {
   FakeHttpAdapter(this._answer);
 
   /// The backend answers with this status (200, 401, 500...).
-  factory FakeHttpAdapter.answers(int statusCode, [String body = '{}']) {
+  ///
+  /// The body is JSON, like the real backend. For a crash of Django, give the
+  /// HTML page and `'text/html'` as [contentType]: with a JSON content type and
+  /// an HTML body, Dio cannot read the answer.
+  factory FakeHttpAdapter.answers(
+    int statusCode, [
+    String body = '{}',
+    String contentType = Headers.jsonContentType,
+  ]) {
     return FakeHttpAdapter((options) async {
       return ResponseBody.fromString(
         body,
         statusCode,
         headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
+          Headers.contentTypeHeader: [contentType],
         },
       );
     });

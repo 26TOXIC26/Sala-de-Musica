@@ -19,6 +19,17 @@ class AppRoutes {
   /// The Register page (make a new account). Not a tab, like Settings.
   static const String register = '/register';
 
+  /// The Verify email page: the user types the code from the email.
+  static const String verifyEmail = '/verify-email';
+
+  /// The address of the Verify email page for [email].
+  ///
+  /// The email is written in the address (`/verify-email?email=maya%40studio.cc`),
+  /// so the page still knows it after a reload of the browser.
+  static String verifyEmailFor(String email) {
+    return Uri(path: verifyEmail, queryParameters: {'email': email}).toString();
+  }
+
   /// The style guide, for us (the developers). It does not exist in the release app.
   static const String styleGuide = '/dev';
 }

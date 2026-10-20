@@ -1,5 +1,6 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/features/auth/register_page.dart';
+import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/features/dev/style_guide_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
@@ -117,6 +118,48 @@ void main() {
     expect(find.byType(RegisterPage), findsOneWidget);
     expect(find.byType(AppBottomBar), findsNothing);
     expect(_address(router), AppRoutes.register);
+  });
+
+  testWidgets('Verify email has its own address, and the email is in it', (
+    tester,
+  ) async {
+    final router = await pumpApp(
+      tester,
+      location: AppRoutes.verifyEmailFor('maya+music@studio.cc'),
+    );
+
+    expect(find.byType(VerifyEmailPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    // `+` and `@` are written in a safe way in the address, and read back.
+    expect(
+      router.routeInformationProvider.value.uri.toString(),
+      '/verify-email?email=maya%2Bmusic%40studio.cc',
+    );
+    expect(find.textContaining('maya+music@studio.cc'), findsOneWidget);
+  });
+
+  testWidgets('Verify email still opens without an email in the address', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: AppRoutes.verifyEmail);
+
+    expect(find.byType(VerifyEmailPage), findsOneWidget);
+    expect(find.textContaining('We sent you an email.'), findsOneWidget);
+  });
+
+  testWidgets('the placeholder of Verify email leads back to Home', (
+    tester,
+  ) async {
+    final router = await pumpApp(
+      tester,
+      location: AppRoutes.verifyEmailFor('maya@studio.cc'),
+    );
+
+    await tester.tap(find.text('Back to Home'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(_address(router), AppRoutes.home);
   });
 
   testWidgets('the Home page opens Register, and the back arrow comes back', (

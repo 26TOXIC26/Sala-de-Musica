@@ -10,7 +10,8 @@ import '../../helpers/pump_app.dart';
 
 // The checks of the Register page (mini phase 1.6): a message under a field
 // after the user leaves it, and a big button that waits until the 3 values are
-// fine. The rules themselves are tested in `field_rules_test.dart`.
+// fine. The rules themselves are tested in `field_rules_test.dart`. What
+// happens when the button sends the form is tested in `register_live_test.dart`.
 
 // The messages of the 3 rules.
 const _nameMessage = 'Write your name.';
@@ -310,20 +311,6 @@ void main() {
 
       expect(_bigButton(tester).onPressed, isNotNull);
     });
-
-    testWidgets(
-      'does nothing yet when it is pressed (the backend comes in 1.7)',
-      (tester) async {
-        await _openRegister(tester);
-        await _fillAllFine(tester);
-
-        await tester.tap(find.byType(PrimaryButton));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(RegisterPage), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
   });
 
   testWidgets('leaving the page while the cursor is in a field does not break '

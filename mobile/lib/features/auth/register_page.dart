@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/validation/field_rules.dart';
+import '../../data/auth_repository.dart';
+import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/labeled_divider.dart';
@@ -15,27 +19,44 @@ import '../../shared/widgets/social_button.dart';
 ///
 /// Figma: "Music Room — Register" (`17:48555`).
 ///
-/// The look came in mini phase 1.5, and the checks on the phone in 1.6:
+/// The look came in mini phase 1.5, the checks on the phone in 1.6, and the
+/// call to the backend in 1.7:
 ///
 /// - A field shows its message after the user *leaves* it (and then keeps it
 ///   up to date while the user types). So the page does not shout at someone who
 ///   is still writing their first letter.
 /// - The big button is pale, and does nothing, until the 3 values are fine.
+/// - A tap on the big button sends the form (`POST auth/register/`). While the
+///   backend works, the button shows a spinner and the fields are pale. If all
+///   is well, the page opens the Verify email page. If not, the problem shows
+///   under the field that the backend names, or in a banner under the title
+///   when it names none (no network, a crash of the server...).
 ///
-/// The call to the backend comes in 1.7, so the big button does not send
-/// anything yet.
-class RegisterPage extends StatefulWidget {
+/// `ConsumerStatefulWidget` is a `StatefulWidget` that can read providers (the
+/// boxes of Riverpod) with `ref`.
+class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() => _RegisterPageState();
+  ConsumerState<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterPageState extends State<RegisterPage> {
+class _RegisterPageState extends ConsumerState<RegisterPage> {
   // The 3 fields, each with its rule (the rules are in `field_rules.dart`).
   final _name = _FormInput(displayNameError);
   final _email = _FormInput(emailError);
   final _password = _FormInput(passwordError);
+
+  /// Moves the page up and down. We need it to go back to the top when a
+  /// problem shows (see `_showProblem`).
+  final _scroll = ScrollController();
+
+  /// `true` while we wait for the answer of the backend.
+  bool _isLoading = false;
+
+  /// A problem that belongs to no field (no network, a crash of the server...),
+  /// shown in a banner. `null` means: nothing to say.
+  String? _problem;
 
   List<_FormInput> get _inputs => [_name, _email, _password];
 
@@ -55,6 +76,7 @@ class _RegisterPageState extends State<RegisterPage> {
     for (final input in _inputs) {
       input.dispose();
     }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -66,12 +88,97 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  /// A text changed: draw the page again, because a message (or the button)
-  /// may change.
-  void _onChanged(String text) => setState(() {});
+  /// The text of [input] changed. The old message of the backend is not true
+  /// any more, and a message (or the big button) may change, so draw the page
+  /// again.
+  void _onChanged(_FormInput input) {
+    setState(() => input.serverError = null);
+  }
 
-  /// What the big button does. Mini phase 1.7 sends the form to the backend.
-  void _createAccount() {}
+  /// The user pressed *done* (or Enter) in the password field. It is the same
+  /// as the big button, but only when the 3 values are fine.
+  void _onPasswordSubmitted(String text) {
+    if (_isValid) _createAccount();
+  }
+
+  /// What the big button does: sends the form to the backend.
+  Future<void> _createAccount() async {
+    // A second tap (or the keyboard) while we wait must not send it twice.
+    if (_isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      // A new try: forget the problems of the last one.
+      _problem = null;
+      for (final input in _inputs) {
+        input.serverError = null;
+      }
+    });
+
+    final String savedEmail;
+    try {
+      savedEmail = await ref
+          .read(authRepositoryProvider)
+          .register(
+            // The repository cuts the spaces and writes the email in lower
+            // case.
+            email: _email.controller.text,
+            password: _password.controller.text,
+            displayName: _name.controller.text,
+          );
+    } catch (error) {
+      // The user may have left the page while we waited.
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _showProblem(ApiException.from(error));
+      });
+      return;
+    }
+
+    if (!mounted) return;
+    // The account is made, and the backend sent the email. `go` replaces this
+    // page, so a "back" does not come to a filled form. The page stays in the
+    // "loading" look until it is gone.
+    context.go(AppRoutes.verifyEmailFor(savedEmail));
+  }
+
+  /// Shows what went wrong: under the field that the backend names (for
+  /// example *This email is already used*), or in a banner when the problem
+  /// belongs to no field.
+  void _showProblem(ApiException problem) {
+    final fields = {
+      'display_name': _name,
+      'email': _email,
+      'password': _password,
+    };
+
+    for (final entry in problem.fieldErrors.entries) {
+      final input = fields[entry.key];
+      if (input != null) {
+        input.serverError = _capitalized(entry.value);
+      } else {
+        // `non_field_errors`, or a field that this page does not have.
+        _problem ??= _capitalized(entry.value);
+      }
+    }
+    // The backend named no field at all (no network, a crash...).
+    if (problem.fieldErrors.isEmpty) {
+      _problem = _capitalized(problem.message);
+    }
+
+    // The problems show in the top part of the page, and the user may have
+    // scrolled down to press the big button. So go back to the top, once the
+    // page is drawn with the problems.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,28 +198,38 @@ class _RegisterPageState extends State<RegisterPage> {
             // The page scrolls on a short screen, or when the keyboard is open.
             Expanded(
               child: SingleChildScrollView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const _Introduction(),
+                    // Figma (the Log in page): a banner sits under the title,
+                    // 24 pixels from the title and from the fields.
+                    if (_problem != null) ...[
+                      const SizedBox(height: 24),
+                      AppBanner(kind: AppBannerKind.error, message: _problem!),
+                    ],
                     const SizedBox(height: 24),
                     // Figma: the "Account details" group, 16 pixels between
-                    // the fields.
+                    // the fields. While we wait for the backend, the fields
+                    // are pale and cannot be changed (`enabled: false`).
                     AppTextField(
                       controller: _name.controller,
                       focusNode: _name.focusNode,
+                      enabled: !_isLoading,
                       label: 'Display name',
                       hintText: 'Your name',
                       errorText: _name.message,
                       keyboardType: TextInputType.name,
                       textInputAction: TextInputAction.next,
-                      onChanged: _onChanged,
+                      onChanged: (_) => _onChanged(_name),
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: _email.controller,
                       focusNode: _email.focusNode,
+                      enabled: !_isLoading,
                       label: 'Email',
                       hintText: 'you@example.com',
                       errorText: _email.message,
@@ -120,12 +237,13 @@ class _RegisterPageState extends State<RegisterPage> {
                       // No spelling help for an email address.
                       autocorrect: false,
                       textInputAction: TextInputAction.next,
-                      onChanged: _onChanged,
+                      onChanged: (_) => _onChanged(_email),
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: _password.controller,
                       focusNode: _password.focusNode,
+                      enabled: !_isLoading,
                       label: 'Password',
                       hintText: 'Create a password',
                       // The message takes the place of this helper, so the
@@ -134,14 +252,17 @@ class _RegisterPageState extends State<RegisterPage> {
                       errorText: _password.message,
                       isPassword: true,
                       textInputAction: TextInputAction.done,
-                      onChanged: _onChanged,
+                      onChanged: (_) => _onChanged(_password),
+                      onSubmitted: _onPasswordSubmitted,
                     ),
                     const SizedBox(height: 24),
                     // `onPressed: null` gives the pale look (Figma draws only
                     // the active button, so the pale one is ours, like for all
-                    // the buttons).
+                    // the buttons). `isLoading` shows a spinner and ignores
+                    // taps while we wait for the backend.
                     PrimaryButton(
                       label: 'Create account',
+                      isLoading: _isLoading,
                       onPressed: _isValid ? _createAccount : null,
                     ),
                     const SizedBox(height: 24),
@@ -183,11 +304,18 @@ class _FormInput {
   /// field shows no message.
   bool left = false;
 
-  /// Is the text fine now?
+  /// A problem that the backend found in this field (for example *This email
+  /// is already used*). It stays until the user changes the text, or sends the
+  /// form again.
+  String? serverError;
+
+  /// Is the text fine now? (Only our own rule: what the backend says is
+  /// another thing.)
   bool get isValid => rule(controller.text) == null;
 
-  /// The message to show under the field, or `null` for no message.
-  String? get message => left ? rule(controller.text) : null;
+  /// The message to show under the field, or `null` for no message. The word
+  /// of the backend comes first.
+  String? get message => serverError ?? (left ? rule(controller.text) : null);
 
   void dispose() {
     controller.dispose();
@@ -321,4 +449,11 @@ class _TermsLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The same text, with a capital letter at the start. The backend writes some
+/// messages in lower case ("user with this email already exists.").
+String _capitalized(String text) {
+  if (text.isEmpty) return text;
+  return text[0].toUpperCase() + text.substring(1);
 }

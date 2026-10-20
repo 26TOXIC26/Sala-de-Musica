@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.6)
+# Mini phases b Darija (0.1 → 1.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -29,7 +29,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.3 | Text field (`AppTextField`) | `af017d4` | 268 |
 | 1.4 | Top bar w Banner | `ac85e7e` | 309 |
 | 1.5 | Register (l-look) | `84bfb3b` | 320 |
-| 1.6 | Register (l-checks 3la t-telifoun) | «1.6 Register checks» (chof `git log`) | 353 |
+| 1.6 | Register (l-checks 3la t-telifoun) | `342f782` | 353 |
+| 1.7 | Register (live, kat-kellem l-backend) | «1.7 Register live» (chof `git log`) | 381 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -761,6 +762,65 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.7: Register (live, kat-kellem l-backend)
+
+**Chno bghina**: l-bouton kbir "Create account" **kay-sift l-formulaire l-backend** (`POST auth/register/`). Mli kaykhdem: l-compte kayt-sna3, l-backend kay-sift l-email, w l-app kat-fta7 page **Verify** (placeholder daba) m3a l-email. Mli kayfshl: l-ghalat kayban **te7t l-champ li 9alha l-backend**, wla f **banner** ila ma-smmach champ (ma kayn chbaka, l-server t7arrak...).
+
+**Achno tzad**
+- `lib/data/auth_repository.dart` → **`AuthRepository`** (`register(...)`): l-page ma kat-kellemch Dio mn 3andha, kat-ssal had l-class. Kol fchal kay-tbddel l `ApiException` (b7al 1.1), donc l-page kat-qbd ghir hadi. L-password kayt-sift kif ktbo l-user. L-jawab dyal l-backend (`user.email`) = l-email li tkhzn, w hwa li kaymchi l Verify.
+- **`cleanEmail`**: l-email dima kayt-sift **bla faraghat w b l-7orouf s-sghar** (chof G18 te7t).
+- `register_page.dart`: daba **`ConsumerStatefulWidget`** (Riverpod: `ref.read(authRepositoryProvider)`):
+  - **Loading**: l-bouton kaybyyn **spinner**, l-3 champat **pale w ma-kaytbddlouch** (`enabled: false`), w ila dghti mra tanya ma kayt-siftch tani (`_isLoading`).
+  - **Touche *done*** f password kat-sift l-formulaire (ila l-qiyam salhin).
+  - **201** → `context.go('/verify-email?email=...')`. `go` kay-bddel l-page, donc **back** ma kayrj3ch l formulaire mlian.
+  - **400** → l-message dyal l-backend te7t l-champ (`email` / `password` / `display_name`), b **7arf kbir f l-lowl** ("User with this email already exists.").
+  - **Mochkil bla champ** (`non_field_errors`, ma kayn chbaka, server crash, too slow) → **banner** te7t smiyt l-page (b7al Figma Log in: 24 px men l-smiya w men l-champat), w l-page **kat-rj3 l fo9** bach l-user ychouf l-banner (7ta f telifoun sghir).
+  - L-7awla l-jdida **kat-nsa l-mochkil l-9dim** (l-banner w l-messages dyal l-backend), w ila bddlti l-text dyal champ, **kaytmsa l-message dyalo**.
+  - `_FormInput` zdna lih `serverError` (l-message dyal l-backend kayghleb 3la 9a3idtna).
+- `features/auth/verify_email_page.dart` → **`VerifyEmailPage`** (placeholder, 1.8 ghadi ybniha s7i7): "Check your email … This page is built in mini phase 1.8." w bouton "Back to Home".
+- Route jdida: `/verify-email?email=...` (`AppRoutes.verifyEmailFor(email)`). L-email f **l-adresse** (machi `extra`), bach ila 3awdti charja l-page f Chrome ma ydi3ch.
+- Tests: **381** (men 353): `auth_repository_test.dart` (**8**), `register_live_test.dart` (**18**), 3 tests dyal router, w 7ydt test wa7ed men 1.6 ("does nothing yet": daba l-bouton kay-dir chi 7aja).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Test dyal 500 kan-fshl**: `FakeHttpAdapter.answers(500, '<html>...')` kan-sift `Content-Type: json` m3a body HTML → Dio ma-ywsl-ch y9rah. *7all*: zdt parametre `contentType` (`'text/html'`, b7al Django l-7a9i9i).
+2. **Tests li kanu kaykhdmo w ma-kan-ou-ch kay-tchekkou** (b nfs t-tari9a dyal 1.6: **n-kssr l-code 3la qasd**): men 7 kssrat, **2 ma-tfshlch**. (a) "nsyan n-msah l-mochkil l-9dim": l-test kan kay-sali f page Verify (Register kat-tmsh), donc ma kan-chouf-ch l-banner. *7all*: l-try tani **kay-st-nna** (`Completer`) w nchouf **w hwa kayst-nna** bli l-banner tmsa7. (b) "garde dyal tap tani": l-bouton w l-champat kay-7mio men tap tani, donc l-garde (`_isLoading`) ma kan-ch kayt-tjrreb. *7all*: **joj taps bla frame binathom** (l-bouton mazal ma b9ach "loading"). Daba kol kssra kaytfshl test.
+3. **T-jriba 3la l-backend l-7a9i9i** (b requests li ma yjibouch user; l-wa7da li tsna3at msahtha mor-ha) lqat **G18** (mochkil f l-backend): l-email **ma-kaytqarnch b l-7orouf l-kbar/s-sghar**:
+   - `ALICE@42.fr` **tsna3at ka compte jdid** jnb `alice@42.fr` (jrrebt w msaht-ha).
+   - `alice@42.FR` (l-domain b l-7orouf l-kbar) kay-dir **500** (`IntegrityError`): l-backend kay-kteb l-domain sghir w kay-lqa `alice@42.fr` deja kayn.
+   - L-login tani **7arf b 7arf**: ghir `alice@42.fr` kay-khdem, `ALICE@42.fr` wla `Alice@42.fr` → 401.
+   *7all f l-app*: **`cleanEmail`** f kol call li kay-sift email (rule 14 f `plan.md` 4.4). *7all f l-backend* (mazal): ktebto f `plan.md` **G18**.
+4. **Mochkil l-9dim (G17) tchaf f l-app**: Mailhog mtfi + backend khddam → l-backend kay-sna3 l-compte w kay-dir **500**. L-app kat-bayyen banner "The server has a problem. Try again in a moment." w l-compte **kayn**.
+5. **Chrome (build release)**: l-link dyal Home ma kaybanch f release, donc fta7t `/register` mn l-adresse.
+
+**Kifach tchecki**
+1. `make mobile-test` (**381 tests**) w `make mobile-analyze`.
+2. **Chghl l-backend w Mailhog**: `make up` (khassek Docker). Mailhog: `http://localhost:8025`.
+3. `make mobile-run` (dir **`R`**: zdna route jdida w l-page tbddlat) → Home → "Open the Register page (/register)".
+4. Kteb smiya, email **jdid** (mataln `maya1@example.com`), password 8+ → dghat **Create account** (wla Enter f password): **spinner** → page "Check your email". F Mailhog: message "Verify your Music Room Account".
+5. Raje3 l Register w 3awd **nfs l-email**: te7t l-champ "User with this email already exists."
+6. Tfi l-backend (`docker stop musicroom_backend`) w jrreb: banner "Can't reach the server…". (Mailhog mtfi + backend khddam: banner "The server has a problem…" **walakin l-compte tsna3**: G17.)
+7. Bach tmse7 l-users dyal t-jarib: `docker exec musicroom_backend python manage.py shell` w `User.objects.filter(email__startswith='maya1').delete()`.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Mailhog):
+- Ktebt l-email `Maya.T17.…@Example.COM` (b 7orouf kbar): l-app **sifto b 7orouf sghar**, w l-adresse kanet `/verify-email?email=maya.t17.…@example.com`.
+- **Spinner**: 3la network bti2a (1.5 s) l-bouton kayban fih spinner w l-3 champat pale.
+- Mailhog: **1 message** "Verify your Music Room Account" fih `Token:`.
+- Nfs l-email tani mra: "User with this email already exists." te7t l-champ (y = 376: l-box men 322 l 370, w 6 px).
+- Backend mtfi: banner "Can't reach the server. Check your connection and the server address." (y = 210, 350 × 60, 24 px men l-smiya). Mailhog mtfi: "The server has a problem. Try again in a moment." (350 × 42), w l-compte **kayn** f DB (**G17**).
+- **7aydt l-users dyal t-jriba** (`maya.t17.…` joj, w `ALICE@42.fr`): l-DB rj3at **3 users** (alice, bob, admin).
+
+**Kelmat jdad**
+- **repository (`AuthRepository`)**: class fiha l-calls l-backend dyal chi mawdou3, bach l-pages ma ykellmouch Dio.
+- **`Completer`**: "3ahd" f test: l-fake backend kay-stenna hta n9ol lih "jawb daba".
+- **query parameter (`?email=...`)**: l-9ima f l-adresse, mor `?`.
+- **`go` vs `push`**: `go` kay-bddel l-page; `push` kayzid page foq l-9dima.
+- **`ConsumerStatefulWidget`**: `StatefulWidget` li y9der y9ra providers b `ref`.
+- **normalisation (`cleanEmail`)**: n-rddo l-email l chakl wa7ed (bla faraghat, 7orouf sghar).
+- **IntegrityError**: l-DB kat-9ol "had l-9ima deja kayna" (unique).
+- **kssr 3la qasd (mutation)**: nbddlo l-code b ghalat 3la qasd w nchoufo wach l-tests kaytfshlo.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -788,7 +848,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `af017d4` | 1.3 Text field |
 | `ac85e7e` | 1.4 Top bar and banner |
 | `84bfb3b` | 1.5 Register look |
-| (had l-commit) | 1.6 Register checks |
+| `342f782` | 1.6 Register checks |
+| (had l-commit) | 1.7 Register live |
 
 ---
 
@@ -815,6 +876,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
+| G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
 
 ---
 
@@ -891,3 +953,10 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`FocusNode` listener** | kay-n9ol l-code mli l-cursor kaydkhl wla kaykhrj men champ. |
 | **`onPressed: null`** | l-bouton **mtfi** (b l-look dyalna: 40%). |
 | **transaction** | groupe dyal 3amaliyat f DB li kay-nj7o kollhom wla kay-rj3o kollhom. |
+| **repository** | class fiha l-calls l-backend dyal chi mawdou3 (`AuthRepository`), bach l-pages ma ykellmouch Dio. |
+| **`Completer`** | "3ahd" f test: l-fake backend kay-stenna hta n9ol lih "jawb daba". |
+| **query parameter** | l-9ima f l-adresse mor `?` (`/verify-email?email=...`). |
+| **`go` vs `push`** | `go` kay-bddel l-page; `push` kayzid page foq l-9dima. |
+| **`ConsumerStatefulWidget`** | `StatefulWidget` li y9der y9ra providers b `ref`. |
+| **IntegrityError** | l-DB kat-9ol "had l-9ima deja kayna" (unique). |
+| **kssr 3la qasd (mutation)** | nbddlo l-code b ghalat 3la qasd w nchoufo wach l-tests kaytfshlo. |
