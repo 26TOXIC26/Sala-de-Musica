@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.4)
+# Mini phases b Darija (0.1 → 1.5)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -27,7 +27,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.1 | Error messages (`ApiException`) | `0bd4876` | 160 |
 | 1.2 | Buttons (Primary, Secondary, Social, divider) | `1aec590` | 242 |
 | 1.3 | Text field (`AppTextField`) | `af017d4` | 268 |
-| 1.4 | Top bar w Banner | «1.4 Top bar and banner» (chof `git log`) | 309 |
+| 1.4 | Top bar w Banner | `ac85e7e` | 309 |
+| 1.5 | Register (l-look) | «1.5 Register look» (chof `git log`) | 320 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -664,6 +665,52 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.5: Register (l-look)
+
+**Chno bghina**: page **Register** (sna3 compte) kif f Figma (frame `17:48555`), mbniya b l-qita3 li drna f 1.2 → 1.4. **Ghir l-look**: l-bouton kbir w Google/Facebook **kaybano khddamin walakin ma kaydirou walou**. L-checks f 1.6 w l-backend f 1.7.
+
+**Achno tzad**
+- `lib/features/auth/register_page.dart` → **`RegisterPage`**:
+  - **Top bar** (`AppTopBar`, "Create account", b bouton back w **bla bouton profile**: chkhs li ma 3ndouch compte ma 3ndouch profile).
+  - **Introduction**: "Join the room" (Title 28; l-kelma **room** b italic w couleur cyan) → 10 px → text sghir soft f 2 stor.
+  - **3 champat** (`AppTextField`), 16 px binathom, **b tartib Figma**: Display name ("Your name"), Email ("you@example.com"), Password ("Create a password" + helper "At least 8 characters" + l-3in). Email: keyboard dyal email w bla spelling help. L-lowlin: "next", password: "done".
+  - **Bouton kbir** "Create account" (`PrimaryButton`): **kayban nachit** (machi disabled) walakin `onPressed: () {}` (khawi).
+  - **"OR CONNECT WITH"** w **Google / Facebook** (`LabeledDivider` + 2 `SocialButton`): 20 px bin l-khat w l-boutons, 12 px binathom. Homa khawyin tani.
+  - **"Already have an account? Log in"** (l-kelma "Log in" Medium w cyan) w **"By continuing, you agree to our Terms and Privacy."** ("Terms" w "Privacy." b couleur l-asasiya). Homa **ghir text**: Login mazal ma kayn-ach, w f l-plan ma kayn-ach page Terms.
+  - **Scroll**: l-page fiha `SingleChildScrollView`. F 390×844 kolchi kaydkhl w kayb9a **63 px** zayda; f écran sghir wla mli kayban l-keyboard, l-page kat-scrolli.
+  - **Bouton back** → Home (7it Welcome mazal ma kayn-ach; f 1.17 ghadi yrj3 l Welcome).
+- **Router**: `AppRoutes.register = '/register'` w route f `app_router.dart` (khariq l-tabs, bla bottom bar, b7al Settings).
+- **Home** (ghir f debug): link jdid "**Open the Register page (/register)**" fo9 l-link dyal style guide, 7it mazal ma kayn chi tari9 men l-app l Register. F release ma kaybanch.
+- Tests: **320** (men 309): `register_page_test.dart` (**9**) w 2 tests f `app_router_test.dart`.
+  - Test kay-9is **l-blasa w l-7ajm dyal kol box** (title, text, 3 champat, bouton, l-khat, Google, Facebook, 2 stor) b l-arqam dyal Figma (390×844).
+  - Test dyal l-kelmat l-mkhtalfin (`room` italic cyan, `Log in` Medium cyan, `Terms` / `Privacy.` couleur l-asasiya).
+  - Test dyal l-keyboards w password mkhbbi; f 390×844 l-page ma kat-scrollich; f 360×640 kat-scrolli w ma kayn overflow; l-boutons ma kaydirou walou; back → Home.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Tartib l-champat**: `plan.md` (6.1) kan 9al "email, display name, password" walakin **f Figma**: display name → email → password. *7all*: tba3t Figma (w ktebt hadchi f `plan.md`).
+2. **Test dyal `Text.rich` kan-fshl** ("Expected 'room', Actual null"): `find.text(..., findRichText: true)` kayrj3 l-`RichText` (machi `Text`), w `Text.rich` kayzid **span wa7ed** fo9 dyalna. *7all*: n9ra l-`Text` nafsou b `find.byWidgetPredicate` w nchouf `textSpan.children`.
+3. **Chrome (build release)**: l-links dyal dev **ma kaybanouch f release** (b l-qasd). Donc ma jrrebtch link dyal Home f Chrome; **test f `app_router_test.dart`** kaydir nfs l-khatawat (klik → Register → back → Home).
+4. **Joj titles b 1 pixel o3la** (mochkil sghir, **ma sle7tuhch**). F Chrome, l-9iyas kay-gol: l-box w l-couleurat **b l-pixel**, w l-texts dyal Inter **≤ 0.2 px**. Walakin "Join the room" w smiyt l-top bar **tal3in b 1 pixel** men Figma, b nfs l-7ajm w nfs l-chakl. *Sbab* (l-ghalib): font Plus Jakarta Sans li f l-app (2.7.1) 3ndou ascent / descent `972 / 228`, w dyal Google Fonts (li Figma kay-akhd menha) `1038 / 222` → l-7orouf f Figma nazlin chwiya f satrhom. Ktebtha f `plan.md` 4.6 w ma bddlt walou (1 pixel ma kayban-ch l-3in). Ila bghiti n-sle7ouha: font dyal Google, wla n-nzzlou l-4 Title styles b 1 pixel.
+
+**Kifach tchecki**
+1. `make mobile-test` (**320 tests**) w `make mobile-analyze`.
+2. `make mobile-run` → Chrome → Home → "Open the Register page (/register)" (wla ktb `localhost:5000/register` f l-adresse). 9arn m3a Figma `17:48555`.
+3. Dghat 3la l-3in dyal Password; kteb f l-champat; dghat 3la "Create account", Google w Facebook (**walou ma kayw9a3**); dghat 3la **back** → Home.
+4. Sghr l-window (wla zid zoom) → l-page **kat-scrolli**.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma, 390×844):
+- **Kol box f nfs l-blasa dyal Figma**: title (20, 96), text (20, 142), champat f y = 210 / 298 / 386, bouton (20, 506, 350×52), l-khat y = 582, Google w Facebook (169×48) f y = 617, l-stor l-lkhrin f y = 689 w 731.
+- **Couleurat nfs-ha b l-pixel** (fond, champat, bouton, Google / Facebook, `room`, `Log in`, `Terms`).
+- Farq jami3 3la l-page: **2.35 men 255** (ghir hawafi dyal l-7orouf); l-texts ≤ 2 px.
+- Chrome: l-adresse `/register` kat-fta7 l-page; **back** → `/home`.
+
+**Kelmat jdad**
+- **`Text.rich` / `TextSpan`**: text fih qita3 b styles mkhtalfin (mataln "room" italic w cyan).
+- **`SingleChildScrollView`**: kaykhlli l-page tscrolli ila kanet kbira 3la l-écran.
+- **ascent / descent**: l-3ali li kat-akhud l-font fo9 w te7t l-7arf (kayjiw men fichier dyal l-font); homa li kay-7ddo fin kay9of l-7arf f satr.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -689,7 +736,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `0bd4876` | 1.1 Error messages |
 | `1aec590` | 1.2 Buttons |
 | `af017d4` | 1.3 Text field |
-| (had l-commit) | 1.4 Top bar and banner |
+| `ac85e7e` | 1.4 Top bar and banner |
+| (had l-commit) | 1.5 Register look |
 
 ---
 
@@ -714,6 +762,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
+| 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 
 ---
 
@@ -782,3 +831,6 @@ Kol mini phase katmchi b nfs l-tartib:
 | **ellipsis (`…`)** | l-text twil bzaf kay-sali b `…` (`TextOverflow.ellipsis`). |
 | **`mainAxisSize.min`** | `Column`/`Row` kayakhud ghir l-7ajm li y7taj. |
 | **liveRegion** | l-screen reader kay9ra l-widget mli kayban wla kay-tbddel (b7al banner). |
+| **`Text.rich` / `TextSpan`** | text fih qita3 b styles mkhtalfin (mataln "room" italic w cyan). |
+| **`SingleChildScrollView`** | kaykhlli l-page tscrolli ila kanet kbira 3la l-écran. |
+| **ascent / descent** | l-3ali li kat-akhud l-font fo9 w te7t l-7arf (men fichier dyal l-font); kay-7ddo fin kay9of l-7arf f satr. |

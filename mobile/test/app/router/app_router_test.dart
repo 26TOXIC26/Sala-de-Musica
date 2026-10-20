@@ -1,4 +1,5 @@
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/dev/style_guide_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
@@ -106,6 +107,32 @@ void main() {
 
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(_address(router), AppRoutes.settings);
+  });
+
+  testWidgets('Register has its own address, without the bottom bar', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: AppRoutes.register);
+
+    expect(find.byType(RegisterPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    expect(_address(router), AppRoutes.register);
+  });
+
+  testWidgets('the Home page opens Register, and the back arrow comes back', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+
+    await tester.tap(find.text('Open the Register page (/register)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegisterPage), findsOneWidget);
+    expect(_address(router), AppRoutes.register);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(_address(router), AppRoutes.home);
   });
 
   testWidgets('the style guide has its own address, without the bottom bar', (

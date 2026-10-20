@@ -16,6 +16,9 @@ class AppRoutes {
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 
+  /// The Register page (make a new account). Not a tab, like Settings.
+  static const String register = '/register';
+
   /// The style guide, for us (the developers). It does not exist in the release app.
   static const String styleGuide = '/dev';
 }

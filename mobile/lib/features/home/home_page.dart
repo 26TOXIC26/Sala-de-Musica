@@ -14,13 +14,23 @@ class HomePage extends StatelessWidget {
     return PlaceholderPage(
       title: 'Home',
       note: 'This page is empty for now. It is built in Phase 6.',
-      // A way to the style guide, only for us. It is not in the release app.
-      // `context.go` opens the address `/dev` (the browser address changes too).
+      // Ways to pages that have no other way in yet, only for us. They are not
+      // in the release app. `context.go` opens the address (the browser
+      // address changes too).
       extra: kReleaseMode
           ? null
-          : TextButton(
-              onPressed: () => context.go(AppRoutes.styleGuide),
-              child: const Text('Open the style guide (/dev)'),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.register),
+                  child: const Text('Open the Register page (/register)'),
+                ),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.styleGuide),
+                  child: const Text('Open the style guide (/dev)'),
+                ),
+              ],
             ),
     );
   }
