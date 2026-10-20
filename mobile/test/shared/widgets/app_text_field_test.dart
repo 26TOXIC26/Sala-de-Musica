@@ -1,0 +1,483 @@
+import 'package:app/app/theme/app_colors.dart';
+import 'package:app/app/theme/app_theme.dart';
+import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// The numbers come from the Figma component "Text field" (`17:51323`).
+
+/// Puts the field in a page, in a box that is 350 pixels wide (the content of a
+/// phone page in Figma).
+Widget _page(Widget field) {
+  return MaterialApp(
+    theme: AppTheme.dark,
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 350, child: field),
+      ),
+    ),
+  );
+}
+
+/// The dark box around the text.
+Finder _box() {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is DecoratedBox &&
+        widget.decoration is BoxDecoration &&
+        (widget.decoration as BoxDecoration).color ==
+            AppColors.surfaceTextField,
+  );
+}
+
+BoxDecoration _decoration(WidgetTester tester) {
+  return tester.widget<DecoratedBox>(_box()).decoration as BoxDecoration;
+}
+
+/// The line inside the box, or `null` when there is none.
+Border? _line(WidgetTester tester) => _decoration(tester).border as Border?;
+
+TextField _textField(WidgetTester tester) {
+  return tester.widget<TextField>(find.byType(TextField));
+}
+
+void main() {
+  group('the look', () {
+    testWidgets('a label, 6 pixels, then a box of 48 pixels', (tester) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Display name', hintText: 'Your name')),
+      );
+
+      final label = tester.getRect(find.text('Display name'));
+      final box = tester.getRect(_box());
+      expect(box.size, const Size(350, 48));
+      expect(label.left, 0);
+      // The label is 18 high (Body/12/Medium — 18), then 6 pixels of space.
+      expect(label.height, 18);
+      expect(box.top - label.bottom, 6);
+    });
+
+    testWidgets('the label is Inter Medium 12 in the soft color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      final style = tester.widget<Text>(find.text('Email')).style!;
+      expect(style.color, AppColors.textSoft);
+      expect(style.fontFamily, 'Inter');
+      expect(style.fontSize, 12);
+      expect(style.fontWeight, FontWeight.w500);
+      expect(style.height! * style.fontSize!, closeTo(18, 0.001));
+    });
+
+    testWidgets('the box is dark with round corners of 12, and has no line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      final decoration = _decoration(tester);
+      expect(decoration.color, AppColors.surfaceTextField);
+      expect(decoration.borderRadius, BorderRadius.circular(12));
+      expect(decoration.border, isNull);
+    });
+
+    testWidgets('the text is 16 pixels from the left, 14 from the right and '
+        'in the middle', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      final box = tester.getRect(_box());
+      final text = tester.getRect(find.byType(EditableText));
+      expect(text.left - box.left, 16);
+      expect(box.right - text.right, 14);
+      expect(text.top - box.top, 13);
+      expect(box.bottom - text.bottom, 13);
+    });
+
+    testWidgets('typed text is the main color, the hint is the soft color', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _page(AppTextField(controller: controller, hintText: 'Your name')),
+      );
+
+      // The hint: Inter Regular 14, soft.
+      final hint = tester.widget<Text>(find.text('Your name')).style!;
+      expect(hint.color, AppColors.textSoft);
+      expect(hint.fontSize, 14);
+      expect(hint.fontWeight, FontWeight.w400);
+
+      await tester.enterText(find.byType(TextField), 'Maya');
+      await tester.pump();
+
+      // The text that we typed.
+      final typed = _textField(tester).style!;
+      expect(typed.color, AppColors.textPrimary);
+      expect(typed.fontFamily, 'Inter');
+      expect(typed.fontSize, 14);
+      expect(typed.height! * typed.fontSize!, closeTo(22, 0.001));
+    });
+
+    testWidgets('there is no label when we give none', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(hintText: 'Search')));
+
+      expect(tester.getRect(_box()).top, 0);
+    });
+  });
+
+  group('the focus line', () {
+    testWidgets('a cyan line of 1.5 inside the edge, only while the box has '
+        'the focus', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+      expect(_line(tester), isNull);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+
+      final line = _line(tester)!.top;
+      expect(line.color, AppColors.actionPrimary);
+      expect(line.width, 1.5);
+      expect(line.strokeAlign, BorderSide.strokeAlignInside);
+
+      // The focus goes away: the line goes away.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(_line(tester), isNull);
+    });
+
+    testWidgets('a tap on the empty edge of the box also puts the cursor in', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      // 4 pixels from the left edge: inside the box, on the padding.
+      final box = tester.getRect(_box());
+      await tester.tapAt(box.centerLeft + const Offset(4, 0));
+      await tester.pump();
+
+      expect(_textField(tester).focusNode!.hasFocus, isTrue);
+      expect(_line(tester), isNotNull);
+    });
+
+    testWidgets('a states controller can show the focused look without a '
+        'cursor (the style guide uses it)', (tester) async {
+      final states = WidgetStatesController({WidgetState.focused});
+      addTearDown(states.dispose);
+
+      await tester.pumpWidget(
+        _page(AppTextField(label: 'Email', statesController: states)),
+      );
+
+      expect(_line(tester)!.top.color, AppColors.actionPrimary);
+      expect(_textField(tester).focusNode!.hasFocus, isFalse);
+    });
+  });
+
+  group('a message under the box', () {
+    testWidgets('the helper: 6 pixels under the box, Inter Regular 12, soft', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Password',
+            helperText: 'At least 8 characters',
+          ),
+        ),
+      );
+
+      final helper = tester.getRect(find.text('At least 8 characters'));
+      final box = tester.getRect(_box());
+      expect(helper.top - box.bottom, 6);
+      expect(helper.height, 18);
+
+      final style = tester
+          .widget<Text>(find.text('At least 8 characters'))
+          .style!;
+      expect(style.color, AppColors.textSoft);
+      expect(style.fontSize, 12);
+      expect(style.fontWeight, FontWeight.w400);
+    });
+
+    testWidgets('an error: the message, and a line of 1.5 in the error color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Email',
+            errorText: 'Enter a valid email address.',
+          ),
+        ),
+      );
+
+      final message = tester.widget<Text>(
+        find.text('Enter a valid email address.'),
+      );
+      expect(message.style!.color, AppColors.textError);
+
+      // The line is there without the focus.
+      final line = _line(tester)!.top;
+      expect(line.color, AppColors.textError);
+      expect(line.width, 1.5);
+      expect(line.strokeAlign, BorderSide.strokeAlignInside);
+    });
+
+    testWidgets('the error replaces the helper', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Password',
+            helperText: 'At least 8 characters',
+            errorText: 'Too short.',
+          ),
+        ),
+      );
+
+      expect(find.text('Too short.'), findsOneWidget);
+      expect(find.text('At least 8 characters'), findsNothing);
+    });
+
+    testWidgets('the error line wins over the cyan focus line', (tester) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Email', errorText: 'Bad.')),
+      );
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+
+      expect(_line(tester)!.top.color, AppColors.textError);
+    });
+
+    testWidgets('no message and no line when there is no problem', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Email', errorText: null)),
+      );
+
+      expect(_line(tester), isNull);
+      // Only the label (18) + 6 + the box (48).
+      expect(tester.getSize(find.byType(AppTextField)).height, 72);
+    });
+  });
+
+  group('the password eye', () {
+    testWidgets('the text starts hidden, and the eye shows it, and hides it '
+        'again', (tester) async {
+      final controller = TextEditingController(text: 'secret123');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Password',
+            isPassword: true,
+            controller: controller,
+          ),
+        ),
+      );
+
+      // Hidden at the start, with the open eye.
+      expect(_textField(tester).obscureText, isTrue);
+      expect(find.bySemanticsLabel('Show password'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Show password'));
+      await tester.pump();
+
+      expect(_textField(tester).obscureText, isFalse);
+      expect(find.bySemanticsLabel('Hide password'), findsOneWidget);
+      expect(find.bySemanticsLabel('Show password'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Hide password'));
+      await tester.pump();
+
+      expect(_textField(tester).obscureText, isTrue);
+      expect(find.bySemanticsLabel('Show password'), findsOneWidget);
+      // The text itself never changed.
+      expect(controller.text, 'secret123');
+    });
+
+    testWidgets('the icon is the open eye, then the crossed eye', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Password', isPassword: true)),
+      );
+
+      String iconFile() {
+        final loader = tester
+            .widget<SvgPicture>(find.byType(SvgPicture))
+            .bytesLoader;
+        return loader.toString();
+      }
+
+      expect(iconFile(), contains('assets/icons/eye.svg'));
+      await tester.tap(find.bySemanticsLabel('Show password'));
+      await tester.pump();
+      expect(iconFile(), contains('assets/icons/eye_off.svg'));
+    });
+
+    testWidgets(
+      'the eye is 8 pixels from the text and 14 pixels from the edge',
+      (tester) async {
+        await tester.pumpWidget(
+          _page(const AppTextField(label: 'Password', isPassword: true)),
+        );
+
+        final box = tester.getRect(_box());
+        final text = tester.getRect(find.byType(EditableText));
+        // The whole button is 40 wide and 48 high (easy to tap): 8 + icon + 14.
+        final eye = tester.getRect(
+          find.ancestor(
+            of: find.byType(SvgPicture),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is SizedBox && widget.width == 40,
+            ),
+          ),
+        );
+        expect(eye.size, const Size(40, 48));
+        expect(box.right - eye.right, 0);
+        // The text ends where the eye starts: the 8 pixels are the left of the eye.
+        expect(eye.left - text.right, 0);
+        // The icon is 18 wide, 14 pixels from the edge.
+        expect(eye.width - 8 - 14, 18);
+      },
+    );
+
+    testWidgets('a tap on the eye keeps the cursor in the field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Password', isPassword: true)),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(_textField(tester).focusNode!.hasFocus, isTrue);
+
+      await tester.tap(find.bySemanticsLabel('Show password'));
+      await tester.pump();
+
+      expect(_textField(tester).focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('a password has no spelling help', (tester) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Password', isPassword: true)),
+      );
+
+      expect(_textField(tester).autocorrect, isFalse);
+      expect(_textField(tester).enableSuggestions, isFalse);
+    });
+
+    testWidgets('a field that is not a password has no eye', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      expect(find.byType(SvgPicture), findsNothing);
+      expect(_textField(tester).obscureText, isFalse);
+    });
+  });
+
+  group('typing', () {
+    testWidgets('onChanged gets each change, and onSubmitted gets the end', (
+      tester,
+    ) async {
+      final changes = <String>[];
+      final submits = <String>[];
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Email',
+            textInputAction: TextInputAction.done,
+            onChanged: changes.add,
+            onSubmitted: submits.add,
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'maya');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(changes, ['maya']);
+      expect(submits, ['maya']);
+    });
+
+    testWidgets('the options of the keyboard are given to the text input', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Address',
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+          ),
+        ),
+      );
+
+      final field = _textField(tester);
+      expect(field.keyboardType, TextInputType.url);
+      expect(field.textInputAction, TextInputAction.done);
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+    });
+
+    testWidgets('a screen reader says the label for the field', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      expect(
+        tester.getSemantics(find.byType(TextField)),
+        isSemantics(label: 'Email', isTextField: true),
+      );
+      handle.dispose();
+    });
+  });
+
+  group('disabled', () {
+    testWidgets('pale (40%), and nothing can be typed', (tester) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Email', enabled: false)),
+      );
+
+      expect(_textField(tester).enabled, isFalse);
+      final opacity = tester.widget<Opacity>(
+        find
+            .descendant(
+              of: find.byType(AppTextField),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 0.4);
+
+      // A tap does not put the cursor in.
+      await tester.tap(find.byType(TextField), warnIfMissed: false);
+      await tester.pump();
+      expect(_line(tester), isNull);
+    });
+
+    testWidgets('the eye does nothing when the field is disabled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Password',
+            isPassword: true,
+            enabled: false,
+          ),
+        ),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Show password'));
+      await tester.pump();
+
+      expect(_textField(tester).obscureText, isTrue);
+    });
+  });
+}

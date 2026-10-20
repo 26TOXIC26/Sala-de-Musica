@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.2)
+# Mini phases b Darija (0.1 → 1.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -25,7 +25,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.10 | Android emulator | `0e40c5d` | 117 |
 | 0.11 | Phase 0 check (fta7 sarim) | `ded6673` | 124 |
 | 1.1 | Error messages (`ApiException`) | `0bd4876` | 160 |
-| 1.2 | Buttons (Primary, Secondary, Social, divider) | «1.2 Buttons» (chof `git log`) | 242 |
+| 1.2 | Buttons (Primary, Secondary, Social, divider) | `1aec590` | 242 |
+| 1.3 | Text field (`AppTextField`) | «1.3 Text field» (chof `git log`) | 268 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -567,6 +568,54 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.3: Text field (`AppTextField`)
+
+**Chno bghina**: l-champ fin kayktb l-user (email, password, smiya...). Figma fih component **Text field**: **label** fo9, **box** (48 px) fiha **hint** wla text, **message** te7t (helper wla ghalat), **khat cyan** mli kayn l-focus, **khat l-error**, w f password **l-3in** (eye) bach tban/tkhfi l-kelma. Bghina widget wa7ed, `AppTextField`, w nkhdmoh f page `/dev` w f Settings (blast l-champ l-bsit dyal 0.8).
+
+**Achno tzad**
+- `lib/shared/widgets/app_text_field.dart` → **`AppTextField`**:
+  - **label** (Body/12/Medium, couleur soft) → 6 px → **box** (48 px, radius 12, couleur `surface/text-field`, l-text 16 px men l-isar w 14 men l-limn) → 6 px → **message**: `errorText` (couleur error) wla `helperText` (couleur soft). L-error kaybddl l-helper.
+  - **khat 1.5 px dakhel l-7afa** (b7al Figma): **cyan** mli kayn l-focus, **couleur error** mli kayn `errorText` (l-error kayghleb 3la l-cyan).
+  - **hint** b couleur soft; l-text li kaktb l-user b couleur l-asasiya.
+  - **Password** (`isPassword: true`): l-text mkhbbi (• • •), w **l-3in** f l-limn: `eye.svg` (maftou7a = "bayyen") w `eye_off.svg` (m3rrda = "khbbi"). Kol l-mintaqa (40×48 px) hiya l-bouton, w l-screen reader kay9ra "Show password" / "Hide password". Password ma 3ndou 7ta spelling help.
+  - Options okhra: `controller`, `focusNode`, `keyboardType`, `textInputAction`, `autocorrect`, `onChanged`, `onSubmitted`, `enabled` (false = kollou b 40%).
+  - **Tap f ay blasa** dyal l-box (machi ghir 3la l-text) kay-dkhl l-cursor.
+- **Settings**: l-champ dyal "Server address" daba `AppTextField` (l-message dyal "Saved." b9a f l-page 7it hiya khbar mzyan, machi ghalat). Tests dyal Settings (l-box 48 px, l-text 16 / 14 / 13, f android w f linux) **nj7o b nfs l-arqam**; bddlt ghir kifach kan-lqa l-box (daba `DecoratedBox` b couleur `surface/text-field`, machi `TextField`).
+- **`/dev`**: section **Text fields**: 8 nmadij (hint, text, **focused**, error, password b hint w helper, password b text, password b error, disabled).
+- `assets/icons/eye.svg` (men Figma) w `eye_off.svg` (**Figma ma fihch l-3in l-m3rrda**: khditha men nfs l-icon set `lucide` w rsmtha b nfs l-style).
+- Tests: **268** (men 242). `app_text_field_test.dart` (**25**): l-look, l-focus, l-messages, l-3in, l-kitaba, l-disabled.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Plan kan 9al "inputGap"** (Flutter kayzid 4 px f kol janib dyal l-text, donc `contentPadding` = Figma − 4). Ana **ma st3mltch hadchi**: dert l-box b nfsi (`DecoratedBox` 48 px) w dkhlt fih `TextField` b `InputDecoration.collapsed` (bla padding w bla khat dyalo). Hakka l-arqam dyal Figma **kayt-st3mlo kif ma homa**, f telefon w f kompyuter.
+2. **Mochkil dyal accessibility (7ddedha test dyali)**: l-tap dyal l-box (li kay-dkhl l-cursor) kan **kay-ddmj** m3a l-3in f nfs l-"node" dyal l-screen reader. Ya3ni 7ta l-3in ma kanch bouton mstqill. *7all*: `excludeFromSemantics: true` 3la tap dyal l-box, w l-3in `Semantics(container: true, button: true, label: ..., onTap: ...)`. Test: `find.bySemanticsLabel('Show password')` kay-lqa l-3in nafsha.
+3. **`Column` kan kaydkhl kolchi l-3ali**: f test, `AppTextField` ban 600 px 7it `Column` b `mainAxisSize.max`. *7all*: `mainAxisSize: MainAxisSize.min` (kay-akhud ghir li ye7taj: label + box + message = 72 px).
+4. **Tap 3la l-3in kan-ghadi y-7yyd l-focus** (f web kay-3tbr "tap kharij l-champ"). *7all*: kol l-box f `TextFieldTapRegion`; test: l-focus kay-b9a mli kndghat 3la l-3in.
+5. **"disabled"** ma kaynch f Figma: dert b nfs 9a3ida dyal l-boutons: **40%**.
+6. Page `/dev` b9at kat-khdem b spinners (dyal l-boutons) → tests kaynin dkhlt `settle: false`. Hna ma tzadch walou jdid.
+
+**Kifach tchecki**
+1. `make mobile-test` (**268 tests**) w `make mobile-analyze`.
+2. `make mobile-run` → Chrome → Home → "Open the style guide (/dev)" → ndzl 7ta **Text fields**: 8 nmadij. Dghat f champ → **khat cyan**; kteb; f password dghat 3la **l-3in**.
+3. Profile → Settings: l-champ dyal l-adresse: ktb `localhost:8000` w dghat **Save** → l-khat w l-message dyal l-ghalat.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma):
+- 6 variantat dyal Figma (label+hint, text, password b hint w helper, password b text, error, password error): **l-box nfs-ha b l-pixel** (0 px farq), l-3in nfs-ha, l-helper nfs-ha, l-label w l-text **≤ 1 pixel**.
+- **Khat cyan dyal l-focus**: nfs l-pixels (`95,168,179` w `61,98,105` f tani pixel) b7al Figma.
+- Settings: l-label, l-box w l-text **nfs l-9iyasat dyal Figma** (variant "Server address").
+- Chrome 7a9i9i: click → l-cursor w l-khat; kteb "Maya" → l-text b couleur l-asasiya; l-3in → l-kelma btan (`secret1234`) w l-icon m3rrda; mra tanya → mkhbbya.
+
+**Kelmat jdad**
+- **`TextField`**: l-widget dyal Flutter li kayktb fih l-user.
+- **`TextEditingController`**: kay7fed l-text dyal l-champ w kay-khlli l-code y9rah wla ybdlo.
+- **`FocusNode`**: kay9ol wach l-champ fih l-cursor (focus).
+- **hint / helper / error**: hint = text rmadi f l-champ khawi; helper = text sghir te7t; error = ghalat te7t.
+- **`obscureText`**: kay-khbbi l-text b ••••.
+- **`InputDecoration.collapsed`**: l-champ b la padding w la khat dyalo (7na kan-rsmo l-box b nfsna).
+- **`Semantics`**: ma3lomat l-screen reader (smiya, nw3 "bouton"...).
+- **`TextFieldTapRegion`**: kay9ol l-Flutter "had l-mintaqa ma7sba mn l-champ" (tap fiha ma kay-7yydch l-focus).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -590,7 +639,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `ded6673` | 0.11 Phase 0 check |
 | `a1d4013` | Phase 0 done (commit khawi, bla fichiers: 3alama bach Phase 0 sala) |
 | `0bd4876` | 1.1 Error messages |
-| (had l-commit) | 1.2 Buttons |
+| `1aec590` | 1.2 Buttons |
+| (had l-commit) | 1.3 Text field |
 
 ---
 
@@ -675,3 +725,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **FilledButton** | l-bouton Material mamlou2 li Flutter kay-3tik; n7na kan-bddlo l-look. |
 | **spinner** | dayira li kat-dour mli kay-kayn chi 7aja kat-t7ml (`CircularProgressIndicator`). |
 | **Opacity** | kat-khlli widget chfaf b raqm (0.4 = 40%). |
+| **TextField / controller / FocusNode** | l-champ fin kayktb l-user / li kay7fed l-text / li kay9ol wach fih l-cursor. |
+| **hint / helper / error** | text rmadi f l-champ khawi / text sghir te7t / ghalat te7t. |
+| **obscureText** | kay-khbbi l-text b ••••. |
+| **Semantics** | ma3lomat l-screen reader (smiya, "bouton"...). |

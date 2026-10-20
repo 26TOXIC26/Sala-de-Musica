@@ -12,6 +12,7 @@ import '../../core/config/server_address.dart';
 import '../../core/config/server_address_provider.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 
@@ -173,13 +174,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     children: [
                       Text('Server', style: AppText.title18),
                       const SizedBox(height: 16),
-                      _AddressField(
+                      AppTextField(
                         controller: _controller,
-                        error: _error,
-                        info: _info,
+                        label: 'Server address',
+                        hintText: 'http://192.168.1.20:8000',
+                        errorText: _error,
+                        // The keyboard for web addresses, and no "helpful"
+                        // spelling changes.
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        textInputAction: TextInputAction.done,
                         onChanged: (_) => _clearMessages(),
                         onSubmitted: (_) => _save(),
                       ),
+                      // "Saved." is good news, not a problem, so it is not the
+                      // `errorText` of the field. It sits under the field in the
+                      // same place.
+                      if (_error == null && _info != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          _info!,
+                          style: AppText.body12.copyWith(
+                            color: AppColors.statusSuccess,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       // Figma: the "Connection" row, the button on the left
                       // and the pill on the right.
@@ -290,92 +309,6 @@ class _BackButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The label, the box to type in, and a message under it.
-///
-/// Figma: the Text field component "Server address" (`17:51243`).
-class _AddressField extends StatelessWidget {
-  const _AddressField({
-    required this.controller,
-    required this.error,
-    required this.info,
-    required this.onChanged,
-    required this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final String? error;
-  final String? info;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-
-  /// The border of the box. `null` means no line at all (the normal state).
-  OutlineInputBorder _border(Color? line) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: line == null
-          ? BorderSide.none
-          : BorderSide(color: line, width: 1.5),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasError = error != null;
-    final message = error ?? info;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Server address',
-          style: AppText.body12Medium.copyWith(color: AppColors.textSoft),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          style: AppText.body14,
-          cursorColor: AppColors.actionPrimary,
-          // The keyboard for web addresses, and no "helpful" spelling changes.
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: TextInputAction.done,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          decoration: InputDecoration(
-            isDense: true,
-            // The same size on a phone and on a computer. (On a computer,
-            // Flutter makes fields smaller by default: "compact".)
-            visualDensity: VisualDensity.standard,
-            filled: true,
-            fillColor: AppColors.surfaceTextField,
-            hintText: 'http://192.168.1.20:8000',
-            hintStyle: AppText.body14.copyWith(color: AppColors.textSoft),
-            // Figma: 48 pixels high (13 + a line of 22 + 13), the text 16
-            // pixels from the left and 14 from the right. Flutter adds 4
-            // pixels on each side by itself, so we write 12 and 10.
-            contentPadding: const EdgeInsets.fromLTRB(12, 13, 10, 13),
-            // A line appears when the box has the focus (cyan) or a problem.
-            enabledBorder: _border(hasError ? AppColors.textError : null),
-            focusedBorder: _border(
-              hasError ? AppColors.textError : AppColors.actionPrimary,
-            ),
-          ),
-        ),
-        if (message != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            message,
-            style: AppText.body12.copyWith(
-              color: hasError ? AppColors.textError : AppColors.statusSuccess,
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

@@ -2,7 +2,9 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/features/dev/style_guide_page.dart';
+import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -127,6 +129,56 @@ void main() {
     }
     // Each of them has a loading sample with a spinner.
     expect(find.byType(CircularProgressIndicator), findsNWidgets(5));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the page shows the text field in all its states', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    );
+
+    expect(find.text('Text fields'), findsOneWidget);
+    // 8 samples: hint, text, focused, error, 3 passwords, disabled.
+    expect(find.byType(AppTextField), findsNWidgets(8));
+    expect(find.text('At least 8 characters'), findsOneWidget);
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(find.text('The passwords are not the same.'), findsOneWidget);
+
+    // 3 of them are passwords, so 3 eyes.
+    final eyes = find.descendant(
+      of: find.byType(AppTextField),
+      matching: find.byType(SvgPicture),
+    );
+    expect(eyes, findsNWidgets(3));
+
+    // The lines inside the boxes: 1 cyan (the focused sample, with no cursor)
+    // and 2 in the error color.
+    Color? lineOf(DecoratedBox box) {
+      final decoration = box.decoration;
+      return decoration is BoxDecoration
+          ? (decoration.border as Border?)?.top.color
+          : null;
+    }
+
+    final lines = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(AppTextField),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .map(lineOf)
+        .whereType<Color>()
+        .toList();
+    expect(lines.where((c) => c == AppColors.actionPrimary), hasLength(1));
+    expect(lines.where((c) => c == AppColors.textError), hasLength(2));
 
     expect(tester.takeException(), isNull);
   });

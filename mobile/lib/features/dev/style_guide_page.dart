@@ -5,6 +5,7 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/labeled_divider.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
@@ -81,6 +82,7 @@ class StyleGuidePage extends StatelessWidget {
             ..._buildTextStyles(AppText.all),
             ..._buildColors(AppColors.all),
             ..._buildButtons(),
+            ..._buildTextFields(),
           ],
         ),
       ),
@@ -165,7 +167,7 @@ class StyleGuidePage extends StatelessWidget {
           statesController: sample.statesController,
         ),
       ),
-      _ButtonSample(
+      _TitledSample(
         title: 'PrimaryButton · large, with an icon',
         child: PrimaryButton(
           label: 'Invite a friend',
@@ -183,7 +185,7 @@ class StyleGuidePage extends StatelessWidget {
           statesController: sample.statesController,
         ),
       ),
-      _ButtonSample(
+      _TitledSample(
         title: 'SecondaryButton · outline',
         child: SecondaryButton(
           kind: SecondaryButtonKind.outline,
@@ -202,7 +204,7 @@ class StyleGuidePage extends StatelessWidget {
           statesController: sample.statesController,
         ),
       ),
-      _ButtonSample(
+      _TitledSample(
         title: 'SecondaryButton · card',
         child: SecondaryButton(
           kind: SecondaryButtonKind.card,
@@ -223,7 +225,7 @@ class StyleGuidePage extends StatelessWidget {
           ),
         ),
       ),
-      _ButtonSample(
+      _TitledSample(
         title: 'SocialButton · Facebook',
         child: SizedBox(
           width: 169,
@@ -234,10 +236,27 @@ class StyleGuidePage extends StatelessWidget {
         ),
       ),
       const _GroupTitle('DIVIDER'),
-      const _ButtonSample(
+      const _TitledSample(
         title: 'LabeledDivider',
         child: LabeledDivider(label: 'OR CONNECT WITH'),
       ),
+    ];
+  }
+
+  /// The title, a short help, and the text field in all its states.
+  List<Widget> _buildTextFields() {
+    return [
+      const SizedBox(height: 32),
+      Text('Text fields', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'The Text field of the design (Figma: Text field). Tap a field to see '
+        'its real cyan line. The eye of a password field shows and hides the '
+        'text. Figma draws no message for an error and no disabled look: the '
+        'message and the 40% are our choice.',
+        style: AppText.body14,
+      ),
+      const _TextFieldSamples(),
     ];
   }
 
@@ -375,9 +394,9 @@ class _Sample {
   final WidgetStatesController? statesController;
 }
 
-/// One button with a small title above it.
-class _ButtonSample extends StatelessWidget {
-  const _ButtonSample({required this.title, required this.child});
+/// One widget with a small title above it.
+class _TitledSample extends StatelessWidget {
+  const _TitledSample({required this.title, required this.child});
 
   final String title;
   final Widget child;
@@ -456,6 +475,117 @@ class _ButtonStatesState extends State<_ButtonStates> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The text field in all its states. It needs a place to keep the texts (the
+/// controllers) and the state "focused" for the sample that shows the cyan
+/// line without a cursor.
+class _TextFieldSamples extends StatefulWidget {
+  const _TextFieldSamples();
+
+  @override
+  State<_TextFieldSamples> createState() => _TextFieldSamplesState();
+}
+
+class _TextFieldSamplesState extends State<_TextFieldSamples> {
+  /// The texts of the samples: 4 emails, then 2 passwords.
+  late final List<TextEditingController> _controllers;
+
+  /// Says "focused" without a cursor, to show the cyan line.
+  final _focusedLook = WidgetStatesController({WidgetState.focused});
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = [
+      for (final text in [
+        'maya@studio.cc',
+        'maya@studio.cc',
+        'maya@studio.cc',
+        'maya@studio.cc',
+        'secret1234',
+        'secret1234',
+      ])
+        TextEditingController(text: text),
+    ];
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
+    _focusedLook.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _GroupTitle('TEXT FIELD'),
+        const _TitledSample(
+          title: 'AppTextField · label and hint',
+          child: AppTextField(label: 'Display name', hintText: 'Your name'),
+        ),
+        _TitledSample(
+          title: 'AppTextField · with a text',
+          child: AppTextField(label: 'Email', controller: _controllers[0]),
+        ),
+        _TitledSample(
+          title: 'AppTextField · focused (the cyan line)',
+          child: AppTextField(
+            label: 'Email',
+            controller: _controllers[1],
+            statesController: _focusedLook,
+          ),
+        ),
+        _TitledSample(
+          title: 'AppTextField · error',
+          child: AppTextField(
+            label: 'Email',
+            controller: _controllers[2],
+            errorText: 'Enter a valid email address.',
+          ),
+        ),
+        const _TitledSample(
+          title: 'AppTextField · password, with a hint and a helper',
+          child: AppTextField(
+            label: 'Password',
+            hintText: 'Create a password',
+            helperText: 'At least 8 characters',
+            isPassword: true,
+          ),
+        ),
+        _TitledSample(
+          title: 'AppTextField · password with a text (tap the eye)',
+          child: AppTextField(
+            label: 'Password',
+            controller: _controllers[4],
+            isPassword: true,
+          ),
+        ),
+        _TitledSample(
+          title: 'AppTextField · password with an error',
+          child: AppTextField(
+            label: 'Confirm new password',
+            controller: _controllers[5],
+            isPassword: true,
+            errorText: 'The passwords are not the same.',
+          ),
+        ),
+        _TitledSample(
+          title: 'AppTextField · disabled',
+          child: AppTextField(
+            label: 'Email',
+            controller: _controllers[3],
+            enabled: false,
+          ),
+        ),
+      ],
     );
   }
 }

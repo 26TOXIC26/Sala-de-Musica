@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/core/config/server_address.dart';
 import 'package:app/core/config/server_address_provider.dart';
 import 'package:dio/dio.dart';
@@ -57,7 +58,16 @@ void main() {
       try {
         await pumpApp(tester, location: AppRoutes.settings);
 
-        final box = tester.getRect(find.byType(TextField));
+        // The box of the field: the dark rounded box around the text.
+        final box = tester.getRect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color ==
+                    AppColors.surfaceTextField,
+          ),
+        );
         final text = tester.getRect(find.byType(EditableText));
 
         // Figma: the box is 48 pixels high, the text starts 16 pixels from the
