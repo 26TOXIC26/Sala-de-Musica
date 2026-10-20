@@ -60,6 +60,8 @@ DEVICE ?= chrome
 # keeps the saved settings (like the server address) for one address AND one port, and
 # a random port would lose them at every run. If 5000 is busy:  make mobile-run WEB_PORT=5001
 WEB_PORT ?= 5000
+# The name of the virtual Android phone (made in mini phase 0.10).
+AVD ?= musicroom_pixel
 
 # Stops with a clear message when Flutter is not installed.
 check-flutter:
@@ -73,6 +75,14 @@ mobile-deps: check-flutter
 mobile-run: check-flutter
 	cd mobile && $(FLUTTER) run -d $(DEVICE) $(if $(filter chrome web-server,$(DEVICE)),--web-port=$(WEB_PORT))
 
+# Start the virtual Android phone (the emulator). Wait until you see its home
+# screen, then run the app in it:   make mobile-run DEVICE=emulator-5554
+# In the emulator the computer is `10.0.2.2`, and the app already knows it.
+# If the window closes by itself after a second, see plan.md section 2.5
+# (the graphics setting of the virtual phone).
+mobile-emulator: check-flutter
+	cd mobile && $(FLUTTER) emulators --launch $(AVD)
+
 # Run the tests of the app.
 mobile-test: check-flutter
 	cd mobile && $(FLUTTER) test
@@ -81,4 +91,4 @@ mobile-test: check-flutter
 mobile-analyze: check-flutter
 	cd mobile && $(FLUTTER) analyze
 
-.PHONY: check-flutter mobile-deps mobile-run mobile-test mobile-analyze
+.PHONY: check-flutter mobile-deps mobile-run mobile-emulator mobile-test mobile-analyze

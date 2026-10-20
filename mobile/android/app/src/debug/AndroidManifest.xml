@@ -4,4 +4,11 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Plain http:// is allowed here, in the DEBUG build only.
+         Android blocks it by default, and in development our backend has no
+         HTTPS (for example http://10.0.2.2:8000 in the emulator). The real
+         (release) app does not have this line, and a test checks that.
+    -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

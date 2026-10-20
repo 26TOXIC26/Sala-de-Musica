@@ -118,6 +118,7 @@ Alice and Bob are already friends. The seed event "42 School Rooftop Party" has 
 | `make fclean` / `make re` | Same as `clean` plus `docker system prune -af`. **This deletes all unused Docker images and containers on your whole computer, not only this project.** |
 | `make mobile-deps` | Download the Dart packages of the app (`flutter pub get`) |
 | `make mobile-run` | Run the app in Chrome at `http://localhost:5000` (`flutter run -d chrome --web-port=5000`). The port is fixed because the browser keeps saved settings for one address and one port. Another port: `make mobile-run WEB_PORT=5001`. Press `q` to stop it. After a new package, stop it and start it again (see 8.2). Another device: `make mobile-run DEVICE=<id>` |
+| `make mobile-emulator` | Start the virtual Android phone `musicroom_pixel` (a window opens, about 15 seconds). When you see its home screen, run the app in it with `make mobile-run DEVICE=emulator-5554`. The one-time setup and the graphics setting are in 2.5. Close it with `adb emu kill` or close the window |
 | `make mobile-test` | Run the tests of the app |
 | `make mobile-analyze` | Look for mistakes and style problems in the code |
 
@@ -166,12 +167,28 @@ The app must let the user type the server address (subject V.5). Defaults:
 The WebSocket address is the same host with `ws://` instead of `http://` (and `wss://` for `https://`).
 
 Two things that block plain `http://` in development:
-- **Android:** allow clear-text traffic in the *debug* manifest (`android:usesCleartextTraffic="true"`).
+- **Android:** allow clear-text traffic in the *debug* manifest (`android:usesCleartextTraffic="true"`). **Done in 0.10** in `mobile/android/app/src/debug/AndroidManifest.xml`. The `main` manifest (the real app) does not have it, but it has the `INTERNET` permission (the debug and profile builds get that one from Flutter). A test, `mobile/test/android/manifest_test.dart`, checks both rules.
 - **iOS:** add an App Transport Security exception in `Info.plist` for local network.
 
 Use HTTPS and WSS for any real deployment.
 
 **In the app (made in 0.8):** the address is a setting. `mobile/lib/core/config/server_address.dart` has the plain functions: the default address for the device, `cleanServerAddress` and `serverAddressError`. `server_address_provider.dart` has the Riverpod box `serverAddressProvider`: it starts with the saved address or the default one, and `save` and `useDefault` keep it on the device (`shared_preferences`). The page is `/settings` (Profile tab, then the *Settings* button), with only the Server card for now. A good address starts with `http://` or `https://`, has a host name, has an optional port from 1 to 65535, and has no path (a `/` at the end is removed). In Chrome the saved value lives in the browser storage (key `flutter.server_address`) **for one address and one port**. That is why `make mobile-run` always uses `http://localhost:5000`: with a random port, the saved address would look lost after each run. The API client (0.9) will read `serverAddressProvider`.
+
+**The Android emulator on this computer (made in 0.10).** Everything is inside the home folder (no `sudo`, nothing system-wide):
+
+| What | Where | Size |
+|---|---|---|
+| Android SDK (platform 36, build tools, NDK, emulator, system image Android 14) | `~/Android/Sdk` | about 8 GB |
+| Java 21 (Gradle cannot use the Java 25 of Fedora: it has no compiler) | `~/develop/jdk-21` | about 350 MB |
+| Gradle downloads (a cache, made again when needed) | `~/.gradle` | about 4 GB |
+| The virtual phone `musicroom_pixel` (Pixel 6 size, Android 14, 2 GB RAM, 10 GB disk) and its saved state | `~/.android` | about 5 GB |
+
+Flutter knows the first two (`flutter config --android-sdk ~/Android/Sdk --jdk-dir ~/develop/jdk-21`). `flutter doctor` shows the Android toolchain with a green check and all licenses accepted.
+
+- **Start it:** `make mobile-emulator`. A phone window opens and Android is ready in about 15 seconds. Then, in the terminal: `make mobile-run DEVICE=emulator-5554` (the first Android build takes about 3 minutes, the next ones are fast). In the emulator the computer is `10.0.2.2`, so the default server address is already right. Close it with `adb emu kill` (`adb` is in `~/Android/Sdk/platform-tools`) or close the window.
+- **The graphics setting (important on this laptop).** Two lines of `~/.android/avd/musicroom_pixel.avd/config.ini` were changed: `hw.gpu.enabled=yes` and `hw.gpu.mode=host`. With the default (`auto`) the emulator saw that the Vulkan driver of the NVIDIA card (NVK) is not supported, switched to its own software Vulkan (*lavapipe*) and crashed at once (signal 11), with no message on the screen. With `host` it uses the real OpenGL of the computer and it works. If you make the phone again on another computer and its window closes by itself after one or two seconds, check these two lines first.
+- **The no-window mode (`-no-window`) does not work here.** Its software graphics modes crash on this laptop, or the app stops on the splash with `Can't load Kernel binary` in `adb logcat`. Always use the window.
+- **To remove it all** (about 17 GB): close the emulator, then `rm -rf ~/Android ~/develop/jdk-21 ~/.gradle ~/.android` (be sure you do not use `~/.gradle` or `~/.android` for another project). The saved state of the phone is about 4.5 GB (`~/.android/avd/musicroom_pixel.avd/snapshots` 2.5 GB and `userdata-qemu.img.qcow2` 2 GB). With the emulator closed, you can delete the `snapshots` folder to get 2.5 GB back (the emulator makes it again later).
 
 ### 2.6 What the backend logs (subject V.6)
 
@@ -304,7 +321,7 @@ The events socket answers `{"action":"ping"}` with `{"action":"pong"}`. There is
 
 ### 4.1 Where it lives
 
-A new folder `mobile/` next to `backend/`. Flutter 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH, so run `export PATH="$HOME/develop/flutter/bin:$PATH"` first. Chrome works as a test device. The Android SDK is not installed yet (mini phase 0.10). iOS builds need a Mac.
+A new folder `mobile/` next to `backend/`. Flutter 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH, so run `export PATH="$HOME/develop/flutter/bin:$PATH"` first. Chrome works as a test device. The Android SDK and the emulator are installed since mini phase 0.10 (see 2.5). iOS builds need a Mac.
 
 ```
 mobile/
@@ -791,21 +808,21 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
    - `change` or `split 4.9` — we change the step or make it smaller, in this file first.
    - `next` — go on.
 5. **Small shopping list.** A package, a widget, an icon or a picture is added in the first mini phase that needs it, not before. For a *look* step I read the Figma frame first. The icons and pictures are saved in `assets/` in that step (the Figma download links die after 7 days).
-6. **No surprises.** I ask before I install something big (for example the Android SDK, about 3 GB) or delete something. I make one git commit after every mini phase, on `main`, and I never push unless you ask.
+6. **No surprises.** I ask before I install something big (for example the Android SDK: I said about 3 GB, and with Java, Gradle and the virtual phone it was about 17 GB in the end) or delete something. I make one git commit after every mini phase, on `main`, and I never push unless you ask.
 7. **Green before the next step.** `flutter analyze` has no errors and `flutter test` passes (for a **[BACKEND]** step: `make test`). Logic gets a test. A screen gets a side-by-side picture with Figma.
 8. **Backend steps** are marked **[BACKEND]**. They change the Django code, they are small, and each one has a test. If a teammate owns the backend, you can send them the text of the step.
-9. **Chrome first.** The early steps run in Chrome, inside a phone-wide column (390 px, like Figma). The Android emulator comes in 0.10 (we can wait until Phase 4, where GPS matters). To test two people at the same time, use a normal window and a private (incognito) window.
+9. **Chrome first.** The early steps run in Chrome, inside a phone-wide column (390 px, like Figma). The Android emulator has been ready since 0.10 (`make mobile-emulator`); we use it for the steps where the phone matters (Phase 4, GPS). To test two people at the same time, use a normal window and a private (incognito) window.
 10. **The plan can change.** If a step is too big or wrong, we fix this file first. Then we build.
 
-### 8.2 Where we are (2026-10-19)
+### 8.2 Where we are (2026-10-20)
 
 - **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
-- **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready. The **Android SDK is not installed**. To see the app live: open a terminal in the repo root and run `make mobile-run`. Chrome opens at `http://localhost:5000`. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. **When a step adds a new package (the `pubspec.yaml` changes), stop it with `q` and start `make mobile-run` again.** `r` and `R` are not enough for a package with native code (a *plugin*, like `shared_preferences`): the app then stops with `MissingPluginException`. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4).
+- **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready, and so is the **Android emulator** (0.10, see 2.5). To see the app live in Chrome: open a terminal in the repo root and run `make mobile-run`. Chrome opens at `http://localhost:5000`. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. **When a step adds a new package (the `pubspec.yaml` changes), stop it with `q` and start `make mobile-run` again.** `r` and `R` are not enough for a package with native code (a *plugin*, like `shared_preferences`): the app then stops with `MissingPluginException`. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4). To see it in the phone: `make mobile-emulator`, wait for the home screen of the phone, then `make mobile-run DEVICE=emulator-5554` (made in 0.10). Close the phone with `adb emu kill`.
 - **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). The Profile tab has a *Settings* button that opens `/settings` with the Server card: the address field, *Test connection* with its pill (made in 0.9), *Use default* and *Save* (made in 0.8). Every call of the app carries the 3 headers (see 2.6). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
 - **Figma:** ready (41 frames; colors and fonts as in 4.3).
 - **Git:** all the work is on `main`, one commit per mini phase (the commit message starts with the mini phase number). The branch `flutter-app` was merged into `main` and deleted on 2026-10-19 at your request. Nothing is pushed to GitHub yet. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
-- **Done so far:** 9 of 110 mini phases (0.1 to 0.9).
-- **Next mini phase: 0.10** (the Android emulator). It is optional now: I will ask before I install the Android SDK (about 3 GB), and you can say "skip 0.10" to go to 0.11, the Phase 0 check.
+- **Done so far:** 10 of 110 mini phases (0.1 to 0.10).
+- **Next mini phase: 0.11** (the Phase 0 check: run all the checks of Phase 0 again).
 
 ### 8.3 The map
 
@@ -835,7 +852,7 @@ How to read the tables below: **Done** is the box we tick. **Figma · Backend** 
 | [x] | 0.7 | **Router and 4 tabs.** `go_router` with Home, Events, Playlists, Profile (empty pages) and the bottom bar. *You learn: routes.* | Figma bottom bar (inside `1:779`) | Tabs switch the page and the address (`/events`). Each tab keeps its place. Browser Back works. |
 | [x] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
 | [x] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. It goes in the Server card of the Settings page (the row of Figma with the *Connected* pill). | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |
-| [ ] | 0.10 | **Android emulator** (optional now). I ask before I install the Android SDK (about 3 GB). Plain `http://` is allowed in the *debug* build only. | Section 2.5 | The same app runs in the emulator and *Connected* is green with `10.0.2.2:8000`. |
+| [x] | 0.10 | **Android emulator** (optional now). I ask before I install the Android SDK (I said about 3 GB; it was about 17 GB in the end, see 2.5). Plain `http://` is allowed in the *debug* build only. | Section 2.5 | The same app runs in the emulator and *Connected* is green with `10.0.2.2:8000`. |
 | [ ] | 0.11 | **Phase 0 check.** Run all the checks above again. | | The app starts, looks dark and teal, and can call the backend. |
 
 ### Phase 1 — Account (Welcome, Register, Verify, Log in, Forgot, Reset, Splash)

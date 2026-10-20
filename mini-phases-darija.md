@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 0.9)
+# Mini phases b Darija (0.1 → 0.10)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -21,7 +21,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.6 | Fonts w text styles | `8ab4b06` | 24 |
 | 0.7 | Router w 4 tabs | `efe5f2f` | 36 |
 | 0.8 | Server address setting | `25d3372` | 69 |
-| 0.9 | API client, 3 headers w Test connection | «0.9 API client and the 3 headers» (chof `git log`) | 114 |
+| 0.9 | API client, 3 headers w Test connection | `75976d3` | 114 |
+| 0.10 | Android emulator | «0.10 Android emulator» (chof `git log`) | 117 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -375,6 +376,60 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 0.10: Android emulator
+
+**Chno bghina**: nchoufou l-app khddama f **telefon Android virtuel** (*emulator*), machi ghir f Chrome, w pill **Connected** tkoun khdra m3a `http://10.0.2.2:8000`. Android **kay-mna3 `http://`** (bla S) b default, w l-backend dyalna bla HTTPS f development → khass nsm7o b `http://` **ghir f l-build debug**.
+
+**Achno tzad**
+
+*Installation (kolchi f l-home dyalk, bla `sudo`, w t9dr tms7ha mor; jawabti "Install now")*:
+- **Android SDK** f `~/Android/Sdk` (platform 36, build-tools, NDK, emulator, system image **Android 14** `google_apis x86_64`) ≈ **8 GB**.
+- **Java 21** (Temurin) f `~/develop/jdk-21` ≈ 350 MB.
+- **Cache dyal Gradle** f `~/.gradle` ≈ 4 GB (kayt-t7mmel men Internet mli kan-buildiw l-app l-lowla).
+- **Telefon virtuel `musicroom_pixel`** f `~/.android` ≈ 5 GB (b7al Pixel 6, Android 14, 2 GB RAM, 10 GB disque).
+- L-**licences** dyal Android t9blat (`flutter doctor`: *all licenses accepted*). `flutter config --android-sdk` w `--jdk-dir` kay-9olo l-Flutter fin homa.
+- **Mlla7ada mohimma**: kont 9olt *"~3 GB"* w l-wa9i3 kan **~17 GB** (SDK 8 + Gradle 4 + telefon 5 + Java 0.35). Smahli 3la had l-farq. Kifach t7ayd kolchi kayn f `plan.md` 2.5.
+
+*F l-repo*:
+- `mobile/android/app/src/debug/AndroidManifest.xml`: zedt `<application android:usesCleartextTraffic="true" />` → `http://` mchrou3 **f debug bo7do**. (Manifest = fichier XML li kay9ol l-Android chno hiya l-app: permissions, page l-lowla...)
+- `mobile/android/app/src/main/AndroidManifest.xml` (li kay-st3mlo l-app l-7a9i9iya, **release**): zedt permission `INTERNET`. Bla-ha l-app dyal release **ma t9dr tkhdem b internet**. (F debug w profile Flutter kay-zidha wa7do.) Hna **ma zedtch** `usesCleartextTraffic`.
+- `mobile/test/android/manifest_test.dart` (**3 tests**): 1) debug fih `usesCleartextTraffic="true"`; 2) `main` w `profile` **ma fihomch**; 3) `main` fih `INTERNET`. Ila chi wa7ed zad `http://` l release b ghalat, l-test kay-tfshel. → **117 tests** (men 114).
+- `Makefile`: `make mobile-emulator` kay-lanci l-telefon virtuel (variable `AVD`, default `musicroom_pixel`).
+
+**Achno tsl7 (mochkil → 7all)**
+1. *Mochkil*: Gradle ma bgha-ch y-build: `Toolchain installation '/usr/lib/jvm/java-25-openjdk' does not provide the required capabilities: [JAVA_COMPILER]`. *Sbab*: Java 25 dyal Fedora fiha ghir **JRE** (kat-khdem programmes) w **bla compiler** (`javac`). *7all*: **JDK 21** f `~/develop/jdk-21` (7mlto men Temurin w tchekkit l-checksum) + `flutter config --jdk-dir`.
+2. *Mochkil kbir*: l-emulator **kay-tfi bla ma y-9ol walou** (signal 11, `SIGSEGV`). Chft l-crash b `coredumpctl`. *Sbab*: f mode `auto` l-emulator kay-9ra l-GPU dyal had l-kompyuter (Intel + NVIDIA), kay-chouf bli Vulkan driver dyal NVIDIA (**NVK**) ma mosta7ibch, kay-dwwer l **Vulkan software dyalo (lavapipe)** w kay-crashi. *7all*: f `~/.android/avd/musicroom_pixel.avd/config.ini` bddlt **2 stor**: `hw.gpu.enabled=yes` w `hw.gpu.mode=host` → kay-st3ml **OpenGL l-7a9i9i** dyal kompyuter. Daba `make mobile-emulator` kay-lanci l-telefon w kayt-7ell f ~15 tawani, bla crash.
+3. *Mochkil (tkhlla l-fahm)*: 9bel ma n-lqa had l-7all, jerrebt emulator **bla window** (`-no-window`) b modes software dyal graphics: l-app kant **tb9a f splash** w f `adb logcat` kan kayn `Can't load Kernel binary: Invalid kernel binary: Indicated size is invalid`; w m3a app "hello world" jdida **l-emulator kan-crashi**. Dert bzaf ta7a9u9at (l-fichier dyal kernel sa7i7, version dyal Dart nfs chi...). *L-khola9a*: **l-mochkil ma kanch f l-app**: m3a window w `host`, **nfs l-APK** khddam mzyan. Ya3ni: f had l-kompyuter **dima khdem b window** (machi `-no-window`).
+4. *Mlla7ada*: l-dossier `~/.android/avd/musicroom_pixel.avd/snapshots` (2.5 GB) kay-tzad mli kan-sddo l-emulator (kay-7fd l-7ala bach y-bda b sra3a). Ila bghiti t7ayd l-blasa: sdd l-emulator w ms7 had l-dossier (ghadi y3awd y-tsna3 mor).
+
+**Kifach tchecki**
+1. Backend: `docker start musicroom_backend` (wla `make up`).
+2. `make mobile-emulator` → tsna l-home screen dyal telefon (~15 tawani).
+3. `make mobile-run DEVICE=emulator-5554` (l-mra lawla ghadi y-build ~3 dqayq).
+4. F telefon: tab **Profile** → **Settings** → l-adresse hiya `http://10.0.2.2:8000` → **Test connection** → pill **Connected** (akhdar).
+5. `http://localhost:8000/admin/` → **Audit logs** → l-ligne l-jdida: Platform `Android`, Device `sdk_gphone64_x86_64`, Version `0.1.0`.
+6. Mor ma tkmel: `q` f terminal dyal `flutter run`, `adb emu kill` (kay-tfi l-telefon), `docker stop musicroom_backend` (tfi).
+
+**Natija dyal t-jriba dyali** (emulator 7a9i9i b window, backend 7a9i9i):
+- L-app tlanat f telefon: Home + bottom bar; Profile → Settings fiha `http://10.0.2.2:8000` (l-default dyal Android).
+- **Test connection** → **Connected** (akhdar).
+- L-ligne l-jdida f `AuditLog`: `Android | sdk_gphone64_x86_64 | 0.1.0 | GET /api/auth/me/ 401`.
+- `flutter devices` kay-chouf l-emulator: `sdk gphone64 x86 64 (mobile) • emulator-5554 • Android 14 (API 34)`.
+- Jerrebt `make mobile-emulator` b nafsha (kif ghadi tdir nta): l-telefon bda f ~15 tawani w b9a khddam.
+- **Ma jerrebtch `make mobile-run DEVICE=emulator-5554`** (7it ma kan-lanci-ch `flutter run` bach ma nkhlli-ch server khddam): l-app tlanat b `adb install` dyal nfs l-APK debug (`flutter build apk --debug`). Hadi hiya l-check li bqat lik.
+
+**Kelmat jdad**
+- **emulator / AVD**: telefon virtuel li kaykhdem f window f kompyuter. AVD = fichier l-i3dadat dyalo (`config.ini`).
+- **Android SDK**: l-adawat dyal Android (compiler, platform-tools, emulator...). **adb** = l-commande li kat-kellem biha telefon (install app, screenshot, logs).
+- **`10.0.2.2`**: l-adresse dyal **kompyuter** men dakhel l-emulator (`localhost` f emulator = l-emulator nafso).
+- **cleartext / `usesCleartextTraffic`**: traffic bla chiffrement (`http://` machi `https://`). Android kay-mna3o b default.
+- **manifest** (`AndroidManifest.xml`): fichier li kay9ol l-Android chno hiya l-app: smiya, permissions (`INTERNET`...), l-page l-lowla.
+- **debug / profile / release**: 3 anwa3 dyal build. Debug = l-development (hot reload). Release = li kayt-nchr.
+- **Gradle**: l-outil li kay-build l-app dyal Android. **JDK**: Java li kay-khdem bih Gradle.
+- **GPU mode / Vulkan**: kifach l-emulator kay-rsem l-écran (b l-carte graphique dyal kompyuter = `host`, wla b software).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -393,7 +448,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `25d3372` | 0.8 Server address setting |
 | `d237168` | Add mini-phases-darija.md (had l-fichier) |
 | `b3ea0d8` | Docs: after a new package, stop flutter run and start it again |
-| (had l-commit) | 0.9 API client and the 3 headers |
+| `75976d3` | 0.9 API client and the 3 headers |
+| (had l-commit) | 0.10 Android emulator |
 
 ---
 
@@ -413,7 +469,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | **Push** l GitHub: imta? | — |
 | — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |
 | — | Figma ma fihch pill dyal "Can't reach the server". N-zidouha f Figma? | `plan.md` 4.6 |
-| 0.10 | Android SDK (~3 GB): n-instalouh? **Ghadi nsawlk 9bel.** | `plan.md` 0.10 |
+| 0.10 | L-install kan kbir (~17 GB f l-home, machi ~3 GB): wach n7aydou chi 7aja (mataln `snapshots` ~2.5 GB)? | `plan.md` 2.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 
 ---
@@ -452,3 +508,11 @@ Kol mini phase katmchi b nfs l-tartib:
 | **CORS** | qa3ida dyal browser: l-site ma ykellemch server akhor ila ma 9bel-ch had l-server. |
 | **AuditLog** | table f backend fin kayt-sjjl kol action (platform, device, version...). |
 | **fake** | 7aja mzeyyfa f test (chbaka, settings...) bach ma nst3mlouch l-vrai. |
+| **emulator / AVD** | telefon Android virtuel li kaykhdem f window f kompyuter; AVD = fichier l-i3dadat dyalo. |
+| **Android SDK / adb** | l-adawat dyal Android; `adb` = commande bach tkellem telefon (install, screenshot, logs). |
+| **`10.0.2.2`** | l-adresse dyal kompyuter men dakhel l-emulator. |
+| **cleartext** | traffic `http://` bla chiffrement; Android kay-mna3o b default (`usesCleartextTraffic`). |
+| **manifest** | `AndroidManifest.xml`: fichier li kay9ol l-Android chno hiya l-app (permissions, page l-lowla...). |
+| **debug / release** | build dyal development (hot reload) / build li kayt-nchr. |
+| **Gradle / JDK** | l-outil li kay-build l-app dyal Android / Java li kay-khdem bih. |
+| **GPU mode (`host`)** | kifach l-emulator kay-rsem l-écran: b l-carte graphique dyal kompyuter (`host`) wla b software. |
