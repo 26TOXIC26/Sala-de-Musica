@@ -315,6 +315,19 @@ The events socket answers `{"action":"ping"}` with `{"action":"pong"}`. There is
 | 409 | Playlist order conflict | Reload the playlist and show the conflict card |
 | 5xx or no network | Server problem | Retry button. Keep old data on screen. |
 
+**In the app (made in 1.1):** `mobile/lib/core/api/api_exception.dart`. A screen never reads a Dio error or a body by itself. It writes `catch (error) { final problem = ApiException.from(error); ... }`. `problem.kind` (invalid, unauthorized, forbidden, notFound, conflict, server, noNetwork, timeout, unknown) says what to do, `problem.message` is always a sentence for the user, `problem.statusCode` is the code (or `null` when nothing answered), and `problem.fieldErrors` is the first problem of each field for a 400 (for example `{'email': 'Enter a valid email address.'}`; `non_field_errors` is a problem of no field). The shapes were checked on the real backend (not guessed):
+
+| What the backend sends | Example | Result |
+|---|---|---|
+| `{error}` | 401 `Invalid email or password.`, 403, 400 `Token is required.`, 409 (with extra keys `conflict` and `current_server_version`) | `message` is the `error` text |
+| `{detail}` | 401 `Authentication credentials were not provided.`, 403, 404 `No Playlist matches the given query.`, 405, 400 `JSON parse error` | `message` is the `detail` text, except 401 (`Please log in again.`) and 404 (`Not found.`): there the text of Django is too technical |
+| `{field: [messages]}` | 400 of Register: `email`, `password`, `display_name` | `fieldErrors`, and `message` is the first one |
+| a list of sentences | 400 `["You cannot send a friend request to yourself."]` | `message` is the first one |
+| a web page (HTML) | 404 for an unknown address, a 500 crash page | the default sentence of the kind |
+| nothing / slow | server off, wrong address, time-out | `noNetwork` / `timeout`, with a default sentence |
+
+A 5xx never shows the text of the server (it says `The server has a problem. Try again in a moment.`). The 409 body also has `conflict` and `current_server_version`: the conflict screen (Phase 5) reads them from the answer itself. The 409 does not need a new class, only `kind == conflict`.
+
 ---
 
 ## 4. The Flutter app
@@ -436,7 +449,7 @@ Figma has 22 text styles. Most of them are the same font, size and weight with a
 1. **Server address is a setting** (saved on the phone). Default is by platform (see 2.5).
 2. **Every request** carries `X-Client-Platform`, `X-Device-Model`, `X-App-Version` (made in 0.9: `createDio` puts them in the base options of Dio).
 3. **Tokens** are kept in secure storage. A Dio interceptor adds the Bearer token and skips it on public calls. On 401 it refreshes **once at a time**, saves the **new** refresh token, and retries. If refresh fails, it logs out.
-4. **One error parser** turns `error`, `detail`, or the first field error into a friendly text.
+4. **One error parser** turns `error`, `detail`, or the first field error into a friendly text. (Made in 1.1: `ApiException.from(error)`, see 3.5.)
 5. **Live data = REST first, then WebSocket updates.** Reconnect with a short wait that grows. After each reconnect, load again with REST. Show a small "Reconnecting" pill while the socket is down (this is the "Synced" chip in the Home header).
 6. **The server decides.** Hide buttons by role to be nice, but always show the server's `error` text if it says no.
 7. **Ask for permissions only when needed.** Location is asked only in rooms that use the location license.
@@ -822,11 +835,11 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
 
 - **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
 - **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready, and so is the **Android emulator** (0.10, see 2.5). To see the app live in Chrome: open a terminal in the repo root and run `make mobile-run`. Chrome opens at `http://localhost:5000`. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. **When a step adds a new package (the `pubspec.yaml` changes), stop it with `q` and start `make mobile-run` again.** `r` and `R` are not enough for a package with native code (a *plugin*, like `shared_preferences`): the app then stops with `MissingPluginException`. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4). To see it in the phone: `make mobile-emulator`, wait for the home screen of the phone, then `make mobile-run DEVICE=emulator-5554` (made in 0.10). Close the phone with `adb emu kill`.
-- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). The Profile tab has a *Settings* button that opens `/settings` with the Server card: the address field, *Test connection* with its pill (made in 0.9), *Use default* and *Save* (made in 0.8). Every call of the app carries the 3 headers (see 2.6). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. The name that people see is `Music Room` (changed in 0.11). Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
+- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). The Profile tab has a *Settings* button that opens `/settings` with the Server card: the address field, *Test connection* with its pill (made in 0.9), *Use default* and *Save* (made in 0.8). Every call of the app carries the 3 headers (see 2.6). The errors of the backend are read in one place, `ApiException` (made in 1.1, see 3.5). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. The name that people see is `Music Room` (changed in 0.11). Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
 - **Figma:** ready (41 frames; colors and fonts as in 4.3).
 - **Git:** all the work is on `main`, one commit per mini phase (the commit message starts with the mini phase number). The branch `flutter-app` was merged into `main` and deleted on 2026-10-19 at your request. Nothing is pushed to GitHub yet. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
-- **Done so far:** 11 of 110 mini phases (0.1 to 0.11). **Phase 0 is finished.**
-- **Next mini phase: 1.1** (Error messages: one `ApiException` and a parser; no screen). Before it, you can answer the open decision D4 in the Phase 0 check report (should the release app refuse plain `http://`?).
+- **Done so far:** 12 of 110 mini phases (0.1 to 0.11, and 1.1). **Phase 0 is finished.** Phase 1 has started.
+- **Next mini phase: 1.2** (Buttons: `PrimaryButton`, `SecondaryButton`, `SocialButton`, shown on `/dev`, with a side-by-side picture against Figma). The open decision D4 (should the release app refuse plain `http://`?) is still waiting for your answer; it matters before the Login page (1.x).
 
 ### 8.3 The map
 
@@ -902,7 +915,7 @@ The browser test had 50 checks, all passed, with 0 errors in the browser console
 
 | Done | ID | Mini phase (what we build) | Figma · Backend | Check |
 |---|---|---|---|---|
-| [ ] | 1.1 | **Error messages** (no screen). One `ApiException` and a parser for `{error}`, `{detail}`, `{field: [messages]}`, no network and time-out. | Section 3.5 | `make mobile-test` shows a passing test for each shape. |
+| [x] | 1.1 | **Error messages** (no screen). One `ApiException` and a parser for `{error}`, `{detail}`, `{field: [messages]}`, no network and time-out. | Section 3.5 | `make mobile-test` shows a passing test for each shape. |
 | [ ] | 1.2 | **Buttons.** `PrimaryButton`, `SecondaryButton`, `SocialButton` and the "OR CONNECT WITH" line. States: normal, pressed, disabled, loading. Shown on `/dev`. They replace the 2 small private buttons of the Settings page (made in 0.8). | Figma components: Primary `17:50727`, Secondary `17:50782`, Social `17:50835` | `/dev` matches the Figma components. A test: a loading button shows a spinner and ignores taps. |
 | [ ] | 1.3 | **Text field.** `AppTextField`: label, hint, helper, error, focus line, password eye. It replaces the simple field of the Settings page (made in 0.8). Remember: Flutter adds 4 pixels on each side of the text (`inputGap`), so `contentPadding` is the Figma padding minus 4, and set `visualDensity: VisualDensity.standard`. | Figma Text field `17:51323` | `/dev` shows all the states. Tests: the eye shows and hides the password; an error shows its message. |
 | [ ] | 1.4 | **Top bar and banner.** `AppTopBar` (back button, small "MUSIC ROOM", title, and the profile button on the right) and `AppBanner` (info, success, warning, error). The top bar replaces the private one of the Settings page (made in 0.8). | Figma Top bar `17:51830`, Banner `17:52580` | `/dev` shows the 4 banner kinds. A long title ends with "…" and is never cut. |

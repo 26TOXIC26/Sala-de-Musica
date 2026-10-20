@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 0.11)
+# Mini phases b Darija (0.1 → 1.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -23,7 +23,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.8 | Server address setting | `25d3372` | 69 |
 | 0.9 | API client, 3 headers w Test connection | `75976d3` | 114 |
 | 0.10 | Android emulator | `0e40c5d` | 117 |
-| 0.11 | Phase 0 check (fta7 sarim) | «0.11 Phase 0 check» (chof `git log`) | 124 |
+| 0.11 | Phase 0 check (fta7 sarim) | `ded6673` | 124 |
+| 1.1 | Error messages (`ApiException`) | «1.1 Error messages» (chof `git log`) | 160 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -473,6 +474,48 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.1: Error messages (`ApiException`)
+
+**Chno bghina**: mli l-backend kay-jib ghalat (password ghalat, champ naqs, server mtfi...), l-jawab kaykhtalf: **mra** `{"error": "..."}`, **mra** `{"detail": "..."}`, **mra** `{"email": ["..."]}`, **mra** page HTML, w **mra** walou (server mtfi). Ma bghinach kol page dyal l-app t9ra had l-ashkal b nafsha. Bghina **class wa7da**, `ApiException`, li kat-3tik dima: **no3 dyal l-mochkil**, **jomla** l-user, w **ghalat dyal kol champ**. Hadi **ma fiha ta page**: ghir code w tests (kol page mor hadi ghadi t-st3ml-ha).
+
+**Achno tzad**
+- `lib/core/api/api_exception.dart`:
+  - **`ApiErrorKind`** (enum): `invalid` (400/422), `unauthorized` (401), `forbidden` (403), `notFound` (404), `conflict` (409), `server` (5xx), `noNetwork` (ma jawb walou), `timeout` (bti2), `unknown`. L-page kat-chouf had l-no3 w t-decider (tdkhl l-login, tdir Retry...).
+  - **`ApiException`**: `kind`, **`message`** (jomla l-user, **dima 3amra**), `statusCode` (wla `null` ila ma jawb walou), w **`fieldErrors`** (awel ghalat dyal kol champ, mataln `{'email': 'Enter a valid email address.'}`; `non_field_errors` = ghalat li ma dyal ta champ).
+  - **`ApiException.from(error)`**: kat-9bel ayy chi tra (`DioException`, `ApiException`, wla ayy ghalat akhor) w kat-rjje3 `ApiException`. L-page ghir t-dir `catch (error) { final problem = ApiException.from(error); ... }`.
+- **Ashkal li kat-9ra** (jerrebthom 3la l-backend l-7a9i9i b `curl`, ma khmmnach):
+  - `{error}`: `{"error":"Invalid email or password."}` (401), 403, 400, w 409 (fih zayd `conflict` w `current_server_version`: kan-tjahlohom).
+  - `{detail}`: 401 `Authentication credentials were not provided.`, 403, 404 `No Playlist matches the given query.`, 405, 400 `JSON parse error...`.
+  - `{champ: [messages]}`: Register ghalat → `{"email":["Enter a valid email address."],"password":[...],"display_name":["This field is required."]}`.
+  - **liste**: `["You cannot send a friend request to yourself."]`.
+  - **page HTML** (404 dyal URL ma kayn-ch, w 500) w **body khawi**.
+  - **ma jawb walou** (server mtfi, adresse ghalat) → `noNetwork`; **bti2** → `timeout`.
+- **9awa3id**:
+  - 401 b `{error}` → kan-st3mlo jomlat l-server (mataln "Invalid email or password."). 401 b `{detail}` → "Please log in again." (7it l-text dyal Django technical).
+  - **404** → dima "Not found." w **5xx** → dima "The server has a problem. Try again in a moment." (ma kan-ban-ouch text dyal l-server).
+  - `message` **ma kaykounch khawi** 7ta ila l-body ghrib.
+- `test/core/api/api_exception_test.dart`: **36 tests**: kol shkl (b l-bodies l-7a9i9iyin), l-timeouts, `noNetwork`, `ApiException.from`, w 4 tests **mn l-lowl l-lekhr** b Dio 7a9i9i w chbaka mzeyyfa. Tests kolhom **160** (men 124).
+
+**Achno tsl7 (mochkil → 7all)**
+- Ma kan 7ta ghalat f l-app hnaya (class jdida). Walakin 9bel ma nktb l-code, **sowlt l-backend l-7a9i9i** (`docker start musicroom_backend` w `curl`) w chft ashkal l-ghalat l-7a9i9iyin, bach l-parser ykoun 3la **dak li kay-siftou l-backend**, machi 3la dak li kan-dhenn. Mataln `409` fih keys zayda (`conflict: true`, `current_server_version`): ila kont khmmant bli kol key = smiyt champ, kan-ghadi n-khrb; daba l-parser kay-jahlhom.
+- Jerrebt nkhrb l-parser (7ydt l-7ala dyal 404/5xx w l-7ala dyal 401) → **4 tests fshlo** (ya3ni l-tests kay-chedo l-ghalat). Mor ma rje3t l-code kolhom nj7o.
+
+**Kifach tchecki**
+1. `make mobile-test` → **160 tests** (nqi `+160: All tests passed!`).
+2. `make mobile-analyze` → `No issues found!`.
+3. (Ila bghiti tchouf l-ashkal b 3inik) `docker start musicroom_backend`, mor `curl -s -X POST http://localhost:8000/api/auth/login/ -H 'Content-Type: application/json' -d '{"email":"alice@42.fr","password":"x"}'` → `{"error":"Invalid email or password."}`; w `curl -s http://localhost:8000/api/auth/me/` → `{"detail":"Authentication credentials were not provided."}`. Mor: `docker stop musicroom_backend` (tfi).
+
+**Kelmat jdad**
+- **exception**: chi 7aja kat-tra ghalat f l-code w kat-twqqaf l-khdma 7ta chi wa7ed ya-chd-ha b `catch`.
+- **`try` / `catch`**: "jerreb had l-khdma; ila tra ghalat, dkhl hna".
+- **enum**: liste dyal khiyarat mohaddada (hna: no3 dyal l-mochkil).
+- **`factory`**: constructeur kay-qdr yrje3 object b tari9a mkhtalifa (hna: `ApiException.from(error)`).
+- **status code**: raqm dyal l-jawab dyal l-server (200 mzyan, 400 input ghalat, 401 ma dkhltich, 403 mamnou3, 404 ma kayn, 500 l-server fih mochkil).
+- **body**: l-text li kayjib l-server f l-jawab (JSON, HTML...).
+- **JSON**: tari9a bach l-server kay-ktb data (`{"cle": "9ima"}`).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -493,7 +536,9 @@ Kol mini phase katmchi b nfs l-tartib:
 | `b3ea0d8` | Docs: after a new package, stop flutter run and start it again |
 | `75976d3` | 0.9 API client and the 3 headers |
 | `0e40c5d` | 0.10 Android emulator |
-| (had l-commit) | 0.11 Phase 0 check |
+| `ded6673` | 0.11 Phase 0 check |
+| `a1d4013` | Phase 0 done (commit khawi, bla fichiers: 3alama bach Phase 0 sala) |
+| (had l-commit) | 1.1 Error messages |
 
 ---
 
@@ -570,3 +615,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **sigma / blur** | l-3ard dyal l-flou dyal shadow: Figma = blur ÷ 2; Flutter = `0.57735 × blurRadius + 0.5`. |
 | **OOM killer** | Linux kay-qtl process mli l-RAM kaysaly. |
 | **coverage** | ch7al men stor dyal l-code kat-tlanca l-tests. |
+| **exception / `try` / `catch`** | ghalat li kat-tra f l-code w kat-twqqaf l-khdma 7ta chi wa7ed ya-chd-ha b `catch`. |
+| **enum** | liste dyal khiyarat mohaddada (mataln no3 dyal l-mochkil). |
+| **status code** | raqm dyal jawab l-server (200, 400, 401, 403, 404, 500...). |
+| **body** | l-text li kayjib l-server f l-jawab (JSON wla HTML). |
