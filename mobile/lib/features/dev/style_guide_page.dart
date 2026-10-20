@@ -4,6 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/labeled_divider.dart';
+import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/secondary_button.dart';
+import '../../shared/widgets/social_button.dart';
 
 /// Writes a color as text: `#5FA8B3`, or `#5FA8B3 at 10%` when it is see-through.
 String describeColor(Color color) {
@@ -50,7 +55,8 @@ String _number(double value) {
 /// A page for us (the developers), not for the users.
 ///
 /// It lists every text style and every color of the design with its Figma name
-/// and its value, so we can check the app against Figma. It does not exist in
+/// and its value, and shows every button in all its states, so we can check the
+/// app against Figma. It does not exist in
 /// the release app (see `createRouter`). Its address is `AppRoutes.styleGuide`.
 class StyleGuidePage extends StatelessWidget {
   const StyleGuidePage({super.key});
@@ -74,6 +80,7 @@ class StyleGuidePage extends StatelessWidget {
           children: [
             ..._buildTextStyles(AppText.all),
             ..._buildColors(AppColors.all),
+            ..._buildButtons(),
           ],
         ),
       ),
@@ -125,6 +132,115 @@ class StyleGuidePage extends StatelessWidget {
     ];
   }
 
+  /// The title, a short help, and every button in all its states.
+  List<Widget> _buildButtons() {
+    return [
+      const SizedBox(height: 32),
+      Text('Buttons', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'The buttons of the design (Figma: Primary button, Secondary button '
+        'and Social button) and the line "OR CONNECT WITH". Figma draws only '
+        'the normal look. The other 3 states are our choice: pressed is a veil '
+        'of the text color, disabled is 40%, loading is a spinner.',
+        style: AppText.body14,
+      ),
+      const _GroupTitle('PRIMARY BUTTON'),
+      _ButtonStates(
+        title: 'PrimaryButton · large',
+        builder: (sample) => PrimaryButton(
+          label: 'Create account',
+          onPressed: sample.onPressed,
+          isLoading: sample.isLoading,
+          statesController: sample.statesController,
+        ),
+      ),
+      _ButtonStates(
+        title: 'PrimaryButton · small',
+        builder: (sample) => PrimaryButton(
+          label: 'Accept',
+          size: AppButtonSize.small,
+          onPressed: sample.onPressed,
+          isLoading: sample.isLoading,
+          statesController: sample.statesController,
+        ),
+      ),
+      _ButtonSample(
+        title: 'PrimaryButton · large, with an icon',
+        child: PrimaryButton(
+          label: 'Invite a friend',
+          iconAsset: 'assets/icons/user_round_plus.svg',
+          onPressed: () {},
+        ),
+      ),
+      const _GroupTitle('SECONDARY BUTTON'),
+      _ButtonStates(
+        title: 'SecondaryButton · chip',
+        builder: (sample) => SecondaryButton(
+          label: 'Reject',
+          onPressed: sample.onPressed,
+          isLoading: sample.isLoading,
+          statesController: sample.statesController,
+        ),
+      ),
+      _ButtonSample(
+        title: 'SecondaryButton · outline',
+        child: SecondaryButton(
+          kind: SecondaryButtonKind.outline,
+          label: 'Follow',
+          onPressed: () {},
+        ),
+      ),
+      _ButtonStates(
+        title: 'SecondaryButton · danger, with an icon',
+        builder: (sample) => SecondaryButton(
+          kind: SecondaryButtonKind.danger,
+          label: 'Log out',
+          iconAsset: 'assets/icons/log_out.svg',
+          onPressed: sample.onPressed,
+          isLoading: sample.isLoading,
+          statesController: sample.statesController,
+        ),
+      ),
+      _ButtonSample(
+        title: 'SecondaryButton · card',
+        child: SecondaryButton(
+          kind: SecondaryButtonKind.card,
+          label: 'Change server address',
+          onPressed: () {},
+        ),
+      ),
+      const _GroupTitle('SOCIAL BUTTON'),
+      _ButtonStates(
+        title: 'SocialButton · Google (169 pixels wide in Figma)',
+        builder: (sample) => SizedBox(
+          width: 169,
+          child: SocialButton(
+            provider: SocialProvider.google,
+            onPressed: sample.onPressed,
+            isLoading: sample.isLoading,
+            statesController: sample.statesController,
+          ),
+        ),
+      ),
+      _ButtonSample(
+        title: 'SocialButton · Facebook',
+        child: SizedBox(
+          width: 169,
+          child: SocialButton(
+            provider: SocialProvider.facebook,
+            onPressed: () {},
+          ),
+        ),
+      ),
+      const _GroupTitle('DIVIDER'),
+      const _ButtonSample(
+        title: 'LabeledDivider',
+        child: LabeledDivider(label: 'OR CONNECT WITH'),
+      ),
+    ];
+  }
+
   /// One row per color. A small title starts each group.
   List<Widget> _buildRows(List<FigmaColor> colors) {
     final rows = <Widget>[];
@@ -134,15 +250,7 @@ class StyleGuidePage extends StatelessWidget {
       // The first part of a Figma name is its group: `surface/card` is in `surface`.
       final group = entry.name.split('/').first;
       if (group != lastGroup) {
-        rows.add(
-          Padding(
-            padding: const EdgeInsets.only(top: 24, bottom: 4),
-            child: Text(
-              group.toUpperCase(),
-              style: AppText.label.copyWith(color: AppColors.actionPrimary),
-            ),
-          ),
-        );
+        rows.add(_GroupTitle(group.toUpperCase()));
         lastGroup = group;
       }
       rows.add(_ColorRow(entry));
@@ -230,6 +338,122 @@ class _ColorRow extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small title that starts a group (`SURFACE`, `PRIMARY BUTTON`...).
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 4),
+      child: Text(
+        text,
+        style: AppText.label.copyWith(color: AppColors.actionPrimary),
+      ),
+    );
+  }
+}
+
+/// What a button needs to show one state. [_ButtonStates] makes 4 of them.
+class _Sample {
+  const _Sample({
+    required this.onPressed,
+    this.isLoading = false,
+    this.statesController,
+  });
+
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final WidgetStatesController? statesController;
+}
+
+/// One button with a small title above it.
+class _ButtonSample extends StatelessWidget {
+  const _ButtonSample({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppText.body12.copyWith(color: AppColors.textSoft),
+          ),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// One button in its 4 states: normal, pressed, disabled and loading.
+///
+/// [builder] makes the button for one state. The *pressed* look needs a finger,
+/// so we give the button a `WidgetStatesController` that already says
+/// "pressed".
+class _ButtonStates extends StatefulWidget {
+  const _ButtonStates({required this.title, required this.builder});
+
+  final String title;
+  final Widget Function(_Sample sample) builder;
+
+  @override
+  State<_ButtonStates> createState() => _ButtonStatesState();
+}
+
+class _ButtonStatesState extends State<_ButtonStates> {
+  final _pressed = WidgetStatesController({WidgetState.pressed});
+
+  @override
+  void dispose() {
+    _pressed.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final samples = {
+      'normal': _Sample(onPressed: () {}),
+      'pressed': _Sample(onPressed: () {}, statesController: _pressed),
+      'disabled': const _Sample(onPressed: null),
+      'loading': _Sample(onPressed: () {}, isLoading: true),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.title,
+            style: AppText.body12SemiBold.copyWith(
+              color: AppColors.textPrimary,
+            ),
+          ),
+          for (final entry in samples.entries) ...[
+            const SizedBox(height: 8),
+            Text(
+              entry.key,
+              style: AppText.body12.copyWith(color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 4),
+            widget.builder(entry.value),
+          ],
         ],
       ),
     );

@@ -111,7 +111,13 @@ void main() {
   testWidgets('the style guide has its own address, without the bottom bar', (
     tester,
   ) async {
-    final router = await pumpApp(tester, location: AppRoutes.styleGuide);
+    // The style guide has spinners that never stop, so we do not wait for
+    // "nothing moves" (`settle: false`).
+    final router = await pumpApp(
+      tester,
+      location: AppRoutes.styleGuide,
+      settle: false,
+    );
 
     expect(find.byType(StyleGuidePage), findsOneWidget);
     expect(find.byType(AppBottomBar), findsNothing);
@@ -123,12 +129,13 @@ void main() {
     final router = await pumpApp(tester);
 
     await tester.tap(find.text('Open the style guide (/dev)'));
-    await tester.pumpAndSettle();
+    // Not `pumpAndSettle`: the style guide has spinners that never stop.
+    await tester.pump(const Duration(seconds: 1));
     expect(find.byType(StyleGuidePage), findsOneWidget);
     expect(_address(router), AppRoutes.styleGuide);
 
     await tester.tap(find.byTooltip('Back to the app'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.byType(HomePage), findsOneWidget);
     expect(_address(router), AppRoutes.home);
   });

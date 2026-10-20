@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+
 /// The shadows of the design.
 ///
 /// Figma writes a shadow as "x, y, blur, color", for example `0 4 12` at 15%
@@ -30,6 +32,17 @@ class AppShadows {
       color: _black15,
       offset: const Offset(0, 4),
       blurRadius: _radius(12),
+    ),
+  ];
+
+  /// The glow under a large primary button. Figma: `0 5 14` in the color
+  /// `effect/teal-glow` (the main cyan at 20%). It is a getter because that
+  /// color is made with an opacity.
+  static List<BoxShadow> get primaryGlow => [
+    BoxShadow(
+      color: AppColors.effectTealGlow,
+      offset: const Offset(0, 5),
+      blurRadius: _radius(14),
     ),
   ];
 

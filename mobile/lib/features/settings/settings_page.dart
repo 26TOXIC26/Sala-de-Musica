@@ -10,7 +10,10 @@ import '../../core/api/api_client.dart';
 import '../../core/api/connection_check.dart';
 import '../../core/config/server_address.dart';
 import '../../core/config/server_address_provider.dart';
+import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/secondary_button.dart';
 
 /// The Settings page.
 ///
@@ -188,13 +191,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _PillButton(
+                          SecondaryButton(
                             label: 'Use default',
                             onPressed: _useDefault,
                           ),
-                          _PillButton(
+                          PrimaryButton(
                             label: 'Save',
-                            primary: true,
+                            size: AppButtonSize.small,
                             onPressed: _save,
                           ),
                         ],
@@ -377,55 +380,6 @@ class _AddressField extends StatelessWidget {
   }
 }
 
-/// A small round button (32 pixels high). Figma: the small buttons of the
-/// Primary and Secondary button components.
-class _PillButton extends StatelessWidget {
-  const _PillButton({
-    required this.label,
-    required this.onPressed,
-    this.primary = false,
-  });
-
-  final String label;
-
-  /// What happens on a tap. `null` means: the button is off (it does nothing
-  /// and it looks paler).
-  final VoidCallback? onPressed;
-
-  /// The main action is cyan. The other one is dark grey.
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    final textStyle = primary
-        ? AppText.body12SemiBold.copyWith(color: AppColors.textOnPrimary)
-        // Figma: Inter Medium 12 with a line of 20 (a button text).
-        : AppText.body12Medium.copyWith(
-            color: AppColors.textPrimary,
-            height: 20 / 12,
-          );
-
-    return Opacity(
-      opacity: onPressed == null ? 0.5 : 1,
-      child: Material(
-        color: primary ? AppColors.actionPrimary : AppColors.surfaceChip,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: SizedBox(
-              height: 32,
-              child: Center(child: Text(label, style: textStyle)),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// What the page knows about the connection to the address of the field.
 enum _Connection {
   /// No test yet (or the address changed since the last test).
@@ -455,7 +409,7 @@ class _ConnectionRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _PillButton(
+        SecondaryButton(
           label: 'Test connection',
           // Off while a test is running, so a second tap does nothing.
           onPressed: connection == _Connection.checking ? null : onTest,

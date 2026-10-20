@@ -36,11 +36,16 @@ Future<SharedPreferences> fakePreferences([
 ///   a second call to pretend that the app was closed and opened again.
 /// - [adapter]: the fake network. By default nothing answers (the server is
 ///   off), so no test can use the real network by mistake.
+/// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
+///   `false` for a page that always has something moving, like the style
+///   guide with its spinners: `pumpAndSettle` would never finish there, so the
+///   test waits one second instead.
 Future<GoRouter> pumpApp(
   WidgetTester tester, {
   String location = AppRoutes.home,
   SharedPreferences? preferences,
   HttpClientAdapter? adapter,
+  bool settle = true,
 }) async {
   final saved = preferences ?? await fakePreferences();
   final router = createRouter(initialLocation: location);
@@ -58,6 +63,11 @@ Future<GoRouter> pumpApp(
       child: MusicRoomApp(router: router),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
   return router;
 }

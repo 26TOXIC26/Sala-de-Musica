@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.1)
+# Mini phases b Darija (0.1 → 1.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -24,7 +24,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.9 | API client, 3 headers w Test connection | `75976d3` | 114 |
 | 0.10 | Android emulator | `0e40c5d` | 117 |
 | 0.11 | Phase 0 check (fta7 sarim) | `ded6673` | 124 |
-| 1.1 | Error messages (`ApiException`) | «1.1 Error messages» (chof `git log`) | 160 |
+| 1.1 | Error messages (`ApiException`) | `0bd4876` | 160 |
+| 1.2 | Buttons (Primary, Secondary, Social, divider) | «1.2 Buttons» (chof `git log`) | 242 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -516,6 +517,56 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.2: Buttons (Primary, Secondary, Social w l-ligne "OR CONNECT WITH")
+
+**Chno bghina**: l-app khassha **boutons mwa77din**. Figma fih 3 components: **Primary** (cyan, l-action l-asasiya), **Secondary** (hadi sghira wla kbira, b couleurs mkhtalfin) w **Social** (Google / Facebook). Bghina nkhdmouhom **mra wa7da** b 4 7alat (**normal, pressed, disabled, loading**) w nbyyniwhom f page `/dev`, bach ay page mor hadi t-st3mlhom bla ma t3awd tsawb bouton b nafsha. W ligne dyal **"OR CONNECT WITH"**.
+
+**Achno tzad**
+- **3 boutons** f `lib/shared/widgets/`:
+  - `PrimaryButton`: kbir (`52` px, cyan, m3a **glow** cyan tahtu) wla sghir (`32` px, pill). Imkn y-kon m3ah icon (`iconAsset`).
+  - `SecondaryButton`: 4 **no3** (`kind`): `chip` (pill sghira kahla: "Reject", "Test connection"), `outline` (pill b khat cyan), `danger` (kbir, khat w text b couleur l-error: "Log out"), `card` (kbir b7al card, 50 px).
+  - `SocialButton`: `SocialProvider.google` wla `.facebook` (48 px, card, logo + smiya).
+  - `LabeledDivider`: khat — text — khat ("OR CONNECT WITH", 15 px).
+- **`AppButtonBase`** (`app_button.dart`): had l-"moteur" li kay-dir l-khdma lli kat-tkoun nfs-ha l-kol: l-7alat, l-icon, l-9iyasat. L-3 boutons kay-3tiwh ghir l-look dyalhom (couleurs, text style, 7ajm). Mabnia 3la **`FilledButton`** dyal Flutter (nta bla ma t3awd tsawb l-focus w l-clavier w l-semantics).
+- **L-7alat** (Figma kat-rsm ghir *normal*; l-7alat l-okhra **9rar dyali**, w kayn 7a9 t9olli "bddlhom"):
+  - **pressed** (w hover w focus): couleur l-bouton katswa b **voile** men couleur dyal l-text (12% mli kat-dghat, 8% mli kat-douz l-souris).
+  - **disabled** (`onPressed: null`): l-bouton kollou b **40%**.
+  - **loading** (`isLoading: true`): **spinner** blast l-text, l-bouton kayb9a **b nfs l-7ajm**, ma kaydrch pale, w **l-tap ma kay-dir walou**.
+- **Text twil bzaf**: kay-sali b `…`, ma kay-khrb ch l-bouton.
+- **`/dev`**: section jdida **Buttons**: kol bouton f l-4 7alat (pressed kat-banlk b7al ila kan sba3 3lih, 7it kan-3tiw l-bouton `WidgetStatesController` fih "pressed").
+- **Settings page**: **bddlt** l-3 boutons sghar li kano privés (`_PillButton`) b `SecondaryButton` (Test connection, Use default) w `PrimaryButton` sghir (Save).
+- 4 icons men Figma f `assets/icons/`: `user_round_plus.svg`, `log_out.svg`, `google_logo.svg`, `facebook_logo.svg`.
+- `AppShadows.primaryGlow`: l-glow cyan (`0 5 14`) b nfs l-formule dyal 0.11.
+- **Tests**: **242** (men 160). `app_button_test.dart` kaydir nfs 8 checks l **7 anwa3** dyal boutons (tap, disabled, loading, spinner, voile, sba3 3la l-bouton, controller, text twil); w l-ma3loumat dyal kol wa7d (7ajm, couleurs, text style, icon, khat, glow).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **"pressed" ma kan-ban-ch f `/dev`**: l-bouton "pressed" kan b7al "normal". *Sbab*: l-voile dyal Flutter ("ink") kaytrsm ghir mli kayn **sba3 7a9i9i** 3la l-bouton; ila 3tito l-controller "pressed" bla sba3, ma kay-rsm walou. *7all*: dkhlt l-voile **f couleur dyal l-bouton nafso** (`backgroundColor` kay-t7sab 7sab l-7ala); hakka tkhdem b sba3 7a9i9i **w** f `/dev`. Test jdid: kan-dir `startGesture` (sba3 fictif) w kan-chouf belli l-7ala `pressed` dkhlat w l-couleur tbddlat.
+2. **Tests dyal page `/dev` ma b9aw-ch y-sali**: `pumpAndSettle` kay-stenna "ma b9a ta 7aja kat-t7rrk", w **spinner dyal loading kay-dour dima** (`/dev` fiha 5). *7all*: `pumpApp(..., settle: false)` (kay-stenna ghir tanya) w `pump(Duration(seconds: 1))` f tests dyal router. (9a3ida: page fiha spinner = **ma t-st3mlch** `pumpAndSettle`.)
+3. **Ghalat f l-test dyali (machi f l-app)**: l-boutons sghar kanu ban 350 px (kbar) f l-test, 7it `SizedBox(width: 350)` kay-3ti l-bouton 3ard **ma7sour**. *7all*: `ConstrainedBox(maxWidth: 350)` (l-bouton kbir kayjm3 l-3ard, sghir kayb9a 3la 9ad l-text).
+4. **Chrome ghalat (7it ana)**: jerrebt nkhdem b **window 8200 px**: Chrome kay-s7ab canvas 3la **8192** ma9d, w l-picture tkhrbt chwiya (l-boutons tzahzhto b 3-8 px w ban bli khat l-fo9 dyal "Log out" mqt3). Mor ma 9allt l-window l **6400**, kolchi t-lahm (**shift 0**). *Dars*: ma t-dir-ch window te7t b 8192 px f tests dyal Chrome.
+5. **`AppButtonBase`**: Material `FilledButton` kan-3ti 48 px 3la l9al (tap target) w ripple kbir; **7ydt-hom** (`tapTargetSize: shrinkWrap`, `NoSplash`) bach l-7ajm ykoun **b dik Figma** (32 / 52 / 50 / 48).
+
+**Kifach tchecki**
+1. `make mobile-test` → **242 tests** w `make mobile-analyze`.
+2. `make mobile-run` → Chrome → tab **Home** → "Open the style guide (/dev)" → **ndzl 7ta "Buttons"**: kol bouton f normal / pressed / disabled / loading.
+3. Tab **Profile** → **Settings**: l-3 boutons (Test connection, Use default, Save) b nfs dak l-look.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma):
+- 9arant kol bouton m3a l-render dyal Figma: **text, icon w khat: farq ≤ 1 pixel** f kol l-boutons; l-glow cyan tahta l-bouton l-kbir: farq **1 niveau** f couleur (mean 1.1, max 3). Tswira: Figma | Flutter | farq (x4).
+- Hadchi li bqa b farq 1 px: "Accept" 65 px 3ard w Figma 66 (7it kelma "Accept" f Flutter 1 px a9sar).
+- Settings: l-bouton "Test connection" b nfs l-9iyas dyal 0.9 (≤ 1 px m3a Figma).
+
+**Kelmat jdad**
+- **`StatelessWidget`**: widget bla 7ala dakhliya (kay-rsm 3la 7ssab dak li 3titih).
+- **`enum` b qiyam**: `SocialProvider.google` fih smiya w logo.
+- **`WidgetState` / `WidgetStatesController`**: l-7alat dyal bouton (pressed, hovered, focused, disabled); l-controller kay-7fedhom w imkn t-3tih 7ala bla sba3.
+- **`FilledButton`**: bouton Material mamlou2 (lawn) li Flutter kay-3tik, w n7na kan-bddlo l-look dyalo.
+- **tap target**: l-mantiqa li kay-9dr l-sba3 y-dghat 3liha (Material kay-bghiha 48 px).
+- **spinner (`CircularProgressIndicator`)**: dayira kat-dour mli kay-kayn chi 7aja kat-t7ml.
+- **`Opacity`**: kat-khlli l-widget kollou chfaf b 7ssab raqm (0.4 = 40%).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -538,7 +589,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `0e40c5d` | 0.10 Android emulator |
 | `ded6673` | 0.11 Phase 0 check |
 | `a1d4013` | Phase 0 done (commit khawi, bla fichiers: 3alama bach Phase 0 sala) |
-| (had l-commit) | 1.1 Error messages |
+| `0bd4876` | 1.1 Error messages |
+| (had l-commit) | 1.2 Buttons |
 
 ---
 
@@ -619,3 +671,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **enum** | liste dyal khiyarat mohaddada (mataln no3 dyal l-mochkil). |
 | **status code** | raqm dyal jawab l-server (200, 400, 401, 403, 404, 500...). |
 | **body** | l-text li kayjib l-server f l-jawab (JSON wla HTML). |
+| **WidgetState / WidgetStatesController** | l-7alat dyal bouton (pressed, hovered, focused, disabled) w l-9ayyed li kay-7fedhom. |
+| **FilledButton** | l-bouton Material mamlou2 li Flutter kay-3tik; n7na kan-bddlo l-look. |
+| **spinner** | dayira li kat-dour mli kay-kayn chi 7aja kat-t7ml (`CircularProgressIndicator`). |
+| **Opacity** | kat-khlli widget chfaf b raqm (0.4 = 40%). |

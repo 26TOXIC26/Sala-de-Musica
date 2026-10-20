@@ -91,4 +91,43 @@ void main() {
     // A layout that does not fit would have thrown an error during the test.
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the page shows every button, the 4 states of the main ones', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    );
+
+    // The title, and the label of every button of the design.
+    expect(find.text('Buttons'), findsOneWidget);
+    for (final label in [
+      'Create account',
+      'Invite a friend',
+      'Accept',
+      'Reject',
+      'Follow',
+      'Log out',
+      'Change server address',
+      'Google',
+      'Facebook',
+      'OR CONNECT WITH',
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+
+    // 5 buttons are shown in the 4 states (normal, pressed, disabled, loading):
+    // Primary large and small, Secondary chip and danger, Google.
+    for (final state in ['normal', 'pressed', 'disabled', 'loading']) {
+      expect(find.text(state), findsNWidgets(5), reason: state);
+    }
+    // Each of them has a loading sample with a spinner.
+    expect(find.byType(CircularProgressIndicator), findsNWidgets(5));
+
+    expect(tester.takeException(), isNull);
+  });
 }
