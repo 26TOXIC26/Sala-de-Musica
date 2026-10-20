@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
+
 /// Shows [child] inside a phone-sized column when the window is wide.
 ///
 /// Why? The Figma design is 390 px wide (a phone). When we run the app in
@@ -30,7 +32,7 @@ class PhoneColumn extends StatelessWidget {
 
         // A computer: black sides and a phone-sized column in the middle.
         return ColoredBox(
-          color: Colors.black,
+          color: AppColors.computerSides,
           child: Center(
             child: SizedBox(width: phoneWidth, child: child),
           ),

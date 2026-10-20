@@ -31,6 +31,16 @@ android {
 
     buildTypes {
         release {
+            // R8 is the tool that shrinks and renames the Java/Kotlin code of a
+            // release build. It breaks the plugins that Dart calls through JNI,
+            // for example shared_preferences_android 2.5: R8 renames the Kotlin
+            // type `Continuation`, then the app stops on the splash screen with
+            // `NoSuchMethodError`. A debug build does not use R8, so only a
+            // release build shows it. So R8 stays off here. A test checks this
+            // (test/android/release_build_test.dart). Found in mini phase 0.11.
+            isMinifyEnabled = false
+            isShrinkResources = false
+
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")

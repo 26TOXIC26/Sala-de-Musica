@@ -10,7 +10,8 @@ class _Expected {
 }
 
 /// A snapshot of the Figma variables of the collection "Music Room — Colors",
-/// read from Figma on 2026-10-19.
+/// read from Figma on 2026-10-19 (read again on 2026-10-20 in the Phase 0
+/// check: the same 27 colors, nothing changed).
 ///
 /// If the designer changes a color in Figma, change it here AND in `AppColors`.
 const _figma = <String, _Expected>{

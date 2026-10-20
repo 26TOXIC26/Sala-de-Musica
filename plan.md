@@ -167,7 +167,7 @@ The app must let the user type the server address (subject V.5). Defaults:
 The WebSocket address is the same host with `ws://` instead of `http://` (and `wss://` for `https://`).
 
 Two things that block plain `http://` in development:
-- **Android:** allow clear-text traffic in the *debug* manifest (`android:usesCleartextTraffic="true"`). **Done in 0.10** in `mobile/android/app/src/debug/AndroidManifest.xml`. The `main` manifest (the real app) does not have it, but it has the `INTERNET` permission (the debug and profile builds get that one from Flutter). A test, `mobile/test/android/manifest_test.dart`, checks both rules.
+- **Android:** allow clear-text traffic in the *debug* manifest (`android:usesCleartextTraffic="true"`). **Done in 0.10** in `mobile/android/app/src/debug/AndroidManifest.xml`. The `main` manifest (the real app) does not have it, but it has the `INTERNET` permission (the debug and profile builds get that one from Flutter). A test, `mobile/test/android/manifest_test.dart`, checks both rules. **Correction from the 0.11 check:** this flag only controls the Android parts that use Android's own network code (a WebView, a video player, native libraries). The Dart HTTP client of our app (Dio) does **not** look at it: in a real test the release app, which has no flag, still reached `http://10.0.2.2:8000`. So the flag is the right manifest, but it does not make the release app refuse `http://`. If the release app must refuse plain `http://` (open decision D4, see the Phase 0 check report under the Phase 0 table in part 8), the app has to do it itself, in `serverAddressError`.
 - **iOS:** add an App Transport Security exception in `Info.plist` for local network.
 
 Use HTTPS and WSS for any real deployment.
@@ -429,6 +429,8 @@ Figma has 22 text styles. Most of them are the same font, size and weight with a
 | `Label/12/Medium — 16 tracking 0.6` | 48 | `AppText.label` (type the text in capital letters) |
 | `Label/12/Medium — Auto tracking 0.6` | 4 | `AppText.label` |
 
+**Shadows (found in the Phase 0 check, 0.11).** Figma has no shadow styles, only shadows written on the nodes. They are in `mobile/lib/app/theme/app_shadows.dart` (`AppShadows.card` and `AppShadows.bottomBar`). A Figma blur number cannot be copied into Flutter: Figma (like a web page) blurs with a sigma of *blur ÷ 2*, and Flutter makes its sigma with `0.57735 × blurRadius + 0.5`. So `AppShadows` turns the number with `_radius(figmaBlur)` (Figma 12 gives 9.5, Figma 20 gives 16.5). Before 0.11 the code had 6 and 10, which blurred about 40% too little. A new shadow: read its x, y, blur and color in Figma, then add it to `AppShadows` with `_radius`. Values now: cards `0 4 12` at 15% black, bottom bar `0 -4 20` at 40% black (the bar also has a background blur of 24 in Figma, which is `ImageFilter.blur(sigma: 12)` in Flutter).
+
 ### 4.4 Rules for the whole app
 
 1. **Server address is a setting** (saved on the phone). Default is by platform (see 2.5).
@@ -442,6 +444,8 @@ Figma has 22 text styles. Most of them are the same font, size and weight with a
 9. **Every list has 3 states:** loading, empty, error.
 10. **Do not show fake data.** If the backend has nothing for a design element (for example "142 Followers"), hide it. Fake numbers will look bad in the defense.
 11. **Real images come from the API** (`album_art_url`, `avatar_url`). The photos in Figma are only examples. Use a placeholder when the value is empty.
+12. **Colors, text styles and shadows come only from `lib/app/theme`** (`AppColors`, `AppText`, `AppShadows`). A test, `test/app/theme/theme_rules_test.dart`, fails when a screen writes `Color(0x…)`, `Colors.…`, a `TextStyle(…)`, a `fontSize:` or a `BoxShadow(…)` by itself (made in 0.11).
+13. **A step that adds a plugin or a permission is also checked in the release app.** A debug build hides problems that only a release build has. In 0.11 the release app of Android stayed on the splash screen forever (R8 broke a plugin), and none of the debug checks, the tests or Chrome could see it. So after such a step: `cd mobile && flutter build apk --release --target-platform android-x64`, start the emulator (`make mobile-emulator`), `adb install -r build/app/outputs/flutter-apk/app-release.apk`, open the app and look at Settings > Test connection. `mobile/android/app/build.gradle.kts` keeps R8 off for this reason (a test checks it).
 
 ### 4.5 Routes
 
@@ -818,11 +822,11 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
 
 - **Backend:** switched off on 2026-10-18 at your request: the backend and Mailhog are stopped (Postgres and Redis still run). `make up` starts everything again, and we need it in 0.9. The `.env` file was made in mini phase 0.1.
 - **Flutter:** 3.47.7 is installed in `~/develop/flutter`. It is not in the shell PATH (`export PATH="$HOME/develop/flutter/bin:$PATH"`). Chrome is ready, and so is the **Android emulator** (0.10, see 2.5). To see the app live in Chrome: open a terminal in the repo root and run `make mobile-run`. Chrome opens at `http://localhost:5000`. While it runs, save a file and press `r` (reload in about a second), `R` (restart) or `q` (stop). Close it with `q` when you finish, so no server stays on. **When a step adds a new package (the `pubspec.yaml` changes), stop it with `q` and start `make mobile-run` again.** `r` and `R` are not enough for a package with native code (a *plugin*, like `shared_preferences`): the app then stops with `MissingPluginException`. The other shortcuts are `make mobile-deps`, `make mobile-test` and `make mobile-analyze` (made in 0.4). To see it in the phone: `make mobile-emulator`, wait for the home screen of the phone, then `make mobile-run DEVICE=emulator-5554` (made in 0.10). Close the phone with `adb emu kill`.
-- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). The Profile tab has a *Settings* button that opens `/settings` with the Server card: the address field, *Test connection* with its pill (made in 0.9), *Use default* and *Save* (made in 0.8). Every call of the app carries the 3 headers (see 2.6). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
+- **`mobile/`:** the Flutter project exists (made in 0.3). The app opens on the Home tab with the bottom bar (Home, Events, Playlists, Profile; the 4 pages are empty). The style guide (text styles and colors) is at the address `/dev`, and the Home page has a link to it (only outside the release app). The Profile tab has a *Settings* button that opens `/settings` with the Server card: the address field, *Test connection* with its pill (made in 0.9), *Use default* and *Save* (made in 0.8). Every call of the app carries the 3 headers (see 2.6). Android and iOS package name: `com.musicroom.app`. Dart package name: `app`. The name that people see is `Music Room` (changed in 0.11). Platforms: Android, iOS and web. The first big Phase 0 was stopped and rolled back on purpose, and we build it again in small steps.
 - **Figma:** ready (41 frames; colors and fonts as in 4.3).
 - **Git:** all the work is on `main`, one commit per mini phase (the commit message starts with the mini phase number). The branch `flutter-app` was merged into `main` and deleted on 2026-10-19 at your request. Nothing is pushed to GitHub yet. 0.2 has no commit (it changed no file), and 0.3 and 0.5 are in one commit (their files grew together).
-- **Done so far:** 10 of 110 mini phases (0.1 to 0.10).
-- **Next mini phase: 0.11** (the Phase 0 check: run all the checks of Phase 0 again).
+- **Done so far:** 11 of 110 mini phases (0.1 to 0.11). **Phase 0 is finished.**
+- **Next mini phase: 1.1** (Error messages: one `ApiException` and a parser; no screen). Before it, you can answer the open decision D4 in the Phase 0 check report (should the release app refuse plain `http://`?).
 
 ### 8.3 The map
 
@@ -853,7 +857,46 @@ How to read the tables below: **Done** is the box we tick. **Figma · Backend** 
 | [x] | 0.8 | **Server address setting.** Page `/settings` with only the *Server* card: address field, Save, "Use default". Saved on the device. Default: Chrome `http://localhost:8000`, Android emulator `http://10.0.2.2:8000`. | Figma `17:49316` (Server card). Section 2.5 | Change the address and reload the page: it is still there. "Use default" resets it. A text that is not a URL shows an error. |
 | [x] | 0.9 | **API client and the 3 headers.** A Dio client that uses the saved address and sends `X-Client-Platform`, `X-Device-Model`, `X-App-Version` on every call. A "Test connection" button: any answer from the backend, even 401, means *Connected*. It goes in the Server card of the Settings page (the row of Figma with the *Connected* pill). | `GET auth/me/` (401 without a token). CORS already allows our headers. | Backend up: green *Connected*. `docker stop musicroom_backend`: red *Can't reach the server* (then `docker start musicroom_backend`). In `/admin` (the admin from `make seed`) the newest Audit log shows our platform, device and version. |
 | [x] | 0.10 | **Android emulator** (optional now). I ask before I install the Android SDK (I said about 3 GB; it was about 17 GB in the end, see 2.5). Plain `http://` is allowed in the *debug* build only. | Section 2.5 | The same app runs in the emulator and *Connected* is green with `10.0.2.2:8000`. |
-| [ ] | 0.11 | **Phase 0 check.** Run all the checks above again. | | The app starts, looks dark and teal, and can call the backend. |
+| [x] | 0.11 | **Phase 0 check.** Run all the checks above again. | | The app starts, looks dark and teal, and can call the backend. |
+
+#### Phase 0 check report (mini phase 0.11, 2026-10-20)
+
+I ran every check of Phase 0 again, for real: the backend, the Makefile, a real Chrome (the web build, read through Flutter's accessibility tree, with real mouse and keyboard events), the Android emulator (debug **and release** app), and the colors, text styles and pictures against Figma, which I read again. Result: **everything of Phase 0 works, and the check found 4 real problems and 1 wrong statement. All 4 problems are fixed and have a test.**
+
+| Phase | What I checked | How | Result |
+|---|---|---|---|
+| 0.1 | `.env` is ignored and was never committed; `.env.example` has no secret; no `.DS_Store`, key or generated file is tracked; Docker really reads `.env` (random `SECRET_KEY`); `make up` | git, docker | OK |
+| 0.2 | `make seed`, Swagger and Mailhog answer 200, login of alice gives `tokens` and `user`, `make test` | curl, make | OK (25 backend tests) |
+| 0.3 | Android and iOS id `com.musicroom.app`, package `app`, `pubspec.lock` is in sync, no generated file in git, no `print` or `TODO` | grep, `flutter pub get --enforce-lockfile` | OK |
+| 0.4 | `make mobile-deps`, `-test`, `-analyze`; a missing Flutter gives a clear message; every target in a dry run | make | OK |
+| 0.5 | The 27 colors: names and values read again from Figma (and the 6 transparent ones: base color and opacity), and read from the real `/dev` page | Figma plugin API, Chrome | OK, all 27 equal |
+| 0.6 | The 22 Figma text styles are in 4.3; the 11 `AppText` styles show the same font, weight, size, line height and tracking as Figma | same | OK |
+| 0.7 | `/` goes to `/home`; 4 tabs and their addresses; Back goes the same way; a direct link opens the right tab; Settings has no bar; the bottom bar is within 1 px of fresh Figma renders for all 4 tabs | Chrome, pictures | OK |
+| 0.8 | Save, reload, Use default, 7 bad addresses (each with its own message) and 2 good ones, in the real localStorage | Chrome | OK |
+| 0.9 | Connected; backend stopped gives *Can't reach the server*; started again gives Connected; wrong address; Test connection never saves the address; the audit log row is `Web, Chrome on Linux x86_64, 0.1.0`; the same in `/admin`; the Connection row is within 1 px of Figma | Chrome, docker, database | OK |
+| 0.10 | The debug APK has `usesCleartextTraffic` and `debuggable`, the release APK has neither (read inside the APKs); the debug app runs in the emulator, Connected, audit log row `Android` | `aapt2`, emulator | OK |
+| 0.10 | **The release app in the emulator** | emulator | **It never started** (see problem 1). Fixed. |
+
+The browser test had 50 checks, all passed, with 0 errors in the browser console. App tests: 124 pass (in random order), `flutter analyze` and `dart format` are clean, 95% of the lines of `lib/` are run by the tests. Both web builds (profile and release) work, and the release web build has no `/dev` page and no link to it.
+
+**Problems found and fixed**
+
+1. **The release app of Android never started (the worst one).** It stayed on the Flutter splash screen. The log said `NoSuchMethodError ... SharedPreferencesApiRegistrar.getAll(..., kotlin/coroutines/Continuation)`. Cause: a release build runs R8, which renames code, and it renamed the Kotlin type `Continuation` to `t4`; the new JNI-based `shared_preferences_android` 2.5 looks the method up by its exact name, so `main()` failed. A debug build has no R8, so the debug app, the tests and Chrome all hid it. Fix: `isMinifyEnabled = false` and `isShrinkResources = false` in `mobile/android/app/build.gradle.kts` (the release app is 3 MB bigger), and a test, `test/android/release_build_test.dart`. Checked again in the emulator: the release app opens Home, Settings and shows Connected, and the audit log row is `Android`. New rule 13 in 4.4 says how to check a release app.
+2. **The shadows did not match Figma.** Figma has `0 4 12` (cards) and `0 -4 20` (bottom bar); the code had blur 6 and 10. Figma blurs with sigma = blur ÷ 2, Flutter makes sigma = `0.57735 × blurRadius + 0.5`, so the shadows were about 40% too sharp (I measured Flutter's sigma with a test to be sure). Fix: `AppShadows` (see 4.3).
+3. **Colors written outside the theme** (the black sides of the phone column, and the two shadow colors), against our own rule. Fix: they moved into `lib/app/theme`, and the test `theme_rules_test.dart` now fails if a screen writes a color, a `TextStyle`, a font size or a shadow by itself.
+4. **The app was called `app`** on the phone (the name under the icon), in the iOS settings and in the browser tab, because `flutter create` uses the project name. It is now `Music Room` everywhere (`android:label`, `CFBundleDisplayName` and `CFBundleName`, the `<title>` and `manifest.json` of the web page), and the test `test/platform_names_test.dart` keeps it.
+
+**A wrong statement of 0.10, now corrected in 2.5:** "plain `http://` is allowed in the debug build only". The manifest is right (checked inside both APKs), but the release app still reaches `http://10.0.2.2:8000` (I tested it), because the Dart HTTP client ignores Android's flag.
+
+**Open points (not bugs of Phase 0)**
+
+- **D4, your decision:** should the release app refuse a plain `http://` server address (only `https://`)? Today it accepts both. My suggestion: yes, but only before we send passwords (Phase 1.x). For development you would still use `http://` in the debug app.
+- iOS: no App Transport Security exception yet (plan 2.5), and I cannot build or test iOS on Linux. Needs a Mac.
+- The release app is signed with the debug key (the Flutter template). Real signing is a Phase 6 job.
+- An unknown address (for example `/nope`) shows the default `go_router` error page with technical text (`GoException: no routes for location`). The design needs a real "Not found" page (3.5), a Phase 6 job.
+- The Settings card is 16 px taller than in Figma on purpose: we added the Save and Use default row (Figma has none).
+- Harmless warning in a release build: `cupertino_icons` font not found. We use no Cupertino icon.
+- No-window emulator mode is not usable on this laptop (see 2.5), so the emulator always opens a window.
 
 ### Phase 1 — Account (Welcome, Register, Verify, Log in, Forgot, Reset, Splash)
 

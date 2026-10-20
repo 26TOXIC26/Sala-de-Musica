@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 0.10)
+# Mini phases b Darija (0.1 → 0.11)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -22,7 +22,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.7 | Router w 4 tabs | `efe5f2f` | 36 |
 | 0.8 | Server address setting | `25d3372` | 69 |
 | 0.9 | API client, 3 headers w Test connection | `75976d3` | 114 |
-| 0.10 | Android emulator | «0.10 Android emulator» (chof `git log`) | 117 |
+| 0.10 | Android emulator | `0e40c5d` | 117 |
+| 0.11 | Phase 0 check (fta7 sarim) | «0.11 Phase 0 check» (chof `git log`) | 124 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -380,6 +381,8 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Chno bghina**: nchoufou l-app khddama f **telefon Android virtuel** (*emulator*), machi ghir f Chrome, w pill **Connected** tkoun khdra m3a `http://10.0.2.2:8000`. Android **kay-mna3 `http://`** (bla S) b default, w l-backend dyalna bla HTTPS f development → khass nsm7o b `http://` **ghir f l-build debug**.
 
+> **Tasji7 (mor 0.11)**: had l-flag (`usesCleartextTraffic`) kay-t3ml ghir 3la l-7ajat li kay-st3mlo network dyal Android nafso (WebView, video...). L-**HTTP client dyal Dart** (Dio) ma kay-chofouch. 9ayyst: l-app dyal **release** (bla flag) mazal kat-twsl l `http://10.0.2.2:8000`. Ya3ni l-flag s7i7 f l-manifest, walakin ma kay-mn3ch Dart. Chof 0.11 w l-qrar D4.
+
 **Achno tzad**
 
 *Installation (kolchi f l-home dyalk, bla `sudo`, w t9dr tms7ha mor; jawabti "Install now")*:
@@ -430,6 +433,46 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 0.11: Phase 0 check (fta7 sarim)
+
+**Chno bghina**: gelti *"go 0.11 w dir strict check l kol l-phases li fatu"*. Ya3ni ma kan-zidouch feature jdida: kan-3awdo **kol check dyal Phase 0 (men 0.1 7ta 0.10) b sarama w 3la l-vrai**, w ila l9ina chi ghalat n-sle7ouh. Hadi hiya l-phase li kat-sdd Phase 0.
+
+**Achno dert (kifach tchecka b sarama)**
+- **Backend (0.1, 0.2)**: `make up`; `.env` ma f git w ma kan 3umro f l-historique; Docker kay9ra `.env` (l-`SECRET_KEY` f container random, machi dyal l-example); `make seed`; Swagger w Mailhog 200; login dyal alice; `make test` (**25 tests**).
+- **Makefile (0.4)**: kol target b dry run (`make -n`), w mli Flutter ma kaynch kayjib message wad7.
+- **Figma (0.5, 0.6)**: 9rit men jdid men Figma l-**27 couleur** (smiyat w qiyam, w 7ta l-6 li fihom transparency: l-couleur l-asliya + opacity) w l-**22 text style**, w 9arnthom m3a l-code w m3a **dak li kayban f page `/dev` f Chrome 7a9i9i**: kolchi b nfs l-qiyam.
+- **Chrome 7a9i9i (0.7, 0.8, 0.9)**: script kay-fta7 Chrome headless, kay9ra l-écran men **l-accessibility tree** dyal Flutter (kol text w bouton m3a blasto), w kay-dir clics w typing 7a9i9iyin. **50 check, kolhom nj7o, w 0 ghalat f l-console dyal Chrome.** Chno tchecka: tabs w l-adresse w Back; deep link; Settings w Back; Save / reload / Use default; **7 adresses ghalat** (kol wa7da b message dyalha) w 2 s7a7; Connected; `docker stop` → *Can't reach the server*; `docker start` → Connected; adresse ghalat; Test connection **ma kay-7fedch**; l-ligne f `AuditLog` (`Web | Chrome on Linux x86_64 | 0.1.0`) w nfs chi f `/admin`; w f **build release dyal web** ma kayn la `/dev` la link dyalo.
+- **Tswira m3a Figma**: jbt men jdid renders men Figma. Figma ma tbddel walou men l-barima (frame dyal Settings pixel b pixel nfsha). L-bottom bar (l-4 tabs) w Connection row: farq **1 pixel** akther chi. L-card dyal Settings kbira b 16 px 3la Figma **3amdan** (zdna row dyal Save / Use default).
+- **Android (0.10)**: 9rit l-**manifest mn dakhel l-APK**: debug fih `usesCleartextTraffic` w `debuggable`, release la. Chghalt l-app **debug** w **release** f l-emulator.
+- **Code**: `flutter analyze`, `dart format`, **124 tests b tartib 3chwa2i**, `pubspec.lock` m7rm, 95% men stor dyal `lib/` kat-tlanca l-tests.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **App dyal release dyal Android ma kat-bdach (l-mochkil l-kbir)**. Kat-b9a f l-splash (logo dyal Flutter) 3la tool. F logcat: `NoSuchMethodError ... SharedPreferencesApiRegistrar.getAll(... kotlin/coroutines/Continuation)`. *Sbab*: build release kay-lanci **R8** (outil kay-sghr w kay-bddl smiyat l-code dyal Java/Kotlin). R8 bddl smiyt `Continuation` l `t4`. Plugin `shared_preferences_android` 2.5 kay-nadi l-method b smiyatha l-aslia (JNI), ma l9atha-ch → `main()` tfshl 9bel `runApp`. **Debug ma fih R8**, donc ma ban-ch 7ta f debug, la f tests, la f Chrome. *7all*: `isMinifyEnabled = false` w `isShrinkResources = false` f `android/app/build.gradle.kts` (l-APK kber b 3 MB) + test `release_build_test.dart` (t2akkdt belli kayfshl ila bddlt l-valeur). Mor l-7all: l-app dyal release f l-emulator → Home → Settings → **Connected** w l-ligne f `AuditLog`: `Android`. 9a3ida jdida (plan 4.4 #13): **mor kol phase li kat-zid plugin awla permission, jerreb l-app dyal release f l-emulator**.
+2. **Shadows ma m9arbinch Figma**. Figma: cards `0 4 12` 15%, bar `0 -4 20` 40%. L-code kan fih blur **6** w **10**. *Sbab*: Figma (b7al web) kay-st3ml sigma = blur ÷ 2, walakin f Flutter `blurRadius` machi nfs l-raqm: sigma = `0.57735 × blurRadius + 0.5`. Ana kont kan-st3ml l-sigma b7al blurRadius, donc l-blur kan **sghir b ~40%**. *7all*: `AppShadows` (`lib/app/theme/app_shadows.dart`) w `_radius(figmaBlur)` li kat-7awwel (12 → 9.5, 20 → 16.5). 9yyst sigma dyal Flutter b test mu2aqqat (kan-rsm shadow w kan-9is) bach n-t2akkd men l-formule. Tests jdad.
+3. **Couleurs kharj l-theme**: `Colors.black` f `PhoneColumn` w 2 couleurs dyal shadows. Hadchi kay-khalef l-qa3ida "couleurs ghir men theme". *7all*: dkhlnahom l-`lib/app/theme`, w test `theme_rules_test.dart` kay9ra kol fichier f `lib/` w kayfshl ila chi page ktbat `Color(0x…)` wla `Colors.…` wla `TextStyle(…)` wla `fontSize:` wla `BoxShadow(…)` b nafsha. (Jerrebtou: zedt ghalat mu2aqqat w t2akkdt belli kayfshl.)
+4. **L-app smitha `app`**: tah7t l-icon f telefon kayban "app", f iOS "App", w f tab dyal browser "app" (7it `flutter create` kay-st3ml smiyt l-project). *7all*: daba `Music Room` f kolchi (`android:label`, `CFBundleDisplayName` w `CFBundleName`, `<title>` w `manifest.json` dyal web) + test `platform_names_test.dart`.
+5. **Tasji7 dyal 0.10**: gelt "http:// mchrou3 ghir f debug". L-manifest s7i7, walakin l-app dyal **release** mazal kat-twsl l `http://10.0.2.2:8000` (jerrebtha), 7it Dio (HTTP client dyal Dart) ma kay-chouf-ch l-flag dyal Android. Ila bghina release ykrf `https` ghir, khass l-**app nafsha** t-rfdh. Hadchi howa l-qrar **D4**.
+6. **Ghalat dyali f l-test (machi f l-app)**: 3 checks dyal l-champ fshlo f lowel 7it kont kan9ra l-champ b class ghalat. *7all*: kan9ra `input` nafso. L-app kant s7i7a.
+7. **RAM (mochkil dyal kompyuter)**: l-kompyuter fih 15 GB. Lanceit f nfs l-wa9t Gradle (build release) + Chrome + `flutter test --coverage`. Linux (**OOM killer**) 9tl process dyal Java (2.4 GB), w tsddat l-session. Daba kandir l-khdma l-tqila **wa7da b wa7da**.
+
+**Kifach tchecki** (b rassk, ila bghiti)
+1. `make mobile-test` (124 tests) w `make mobile-analyze`.
+2. L-app dyal **release** f l-emulator (hadi hiya li kanet ghalat): `docker start musicroom_backend`; `cd mobile && flutter build apk --release --target-platform android-x64`; `make mobile-emulator` (tsna l-home screen); `~/Android/Sdk/platform-tools/adb install -r build/app/outputs/flutter-apk/app-release.apk`; fta7 l-app **Music Room** → Profile → Settings → Test connection → **Connected**.
+3. Mor ma tkmel: `~/Android/Sdk/platform-tools/adb emu kill` (kay-tfi l-telefon) w `docker stop musicroom_backend musicroom_mailhog`.
+
+**Natija**: Phase 0 kamla w khddama (Chrome, Android debug w Android release), m3a **4 mochkilat tsl7o** w **1 tasji7**. L-mohimma l-jaya: **1.1 Error messages**.
+
+**Kelmat jdad**
+- **R8 / minify**: outil f build release kay-sghr l-app w kay-bddl smiyat l-code. Kay9der y-khrb plugins li kay-t9ad b smiyat l-methodes.
+- **JNI**: tari9a bach Dart ynadi code Java/Kotlin b smiyto l-aslia.
+- **release vs debug**: debug = l-development; release = li kayt-nchr. 7ajat kat-khdem f debug w ma kat-khdemch f release (b7al hadi) → khass tjerreb **joj**.
+- **accessibility tree (semantics)**: chajara dyal l-écran (kol text w bouton m3a blasto) li Flutter kay-sna3 l-naas li ma kay-chofouch; ana kan-st3mlha bach n9ra l-écran f l-test.
+- **sigma (blur)**: l-3ard dyal l-flou. Figma w web: sigma = blur ÷ 2. Flutter: `0.57735 × blurRadius + 0.5`.
+- **OOM killer**: Linux kay-qtl process mli l-RAM kaysaly.
+- **coverage**: ch7al men stor dyal l-code kat-tlanca l-tests (95%).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -449,7 +492,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `d237168` | Add mini-phases-darija.md (had l-fichier) |
 | `b3ea0d8` | Docs: after a new package, stop flutter run and start it again |
 | `75976d3` | 0.9 API client and the 3 headers |
-| (had l-commit) | 0.10 Android emulator |
+| `0e40c5d` | 0.10 Android emulator |
+| (had l-commit) | 0.11 Phase 0 check |
 
 ---
 
@@ -470,6 +514,9 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |
 | — | Figma ma fihch pill dyal "Can't reach the server". N-zidouha f Figma? | `plan.md` 4.6 |
 | 0.10 | L-install kan kbir (~17 GB f l-home, machi ~3 GB): wach n7aydou chi 7aja (mataln `snapshots` ~2.5 GB)? | `plan.md` 2.5 |
+| D4 | App dyal **release**: wach n-mn3o `http://` (ghir `https://`)? Daba kat-9bl joj. (Kan-qtarah: iyeh, walakin 9bel ma nsiftou passwords, Phase 1.x.) | `plan.md` (Phase 0 check report) |
+| — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
+| — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 
 ---
@@ -516,3 +563,10 @@ Kol mini phase katmchi b nfs l-tartib:
 | **debug / release** | build dyal development (hot reload) / build li kayt-nchr. |
 | **Gradle / JDK** | l-outil li kay-build l-app dyal Android / Java li kay-khdem bih. |
 | **GPU mode (`host`)** | kifach l-emulator kay-rsem l-écran: b l-carte graphique dyal kompyuter (`host`) wla b software. |
+| **R8 / minify** | outil f build release li kay-sghr w kay-bddl smiyat l-code Java/Kotlin; kay9der y-khrb plugins. |
+| **JNI** | tari9a bach Dart ynadi code Java/Kotlin b smiyto l-aslia. |
+| **release vs debug** | build li kayt-nchr vs build dyal development; khass tjerreb joj. |
+| **accessibility tree** | chajara dyal l-écran (text w boutons m3a blasathom) li Flutter kay-sna3; l-test kay9ra menha. |
+| **sigma / blur** | l-3ard dyal l-flou dyal shadow: Figma = blur ÷ 2; Flutter = `0.57735 × blurRadius + 0.5`. |
+| **OOM killer** | Linux kay-qtl process mli l-RAM kaysaly. |
+| **coverage** | ch7al men stor dyal l-code kat-tlanca l-tests. |

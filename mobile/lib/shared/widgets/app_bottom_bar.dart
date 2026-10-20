@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 
 /// One tab of the bar: its name and its icon.
@@ -76,15 +77,7 @@ class AppBottomBar extends StatelessWidget {
     return DecoratedBox(
       // The shadow above the bar. It is outside of the `ClipRect` below, so
       // the clip does not cut it.
-      decoration: const BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x66000000), // black at 40%
-            offset: Offset(0, -4),
-            blurRadius: 10,
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(boxShadow: AppShadows.bottomBar),
       child: ClipRect(
         // `BackdropFilter` blurs what is behind the bar (the page). The
         // `ClipRect` keeps the blur inside the bar.
