@@ -1,0 +1,60 @@
+// The rules for what a user types in a form.
+//
+// Each rule gets the text of a field and returns the problem as a short
+// sentence, or `null` when the text is fine. They are plain functions, so they
+// are easy to test.
+//
+// These are quick checks on the phone: they save a trip to the server for a
+// mistake that we can see at once. The backend checks again and has the last
+// word (for example, it also knows if the email is already used).
+
+/// A password needs at least this many characters. The backend says the same
+/// (`min_length=8`).
+const int minPasswordLength = 8;
+
+/// The name that the other users see. It must not be empty.
+///
+/// Spaces around the name do not count (the backend ignores them too).
+String? displayNameError(String text) {
+  if (text.trim().isEmpty) {
+    return 'Write your name.';
+  }
+  return null;
+}
+
+/// The shape of an email: something, `@`, something, a dot, and at least two
+/// letters at the end. No space anywhere.
+///
+/// This is only the shape. It does not know if the mailbox exists, and it
+/// accepts a few things that the backend will refuse. That is fine: the
+/// backend has the last word.
+final RegExp _emailShape = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
+
+/// The email must be written, and look like an email.
+///
+/// Spaces around the email do not count.
+String? emailError(String text) {
+  final email = text.trim();
+  if (email.isEmpty) {
+    return 'Write your email address.';
+  }
+  if (!_emailShape.hasMatch(email)) {
+    return 'This is not a valid email address.';
+  }
+  return null;
+}
+
+/// The password must have at least [minPasswordLength] characters.
+///
+/// Spaces at the start and at the end do not count: the backend removes them
+/// before it counts (we tried it). So `1234567 ` is only 7 characters, and 8
+/// spaces are nothing. Spaces inside the password count.
+///
+/// `runes` counts what a person sees as one character, so an emoji is 1 and
+/// not 2. The backend counts the same way.
+String? passwordError(String text) {
+  if (text.trim().runes.length < minPasswordLength) {
+    return 'Use at least $minPasswordLength characters.';
+  }
+  return null;
+}

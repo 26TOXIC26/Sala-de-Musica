@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../core/validation/field_rules.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/labeled_divider.dart';
@@ -14,10 +15,63 @@ import '../../shared/widgets/social_button.dart';
 ///
 /// Figma: "Music Room — Register" (`17:48555`).
 ///
-/// This is only the look (mini phase 1.5). The checks on the phone come in 1.6
-/// and the call to the backend in 1.7, so the buttons do nothing yet.
-class RegisterPage extends StatelessWidget {
+/// The look came in mini phase 1.5, and the checks on the phone in 1.6:
+///
+/// - A field shows its message after the user *leaves* it (and then keeps it
+///   up to date while the user types). So the page does not shout at someone who
+///   is still writing their first letter.
+/// - The big button is pale, and does nothing, until the 3 values are fine.
+///
+/// The call to the backend comes in 1.7, so the big button does not send
+/// anything yet.
+class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
+
+  @override
+  State<RegisterPage> createState() => _RegisterPageState();
+}
+
+class _RegisterPageState extends State<RegisterPage> {
+  // The 3 fields, each with its rule (the rules are in `field_rules.dart`).
+  final _name = _FormInput(displayNameError);
+  final _email = _FormInput(emailError);
+  final _password = _FormInput(passwordError);
+
+  List<_FormInput> get _inputs => [_name, _email, _password];
+
+  /// Can the user press the big button? Only when the 3 values are fine.
+  bool get _isValid => _inputs.every((input) => input.isValid);
+
+  @override
+  void initState() {
+    super.initState();
+    for (final input in _inputs) {
+      input.focusNode.addListener(() => _onFocusChanged(input));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final input in _inputs) {
+      input.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onFocusChanged(_FormInput input) {
+    // The user left the field. From now on it shows its message (if it has one).
+    // `mounted` is false when the page is closing: then there is nothing to draw.
+    if (mounted && !input.focusNode.hasFocus && !input.left) {
+      setState(() => input.left = true);
+    }
+  }
+
+  /// A text changed: draw the page again, because a message (or the button)
+  /// may change.
+  void _onChanged(String text) => setState(() {});
+
+  /// What the big button does. Mini phase 1.7 sends the form to the backend.
+  void _createAccount() {}
 
   @override
   Widget build(BuildContext context) {
@@ -45,33 +99,51 @@ class RegisterPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     // Figma: the "Account details" group, 16 pixels between
                     // the fields.
-                    const AppTextField(
+                    AppTextField(
+                      controller: _name.controller,
+                      focusNode: _name.focusNode,
                       label: 'Display name',
                       hintText: 'Your name',
+                      errorText: _name.message,
                       keyboardType: TextInputType.name,
                       textInputAction: TextInputAction.next,
+                      onChanged: _onChanged,
                     ),
                     const SizedBox(height: 16),
-                    const AppTextField(
+                    AppTextField(
+                      controller: _email.controller,
+                      focusNode: _email.focusNode,
                       label: 'Email',
                       hintText: 'you@example.com',
+                      errorText: _email.message,
                       keyboardType: TextInputType.emailAddress,
                       // No spelling help for an email address.
                       autocorrect: false,
                       textInputAction: TextInputAction.next,
+                      onChanged: _onChanged,
                     ),
                     const SizedBox(height: 16),
-                    const AppTextField(
+                    AppTextField(
+                      controller: _password.controller,
+                      focusNode: _password.focusNode,
                       label: 'Password',
                       hintText: 'Create a password',
+                      // The message takes the place of this helper, so the
+                      // page does not move.
                       helperText: 'At least 8 characters',
+                      errorText: _password.message,
                       isPassword: true,
                       textInputAction: TextInputAction.done,
+                      onChanged: _onChanged,
                     ),
                     const SizedBox(height: 24),
-                    // The look of an active button, with an empty action. Mini
-                    // phases 1.6 and 1.7 give it its work.
-                    PrimaryButton(label: 'Create account', onPressed: () {}),
+                    // `onPressed: null` gives the pale look (Figma draws only
+                    // the active button, so the pale one is ours, like for all
+                    // the buttons).
+                    PrimaryButton(
+                      label: 'Create account',
+                      onPressed: _isValid ? _createAccount : null,
+                    ),
                     const SizedBox(height: 24),
                     const _SocialSignIn(),
                     const SizedBox(height: 24),
@@ -86,6 +158,40 @@ class RegisterPage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// One field of the form: its text, its focus, and its rule.
+///
+/// We make the controller and the focus node here (and not inside the field),
+/// because the page needs them: the page reads the text to check it, and the
+/// page hears when the user leaves the field.
+class _FormInput {
+  _FormInput(this.rule);
+
+  /// The rule of this field: gets the text, returns the problem as a sentence,
+  /// or `null` when the text is fine.
+  final String? Function(String text) rule;
+
+  /// Holds the text of the field.
+  final controller = TextEditingController();
+
+  /// Tells if the cursor is in the field.
+  final focusNode = FocusNode();
+
+  /// `true` after the user has been in the field and left it. Before that, the
+  /// field shows no message.
+  bool left = false;
+
+  /// Is the text fine now?
+  bool get isValid => rule(controller.text) == null;
+
+  /// The message to show under the field, or `null` for no message.
+  String? get message => left ? rule(controller.text) : null;
+
+  void dispose() {
+    controller.dispose();
+    focusNode.dispose();
   }
 }
 

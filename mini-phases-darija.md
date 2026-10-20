@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.5)
+# Mini phases b Darija (0.1 → 1.6)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -28,7 +28,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.2 | Buttons (Primary, Secondary, Social, divider) | `1aec590` | 242 |
 | 1.3 | Text field (`AppTextField`) | `af017d4` | 268 |
 | 1.4 | Top bar w Banner | `ac85e7e` | 309 |
-| 1.5 | Register (l-look) | «1.5 Register look» (chof `git log`) | 320 |
+| 1.5 | Register (l-look) | `84bfb3b` | 320 |
+| 1.6 | Register (l-checks 3la t-telifoun) | «1.6 Register checks» (chof `git log`) | 353 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -711,6 +712,55 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.6: Register (l-checks 3la t-telifoun)
+
+**Chno bghina**: page Register daba **kat-checki** l-qiyam 9bel ma tsift chi 7aja l-backend: **smiya khassha tkon**, **email khassu y-chbeh email**, **password 8 7orouf 3la l-a9al**. Ila kant chi 9ima ghalat, kayban **message te7t l-champ**, w l-bouton kbir "Create account" **kayb9a pale (mtfi)** hta tkon l-3 qiyam salhin. (L-backend hwa li 3ndou l-kelma l-lekhra; hadchi ghir bach l-user y-chouf l-ghalat men dghya, bla ma yntndr jawab dyal l-server.)
+
+**Achno tzad**
+- `lib/core/validation/field_rules.dart`: 3 fonctions bsita, kol wa7da kat-rje3 **jomla 9sira** wla `null` ila kolchi mzyan:
+  - `displayNameError`: l-smiya ma tkounch khawya ("   " b ghir fraghat = khawya, w l-backend kay-rfdha).
+  - `emailError`: khawi → "Write your email address."; ma-chbehch email → "This is not a valid email address." (chi 7aja, `@`, chi 7aja, nqta, w **7arfin 3la l-a9al** f lekher; bla faragha f l-wst. L-fraghat f l-bidaya w nihaya ma kay-t7sbouch).
+  - `passwordError`: **8 7orouf 3la l-a9al** ("Use at least 8 characters."). **L-fraghat f l-bidaya w nihaya ma kay-t7sbouch** (l-backend kay-7aydhom 9bel ma y-7seb), walakin l-fraghat f l-wst kay-t7sbo. Emoji = 7arf wa7ed.
+- `register_page.dart`: kant `StatelessWidget`, daba **`StatefulWidget`** (khassha t-7fed l-text dyal l-3 champat):
+  - **`_FormInput`** (class sghira privée): l-controller + l-focusNode + l-9a3ida + `left` (wach l-user khrj men l-champ).
+  - **Imta kayban l-message**: **mor ma l-user ykhrj men l-champ** (touche *next*, wla tap 3la champ akhor). 9bel hadchi walou: ma n-sr5ouch 3la chkhs mazal kaykteb awel 7arf. Mor hadchi, l-message **kay-tab3 l-kitaba**: kay-mchi mli l-9ima tswa, w kayrj3 ila tghlatat mra okhra.
+  - Champ ma dkhlnach lih ma kayban fih walou.
+  - Message dyal password **kay-7ell blast** "At least 8 characters" → l-page ma kat-t7rrekch. Message te7t smiya wla email **kay-nzzel** l-ba9i b **24 px**.
+  - **L-bouton kbir pale (40%) hta tkon l-3 qiyam salhin**: `onPressed: null`. **Figma kat-rsem ghir l-bouton nachit**, donc f l-lowl l-page **mkhtalfa chwiya 3la Figma f had blasa wa7da**; mli l-qiyam salhin, nfs Figma.
+- Tests: **353** (men 320): `field_rules_test.dart` (**15**: l-9awa3id) w `register_checks_test.dart` (**18**: imta kayban l-message, l-blasa, l-bouton), w test wa7ed tbddel f `register_page_test.dart` (l-bouton kbir ma b9ach nachit f l-lowl).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Jrrebt l-9awa3id 3la l-backend l-7a9i9i** (b requests li ma yjibouch user: kol request fiha chi 7aja ghalat 3la qasd). Natija:
+   - **Smiya**: "   ", "" w tab → 400 "This field may not be blank." (kif ktebt). L-backend kay-rfd 7ta smiya **> 150 7arf**: ana ma chekkitch hadchi f telifoun, w l-message dyal l-backend ghadi yban te7t l-champ f 1.7.
+   - **Password**: 7 7orouf ✗, 8 ✓, 7 emojis ✗ (14 f UTF-16 walakin 7 7orouf), 8 emojis ✓. **Walakin** `1234567 ` (7 + faragha) ✗ w 8 fraghat = "blank": **l-backend kay-7ayd l-fraghat f l-bidaya w nihaya**. 9bel hadchi 9a3idtna kant t-7sb l-fraghat (**ghalat**): **sle7tha** w zdt tests.
+   - **Email**: l-9a3ida dyalna w dyal l-backend **mwafqin** ila f 2 7alat nadra: `maya@localhost` (l-backend ka-y9blha, ana la: user 7a9i9i 3ndou nqta, w nsyan `.com` howa l-ghalat l-mchhour) w `maya@studio..cc` (l-backend kay-rfdha, ana kan-9blha: l-backend ghadi y9ol f 1.7). Zdt test li kay-wtta9 had joj 7alat.
+2. **Ghalta dyali**: f t-jriba l-lawla dert request m3a smiya "Maya" w email jdid **bach n-chouf wach kaykhdem**. L-backend **sna3 user** f DB dyal dev (`never-created-1@example.com`), w mor-ha tfshl b3t l-email (Mailhog mtfi) → 500. **7aydt dak user b l-email dyalo (ghir wa7ed; l-DB rj3at 3 users: alice, bob, admin)**. L-ba9i dertou b requests li ma yjibouch user.
+3. **L-backend kayb9a ykhli user mor ma yfshl l-email** (hadchi li lqit b had t-jriba): `RegisterView` kay-sna3 l-user **9bel** ma y-sift l-email, bla transaction. Ila Mailhog mtfi → **500**, w l-compte **deja kayn** (mor-ha "already exists"). Ktebtha f `plan.md` **G17** (7all: n-qbdo ghalat l-mail w n-rj3o 201, wla `transaction.atomic()`), w zdt f row dyal 1.7 bli khassna Mailhog khddam.
+4. **Tests**: tjrrbt **n-kssr l-code 3la qasd** 3 mrat (message kayban f nafs l-wa9t, l-bouton dayman nachit, l-page ma kat-sm3ch bli l-champ khrj) → **kol mra tests tfshlo** (6 w 3 w 8). Ya3ni ma-houmch khawyin. Rj3t l-fichier kif kan.
+
+**Kifach tchecki**
+1. `make mobile-test` (**353 tests**) w `make mobile-analyze`.
+2. `make mobile-run` (ila kan **khddam**, dghat **`R`** machi `r`: l-page tbddlat men `StatelessWidget` l `StatefulWidget`) → Home → "Open the Register page (/register)".
+3. Ktb "abc" f **Email** w dghat 3la Password → "This is not a valid email address."; ktb "1234567" f Password w dghat **Enter** → "Use at least 8 characters."; khlli Display name khawi w dghat 3la champ akhor → "Write your name."
+4. Sle7 l-qiyam ("Maya", "maya@studio.cc", "secret1234") → l-messages kaytmsho w l-bouton **kayb9a nachit**. Dghat 3lih: walou ma kayw9a3 (l-backend f 1.7).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma):
+- **Fl-lowl**: walou message, "At least 8 characters" kayn, w l-bouton `aria-disabled=true`.
+- Smiya khawya w khrjt → message. Email "abc": **9bel ma nkhrj ma kayn message**; mor `Tab` kayban. Password "1234567" + `Enter` → message, w "At least 8 characters" ghab.
+- L-messages f blastom: y = 288 (te7t smiya), 400 (te7t email), 512 (te7t password); l-bouton nzel men 506 l 554 (+48). Message dyal password ma 7rrek walou.
+- Mli sle7t kol qima, l-messages tmsho wa7d b wa7d, w "At least 8 characters" rja3. L-bouton rj3 nachit; dghat 3lih → l-page **b9at** f `/register`. Qssart password l 7 7orouf → l-message w l-bouton pale rj3o.
+- **Khat l-error** (l-box f 7alat error): **pixels nfs-ha b l-pixel** m3a variant "error" dyal Figma (`169,220,229` f l-satr lowl w `98,124,130` f tani); l-ziyawat 0.84/255 (anti-aliasing).
+- L-bouton mli l-3 qiyam salhin: farq m3a Figma **1.18/255**, b7al f 1.5.
+
+**Kelmat jdad**
+- **validation / rule**: 9a3ida kat-chof l-text w kat-qoul "mzyan" (`null`) wla "ghalat" (jomla).
+- **`StatefulWidget` / `State`**: widget kay7fed 7ala (data) li kat-tbddel (hna: l-text dyal l-champat w "khrj men l-champ").
+- **`FocusNode` listener**: kay-n9ol l-code mli l-cursor kaydkhl wla kaykhrj men champ.
+- **`onPressed: null`**: l-bouton **mtfi** (b l-look dyalna: 40%).
+- **transaction**: groupe dyal 3amaliyat f DB li kay-nj7o kollhom wla kay-rj3o kollhom.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -737,7 +787,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `1aec590` | 1.2 Buttons |
 | `af017d4` | 1.3 Text field |
 | `ac85e7e` | 1.4 Top bar and banner |
-| (had l-commit) | 1.5 Register look |
+| `84bfb3b` | 1.5 Register look |
+| (had l-commit) | 1.6 Register checks |
 
 ---
 
@@ -763,6 +814,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
+| G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 
 ---
 
@@ -834,3 +886,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`Text.rich` / `TextSpan`** | text fih qita3 b styles mkhtalfin (mataln "room" italic w cyan). |
 | **`SingleChildScrollView`** | kaykhlli l-page tscrolli ila kanet kbira 3la l-écran. |
 | **ascent / descent** | l-3ali li kat-akhud l-font fo9 w te7t l-7arf (men fichier dyal l-font); kay-7ddo fin kay9of l-7arf f satr. |
+| **validation / rule** | 9a3ida kat-chof l-text w kat-qoul "mzyan" (`null`) wla "ghalat" (jomla). |
+| **StatefulWidget / State** | widget kay7fed 7ala (data) li kat-tbddel (hna: l-text dyal l-champat w "khrj men l-champ"). |
+| **`FocusNode` listener** | kay-n9ol l-code mli l-cursor kaydkhl wla kaykhrj men champ. |
+| **`onPressed: null`** | l-bouton **mtfi** (b l-look dyalna: 40%). |
+| **transaction** | groupe dyal 3amaliyat f DB li kay-nj7o kollhom wla kay-rj3o kollhom. |

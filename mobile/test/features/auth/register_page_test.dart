@@ -303,14 +303,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the buttons look active, and do nothing yet', (tester) async {
+  testWidgets('Google and Facebook look active, and do nothing yet', (
+    tester,
+  ) async {
     await _openRegister(tester);
 
-    // Active: the big button has an action (a disabled button has none).
-    final big = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
-    expect(big.onPressed, isNotNull);
+    // Active: a disabled button has no action.
+    for (final button in tester.widgetList<SocialButton>(
+      find.byType(SocialButton),
+    )) {
+      expect(button.onPressed, isNotNull, reason: button.provider.title);
+    }
 
-    await tester.tap(find.byType(PrimaryButton));
     await tester.tap(find.text('Google'));
     await tester.tap(find.text('Facebook'));
     await tester.pumpAndSettle();
