@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.3)
+# Mini phases b Darija (0.1 → 1.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -26,7 +26,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 0.11 | Phase 0 check (fta7 sarim) | `ded6673` | 124 |
 | 1.1 | Error messages (`ApiException`) | `0bd4876` | 160 |
 | 1.2 | Buttons (Primary, Secondary, Social, divider) | `1aec590` | 242 |
-| 1.3 | Text field (`AppTextField`) | «1.3 Text field» (chof `git log`) | 268 |
+| 1.3 | Text field (`AppTextField`) | `af017d4` | 268 |
+| 1.4 | Top bar w Banner | «1.4 Top bar and banner» (chof `git log`) | 309 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -616,6 +617,53 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.4: Top bar w Banner
+
+**Chno bghina**: l-fo9 dyal kol page (bouton **back**, "MUSIC ROOM" sghira, **smiyt** l-page, w bouton **profile** f l-limn) w l-**bannières** li kay-qolo l-user chi 7aja ("Wrong email or password.", "Reset code was sent"...). Figma fiha component **Top bar** w component **Banner** (4 anwa3). Bghina nkhdmouhom **mra wa7da**, nbyyniwhom f `/dev`, w page Settings t-st3ml l-top bar l-7a9i9i blast dyal l-bsit.
+
+**Achno tzad**
+- `lib/shared/widgets/app_top_bar.dart`:
+  - **`AppTopBar`** (`title`, `onBack`, `trailing`): 64 px, 20 px mn kol janib. F l-isar bouton **back** (44×44, radius 12, couleur chip, sahm `chevron_left`), f l-wst "**MUSIC ROOM**" fo9 **smiyt l-page** (Plus Jakarta Sans 22, f l-wst), f l-limn blasa 44×44 l `trailing`. L-blasatin l-jouz **dima 44** (7ta ila khawyin) → smiyt l-page **dima f wst l-écran**. **Smiya twila bzaf** → kat-sali b `…` (satr wa7ed, ma kat-t9t3ch b nos 7arf).
+  - **`TopBarProfileButton`**: dayira cyan (32 px) fiha bnadem (`user_round.svg`), f mintaqa 44×44 li kat-jawb l-tap.
+  - L-bouton jouz mabniyin 3la **`IconButton`** (clavier, souris, smiya l-screen reader: *Back*, *Profile*, tooltip) w kay-st3mlo **nfs l-voile** dyal l-boutons (pressed/hover/focus).
+- `lib/shared/widgets/app_banner.dart`:
+  - **`AppBanner`** (`kind`, `message`, `linkLabel`, `onLinkPressed`): 12 px dakhel, radius 12, icon 18 px, 10 px, w l-message (Inter 12). Kber 3la 7ssab l-3ard, w 3ali 7ssab l-message (42 px f satr wa7ed, 66 m3a link).
+  - 4 **anwa3**: `error` (khdra-zr9a ghamqa), `warning` (m3a triangle), `success` (khdr), `info` (rmadi, icon cyan). Link cyan ikhtiari te7t l-message.
+  - L-screen reader **kay-9ra l-message mli kat-ban** l-banner (`liveRegion`).
+- 4 icons men Figma: `circle_alert.svg`, `triangle_alert.svg`, `circle_check.svg`, `user_round.svg`.
+- **`withStateVeil`** (f `app_button.dart`): fonction wa7da li kat-7seb couleur l-bouton f kol 7ala (pressed/focus 12%, hover 8%); l-boutons w l-top bar kolhom kay-st3mloha.
+- **Settings**: kat-st3ml `AppTopBar` (b bouton **profile** f l-limn, kif f Figma); 7ydt `_SettingsTopBar` w `_BackButton` l-privés. L-back w l-profile **kay-mchiw l `/profile`**.
+- **`/dev`**: section **Top bar and banners** (3 top bars w 5 banners).
+- Tests: **309** (men 268): `app_top_bar_test.dart` (**18**) w `app_banner_test.dart` (**22**) w test jdid l page `/dev`.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **`AppBanner` kan tal 600 px** f l-test (machi 42): l-`Column` dakhel `Expanded` kan b `mainAxisSize.max` → kay-akhud kol l-3ali li kayn. *7all*: `mainAxisSize: MainAxisSize.min`. (Nfs mochkil li kan f `AppTextField` f 1.3: **9a3ida**: `Column` f widget kbir dima `min`.)
+2. **Test dyal l-voile kan-fshl** f l-top bar: `startGesture` + `pump()` ma kaybddl walou. *Sbab*: l-bouton 3ndo **Tooltip**, w Tooltip **kay-sm3 l-sba3 tani** (long press), donc `onTapDown` kay-jji **mor 100 ms**. *7all*: `pump(Duration(milliseconds: 150))`.
+3. **Test dyal "title ma t9t3ch"**: kan-fshl 7it font dyal test (Ahem) 3ard bzaf (kol 7arf = 22 px) → "Create account" kat-sali b `…`. *7all*: `setUpAll(loadAppFonts)` (l-fonts l-7a9i9iya).
+4. **Dyal Chrome**: page `/dev` tgellet **kter men 8192 px** (7udud dyal Chrome) → 7ydt t-sawer kolha b window kbira, w **kan-scroll** l l-section b l-wheel dyal l-souris. W l-top bar f `/dev` ban b farq **1 px** (ghalban 7it l-blasa f page twila ma-kaynach 3la pixel kamel; ma t2akkdtch men l-sbab). *Tchekkit f l-blasa l-7a9i9iya* (fo9 page Settings, y=0): **farq 0 px**.
+5. Tests dyal `/dev` li kan-9ado "MUSIC ROOM" **mra wa7da** → daba **4** (l-label style + 3 top bars).
+
+**Kifach tchecki**
+1. `make mobile-test` (**309 tests**) w `make mobile-analyze`.
+2. `make mobile-run` → Chrome → Home → "Open the style guide (/dev)" → ndzl 7ta **Top bar and banners**: 3 top bars (l-tal3a: smiya twila b `…`) w 5 banners.
+3. Profile → Settings: l-top bar l-jdida fiha **bouton profile**; dghat 3lih wla 3la **back** → rj3ti l-tab Profile.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma):
+- **Top bar** (f blastu l-7a9i9iya, fo9 Settings): back button, "MUSIC ROOM" w dayira profile f nfs l-blasa dyal Figma, **0 px farq**.
+- **4 banners**: l-box **b l-pixel** (350×42, w 350×66 m3a link), l-icon w l-text **≤ 1 pixel** (l-text kayban b 1 px azyad f l-3ard f 3 men 4).
+- Chrome: **klik 3la profile** → `/profile`; **klik 3la back** → `/profile`.
+
+**Kelmat jdad**
+- **`IconButton`**: bouton Flutter sghir li fih icon (w kay-3tik tooltip, clavier, 7alat).
+- **`Tooltip`**: kelma sghira kat-ban mli kay-bqa l-sba3/souris 3la l-widget; kat-khdem 7ta ka smiya l-screen reader.
+- **`TextOverflow.ellipsis`**: ila l-text twil bzaf kay-sali b `…`.
+- **`mainAxisSize.min`**: l-`Column`/`Row` kayakhud ghir l-3ali/l-3ard li y7taj (machi kolchi).
+- **`OverflowBox`**: kay-khlli widget y-kber 3la l-blasa li 3titih (hna: top bar 390 px f page 350).
+- **`liveRegion`**: l-screen reader kay9ra l-widget mli kayban wla kay-tbddel.
+- **`withStateVeil`**: fonction li kat-7seb couleur l-bouton f kol 7ala.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -640,7 +688,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `a1d4013` | Phase 0 done (commit khawi, bla fichiers: 3alama bach Phase 0 sala) |
 | `0bd4876` | 1.1 Error messages |
 | `1aec590` | 1.2 Buttons |
-| (had l-commit) | 1.3 Text field |
+| `af017d4` | 1.3 Text field |
+| (had l-commit) | 1.4 Top bar and banner |
 
 ---
 
@@ -729,3 +778,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **hint / helper / error** | text rmadi f l-champ khawi / text sghir te7t / ghalat te7t. |
 | **obscureText** | kay-khbbi l-text b ••••. |
 | **Semantics** | ma3lomat l-screen reader (smiya, "bouton"...). |
+| **IconButton / Tooltip** | bouton sghir b icon / kelma sghira kat-ban 3la l-widget (w smiya l-screen reader). |
+| **ellipsis (`…`)** | l-text twil bzaf kay-sali b `…` (`TextOverflow.ellipsis`). |
+| **`mainAxisSize.min`** | `Column`/`Row` kayakhud ghir l-7ajm li y7taj. |
+| **liveRegion** | l-screen reader kay9ra l-widget mli kayban wla kay-tbddel (b7al banner). |

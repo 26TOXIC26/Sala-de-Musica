@@ -14,6 +14,28 @@ enum AppButtonSize {
   small,
 }
 
+/// The color of a button in a state: the normal color, with a veil of the text
+/// color on it when the button is pressed or focused (12%) or hovered (8%). A
+/// disabled button has no veil.
+///
+/// The 3 buttons and the small icon buttons of the top bar all use this rule,
+/// so they all react the same way.
+Color withStateVeil(
+  Color background,
+  Color foreground,
+  Set<WidgetState> states,
+) {
+  if (states.contains(WidgetState.disabled)) return background;
+  if (states.contains(WidgetState.pressed) ||
+      states.contains(WidgetState.focused)) {
+    return Color.alphaBlend(foreground.withValues(alpha: 0.12), background);
+  }
+  if (states.contains(WidgetState.hovered)) {
+    return Color.alphaBlend(foreground.withValues(alpha: 0.08), background);
+  }
+  return background;
+}
+
 /// The engine of the 3 buttons of the app (`PrimaryButton`, `SecondaryButton`
 /// and `SocialButton`).
 ///
@@ -104,22 +126,13 @@ class AppButtonBase extends StatelessWidget {
   /// the style guide gives one, to show the *pressed* look without a finger.
   final WidgetStatesController? statesController;
 
-  /// The color of the button in a state: the normal color, with a veil of the
-  /// text color on it when the button is pressed, focused or hovered.
+  /// The color of the button in a state (see [withStateVeil]).
   ///
   /// We change the color of the button (and not the "ink" of Material) so the
   /// look is the same for a real finger and for the style guide, which gives a
   /// `statesController` that already says "pressed".
   Color _backgroundFor(Set<WidgetState> states) {
-    if (states.contains(WidgetState.disabled)) return background;
-    if (states.contains(WidgetState.pressed) ||
-        states.contains(WidgetState.focused)) {
-      return Color.alphaBlend(foreground.withValues(alpha: 0.12), background);
-    }
-    if (states.contains(WidgetState.hovered)) {
-      return Color.alphaBlend(foreground.withValues(alpha: 0.08), background);
-    }
-    return background;
+    return withStateVeil(background, foreground, states);
   }
 
   /// The icon and the text, in a row.

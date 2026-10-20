@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
+import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/labeled_divider.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
@@ -83,6 +85,7 @@ class StyleGuidePage extends StatelessWidget {
             ..._buildColors(AppColors.all),
             ..._buildButtons(),
             ..._buildTextFields(),
+            ..._buildTopBarAndBanners(),
           ],
         ),
       ),
@@ -260,6 +263,88 @@ class StyleGuidePage extends StatelessWidget {
     ];
   }
 
+  /// The title, a short help, the top bar and the banners.
+  List<Widget> _buildTopBarAndBanners() {
+    return [
+      const SizedBox(height: 32),
+      Text('Top bar and banners', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'The Top bar and the Banner of the design (Figma: Top bar, Banner). '
+        'The bar is 390 pixels wide here, like on a phone. A title that is too '
+        'long ends with "…".',
+        style: AppText.body14,
+      ),
+      const _GroupTitle('TOP BAR'),
+      _TitledSample(
+        title: 'AppTopBar · back button, title, profile button',
+        child: _PhoneWidth(
+          child: AppTopBar(
+            title: 'Create account',
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      ),
+      _TitledSample(
+        title: 'AppTopBar · back button only',
+        child: _PhoneWidth(
+          child: AppTopBar(title: 'Change password', onBack: () {}),
+        ),
+      ),
+      _TitledSample(
+        title: 'AppTopBar · a title that is too long',
+        child: _PhoneWidth(
+          child: AppTopBar(
+            title: 'A page with a very very long title',
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      ),
+      const _GroupTitle('BANNER'),
+      const _TitledSample(
+        title: 'AppBanner · error',
+        child: AppBanner(
+          kind: AppBannerKind.error,
+          message: 'Wrong email or password.',
+        ),
+      ),
+      _TitledSample(
+        title: 'AppBanner · warning, with a link',
+        child: AppBanner(
+          kind: AppBannerKind.warning,
+          message: 'Your email is not verified yet. Check your inbox.',
+          linkLabel: 'Verify now',
+          onLinkPressed: () {},
+        ),
+      ),
+      const _TitledSample(
+        title: 'AppBanner · success',
+        child: AppBanner(
+          kind: AppBannerKind.success,
+          message: 'If this email exists, a reset code was sent.',
+        ),
+      ),
+      const _TitledSample(
+        title: 'AppBanner · info',
+        child: AppBanner(
+          kind: AppBannerKind.info,
+          message: 'Only invited friends can join this room.',
+        ),
+      ),
+      const _TitledSample(
+        title: 'AppBanner · a long message goes on more lines',
+        child: AppBanner(
+          kind: AppBannerKind.error,
+          message:
+              "We could not reach the server. Check your connection and the "
+              "server address, then try again in a moment.",
+        ),
+      ),
+    ];
+  }
+
   /// One row per color. A small title starts each group.
   List<Widget> _buildRows(List<FigmaColor> colors) {
     final rows = <Widget>[];
@@ -359,6 +444,23 @@ class _ColorRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Shows [child] 390 pixels wide, like a phone, and 64 pixels high (the height
+/// of the top bar), even though the column of this page is 40 pixels narrower:
+/// the page gives its 20 pixels of padding back on each side.
+class _PhoneWidth extends StatelessWidget {
+  const _PhoneWidth({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 64,
+      child: OverflowBox(minWidth: 390, maxWidth: 390, child: child),
     );
   }
 }

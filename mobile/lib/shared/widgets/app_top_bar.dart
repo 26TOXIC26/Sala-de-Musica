@@ -1,0 +1,225 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_text.dart';
+import 'app_button.dart';
+
+/// The top of a page: a back button on the left, the small text `MUSIC ROOM`
+/// with the title of the page under it in the middle, and room for one more
+/// button on the right.
+///
+/// Figma: the component "Top bar" (390 x 64).
+///
+/// ```dart
+/// AppTopBar(
+///   title: 'Create account',
+///   onBack: () => context.pop(),
+///   trailing: TopBarProfileButton(onPressed: () => context.go('/profile')),
+/// )
+/// ```
+///
+/// The bar is 64 pixels high and as wide as the space it has. The left and the
+/// right place are always 44 pixels wide (even when empty), so the title stays
+/// in the middle of the screen. A title that is too long ends with `…`.
+///
+/// The bar does not go under the notch of a phone: put it inside a `SafeArea`
+/// (a `Scaffold` body is not enough).
+class AppTopBar extends StatelessWidget {
+  const AppTopBar({super.key, required this.title, this.onBack, this.trailing});
+
+  /// The name of the page, for example `Create account`.
+  final String title;
+
+  /// What happens when the user taps the back button. `null` means: no back
+  /// button (the place stays empty).
+  final VoidCallback? onBack;
+
+  /// A widget on the right, for example [TopBarProfileButton]. `null` means:
+  /// nothing there.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 64,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: onBack == null ? null : _BackButton(onPressed: onBack!),
+            ),
+            const SizedBox(width: 10),
+            // The title takes all the space that the two buttons leave.
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Figma: Label/12/Medium — 16 tracking 0.6, soft color.
+                  Text(
+                    'MUSIC ROOM',
+                    maxLines: 1,
+                    style: AppText.label.copyWith(color: AppColors.textSoft),
+                  ),
+                  // Figma: Title/22/SemiBold — 28 tracking -0.5, centered.
+                  Text(
+                    title,
+                    maxLines: 1,
+                    // Too long: it ends with "…", and it is never cut in half.
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppText.title22,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(width: 44, height: 44, child: Center(child: trailing)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The round profile button (a cyan circle with a person) for the right of the
+/// [AppTopBar].
+///
+/// Figma: "Profile button" inside the Top bar. The circle is 32 pixels wide, and
+/// the part that reacts to a tap is the 44 x 44 pixels around it.
+class TopBarProfileButton extends StatelessWidget {
+  const TopBarProfileButton({super.key, required this.onPressed});
+
+  /// What happens on a tap.
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return _TopBarIconButton(
+      tooltip: 'Profile',
+      onPressed: onPressed,
+      builder: (states) {
+        return Center(
+          child: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: withStateVeil(
+                AppColors.accentCyan,
+                AppColors.textOnPrimary,
+                states,
+              ),
+            ),
+            // Figma: the person, 16 pixels, in the dark text color.
+            child: SvgPicture.asset(
+              'assets/icons/user_round.svg',
+              colorFilter: const ColorFilter.mode(
+                AppColors.textOnPrimary,
+                BlendMode.srcIn,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The square back button (44 x 44, round corners of 12, dark grey).
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return _TopBarIconButton(
+      tooltip: 'Back',
+      onPressed: onPressed,
+      builder: (states) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: withStateVeil(
+              AppColors.surfaceChip,
+              AppColors.textSoft,
+              states,
+            ),
+          ),
+          child: Center(
+            // Figma: "chevron-left", 18 pixels, in the soft text color.
+            child: SvgPicture.asset(
+              'assets/icons/chevron_left.svg',
+              colorFilter: const ColorFilter.mode(
+                AppColors.textSoft,
+                BlendMode.srcIn,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A button of 44 x 44 pixels with a look that we draw ourselves.
+///
+/// Flutter's `IconButton` gives what we do not want to write again: the tap,
+/// the keyboard, the mouse, the name for a screen reader (the [tooltip]) and
+/// the list of states. [builder] draws the look for these states (pressed,
+/// hovered, focused), with the same veil as the other buttons.
+class _TopBarIconButton extends StatefulWidget {
+  const _TopBarIconButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.builder,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Widget Function(Set<WidgetState> states) builder;
+
+  @override
+  State<_TopBarIconButton> createState() => _TopBarIconButtonState();
+}
+
+class _TopBarIconButtonState extends State<_TopBarIconButton> {
+  final _states = WidgetStatesController();
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: widget.tooltip,
+      onPressed: widget.onPressed,
+      statesController: _states,
+      style: ButtonStyle(
+        fixedSize: const WidgetStatePropertyAll(Size(44, 44)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        // The look is drawn by the builder, so the button itself shows nothing.
+        backgroundColor: WidgetStatePropertyAll(AppColors.surfaceTransparent),
+        overlayColor: WidgetStatePropertyAll(AppColors.surfaceTransparent),
+        splashFactory: NoSplash.splashFactory,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.standard,
+      ),
+      // The look is drawn again each time the state changes.
+      icon: ValueListenableBuilder<Set<WidgetState>>(
+        valueListenable: _states,
+        builder: (context, states, child) {
+          return SizedBox(width: 44, height: 44, child: widget.builder(states));
+        },
+      ),
+    );
+  }
+}

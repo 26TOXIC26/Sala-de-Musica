@@ -2,8 +2,11 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/features/dev/style_guide_page.dart';
+import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,7 +66,10 @@ void main() {
     // Every text style: the example, its Dart name, its numbers, its Figma name.
     for (final entry in AppText.all) {
       final why = entry.dartName;
-      expect(find.text(entry.example), findsOneWidget, reason: why);
+      // The example of the label style is "MUSIC ROOM". The 3 top bars of the
+      // Top bar section write it too, so there are 4 in all.
+      final expected = entry.example == 'MUSIC ROOM' ? 4 : 1;
+      expect(find.text(entry.example), findsNWidgets(expected), reason: why);
       expect(
         find.text('AppText.${entry.dartName}'),
         findsOneWidget,
@@ -179,6 +185,44 @@ void main() {
         .toList();
     expect(lines.where((c) => c == AppColors.actionPrimary), hasLength(1));
     expect(lines.where((c) => c == AppColors.textError), hasLength(2));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the page shows the top bar and the 4 kinds of banner', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    );
+
+    expect(find.text('Top bar and banners'), findsOneWidget);
+
+    // 3 top bars: with the 2 buttons, with the back button only, and a title
+    // that is too long.
+    expect(find.byType(AppTopBar), findsNWidgets(3));
+    // 3 bars, plus the example of the label style.
+    expect(find.text('MUSIC ROOM'), findsNWidgets(4));
+    expect(find.byType(TopBarProfileButton), findsNWidgets(2));
+
+    // 5 banners: the 4 kinds, and a long message.
+    expect(find.byType(AppBanner), findsNWidgets(5));
+    final kinds = tester
+        .widgetList<AppBanner>(find.byType(AppBanner))
+        .map((banner) => banner.kind)
+        .toSet();
+    expect(kinds, AppBannerKind.values.toSet());
+    expect(find.text('Verify now'), findsOneWidget);
+
+    // The title that is too long ends with "…".
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.text('A page with a very very long title'),
+    );
+    expect(paragraph.didExceedMaxLines, isTrue);
 
     expect(tester.takeException(), isNull);
   });

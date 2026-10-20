@@ -1,0 +1,371 @@
+import 'package:app/app/theme/app_colors.dart';
+import 'package:app/app/theme/app_theme.dart';
+import 'package:app/shared/widgets/app_top_bar.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/load_fonts.dart';
+
+// The numbers come from the Figma component "Top bar" (`17:51830`): 390 x 64.
+
+/// Puts the bar at the top of a page that is [width] pixels wide.
+Widget _page(Widget bar, {double width = 390}) {
+  return MaterialApp(
+    theme: AppTheme.dark,
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: width, child: bar),
+      ),
+    ),
+  );
+}
+
+AppTopBar _bar({
+  String title = 'Create account',
+  VoidCallback? onBack,
+  Widget? trailing,
+}) {
+  return AppTopBar(title: title, onBack: onBack, trailing: trailing);
+}
+
+/// The square box of the back button: dark grey, round corners of 12.
+Finder _backBox() {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is DecoratedBox &&
+        widget.decoration is BoxDecoration &&
+        (widget.decoration as BoxDecoration).borderRadius ==
+            BorderRadius.circular(12) &&
+        (widget.decoration as BoxDecoration).color != null,
+  );
+}
+
+/// The round box of the profile button: a cyan circle.
+Finder _profileCircle() {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is Container &&
+        widget.decoration is BoxDecoration &&
+        (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+  );
+}
+
+Color? _colorOf(WidgetTester tester, Finder box) {
+  final widget = tester.widget(box);
+  final decoration = widget is DecoratedBox
+      ? widget.decoration
+      : (widget as Container).decoration;
+  return (decoration as BoxDecoration).color;
+}
+
+void main() {
+  // The real fonts, so a title has its real width (the test font is wider).
+  setUpAll(loadAppFonts);
+
+  group('the layout', () {
+    testWidgets('is 64 high and as wide as the space it has', (tester) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+
+      expect(tester.getSize(find.byType(AppTopBar)), const Size(390, 64));
+    });
+
+    testWidgets('the back button is 44 x 44, 20 from the left edge, in the '
+        'middle of the bar', (tester) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+
+      final rect = tester.getRect(_backBox());
+      expect(rect.size, const Size(44, 44));
+      expect(rect.left, 20);
+      expect(rect.top, 10);
+    });
+
+    testWidgets('the title has all the space between the two places (242 '
+        'pixels)', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+
+      // 20 + 44 + 10 = 74 on the left, 390 - 74 = 316 on the right.
+      final title = tester.getRect(find.text('Create account'));
+      expect(title.left, greaterThanOrEqualTo(74));
+      expect(title.right, lessThanOrEqualTo(316));
+      final box = tester.getRect(
+        find.ancestor(
+          of: find.text('Create account'),
+          matching: find.byType(Expanded),
+        ),
+      );
+      expect(box.left, 74);
+      expect(box.width, 242);
+    });
+
+    testWidgets('the title is in the middle of the screen, with or without the '
+        'buttons', (tester) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+      expect(tester.getCenter(find.text('Create account')).dx, 195);
+
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+      expect(tester.getCenter(find.text('Create account')).dx, 195);
+
+      await tester.pumpWidget(_page(_bar()));
+      expect(tester.getCenter(find.text('Create account')).dx, 195);
+    });
+  });
+
+  group('the text', () {
+    testWidgets('MUSIC ROOM is the label style in the soft color, then the '
+        'title', (tester) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+
+      final brand = tester.widget<Text>(find.text('MUSIC ROOM')).style!;
+      expect(brand.color, AppColors.textSoft);
+      expect(brand.fontFamily, 'Inter');
+      expect(brand.fontSize, 12);
+      expect(brand.fontWeight, FontWeight.w500);
+      expect(brand.letterSpacing, 0.6);
+      expect(brand.height! * brand.fontSize!, closeTo(16, 0.001));
+
+      // The brand is above the title: 16 and 28 pixels, 44 in all, in the
+      // middle of the 64.
+      final brandRect = tester.getRect(find.text('MUSIC ROOM'));
+      final titleRect = tester.getRect(find.text('Create account'));
+      expect(brandRect.height, 16);
+      expect(titleRect.height, 28);
+      expect(titleRect.top, brandRect.bottom);
+      expect(brandRect.top, 10);
+    });
+
+    testWidgets('the title is Plus Jakarta Sans SemiBold 22, centered', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+
+      final text = tester.widget<Text>(find.text('Create account'));
+      expect(text.textAlign, TextAlign.center);
+      expect(text.style!.color, AppColors.textPrimary);
+      expect(text.style!.fontFamily, 'Plus Jakarta Sans');
+      expect(text.style!.fontSize, 22);
+      expect(text.style!.fontWeight, FontWeight.w600);
+      expect(text.style!.letterSpacing, -0.5);
+      expect(text.style!.height! * text.style!.fontSize!, closeTo(28, 0.001));
+    });
+
+    testWidgets('a title that is too long ends with "…", on one line', (
+      tester,
+    ) async {
+      const long = 'A page with a very very long title that cannot fit';
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            title: long,
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text(long));
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+      // The text really did not fit, so Flutter cut it with "…".
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(long));
+      expect(paragraph.didExceedMaxLines, isTrue);
+      // Still 28 high: one line. And no "overflowed by N pixels" error.
+      expect(tester.getRect(find.text(long)).height, 28);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a short title is not cut', (tester) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Create account'),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+    });
+  });
+
+  group('the back button', () {
+    testWidgets(
+      'is dark grey with round corners of 12, and the arrow is soft',
+      (tester) async {
+        await tester.pumpWidget(_page(_bar(onBack: () {})));
+
+        expect(_colorOf(tester, _backBox()), AppColors.surfaceChip);
+        final arrow = tester.widget<SvgPicture>(
+          find.descendant(of: _backBox(), matching: find.byType(SvgPicture)),
+        );
+        expect(
+          arrow.colorFilter,
+          const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+        );
+        expect(
+          arrow.bytesLoader.toString(),
+          contains('assets/icons/chevron_left.svg'),
+        );
+      },
+    );
+
+    testWidgets('a tap calls onBack, and the button is called Back', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(_page(_bar(onBack: () => taps++)));
+
+      expect(find.byTooltip('Back'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      expect(taps, 1);
+    });
+
+    testWidgets('a tap anywhere on the 44 x 44 square works', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(_page(_bar(onBack: () => taps++)));
+
+      // The corner of the square (the arrow is in the middle).
+      await tester.tapAt(const Offset(22, 12));
+      expect(taps, 1);
+    });
+
+    testWidgets('without onBack there is no back button', (tester) async {
+      await tester.pumpWidget(_page(_bar()));
+
+      expect(find.byTooltip('Back'), findsNothing);
+      expect(find.byType(SvgPicture), findsNothing);
+    });
+
+    testWidgets('a finger on it gives it a veil, and it goes away', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(_bar(onBack: () {})));
+      final normal = _colorOf(tester, _backBox());
+
+      final finger = await tester.startGesture(tester.getCenter(_backBox()));
+      // The tooltip also listens to this finger (for a long press), so the
+      // button hears it after 100 ms.
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_colorOf(tester, _backBox()), isNot(normal));
+
+      await finger.up();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_colorOf(tester, _backBox()), normal);
+    });
+  });
+
+  group('the profile button', () {
+    testWidgets('is a cyan circle of 32 in a place of 44, 20 from the right '
+        'edge', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+
+      final circle = tester.getRect(_profileCircle());
+      expect(circle.size, const Size(32, 32));
+      expect(_colorOf(tester, _profileCircle()), AppColors.accentCyan);
+      // The place is 44 wide and ends 20 pixels before the edge: 326 to 370.
+      expect(circle.center, const Offset(348, 32));
+    });
+
+    testWidgets('the person is dark, 16 pixels', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+
+      final person = tester.widget<SvgPicture>(
+        find.descendant(
+          of: _profileCircle(),
+          matching: find.byType(SvgPicture),
+        ),
+      );
+      expect(
+        person.colorFilter,
+        const ColorFilter.mode(AppColors.textOnPrimary, BlendMode.srcIn),
+      );
+      expect(
+        person.bytesLoader.toString(),
+        contains('assets/icons/user_round.svg'),
+      );
+    });
+
+    testWidgets('a tap calls onPressed, and the button is called Profile', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () => taps++),
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Profile'), findsOneWidget);
+      await tester.tap(find.byTooltip('Profile'));
+      expect(taps, 1);
+    });
+
+    testWidgets('a tap next to the circle (inside the 44 x 44 place) works', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () => taps++),
+          ),
+        ),
+      );
+
+      // 3 pixels from the circle, still inside the place of 44.
+      await tester.tapAt(const Offset(348 + 19, 32));
+      expect(taps, 1);
+    });
+
+    testWidgets('a finger on it gives the circle a veil', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+      final normal = _colorOf(tester, _profileCircle());
+
+      final finger = await tester.startGesture(
+        tester.getCenter(_profileCircle()),
+      );
+      // The tooltip also listens to this finger, so the button hears it after
+      // 100 ms.
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_colorOf(tester, _profileCircle()), isNot(normal));
+      await finger.up();
+    });
+  });
+}

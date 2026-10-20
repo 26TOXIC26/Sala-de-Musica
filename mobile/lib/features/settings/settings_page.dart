@@ -13,6 +13,7 @@ import '../../core/config/server_address_provider.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_text_field.dart';
+import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 
@@ -164,7 +165,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const _SettingsTopBar(),
+            // Figma: the Top bar. Both the back arrow and the profile button
+            // lead to the Profile tab.
+            AppTopBar(
+              title: 'Settings',
+              onBack: () => context.go(AppRoutes.profile),
+              trailing: TopBarProfileButton(
+                onPressed: () => context.go(AppRoutes.profile),
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -234,79 +243,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The top of the page: a back button, "MUSIC ROOM" and the title.
-class _SettingsTopBar extends StatelessWidget {
-  const _SettingsTopBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 64,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          children: [
-            const _BackButton(),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'MUSIC ROOM',
-                    style: AppText.label.copyWith(color: AppColors.textSoft),
-                  ),
-                  Text('Settings', style: AppText.title22),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            // Same width as the back button, so the title stays in the middle.
-            // (Figma has the profile button here. It comes later.)
-            const SizedBox(width: 44),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The square back button (44 x 44). It goes back to the Profile tab.
-class _BackButton extends StatelessWidget {
-  const _BackButton();
-
-  @override
-  Widget build(BuildContext context) {
-    // `Tooltip` also gives the button its name for a screen reader.
-    return Tooltip(
-      message: 'Back',
-      child: Material(
-        color: AppColors.surfaceChip,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => context.go(AppRoutes.profile),
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: SvgPicture.asset(
-                'assets/icons/chevron_left.svg',
-                width: 18,
-                height: 18,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.textSoft,
-                  BlendMode.srcIn,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );
