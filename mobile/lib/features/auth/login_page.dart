@@ -8,12 +8,14 @@ import '../../core/validation/field_rules.dart';
 import '../../data/auth_controller.dart';
 import '../../data/auth_repository.dart';
 import '../../data/auth_session.dart';
+import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/link_button.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
 import 'form_input.dart';
@@ -90,6 +92,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   /// The sentence of a [LoginProblem.other].
   String? _problemMessage;
 
+  /// The provider (Google or Facebook) whose sign-in works now, or `null`.
+  SocialProvider? _signingIn;
+
+  /// Is something at work? The form is pale and the buttons ignore taps.
+  bool get _busy => _isLoading || _signingIn != null;
+
   List<FormInput> get _inputs => [_email, _password];
 
   /// Can the user press the big button? Only when the 2 values are fine.
@@ -136,10 +144,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (_isValid) _logIn();
   }
 
+  /// What the Google and Facebook buttons do: sign in with that provider.
+  Future<void> _signInWith(SocialProvider provider) async {
+    if (_busy) return;
+    setState(() {
+      _signingIn = provider;
+      _problem = null;
+      _problemMessage = null;
+    });
+
+    final result = await ref
+        .read(socialLoginProvider)
+        .run(provider.name, stillHere: () => mounted);
+
+    // The user may have left the page while we waited.
+    if (!mounted) return;
+    setState(() => _signingIn = null);
+
+    switch (result.outcome) {
+      case SocialLoginOutcome.signedIn:
+        context.go(AppRoutes.home);
+      case SocialLoginOutcome.unavailable:
+      case SocialLoginOutcome.failed:
+        setState(() {
+          _problem = LoginProblem.other;
+          _problemMessage = result.message;
+        });
+        _showBanner();
+      case SocialLoginOutcome.abandoned:
+        break;
+    }
+  }
+
   /// What the big button does: sends the email and the password.
   Future<void> _logIn() async {
     // A second tap (or the keyboard) while we wait must not send it twice.
-    if (_isLoading) return;
+    if (_busy) return;
 
     setState(() {
       _isLoading = true;
@@ -244,7 +284,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     AppTextField(
                       controller: _email.controller,
                       focusNode: _email.focusNode,
-                      enabled: !_isLoading,
+                      enabled: !_busy,
                       label: 'Email',
                       hintText: 'you@example.com',
                       errorText: _email.message,
@@ -259,7 +299,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     AppTextField(
                       controller: _password.controller,
                       focusNode: _password.focusNode,
-                      enabled: !_isLoading,
+                      enabled: !_busy,
                       label: 'Password',
                       hintText: 'Enter your password',
                       errorText: _password.message,
@@ -286,11 +326,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     PrimaryButton(
                       label: 'Log in',
                       isLoading: _isLoading,
-                      onPressed: _isValid ? _logIn : null,
+                      onPressed: _isValid && _signingIn == null ? _logIn : null,
                     ),
                     const SizedBox(height: 24),
-                    // The buttons do nothing yet (mini phase 1.18).
-                    SocialSignIn(onGoogle: () {}, onFacebook: () {}),
+                    SocialSignIn(
+                      // While something works, the buttons ignore taps.
+                      onGoogle: _busy
+                          ? null
+                          : () => _signInWith(SocialProvider.google),
+                      onFacebook: _busy
+                          ? null
+                          : () => _signInWith(SocialProvider.facebook),
+                      loading: _signingIn,
+                    ),
                     const SizedBox(height: 24),
                     TextWithLink(
                       text: 'New here? ',

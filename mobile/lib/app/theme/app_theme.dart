@@ -31,6 +31,15 @@ class AppTheme {
       // The text styles of Figma. Material widgets (the top bar, buttons, text
       // fields...) take their text style from here.
       textTheme: AppText.textTheme,
+      // A short message at the bottom (a snack bar), in the look of a card. The
+      // design has none, so this is ours: the Welcome page uses it for a problem
+      // of Google or Facebook, because it has no place for a banner.
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.surfaceCard,
+        contentTextStyle: AppText.body14,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
       // `ColorScheme` is the small set of main colors that Material widgets use.
       colorScheme: const ColorScheme.dark(
         primary: AppColors.actionPrimary,

@@ -8,11 +8,13 @@ import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/validation/field_rules.dart';
 import '../../data/auth_repository.dart';
+import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
 
@@ -61,6 +63,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   /// shown in a banner. `null` means: nothing to say.
   String? _problem;
 
+  /// The provider (Google or Facebook) whose sign-in works now, or `null`.
+  SocialProvider? _signingIn;
+
+  /// Is something at work? The form is pale and the buttons ignore taps.
+  bool get _busy => _isLoading || _signingIn != null;
+
   List<FormInput> get _inputs => [_name, _email, _password];
 
   /// Can the user press the big button? Only when the 3 values are fine.
@@ -104,10 +112,39 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (_isValid) _createAccount();
   }
 
+  /// What the Google and Facebook buttons do: sign in with that provider. A user
+  /// who has no account yet gets one (the backend makes it, already verified).
+  Future<void> _signInWith(SocialProvider provider) async {
+    if (_busy) return;
+    setState(() {
+      _signingIn = provider;
+      _problem = null;
+    });
+
+    final result = await ref
+        .read(socialLoginProvider)
+        .run(provider.name, stillHere: () => mounted);
+
+    // The user may have left the page while we waited.
+    if (!mounted) return;
+    setState(() => _signingIn = null);
+
+    switch (result.outcome) {
+      case SocialLoginOutcome.signedIn:
+        context.go(AppRoutes.home);
+      case SocialLoginOutcome.unavailable:
+      case SocialLoginOutcome.failed:
+        setState(() => _problem = result.message);
+        _scrollToTop();
+      case SocialLoginOutcome.abandoned:
+        break;
+    }
+  }
+
   /// What the big button does: sends the form to the backend.
   Future<void> _createAccount() async {
     // A second tap (or the keyboard) while we wait must not send it twice.
-    if (_isLoading) return;
+    if (_busy) return;
 
     setState(() {
       _isLoading = true;
@@ -170,9 +207,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       _problem = _capitalized(problem.message);
     }
 
-    // The problems show in the top part of the page, and the user may have
-    // scrolled down to press the big button. So go back to the top, once the
-    // page is drawn with the problems.
+    _scrollToTop();
+  }
+
+  /// The problems show in the top part of the page, and the user may have
+  /// scrolled down to press a button. So go back to the top, once the page is
+  /// drawn with the problems.
+  void _scrollToTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       _scroll.animateTo(
@@ -226,7 +267,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     AppTextField(
                       controller: _name.controller,
                       focusNode: _name.focusNode,
-                      enabled: !_isLoading,
+                      enabled: !_busy,
                       label: 'Display name',
                       hintText: 'Your name',
                       errorText: _name.message,
@@ -238,7 +279,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     AppTextField(
                       controller: _email.controller,
                       focusNode: _email.focusNode,
-                      enabled: !_isLoading,
+                      enabled: !_busy,
                       label: 'Email',
                       hintText: 'you@example.com',
                       errorText: _email.message,
@@ -252,7 +293,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     AppTextField(
                       controller: _password.controller,
                       focusNode: _password.focusNode,
-                      enabled: !_isLoading,
+                      enabled: !_busy,
                       label: 'Password',
                       hintText: 'Create a password',
                       // The message takes the place of this helper, so the
@@ -272,11 +313,21 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     PrimaryButton(
                       label: 'Create account',
                       isLoading: _isLoading,
-                      onPressed: _isValid ? _createAccount : null,
+                      onPressed: _isValid && _signingIn == null
+                          ? _createAccount
+                          : null,
                     ),
                     const SizedBox(height: 24),
-                    // The buttons do nothing yet (mini phase 1.18).
-                    SocialSignIn(onGoogle: () {}, onFacebook: () {}),
+                    SocialSignIn(
+                      // While something works, the buttons ignore taps.
+                      onGoogle: _busy
+                          ? null
+                          : () => _signInWith(SocialProvider.google),
+                      onFacebook: _busy
+                          ? null
+                          : () => _signInWith(SocialProvider.facebook),
+                      loading: _signingIn,
+                    ),
                     const SizedBox(height: 24),
                     TextWithLink(
                       text: 'Already have an account? ',

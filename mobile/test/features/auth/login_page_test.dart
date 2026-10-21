@@ -400,18 +400,17 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
     });
 
-    testWidgets('the other buttons look active and do nothing yet', (
-      tester,
-    ) async {
+    testWidgets('Google and Facebook look active (see '
+        '`social_login_pages_test`)', (tester) async {
       await _openLogin(tester, problem: 'not-verified');
 
       // (The big button waits for the values: see `login_live_test.dart`.)
-      await tester.tap(find.text('Google'));
-      await tester.tap(find.text('Facebook'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      for (final button in tester.widgetList<SocialButton>(
+        find.byType(SocialButton),
+      )) {
+        expect(button.onPressed, isNotNull, reason: button.provider.title);
+        expect(button.isLoading, isFalse);
+      }
     });
 
     testWidgets('the link "Forgot password?" opens the Forgot password page', (

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.17)
+# Mini phases b Darija (0.1 → 1.18)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -40,7 +40,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.14 | Splash, keep me signed in w route guard | `7e99ca3` | 626 |
 | 1.15 | Forgot password (look w live) | `206ec71` | 660 |
 | 1.16 | Reset password w Password updated | `20e0fb9` | 719 |
-| 1.17 | Welcome (l-look w l-links) | «1.17 Welcome look» (chof `git log`) | 761 |
+| 1.17 | Welcome (l-look w l-links) | `ab0bc53` | 761 |
+| 1.18 | Social login b l-token dyal dev | «1.18 Social login dev token» (chof `git log`) | 812 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1265,6 +1266,41 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.18: Social login b l-token dyal dev (Google w Facebook)
+
+**Chno bghina**: l-boutonat **Google** w **Facebook** f **Welcome, Register w Log in** kaykhdmo: kay-siftou token l `POST auth/social/`, l-backend kayrdd `{tokens, user}`, l-login kayt-7fed w l-user kaydkhl l **Home**. Daba kan-st3mlo **token dyal dev** (`dev-google-token:alice@42.fr`) li l-backend kay9blo ghir mli `DEBUG=True`; l-Google l-7a9i9i f **1.20**.
+
+**Achno tzad**
+- **`AuthRepository.socialLogin(provider, token)`** = `POST auth/social/ {provider, token}`.
+- **`SocialTokenSource`** (`data/social_token_source.dart`): mnin kayji l-token. `DevSocialTokenSource` kay3ti `dev-google-token:alice@42.fr` wla `dev-facebook-token:alice@42.fr` (bach tdkhl b user akhor: `--dart-define=DEV_SOCIAL_EMAIL=bob@42.fr`), w `NoSocialTokenSource` ma-kay3ti walou. **App dyal release ma-3ndha l-token dyal dev abadan** (`kReleaseMode`); lli 3ndha: debug w profile.
+- **`SocialLogin`** (`data/social_login.dart`): kat-dir koulchi (l-token → l-backend → t-7fed l-login) **bla `ref`**, bach page msdoda ma-t-khrb walou. Natija: `signedIn`, `unavailable`, `failed` (m3a jomla), wla `abandoned` (l-page tsdet 9bel l-jawab: **l-user ma-kaydkhlch b ghafla**).
+- **L-pages**: spinner 3la l-bouton li tdghat 3lih, joj boutonat kayw9fou; f Register w Login l-form **pale** w l-bouton kbir ma-kaydir walou f had l-wa9t. L-mochkil: **banner** f Register/Login, w **snack bar** f Welcome (l-design dyalha ma-fihch banner). Zedt `snackBarTheme` f theme (b7al carte).
+- `SocialSignIn` (widget): `loading` w l-actions y9dro ykono `null` (disabled).
+- Tests: **812** (men 761).
+
+**Achno tsl7 (mochkil → 7all)**
+1. L-jomla dyal l-backend ("Failed to verify google token.") technique → ktebt jomla dyalna: "Could not sign in with Google. Try again." (400).
+2. **Kssr 3la qasd**: 17 kssra (Facebook kay3ti token dyal Google, release 3ndou l-token, smiya ghalat dyal provider, page msdoda kat-dkhl l-user, token khawi kaytsift, jomla technique, boutonat ma-kayw9fouch, ma-kayn spinner, ma-kayn message f Welcome / Register, l-form ma-kayt-pale-ch, l-bouton kbir kaykhdem, spinner 3la joj, jawab bla tokens, snack bar...). **2** ma-tfshlouch f l-lowl: (a) f Login l-form kan khawi, donc l-bouton kbir ma-kaykhdemch 3la ayy 7al → ddert l-form s7i7 9bel; (b) l-7imaya dyal l-page 3la 2 tap f nafs l-frame → test jdid: tapi joj mrrat bla `pump`.
+3. Test dyal "les boutons ma-kaydiru walou" (1.5/1.11/1.17) kan **msmmi ghalat** daba → bddlto l "kayban active".
+4. Mli l-user kaydkhl b social, **l-guard kayrddou l `/home` b rassou** (zid `context.go(home)` mn l-page): redundant walakin b9ito.
+
+**Kifach tchecki**
+1. `make mobile-test` (**812 tests**) w analyze.
+2. `make up` w `make mobile-run` (debug): bla login → Welcome → **Google** → **Home** (alice). 3awd b Facebook 3la Register wla Login.
+3. Tfi l-backend (`docker stop musicroom_backend`) w dghat Google: Welcome kat-wri snack bar, w Register/Login banner "Can't reach the server…".
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend `DEBUG=True`):
+- Welcome > Google: `POST /api/auth/social/ 200`, tokens tm7fdo, Home. Mor reload: `GET /api/auth/me/ 200` dyal **alice@42.fr**. Register > Google w Login > Facebook: nfs l-7aja.
+- Backend mtfi: Welcome snack bar, Register w Login banner "Can't reach the server…".
+- L-comptes social li sna3 l-backend l alice (2 rows) **tm7aw** mn l-DB.
+
+**Kelmat jdad**
+- **dev token**: token mzywr li l-backend kay9blo ghir mli `DEBUG=True`, bach nbniw bla Google Cloud.
+- **snack bar**: message sghir kayban f te7t l-ecran w kaytm7a b rassou.
+- **abandoned**: l-page tsdet 9bel ma-jat l-natija.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1303,7 +1339,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `7e99ca3` | 1.14 Splash and route guard |
 | `206ec71` | 1.15 Forgot password |
 | `20e0fb9` | 1.16 Reset password |
-| (had l-commit) | 1.17 Welcome look |
+| `ab0bc53` | 1.17 Welcome look |
+| (had l-commit) | 1.18 Social login dev token |
 
 ---
 
@@ -1445,6 +1482,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`PageIntroduction`** | widget mchtarak: titre (b kelma italic cyan) + jomla te7tou (optional). |
 | **clipboard** | l-blasa dyal telifoun li kaykhzzen fiha dak li copiti (3la 7ssab "Paste"). |
 | **code mra wa7da (single-use)** | l-backend kaymsa7 l-code mor ma-ystkhdm, donc ma-kaykhdemch tani. |
+| **dev token** | token mzywr li l-backend kay9blo ghir mli `DEBUG=True`, bach nbniw bla Google Cloud. |
+| **snack bar** | message sghir kayban f te7t l-ecran w kaytm7a b rassou. |
 | **hero card** | l-carte kbira dyal tswira f foug l-page. |
 | **voile (scrim)** | tbaqa dyal lon 3la tswira bach l-ktaba tban mzyan. |
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |

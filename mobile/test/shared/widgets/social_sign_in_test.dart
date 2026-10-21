@@ -117,4 +117,52 @@ void main() {
       expect(button.background, isNull);
     }
   });
+
+  testWidgets('a button with no action ignores taps and looks pale', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _page(SocialSignIn(onGoogle: null, onFacebook: () => taps++)),
+    );
+
+    final buttons = tester
+        .widgetList<SocialButton>(find.byType(SocialButton))
+        .toList();
+    expect(buttons[0].onPressed, isNull);
+    expect(buttons[1].onPressed, isNotNull);
+    await tester.tap(find.text('Google'), warnIfMissed: false);
+    await tester.tap(find.text('Facebook'));
+    expect(taps, 1);
+  });
+
+  testWidgets('`loading` puts a spinner on one button only', (tester) async {
+    await tester.pumpWidget(
+      _page(
+        SocialSignIn(
+          onGoogle: null,
+          onFacebook: null,
+          loading: SocialProvider.facebook,
+        ),
+      ),
+    );
+
+    final buttons = tester
+        .widgetList<SocialButton>(find.byType(SocialButton))
+        .toList();
+    expect(buttons[0].isLoading, isFalse);
+    expect(buttons[1].isLoading, isTrue);
+    // The spinner takes the place of the text: the text is still there (so the
+    // button keeps its size) but it is not seen.
+    double opacityOf(String label) => tester
+        .widget<Opacity>(
+          find
+              .ancestor(of: find.text(label), matching: find.byType(Opacity))
+              .first,
+        )
+        .opacity;
+    expect(opacityOf('Facebook'), 0);
+    expect(opacityOf('Google'), 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
 }

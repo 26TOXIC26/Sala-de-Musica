@@ -566,4 +566,77 @@ void main() {
       );
     });
   });
+
+  group('socialLogin', () {
+    test('sends the provider and the token to POST auth/social/, and gives '
+        'back the login', () async {
+      final adapter = FakeHttpAdapter.answers(200, _verified);
+
+      final session = await _repositoryWith(
+        adapter,
+      ).socialLogin(provider: 'google', token: 'dev-google-token:alice@42.fr');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.uri.toString(), 'http://localhost:8000/api/auth/social/');
+      expect(request.data, {
+        'provider': 'google',
+        'token': 'dev-google-token:alice@42.fr',
+      });
+      expect(
+        session,
+        const AuthSession(
+          accessToken: 'access-token-1',
+          refreshToken: 'refresh-token-1',
+        ),
+      );
+    });
+
+    test('a token that the backend refuses (400)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"error": "Failed to verify google token."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).socialLogin(provider: 'google', token: 'x'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.message,
+                'message',
+                'Failed to verify google token.',
+              ),
+        ),
+      );
+    });
+
+    test('an answer without the tokens is an error, not a login', () async {
+      // (The backend answers like this when a signed-in user LINKS an account.)
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Google account linked successfully.", "user": {}}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).socialLogin(provider: 'google', token: 'x'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down())
+            .socialLogin(provider: 'facebook', token: 'x'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }

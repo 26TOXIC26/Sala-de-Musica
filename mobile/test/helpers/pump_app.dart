@@ -10,6 +10,7 @@ import 'package:app/data/login_status.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +57,8 @@ Future<SharedPreferences> fakePreferences([
 /// - [tokenStore]: the place where the login is saved. By default it is in
 ///   memory, so no test touches the real storage of a phone. It decides [signedIn]
 ///   when you give it.
+/// - [overrides]: more providers to replace, for example the source of the
+///   social tokens.
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
 ///   `false` for a page that always has something moving, like the style
 ///   guide with its spinners: `pumpAndSettle` would never finish there, so the
@@ -70,6 +73,7 @@ Future<GoRouter> pumpApp(
   SharedPreferences? preferences,
   HttpClientAdapter? adapter,
   TokenStore? tokenStore,
+  List<Override> overrides = const [],
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
 }) async {
@@ -97,6 +101,7 @@ Future<GoRouter> pumpApp(
         routerProvider.overrideWith(
           (ref) => createRouter(ref, initialLocation: location),
         ),
+        ...overrides,
       ],
       child: const MusicRoomApp(),
     ),

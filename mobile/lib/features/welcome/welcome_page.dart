@@ -1,13 +1,16 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../data/social_login.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
+import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import 'welcome_hero.dart';
 import 'welcome_teaser_card.dart';
@@ -20,15 +23,53 @@ import 'welcome_teaser_card.dart';
 /// is higher than a phone screen, so the page scrolls.
 ///
 /// - *Create account* opens Register, and *Log in with Email* opens Log in.
-/// - Google and Facebook do nothing yet (mini phase 1.18 gives them their work).
+/// - Google and Facebook sign the user in (mini phase 1.18): outside the release
+///   app with the dev token (see `DevSocialTokenSource`), and with the real
+///   Google token from mini phase 1.20. A problem shows in a snack bar, because
+///   the design has no place for a banner here.
 /// - The teaser card and the numbers in the picture are not real data (see
 ///   [WelcomeTeaserCard]).
 ///
 /// This frame is one of the first frames of the design, so it uses raw text
 /// values (a Bold headline, letter spacings like 0.14) and a few colors that the
 /// newer frames do not use. We copy them as they are.
-class WelcomePage extends StatelessWidget {
+class WelcomePage extends ConsumerStatefulWidget {
   const WelcomePage({super.key});
+
+  @override
+  ConsumerState<WelcomePage> createState() => _WelcomePageState();
+}
+
+class _WelcomePageState extends ConsumerState<WelcomePage> {
+  /// The provider whose sign-in works now, or `null`.
+  SocialProvider? _signingIn;
+
+  /// What a button of Google or Facebook does.
+  Future<void> _signInWith(SocialProvider provider) async {
+    // A second tap while we wait must not start a second sign-in.
+    if (_signingIn != null) return;
+    setState(() => _signingIn = provider);
+
+    final result = await ref
+        .read(socialLoginProvider)
+        .run(provider.name, stillHere: () => mounted);
+
+    // The user may have left the page while we waited. (A page that is gone
+    // cannot use `context` or `ref`.)
+    if (!mounted) return;
+    setState(() => _signingIn = null);
+
+    switch (result.outcome) {
+      case SocialLoginOutcome.signedIn:
+        context.go(AppRoutes.home);
+      case SocialLoginOutcome.unavailable:
+      case SocialLoginOutcome.failed:
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(result.message!)));
+      case SocialLoginOutcome.abandoned:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,10 +111,15 @@ class WelcomePage extends StatelessWidget {
               // Figma: the line "OR CONNECT WITH" is in the middle of a box of
               // 32 pixels, so the block starts 20.5 pixels under the button.
               const SizedBox(height: 20.5),
-              // The two buttons do nothing yet (mini phase 1.18).
               SocialSignIn(
-                onGoogle: () {},
-                onFacebook: () {},
+                // While one sign-in works, the buttons ignore taps.
+                onGoogle: _signingIn == null
+                    ? () => _signInWith(SocialProvider.google)
+                    : null,
+                onFacebook: _signingIn == null
+                    ? () => _signInWith(SocialProvider.facebook)
+                    : null,
+                loading: _signingIn,
                 dividerColor: AppColors.textMuted,
                 dividerGap: 16,
                 buttonBackground: AppColors.surfaceChip,

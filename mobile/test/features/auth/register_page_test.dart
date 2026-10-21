@@ -304,26 +304,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Google and Facebook look active, and do nothing yet', (
-    tester,
-  ) async {
-    await _openRegister(tester);
+  testWidgets(
+    'Google and Facebook look active (see `social_login_pages_test`)',
+    (tester) async {
+      await _openRegister(tester);
 
-    // Active: a disabled button has no action.
-    for (final button in tester.widgetList<SocialButton>(
-      find.byType(SocialButton),
-    )) {
-      expect(button.onPressed, isNotNull, reason: button.provider.title);
-    }
-
-    await tester.tap(find.text('Google'));
-    await tester.tap(find.text('Facebook'));
-    await tester.pumpAndSettle();
-
-    // We are still on the page, and nothing went wrong.
-    expect(find.byType(RegisterPage), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      // Active: a disabled button has no action.
+      for (final button in tester.widgetList<SocialButton>(
+        find.byType(SocialButton),
+      )) {
+        expect(button.onPressed, isNotNull, reason: button.provider.title);
+        expect(button.isLoading, isFalse);
+      }
+    },
+  );
 
   testWidgets('the word "Log in" is a link to the Log in page', (tester) async {
     await _openRegister(tester);

@@ -30,6 +30,18 @@ void main() {
     }
   });
 
+  test('a snack bar looks like a card of the app (the design has none)', () {
+    final snackBar = AppTheme.dark.snackBarTheme;
+
+    expect(snackBar.backgroundColor, AppColors.surfaceCard);
+    expect(snackBar.contentTextStyle, AppText.body14);
+    expect(snackBar.behavior, SnackBarBehavior.floating);
+    expect(
+      snackBar.shape,
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
+  });
+
   test('the dark theme gives Material widgets the text styles of Figma', () {
     final theme = AppTheme.dark;
 

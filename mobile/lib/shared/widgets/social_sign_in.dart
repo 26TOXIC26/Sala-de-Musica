@@ -14,6 +14,9 @@ import 'social_button.dart';
 /// SocialSignIn(onGoogle: _google, onFacebook: _facebook)
 /// ```
 ///
+/// While one sign-in works, give `loading: SocialProvider.google`: that button
+/// shows a spinner, and give `null` as the 2 actions so the buttons ignore taps.
+///
 /// The Welcome page of Figma draws it a little differently (a quieter text, 16
 /// pixels around it, and darker buttons): [dividerColor], [dividerGap] and
 /// [buttonBackground] are for that.
@@ -22,16 +25,21 @@ class SocialSignIn extends StatelessWidget {
     super.key,
     required this.onGoogle,
     required this.onFacebook,
+    this.loading,
     this.dividerColor = AppColors.textSoft,
     this.dividerGap = 14,
     this.buttonBackground,
   });
 
-  /// What happens on a tap on the Google button.
-  final VoidCallback onGoogle;
+  /// What happens on a tap on the Google button. `null` disables it.
+  final VoidCallback? onGoogle;
 
-  /// What happens on a tap on the Facebook button.
-  final VoidCallback onFacebook;
+  /// What happens on a tap on the Facebook button. `null` disables it.
+  final VoidCallback? onFacebook;
+
+  /// The provider whose button shows a spinner (it works at this moment), or
+  /// `null` when nothing works.
+  final SocialProvider? loading;
 
   /// The color of the text of the line (see [LabeledDivider]).
   final Color dividerColor;
@@ -60,6 +68,7 @@ class SocialSignIn extends StatelessWidget {
               child: SocialButton(
                 provider: SocialProvider.google,
                 onPressed: onGoogle,
+                isLoading: loading == SocialProvider.google,
                 background: buttonBackground,
               ),
             ),
@@ -68,6 +77,7 @@ class SocialSignIn extends StatelessWidget {
               child: SocialButton(
                 provider: SocialProvider.facebook,
                 onPressed: onFacebook,
+                isLoading: loading == SocialProvider.facebook,
                 background: buttonBackground,
               ),
             ),

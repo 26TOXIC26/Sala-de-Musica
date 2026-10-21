@@ -662,15 +662,17 @@ void main() {
       }
     });
 
-    testWidgets('they do nothing yet', (tester) async {
-      final router = await _openWelcome(tester);
+    testWidgets('they are active (what they do is in the tests of 1.18)', (
+      tester,
+    ) async {
+      await _openWelcome(tester);
 
-      await tester.tap(find.text('Google'));
-      await tester.tap(find.text('Facebook'));
-      await tester.pumpAndSettle();
-
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
-      expect(tester.takeException(), isNull);
+      for (final button in tester.widgetList<SocialButton>(
+        find.byType(SocialButton),
+      )) {
+        expect(button.onPressed, isNotNull, reason: button.provider.title);
+        expect(button.isLoading, isFalse);
+      }
     });
   });
 
