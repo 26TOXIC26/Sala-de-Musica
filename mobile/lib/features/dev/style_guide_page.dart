@@ -680,6 +680,16 @@ class _TextFieldSamplesState extends State<_TextFieldSamples> {
           ),
         ),
         _TitledSample(
+          title: 'AppTextField · a small action (Paste)',
+          child: AppTextField(
+            label: 'Code from the email',
+            hintText: 'Enter your code',
+            actionLabel: 'Paste',
+            // The sample does nothing: the style guide only shows the look.
+            onActionPressed: () {},
+          ),
+        ),
+        _TitledSample(
           title: 'AppTextField · disabled',
           child: AppTextField(
             label: 'Email',

@@ -380,6 +380,204 @@ void main() {
     });
   });
 
+  group('the small action (like Paste)', () {
+    testWidgets('the label is on the right, and a tap calls the action', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Verification code',
+            hintText: 'Enter your code',
+            actionLabel: 'Paste',
+            onActionPressed: () => taps++,
+          ),
+        ),
+      );
+
+      expect(find.text('Paste'), findsOneWidget);
+      await tester.tap(find.text('Paste'));
+      await tester.pump();
+
+      expect(taps, 1);
+    });
+
+    testWidgets('it is cyan, Body/12/Medium with a line of 15 (Figma)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Verification code',
+            actionLabel: 'Paste',
+            onActionPressed: () {},
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text('Paste'));
+      expect(text.style!.color, AppColors.accentCyan);
+      expect(text.style!.fontSize, 12);
+      expect(text.style!.fontWeight, FontWeight.w500);
+      expect(text.style!.height! * text.style!.fontSize!, closeTo(15, 0.01));
+    });
+
+    testWidgets('the action is 8 pixels from the text and 14 pixels from the '
+        'edge, and as high as the box', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Verification code',
+            actionLabel: 'Paste',
+            onActionPressed: () {},
+          ),
+        ),
+      );
+
+      final box = tester.getRect(_box());
+      final text = tester.getRect(find.byType(EditableText));
+      final label = tester.getRect(find.text('Paste'));
+      // The whole action (a button of 48 pixels) ends at the edge of the box.
+      final action = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Paste'),
+              matching: find.byType(GestureDetector),
+            )
+            .first, // the nearest one: the action (the box is further up)
+      );
+
+      expect(action.height, 48);
+      expect(box.right - action.right, 0);
+      expect(box.right - label.right, 14);
+      expect(label.left - text.right, 8);
+      // Figma: the label is 15 high, in the middle of the box.
+      expect(label.height, closeTo(15, 0.01));
+      expect(label.center.dy, closeTo(box.center.dy, 0.01));
+    });
+
+    testWidgets('a tap on the action keeps the cursor in the field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Verification code',
+            actionLabel: 'Paste',
+            onActionPressed: () {},
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(_textField(tester).focusNode!.hasFocus, isTrue);
+
+      await tester.tap(find.text('Paste'));
+      await tester.pump();
+
+      expect(_textField(tester).focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('a screen reader finds a button with the name of the action', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Verification code',
+            actionLabel: 'Paste',
+            onActionPressed: () {},
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Paste')),
+        isSemantics(
+          label: 'Paste',
+          isButton: true,
+          isEnabled: true,
+          hasEnabledState: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('it does nothing when the field is disabled', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Verification code',
+            actionLabel: 'Paste',
+            onActionPressed: () => taps++,
+            enabled: false,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Paste'));
+      await tester.pump();
+
+      expect(taps, 0);
+    });
+
+    testWidgets('a password shows its eye, not the action', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            label: 'Password',
+            isPassword: true,
+            actionLabel: 'Paste',
+            onActionPressed: () {},
+          ),
+        ),
+      );
+
+      expect(find.text('Paste'), findsNothing);
+      expect(find.bySemanticsLabel('Show password'), findsOneWidget);
+    });
+
+    testWidgets('a field without an action has none', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      expect(find.byType(GestureDetector), findsWidgets); // the box itself
+      expect(find.text('Paste'), findsNothing);
+    });
+
+    test('an action without something to do is refused', () {
+      expect(
+        () => AppTextField(label: 'Code', actionLabel: 'Paste'),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('autofocus', () {
+    testWidgets('the cursor is in the field at once, with the cyan line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Code', autofocus: true)),
+      );
+      await tester.pump();
+
+      expect(_textField(tester).focusNode!.hasFocus, isTrue);
+      expect(_line(tester)!.top.color, AppColors.actionPrimary);
+    });
+
+    testWidgets('by default the cursor waits for a tap', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Code')));
+      await tester.pump();
+
+      expect(_textField(tester).focusNode!.hasFocus, isFalse);
+      expect(_line(tester), isNull);
+    });
+  });
+
   group('typing', () {
     testWidgets('onChanged gets each change, and onSubmitted gets the end', (
       tester,

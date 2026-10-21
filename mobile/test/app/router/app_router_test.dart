@@ -1,3 +1,5 @@
+import 'dart:ui' show Size;
+
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
@@ -135,7 +137,10 @@ void main() {
       router.routeInformationProvider.value.uri.toString(),
       '/verify-email?email=maya%2Bmusic%40studio.cc',
     );
-    expect(find.textContaining('maya+music@studio.cc'), findsOneWidget);
+    expect(
+      find.textContaining('maya+music@studio.cc.', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Verify email still opens without an email in the address', (
@@ -144,22 +149,38 @@ void main() {
     await pumpApp(tester, location: AppRoutes.verifyEmail);
 
     expect(find.byType(VerifyEmailPage), findsOneWidget);
-    expect(find.textContaining('We sent you an email.'), findsOneWidget);
+    expect(
+      find.textContaining('your email.', findRichText: true),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('the placeholder of Verify email leads back to Home', (
+  testWidgets('Verify email: the back arrow and the link lead to Register', (
     tester,
   ) async {
+    // A phone-sized window, so that the link under the big button is on the
+    // screen.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final router = await pumpApp(
       tester,
       location: AppRoutes.verifyEmailFor('maya@studio.cc'),
     );
 
-    await tester.tap(find.text('Back to Home'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
+    expect(find.byType(RegisterPage), findsOneWidget);
+    expect(_address(router), AppRoutes.register);
 
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(_address(router), AppRoutes.home);
+    // The same with the link under the big button.
+    router.go(AppRoutes.verifyEmailFor('maya@studio.cc'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use a different email'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegisterPage), findsOneWidget);
+    expect(_address(router), AppRoutes.register);
   });
 
   testWidgets('the Home page opens Register, and the back arrow comes back', (

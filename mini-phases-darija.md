@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.7)
+# Mini phases b Darija (0.1 → 1.8)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -30,7 +30,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.4 | Top bar w Banner | `ac85e7e` | 309 |
 | 1.5 | Register (l-look) | `84bfb3b` | 320 |
 | 1.6 | Register (l-checks 3la t-telifoun) | `342f782` | 353 |
-| 1.7 | Register (live, kat-kellem l-backend) | «1.7 Register live» (chof `git log`) | 381 |
+| 1.7 | Register (live, kat-kellem l-backend) | `aff4249` | 381 |
+| 1.8 | Verify email (l-look) | «1.8 Verify email look» (chof `git log`) | 404 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -821,6 +822,47 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.8: Verify email (l-look)
+
+**Chno bghina**: page **Verify email** kif f Figma (`17:48746`): dayira m3a icon l-mail, l-3onwan "Check your inbox.", jomla fiha l-email, champ dyal l-code m3a **Paste**, l-bouton kbir, w "Resend email" m3a l-wa9t. **Ghir l-look**: l-bouton kbir w "Resend email" ma kaydirou walou (1.10).
+
+**Achno tzad**
+- `features/auth/verify_email_page.dart` → **`VerifyEmailPage`** (7ellat blast l-placeholder dyal 1.7):
+  - top bar "Verify email" (back → Register, bla bouton profile).
+  - **badge**: dayira 96 px (couleur chip) fiha **mail** 40 px b cyan (`assets/icons/mail.svg`, men Figma).
+  - **"Check your inbox."** ("inbox." italic w cyan), w jomla: "We sent a verification code to **maya@studio.cc**. Copy the code ..." (l-email b Medium). L-email kayji men **l-adresse** (`?email=`); ila ma kaynch kayktb "your email".
+  - **champ l-code**: `AppTextField` m3a **Paste** w `autofocus` (l-cursor f l-champ men l-lowl, donc l-khat cyan b7al Figma).
+  - bouton kbir "Verify email"; "Resend email" + "You can resend in 0:30." (ma-kaytnqsch mazal); "Use a different email" → Register.
+  - `formatCountdown(75)` kay-3ti `1:15`, w `resendWaitSeconds = 30` (jahzin l 1.10).
+- `AppTextField` zdna lih: **`actionLabel` + `onActionPressed`** (action sghira cyan f l-limn: **8 px** men l-text, **14 px** men l-7afa, bouton b 3ali 48 px, w screen reader kay-9rah "Paste, button") w **`autofocus`**. L-3in dyal password kayghleb 3la l-action. Zdt `assert`: l-action khassha `onActionPressed`.
+- **Paste**: kay9ra l-clipboard (`Clipboard.getData`), kay-7ayd l-fraghat, w kay-hot l-text f l-champ (l-cursor f l-lkhr). Ila l-browser rfd l-clipboard, walou ma kayw9a3.
+- `/dev`: sample jdid "a small action (Paste)".
+- Tests: **404** (men 381): `verify_email_page_test.dart` (**12**), 11 jdad f `app_text_field_test.dart` (l-action w l-autofocus), w 3 tests dyal router tbddlo (l-page ma b9atch placeholder).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Test dyal `/dev` kan-fshl**: label dyal sample jdid "Verification code" kan nfs mital dyal text style (`body12Medium`), donc `findsOneWidget` lqa jouj. *7all*: label jdid "Code from the email".
+2. **Test dyal l-action**: `find.ancestor(... GestureDetector)` lqa **jouj** (l-box w l-action). *7all*: `.first` (l-a9rab).
+3. **Test dyal router**: l-window dyal test (800×600) kat-khbbi "Use a different email" (y = 715) → tap ma kay-wsslch. *7all*: window 390×844.
+4. **Clipboard f Chrome headless**: "Document is not focused". *7all*: f t-jriba dyali `Emulation.setFocusEmulationEnabled` w `Browser.grantPermissions` (clipboard).
+5. **Titles b 1 pixel o3la** (nfs mochkil dyal 1.5: -0.98 px l smiyt top bar w -1.41 px l "Check your inbox."): ma bddelthch (chof `plan.md` 4.6).
+
+**Kifach tchecki**
+1. `make mobile-test` (**404 tests**) w `make mobile-analyze`.
+2. `make mobile-run` (dir **`R`**), w f Chrome ktb f l-adresse `localhost:5000/verify-email?email=maya@studio.cc`. 9arn m3a Figma `17:48746`.
+3. Copier chi text, dghat **Paste**: kayban f l-champ. Dghat "Use a different email" wla **back** → page Register.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma, 390×844):
+- **Kol box f nfs l-blasa dyal Figma**: badge (147, 124, 96×96), "Check your inbox." y = 244, jomla y = 304 (44 px), champ y = 376 (72 px), bouton (20, 476, 350×52), "Resend email" y = 556, "You can resend..." y = 580, "Use a different email" y = 626.
+- Farq jami3 3la l-page: **1.68 men 255** (ghir hawafi dyal l-7orouf); l-texts ≤ 2 px. **Couleurat nfs-ha b l-pixel** (champ, khat cyan dyal l-focus, bouton).
+- **Paste** f Chrome: l-clipboard kan fiha `  Xk3-9fT_abc-demo-code  ` → l-champ fiha `Xk3-9fT_abc-demo-code`. "Use a different email" w **back** → `/register`.
+
+**Kelmat jdad**
+- **`autofocus`**: l-cursor f l-champ mli kat-fta7 l-page.
+- **clipboard**: l-blasa dyal l-systeme fin kayt-7fed l-text li copiti (copier/coller).
+- **`assert`**: chart f code li kat-fshl l-app (f debug) ila ma t-7a99a9ch.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -849,7 +891,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `ac85e7e` | 1.4 Top bar and banner |
 | `84bfb3b` | 1.5 Register look |
 | `342f782` | 1.6 Register checks |
-| (had l-commit) | 1.7 Register live |
+| `aff4249` | 1.7 Register live |
+| (had l-commit) | 1.8 Verify email look |
 
 ---
 
@@ -960,3 +1003,6 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`ConsumerStatefulWidget`** | `StatefulWidget` li y9der y9ra providers b `ref`. |
 | **IntegrityError** | l-DB kat-9ol "had l-9ima deja kayna" (unique). |
 | **kssr 3la qasd (mutation)** | nbddlo l-code b ghalat 3la qasd w nchoufo wach l-tests kaytfshlo. |
+| **`autofocus`** | l-cursor f l-champ mli kat-fta7 l-page. |
+| **clipboard** | l-blasa dyal l-systeme fin kayt-7fed l-text li copiti (copier/coller). |
+| **`assert`** | chart f code li kat-fshl l-app (f debug) ila ma t-7a99a9ch. |

@@ -151,8 +151,8 @@ void main() {
     );
 
     expect(find.text('Text fields'), findsOneWidget);
-    // 8 samples: hint, text, focused, error, 3 passwords, disabled.
-    expect(find.byType(AppTextField), findsNWidgets(8));
+    // 9 samples: hint, text, focused, error, 3 passwords, an action, disabled.
+    expect(find.byType(AppTextField), findsNWidgets(9));
     expect(find.text('At least 8 characters'), findsOneWidget);
     expect(find.text('Enter a valid email address.'), findsOneWidget);
     expect(find.text('The passwords are not the same.'), findsOneWidget);

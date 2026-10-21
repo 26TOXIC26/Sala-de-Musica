@@ -4,8 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// A box to type in: a label above it, a message below it, and for a password
-/// an eye that shows or hides the text.
+/// A box to type in: a label above it, a message below it, and on the right
+/// either an eye (for a password) or a small text action (like *Paste*).
 ///
 /// Figma: the component "Text field" (the single-line variants).
 ///
@@ -18,6 +18,11 @@ import '../../app/theme/app_text.dart';
 ///   onChanged: (text) { ... },
 /// )
 /// AppTextField(label: 'Password', isPassword: true, helperText: 'At least 8 characters')
+/// AppTextField(
+///   label: 'Verification code',
+///   actionLabel: 'Paste',
+///   onActionPressed: _paste,
+/// )
 /// ```
 ///
 /// What you see, from the top:
@@ -40,6 +45,9 @@ class AppTextField extends StatefulWidget {
     this.helperText,
     this.errorText,
     this.isPassword = false,
+    this.actionLabel,
+    this.onActionPressed,
+    this.autofocus = false,
     this.enabled = true,
     this.keyboardType,
     this.textInputAction,
@@ -47,7 +55,10 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.statesController,
-  });
+  }) : assert(
+         actionLabel == null || onActionPressed != null,
+         'An action needs onActionPressed.',
+       );
 
   /// Holds the text. Give one when you need to read or change the text from
   /// the code. Without one, the field keeps its own text.
@@ -74,6 +85,17 @@ class AppTextField extends StatefulWidget {
 
   /// A password: the text is hidden, and an eye on the right shows or hides it.
   final bool isPassword;
+
+  /// A small cyan action inside the box, on the right (for example `Paste`).
+  /// It needs [onActionPressed]. A password field shows its eye and not this.
+  final String? actionLabel;
+
+  /// What happens when the user taps the action.
+  final VoidCallback? onActionPressed;
+
+  /// `true`: the cursor is in the field as soon as the page opens (so the
+  /// cyan focus line shows at once).
+  final bool autofocus;
 
   /// `false`: the field is pale (40%) and cannot be used.
   final bool enabled;
@@ -250,6 +272,7 @@ class _AppTextFieldState extends State<AppTextField> {
                       child: TextField(
                         controller: widget.controller,
                         focusNode: _focusNode,
+                        autofocus: widget.autofocus,
                         enabled: widget.enabled,
                         obscureText: widget.isPassword && _hidden,
                         keyboardType: widget.keyboardType,
@@ -277,10 +300,56 @@ class _AppTextFieldState extends State<AppTextField> {
                   ),
                   if (widget.isPassword)
                     _buildEye()
+                  else if (widget.actionLabel != null)
+                    _buildAction()
                   else
                     // Figma: 14 pixels on the right of the text.
                     const SizedBox(width: 14),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The small action of the box (for example *Paste*): 8 pixels from the text,
+  /// the label (Body/12/Medium in cyan), and 14 pixels to the edge. All of it
+  /// is the button, 48 pixels high, so it is easy to tap.
+  Widget _buildAction() {
+    final onPressed = widget.enabled ? widget.onActionPressed : null;
+
+    return Semantics(
+      // Its own button for a screen reader, like the eye.
+      container: true,
+      button: true,
+      enabled: widget.enabled,
+      label: widget.actionLabel,
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: onPressed == null
+            ? SystemMouseCursors.basic
+            : SystemMouseCursors.click,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8, right: 14),
+              child: Center(
+                child: Text(
+                  widget.actionLabel!,
+                  // Figma: Body/12/Medium with an "Auto" line (15 for a text
+                  // of 12).
+                  style: AppText.body12Medium.copyWith(
+                    color: AppColors.accentCyan,
+                    height: 15 / 12,
+                  ),
+                ),
               ),
             ),
           ),

@@ -289,7 +289,10 @@ void main() {
       expect(find.byType(RegisterPage), findsNothing);
       // The email of the backend, written in the address (`@` is `%40`).
       expect(_address(router), '/verify-email?email=Maya%40studio.cc');
-      expect(find.textContaining('Maya@studio.cc'), findsOneWidget);
+      expect(
+        find.textContaining('Maya@studio.cc', findRichText: true),
+        findsOneWidget,
+      );
     });
   });
 
