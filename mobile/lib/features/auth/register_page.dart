@@ -11,9 +11,9 @@ import '../../data/auth_repository.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
-import '../../shared/widgets/labeled_divider.dart';
 import '../../shared/widgets/primary_button.dart';
-import '../../shared/widgets/social_button.dart';
+import '../../shared/widgets/social_sign_in.dart';
+import '../../shared/widgets/text_with_link.dart';
 
 /// The Register page: a new user makes an account.
 ///
@@ -266,9 +266,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       onPressed: _isValid ? _createAccount : null,
                     ),
                     const SizedBox(height: 24),
-                    const _SocialSignIn(),
+                    // The buttons do nothing yet (mini phase 1.18).
+                    SocialSignIn(onGoogle: () {}, onFacebook: () {}),
                     const SizedBox(height: 24),
-                    const _LogInLine(),
+                    TextWithLink(
+                      text: 'Already have an account? ',
+                      linkLabel: 'Log in',
+                      onPressed: () => context.go(AppRoutes.login),
+                    ),
                     const SizedBox(height: 24),
                     const _TermsLine(),
                   ],
@@ -358,68 +363,6 @@ class _Introduction extends StatelessWidget {
           style: AppText.body14.copyWith(color: AppColors.textSoft),
         ),
       ],
-    );
-  }
-}
-
-/// The line "OR CONNECT WITH" and the Google and Facebook buttons.
-///
-/// Figma: the "Social sign in" frame: 20 pixels between the line and the
-/// buttons, 12 pixels between the two buttons. The buttons do nothing yet
-/// (mini phase 1.18).
-class _SocialSignIn extends StatelessWidget {
-  const _SocialSignIn();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const LabeledDivider(label: 'OR CONNECT WITH'),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: SocialButton(
-                provider: SocialProvider.google,
-                onPressed: () {},
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: SocialButton(
-                provider: SocialProvider.facebook,
-                onPressed: () {},
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// "Already have an account? Log in", in the middle.
-///
-/// Figma: Body/12/Regular — 18 in the soft color, and "Log in" in the Medium
-/// weight and the cyan color. The Log in page does not exist yet, so for now
-/// it is only text. (It becomes a link when that page is built.)
-class _LogInLine extends StatelessWidget {
-  const _LogInLine();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      textAlign: TextAlign.center,
-      TextSpan(
-        style: AppText.body12.copyWith(color: AppColors.textSoft),
-        children: [
-          const TextSpan(text: 'Already have an account? '),
-          TextSpan(
-            text: 'Log in',
-            style: AppText.body12Medium.copyWith(color: AppColors.accentCyan),
-          ),
-        ],
-      ),
     );
   }
 }

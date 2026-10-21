@@ -44,6 +44,7 @@ class AppTextField extends StatefulWidget {
     this.hintText,
     this.helperText,
     this.errorText,
+    this.hasError = false,
     this.isPassword = false,
     this.actionLabel,
     this.onActionPressed,
@@ -82,6 +83,12 @@ class AppTextField extends StatefulWidget {
   /// `null` the box also gets a line in the error color, and this text
   /// replaces the [helperText].
   final String? errorText;
+
+  /// `true`: the box has the error line even when there is no message under
+  /// it. (The page of Figma for a wrong password draws only the line on the 2
+  /// fields: the banner above says what is wrong.) An [errorText] makes the line
+  /// too, so this is only for a field that has a problem but no message.
+  final bool hasError;
 
   /// A password: the text is hidden, and an eye on the right shows or hides it.
   final bool isPassword;
@@ -185,7 +192,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final hasError = widget.errorText != null;
+    final hasError = widget.hasError || widget.errorText != null;
     final message = widget.errorText ?? widget.helperText;
 
     return Opacity(

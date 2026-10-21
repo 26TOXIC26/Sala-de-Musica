@@ -19,6 +19,9 @@ class AppRoutes {
   /// The Register page (make a new account). Not a tab, like Settings.
   static const String register = '/register';
 
+  /// The Log in page. Not a tab either.
+  static const String login = '/login';
+
   /// The Verify email page: the user types the code from the email.
   static const String verifyEmail = '/verify-email';
 

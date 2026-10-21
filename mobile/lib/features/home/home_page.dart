@@ -27,6 +27,10 @@ class HomePage extends StatelessWidget {
                   child: const Text('Open the Register page (/register)'),
                 ),
                 TextButton(
+                  onPressed: () => context.go(AppRoutes.login),
+                  child: const Text('Open the Log in page (/login)'),
+                ),
+                TextButton(
                   onPressed: () => context.go(AppRoutes.styleGuide),
                   child: const Text('Open the style guide (/dev)'),
                 ),

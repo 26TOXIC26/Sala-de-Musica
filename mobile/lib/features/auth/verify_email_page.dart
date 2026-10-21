@@ -16,6 +16,7 @@ import '../../data/auth_session.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/link_button.dart';
 import '../../shared/widgets/primary_button.dart';
 
 /// The Verify email page: the backend sent an email with a code, and the user
@@ -402,7 +403,7 @@ class _ResendBlock extends StatelessWidget {
         // Figma: Body/12/Medium — 18 in cyan, as wide as its text.
         TextButton(
           onPressed: onResend,
-          style: _linkStyle,
+          style: linkButtonStyle,
           child: const Text('Resend email'),
         ),
         const SizedBox(height: 6),
@@ -432,23 +433,9 @@ class _DifferentEmailLink extends StatelessWidget {
     return Center(
       child: TextButton(
         onPressed: () => context.go(AppRoutes.register),
-        style: _linkStyle,
+        style: linkButtonStyle,
         child: const Text('Use a different email'),
       ),
     );
   }
 }
-
-/// The look of the small links of this page: cyan (pale when the link cannot
-/// be used), Body/12/Medium — 18, and no space around (the button is exactly
-/// as high as its text, 18 pixels).
-final ButtonStyle _linkStyle = TextButton.styleFrom(
-  foregroundColor: AppColors.accentCyan,
-  disabledForegroundColor: AppColors.accentCyan.withValues(alpha: 0.4),
-  textStyle: AppText.body12Medium,
-  padding: EdgeInsets.zero,
-  minimumSize: Size.zero,
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  splashFactory: NoSplash.splashFactory,
-  visualDensity: VisualDensity.standard,
-);

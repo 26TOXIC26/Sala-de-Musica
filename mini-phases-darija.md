@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.10)
+# Mini phases b Darija (0.1 → 1.11)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -33,7 +33,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.7 | Register (live, kat-kellem l-backend) | `aff4249` | 381 |
 | 1.8 | Verify email (l-look) | `df4b97e` | 404 |
 | 1.9 | Saved login (bla screen) | `328258a` | 430 |
-| 1.10 | Verify email (live) | «1.10 Verify live» (chof `git log`) | 463 |
+| 1.10 | Verify email (live) | `c36cd7b` | 463 |
+| 1.11 | Log in (l-look) | «1.11 Log in look» (chof `git log`) | 498 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -962,6 +963,50 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.11: Log in (l-look)
+
+**Chno bghina**: page **Log in** kif f 3 frames dyal Figma: l-3adiya (`17:48605`), **wrong password** (`17:48649`) w **email not verified** (`17:48697`). **Ghir l-look**: l-bouton kbir w l-links ma-kaydirou walou (1.12). Zdna chi 7aja: l-kelma "Log in" f lekher dyal Register **walat link**.
+
+**Achno tzad**
+- `features/auth/login_page.dart` → **`LoginPage(problem)`**:
+  - top bar "Log in" (back → Home daba; f 1.17 ghadi ykon Welcome).
+  - **"Welcome back"** ("back" italic w cyan); champat **Email** w **Password** (l-hints dyalna: `you@example.com` / `Enter your password`, 7it Figma kat-rsem 9iyam mektouba); link **"Forgot password?"** f l-isar; bouton **Log in**; `SocialSignIn`; **"New here? Create account"** (link l Register).
+  - **`LoginProblem`** (`wrongPassword`, `notVerified`): kat-ban **banner te7t l-3onwan**. *Wrong password*: banner **error** "Wrong email or password." w **l-joj champat 3ndhom khat l-error bla message** (`hasError`). *Not verified*: banner **warning** "Your email is not verified yet. Check your inbox." m3a link "Verify now".
+  - Bach nchoufo l-banners bla backend: f debug wla profile l-adresse `/login?problem=wrong-password` wla `/login?problem=not-verified`; f release ma-kayt-9rach (`kReleaseMode`). F 1.12 jawab dyal l-backend ghadi ykhtar.
+- **Widgets mchtarka jdad**:
+  - **`TextWithLink(text, linkLabel, onPressed)`**: jomla fiha link cyan f lekher ("Already have an account? **Log in**"). Text wa7ed (`Text.rich`), ghir l-link 3ndou tap (`TapGestureRecognizer` li kay-mse7ha l-widget b nafsou).
+  - **`SocialSignIn(onGoogle, onFacebook)`**: "OR CONNECT WITH" + Google / Facebook (350×83). Kan private f Register, daba mchtarak m3a Login.
+  - **`linkButtonStyle`**: chkl dyal l-links sghar ("Forgot password?", "Resend email", "Use a different email").
+  - **`AppTextField(hasError: true)`**: khat l-error bla message te7t.
+- Register: "Log in" daba **link** → `/login`. Route `AppRoutes.login`. Home (debug): link jdid "Open the Log in page (/login)".
+- Tests: **498** (men 463): `login_page_test.dart` (**19**: l-3 frames), `text_with_link_test.dart` (**6**), `social_sign_in_test.dart` (**3**), 4 f `app_text_field_test.dart`, 1 f Register, 2 f router.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **`SocialSignIn` kan tal 600 px f test** (`Column` b `mainAxisSize.max` f parent li 3ndo 7dd): nafs mochkil dyal 1.3 w 1.4. *7all*: `mainAxisSize: MainAxisSize.min`.
+2. **L-"Log in" f Register**: 7ellt `_LogInLine` b `TextWithLink`; tests dyal 1.5 (l-kelmat li 3ndhom look) **b9aw kay-nj7o** 7it l-chkl nafs-ha (`Text.rich` b joj spans).
+3. **Tap 3la l-link f test**: `tester.tap(...)` kay-dghat 3la **wst** l-text kamel, machi 3la l-link. *7all*: `tester.tapOnText(find.textRange.ofSubstring('Create account'))`.
+4. **L-banners f Chrome** kay-bghiw build **profile** (`flutter build web --profile -o build/web-profile`): f build release `?problem=` ma-kayt-9rach.
+5. **Figma kat-rsem 9iyam mektouba** f l-champat (`maya@studio.cc` w 10 nqat): f Chrome ktebt nafs l-9iyam (CDP) bach n9arn.
+6. **Kssr 3la qasd**: 6 kssrat (password bla khat l-error, 16 blast 24, msa7t link "Verify now", "Create account" ma-kaydir walou, msa7t l-recognizer, l-jomla kamla wellat link): **kolhom tfshlo test**.
+7. Titles b 1 pixel o3la (nafs l-ma3rouf men 1.5): "Welcome back" w smiyt l-top bar (ink bottom −2 px). Ma-bddelthch.
+
+**Kifach tchecki**
+1. `make mobile-test` (**498 tests**) w `make mobile-analyze`.
+2. `make mobile-run` (dir `R`: route jdida) → Home → "Open the Log in page (/login)". F Chrome ktb f l-adresse `localhost:5000/login?problem=wrong-password` w `...?problem=not-verified` (9arn m3a Figma `17:48649` w `17:48697`).
+3. Dghat "Create account" → Register; f Register dghat "Log in" → Log in.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, build profile, nafs l-9iyam li f Figma):
+- Kol box f nfs l-blasa dyal Figma f l-3 pages (mataln wrong password: banner (20, 168, 350×42), champat y = 234 / 322, bouton y = 452, "New here?" y = 635).
+- Farq jami3: **1.19 / 1.38 / 1.55 men 255**; l-texts ≤ 2 px; l-khat l-error (`169,220,229` w `98,124,130`) w l-banner **nfs l-pixels**.
+- Links f Chrome: "Create account" → `/register`; "Log in" f Register → `/login`; back → `/home`.
+
+**Kelmat jdad**
+- **`TapGestureRecognizer`**: kay-sm3 tap 3la juz2 men text (l-link).
+- **profile build**: build `--profile` (b7al release walakin `kReleaseMode` = false) bach nchoufo f Chrome l-7ajat dyal debug.
+- **`kReleaseMode`**: `true` f release: kan-st3mlouha bach nkhbbiw l-7ajat dyal debug.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -993,7 +1038,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `aff4249` | 1.7 Register live |
 | `df4b97e` | 1.8 Verify email look |
 | `328258a` | 1.9 Saved login |
-| (had l-commit) | 1.10 Verify live |
+| `c36cd7b` | 1.10 Verify live |
+| (had l-commit) | 1.11 Log in look |
 
 ---
 
@@ -1014,7 +1060,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |
 | — | Figma ma fihch pill dyal "Can't reach the server". N-zidouha f Figma? | `plan.md` 4.6 |
 | 0.10 | L-install kan kbir (~17 GB f l-home, machi ~3 GB): wach n7aydou chi 7aja (mataln `snapshots` ~2.5 GB)? | `plan.md` 2.5 |
-| D4 | App dyal **release**: wach n-mn3o `http://` (ghir `https://`)? Daba kat-9bl joj. (Kan-qtarah: iyeh, walakin 9bel ma nsiftou passwords, Phase 1.x.) | `plan.md` (Phase 0 check report) |
+| D4 | App dyal **release**: wach n-mn3o `http://` (ghir `https://`)? Daba kat-9bl joj. (Kan-qtarah: iyeh. **Daba kay-7bss 1.12**: l-app kat-sift password mn 1.7, w page Log in ghadi tsift-o tani.) | `plan.md` (Phase 0 check report) |
 | — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
@@ -1119,3 +1165,6 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`mounted`** | wach l-page mazal 7aya (9bel ma nst3mlo `ref` / `context` mor `await`). |
 | **`localStorage`** | blasa f l-browser li kay7fed data sghira dyal l-site. |
 | **`aria-disabled`** | 3alama f l-accessibility tree: l-bouton mtfi. |
+| **`TapGestureRecognizer`** | kay-sm3 tap 3la juz2 men text (l-link). |
+| **profile build** | build `--profile` (b7al release walakin `kReleaseMode` = false) bach nchoufo f Chrome l-7ajat dyal debug. |
+| **`kReleaseMode`** | `true` f release: kan-st3mlouha bach nkhbbiw l-7ajat dyal debug. |

@@ -1,0 +1,75 @@
+import 'package:app/app/theme/app_theme.dart';
+import 'package:app/shared/widgets/labeled_divider.dart';
+import 'package:app/shared/widgets/social_button.dart';
+import 'package:app/shared/widgets/social_sign_in.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/load_fonts.dart';
+
+// The numbers come from the "Social sign in" frame of Figma (350 x 83).
+
+Widget _page(Widget child) {
+  return MaterialApp(
+    theme: AppTheme.dark,
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 350, child: child),
+      ),
+    ),
+  );
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('is 83 pixels high: the line, 20 pixels, and the 2 buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
+    );
+
+    expect(tester.getSize(find.byType(SocialSignIn)), const Size(350, 83));
+    expect(
+      tester.getRect(find.byType(LabeledDivider)),
+      const Rect.fromLTWH(0, 0, 350, 15),
+    );
+    final buttons = find.byType(SocialButton);
+    expect(buttons, findsNWidgets(2));
+    // 20 pixels under the line, 169 wide each, 12 pixels between them.
+    expect(tester.getRect(buttons.at(0)), const Rect.fromLTWH(0, 35, 169, 48));
+    expect(
+      tester.getRect(buttons.at(1)),
+      const Rect.fromLTWH(181, 35, 169, 48),
+    );
+  });
+
+  testWidgets('each button calls its own action', (tester) async {
+    final taps = <String>[];
+    await tester.pumpWidget(
+      _page(
+        SocialSignIn(
+          onGoogle: () => taps.add('google'),
+          onFacebook: () => taps.add('facebook'),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Google'));
+    await tester.tap(find.text('Facebook'));
+
+    expect(taps, ['google', 'facebook']);
+  });
+
+  testWidgets('has the texts of Figma', (tester) async {
+    await tester.pumpWidget(
+      _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
+    );
+
+    expect(find.text('OR CONNECT WITH'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
+  });
+}

@@ -1,6 +1,7 @@
 import 'dart:ui' show Size;
 
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/features/auth/login_page.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/features/dev/style_guide_page.dart';
@@ -181,6 +182,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RegisterPage), findsOneWidget);
     expect(_address(router), AppRoutes.register);
+  });
+
+  testWidgets('Log in has its own address, without the bottom bar', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: AppRoutes.login);
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    expect(_address(router), AppRoutes.login);
+  });
+
+  testWidgets('the Home page opens Log in, and the back arrow comes back', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+
+    await tester.tap(find.text('Open the Log in page (/login)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(_address(router), AppRoutes.login);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(_address(router), AppRoutes.home);
   });
 
   testWidgets('the Home page opens Register, and the back arrow comes back', (

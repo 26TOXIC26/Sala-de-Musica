@@ -1,6 +1,7 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/auth/login_page.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/home/home_page.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
@@ -322,6 +323,16 @@ void main() {
     // We are still on the page, and nothing went wrong.
     expect(find.byType(RegisterPage), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the word "Log in" is a link to the Log in page', (tester) async {
+    await _openRegister(tester);
+
+    await tester.tapOnText(find.textRange.ofSubstring('Log in'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(RegisterPage), findsNothing);
   });
 
   testWidgets('the back arrow goes to the Home tab', (tester) async {

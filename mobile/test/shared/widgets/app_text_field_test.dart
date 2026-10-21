@@ -265,6 +265,53 @@ void main() {
     });
   });
 
+  group('an error line without a message', () {
+    testWidgets('hasError draws the error line, and writes nothing under the '
+        'box', (tester) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Email', hasError: true)),
+      );
+
+      expect(_line(tester)!.top.color, AppColors.textError);
+      expect(_line(tester)!.top.width, 1.5);
+      // No message: the field is only the label and the box (72 high).
+      expect(tester.getSize(find.byType(AppTextField)), const Size(350, 72));
+    });
+
+    testWidgets('an errorText still writes its message', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Email',
+            hasError: true,
+            errorText: 'Enter a valid email address.',
+          ),
+        ),
+      );
+
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(_line(tester)!.top.color, AppColors.textError);
+    });
+
+    testWidgets('by default there is no line', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      expect(_line(tester), isNull);
+    });
+
+    testWidgets('the error line wins over the cyan line of the focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(const AppTextField(label: 'Email', hasError: true)),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+
+      expect(_line(tester)!.top.color, AppColors.textError);
+    });
+  });
+
   group('the password eye', () {
     testWidgets('the text starts hidden, and the eye shows it, and hides it '
         'again', (tester) async {
