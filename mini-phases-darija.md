@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.8)
+# Mini phases b Darija (0.1 → 1.9)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -31,7 +31,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.5 | Register (l-look) | `84bfb3b` | 320 |
 | 1.6 | Register (l-checks 3la t-telifoun) | `342f782` | 353 |
 | 1.7 | Register (live, kat-kellem l-backend) | `aff4249` | 381 |
-| 1.8 | Verify email (l-look) | «1.8 Verify email look» (chof `git log`) | 404 |
+| 1.8 | Verify email (l-look) | `df4b97e` | 404 |
+| 1.9 | Saved login (bla screen) | «1.9 Saved login» (chof `git log`) | 430 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -863,6 +864,57 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.9: Saved login (bla screen)
+
+**Chno bghina**: l-app tfkr **l-login** (l-joj tokens: access w refresh) mli tsedd w t7ell men jdid, bla ma t3awd tdkhel l-email w l-password. L-tokens asrar, donc ma-kan-7ottohomch f `shared_preferences` (text 3adi): kan-st3mlo **secure storage** (Keystore dyal Android, Keychain dyal iOS). W bghina objet wa7ed y9ol "wach l-user dakhel": **`AuthController`**. **Bla screen** f had l-phase.
+
+**Achno tzad**
+- Package jdid: **`flutter_secure_storage`** (**plugin**!) f `pubspec.yaml`.
+- `lib/data/auth_session.dart` → **`AuthSession`** (accessToken + refreshToken). `toString()` **ma-kay-kteb-ch l-tokens** (ila t7at session f log wla f message dyal ghalat).
+- `lib/data/token_store.dart`:
+  - **`TokenStore`** (chkl: `read`, `write`, `clear`) w **`SecureTokenStore`** (l-7a9i9i, f secure storage).
+  - Ila l-storage ma-t9drch t-t9ra (mataln telifoun trja3 men backup): l-login = **ma-kaynch**, kan-7aydo l-data l-mkesra, w kan-ktbo satr f l-log (bla tokens).
+  - Token wa7ed bo7do **machi login**.
+  - `tokenStoreProvider`: l-app kat-st3mel `SecureTokenStore`; l-tests kay-7ettou store f l-memoire.
+- `lib/data/auth_controller.dart` → **`AuthController`** (`AsyncNotifier`):
+  - **Notifier** = objet kay7fed 9ima w 3ndou methodes li kat-bddlha. **Async** = l-9ima ma-jahzach f tawa (kat-t9ra men telifoun), donc l-7ala: `AsyncLoading` → `AsyncData(session)` (dakhel) wla `AsyncData(null)` (khrij).
+  - `build()`: kat-9ra l-login l-m7foud (b **wa9t a9sa 5 tawani**).
+  - `signIn(session)`: kat-7fed w kat-9ol "dakhel". `signOut()`: kat-mse7 w kat-9ol "khrij".
+  - Ila l-storage fshlat, l-app **ma-kat-wqafch**: `signIn` kayb9a dakhel hta tsedd l-app; `signOut` kaykhrj.
+- `main.dart`: `ProviderContainer` w **`await container.read(authControllerProvider.future)`** 9bel `runApp` (l-lowla page kat3ref wach l-user dakhel) → `UncontrolledProviderScope`.
+- `AndroidManifest.xml`: **`android:allowBackup="false"`**. Android kay-n9el data l Google Drive; l-login mqefel b clé li kat-b9a f telifoun l-9dim, donc f telifoun jdid ma-ytfta7ch w l-storage kat-fshl ("Failed to unwrap key"). Zdt test li kay-tchecki.
+- Tests: **430** (men 404): `auth_session_test.dart` (**3**), `token_store_test.dart` (**9**), `auth_controller_test.dart` (**13**), test wa7ed f `manifest_test.dart`; w `MemoryTokenStore` f `test/helpers` (`pumpApp` kay-3tih b default, donc ma-kayn test li kay-lmes storage 7a9i9i).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Rule 13 (plugin → t-checki l-app release)**: zdt plugin, donc t-checkit l-app **release** f emulator. Mochkil: f release **ma kayn-ch tari9 l UI** li kay-st3mel l-storage (Register mazal ma-kaybanch f release). *7all*: **kod mo2a99at** f `main.dart` (**ma-tcommitach**, rjjt l-fichier mor ma sala): kay-ktb w kay-9ra w kay-msah 9ima f l-storage w kay-tba3 natija f `logcat`. Natija f emulator: `SECURE_STORAGE_PROBE write+read ok=true` w `after clear: null`. Mor hadchi: Home, Profile, Settings, **Test connection → Connected**.
+2. **L-`try/catch` f l-9raya dyal l-start kay-khbbi ghalat dyal plugin**: ila plugin ma-khdamch, l-app kat-bda b "khrij" w ma-ybanch walou. Donc "l-app bdat" **ma-kafich**: khass n-chouf **l-kitaba w l-9raya l-7a9i9iya**. Hadchi 3lach dert l-probe l-mo2a99at.
+3. Zdt `debugPrint` f l-`catch` (**ghir l-ghalat, ma-kayn-ch token**) bach ila w9a3 mochkil f telifoun 7a9i9i n9dro nchoufouh f `logcat`.
+4. **Web**: l-secure storage f l-browser kat-khdem ghir f `https` wla `localhost` (kat-st3mel WebCrypto). Ghadi n-checkiw l-browser f 1.10 (awel khtwa kat-ktb l-login).
+5. L-machine tt3awdat (uptime 8 min) w `/tmp` tmsa7: 3awdt l-outils dyal Chrome (ma-3ndhom 3laqa b l-repo).
+
+**Kifach tchecki**
+1. **Dir `q` w 3awd `make mobile-run`** (l-package fih plugin: `r` w `R` ma-kay-kfiw-ch).
+2. `make mobile-test` (**430 tests**) w `make mobile-analyze`.
+3. L-app kat-bda kif l-3ada (7it ma-kayn-ch login m7foud). L-login l-7a9i9i ghadi n-chofouh f 1.10.
+4. (Ikhtiari) release f emulator: `cd mobile && flutter build apk --release --target-platform android-x64`, `make mobile-emulator`, `adb install -r build/app/outputs/flutter-apk/app-release.apk`, w fta7 l-app → Profile → Settings → Test connection.
+
+**Natija dyal t-jriba dyali** (emulator Android, build release):
+- Probe l-mo2a99at: `write+read ok=true`, mor `clear`: `null`.
+- L-app tft7at 3la Home (ma-b9atch f splash); **Test connection → "Connected"** (backend 7a9i9i).
+- **430 tests**, w `flutter analyze` nqi.
+
+**Kelmat jdad**
+- **secure storage**: blasa f telifoun fin kayt-7fdo l-asrar mchffra (Keystore / Keychain).
+- **token**: 9ima sirriya li kat-3ti l-7a9 (access: kol call, 60 min; refresh: 7 iyam).
+- **notifier / `AsyncNotifier`**: objet kay7fed 9ima w kay-bddelha; async = ma-jahzach f tawa.
+- **`AsyncLoading` / `AsyncData`**: l-7alat dyal 9ima async (kat-t7ml / jahza).
+- **`ProviderContainer`**: s-sandouq li fih l-providers (Riverpod); `UncontrolledProviderScope` kay-3tih l l-app.
+- **timeout**: l-wa9t l-a9sa li kan-stennaw.
+- **plugin**: package fih code dyal Android/iOS (khass `q` w `make mobile-run` mor ma tzad).
+- **logcat**: l-log dyal Android (`adb logcat`).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -892,7 +944,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `84bfb3b` | 1.5 Register look |
 | `342f782` | 1.6 Register checks |
 | `aff4249` | 1.7 Register live |
-| (had l-commit) | 1.8 Verify email look |
+| `df4b97e` | 1.8 Verify email look |
+| (had l-commit) | 1.9 Saved login |
 
 ---
 
@@ -1006,3 +1059,11 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`autofocus`** | l-cursor f l-champ mli kat-fta7 l-page. |
 | **clipboard** | l-blasa dyal l-systeme fin kayt-7fed l-text li copiti (copier/coller). |
 | **`assert`** | chart f code li kat-fshl l-app (f debug) ila ma t-7a99a9ch. |
+| **secure storage** | blasa f telifoun fin kayt-7fdo l-asrar mchffra (Keystore / Keychain). |
+| **token** | 9ima sirriya li kat-3ti l-7a9 (access: kol call, 60 min; refresh: 7 iyam). |
+| **notifier / `AsyncNotifier`** | objet kay7fed 9ima w kay-bddelha; async = ma-jahzach f tawa. |
+| **`AsyncLoading` / `AsyncData`** | l-7alat dyal 9ima async (kat-t7ml / jahza). |
+| **`ProviderContainer`** | s-sandouq li fih l-providers (Riverpod); `UncontrolledProviderScope` kay-3tih l l-app. |
+| **timeout** | l-wa9t l-a9sa li kan-stennaw. |
+| **plugin** | package fih code dyal Android/iOS (khass `q` w `make mobile-run` mor ma tzad). |
+| **logcat** | l-log dyal Android (`adb logcat`). |

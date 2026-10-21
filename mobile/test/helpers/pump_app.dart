@@ -4,6 +4,7 @@ import 'package:app/app/router/app_routes.dart';
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/client_info.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_http_adapter.dart';
+import 'memory_token_store.dart';
 
 /// What the app says about itself in the tests (the 3 headers).
 const fakeClientInfo = ClientInfo(
@@ -36,6 +38,8 @@ Future<SharedPreferences> fakePreferences([
 ///   a second call to pretend that the app was closed and opened again.
 /// - [adapter]: the fake network. By default nothing answers (the server is
 ///   off), so no test can use the real network by mistake.
+/// - [tokenStore]: the place where the login is saved. By default it is in
+///   memory, so no test touches the real storage of a phone.
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
 ///   `false` for a page that always has something moving, like the style
 ///   guide with its spinners: `pumpAndSettle` would never finish there, so the
@@ -45,6 +49,7 @@ Future<GoRouter> pumpApp(
   String location = AppRoutes.home,
   SharedPreferences? preferences,
   HttpClientAdapter? adapter,
+  TokenStore? tokenStore,
   bool settle = true,
 }) async {
   final saved = preferences ?? await fakePreferences();
@@ -56,6 +61,7 @@ Future<GoRouter> pumpApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(saved),
         clientInfoProvider.overrideWithValue(fakeClientInfo),
+        tokenStoreProvider.overrideWithValue(tokenStore ?? MemoryTokenStore()),
         httpClientAdapterProvider.overrideWithValue(
           adapter ?? FakeHttpAdapter.down(),
         ),

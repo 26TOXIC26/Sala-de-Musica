@@ -4,8 +4,14 @@
          builds already have it.)
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android can save the data of an app on Google Drive and give it back on
+         a new phone. The login is locked with a key that stays on the old phone,
+         so on the new phone it could not be opened and the storage would fail
+         (`Failed to unwrap key`). So the login is not saved on Drive.
+    -->
     <application
         android:label="Music Room"
+        android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

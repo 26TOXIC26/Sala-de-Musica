@@ -27,6 +27,9 @@ dependencies:
   device_info_plus: ^13.3.0
   # The version of the app. The backend logs it (header X-App-Version).
   package_info_plus: ^10.2.2
+  # Keeps the login (the 2 tokens) in the secure storage of the phone: the
+  # Keystore on Android, the Keychain on iOS.
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
