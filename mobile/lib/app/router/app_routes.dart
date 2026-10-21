@@ -41,6 +41,9 @@ class AppRoutes {
   /// The Verify email page: the user types the code from the email.
   static const String verifyEmail = '/verify-email';
 
+  /// The Forgot password page: the user asks for an email with a reset code.
+  static const String forgotPassword = '/forgot-password';
+
   /// The address of the Verify email page for [email].
   ///
   /// The email is written in the address (`/verify-email?email=maya%40studio.cc`),

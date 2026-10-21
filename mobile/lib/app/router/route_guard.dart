@@ -8,6 +8,7 @@ const List<String> _signedOutPages = [
   AppRoutes.login,
   AppRoutes.register,
   AppRoutes.verifyEmail,
+  AppRoutes.forgotPassword,
 ];
 
 /// The pages that anybody may open, signed in or not.

@@ -271,12 +271,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       onSubmitted: _onPasswordSubmitted,
                     ),
                     const SizedBox(height: 16),
-                    // Figma: the link is on the left. The Forgot password page
-                    // comes in mini phase 1.15.
+                    // Figma: the link is on the left.
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
-                        onPressed: () {},
+                        onPressed: () => context.go(AppRoutes.forgotPassword),
                         style: linkButtonStyle,
                         child: const Text('Forgot password?'),
                       ),

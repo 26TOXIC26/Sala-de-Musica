@@ -5,8 +5,9 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
-/// The calls of the account: Register, Verify email, Resend the email, Log in
-/// and the check of the saved login. The others come in the next mini phases.
+/// The calls of the account: Register, Verify email, Resend the email, Log in,
+/// the check of the saved login and Forgot password. The others come in the next
+/// mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -67,6 +68,20 @@ class AuthRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return session;
+  }
+
+  /// Asks for an email with the code that resets the password:
+  /// `POST auth/forgot-password/`. The email is sent through [cleanEmail].
+  ///
+  /// The backend always answers "yes", even for an email that it does not know
+  /// (so nobody can find out who has an account). The page must not say more
+  /// than the backend does: it always shows the same message.
+  ///
+  /// Throws an [ApiException] when it fails: `invalid` (400) says that the
+  /// backend does not accept the text as an email address, and the other kinds
+  /// say that the backend could not be reached.
+  Future<void> forgotPassword(String email) async {
+    await _post('auth/forgot-password/', {'email': cleanEmail(email)});
   }
 
   /// Asks the backend if the saved login still works: `GET auth/me/`.

@@ -1,6 +1,7 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/auth/forgot_password_page.dart';
 import 'package:app/features/auth/login_page.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/welcome/welcome_page.dart';
@@ -407,11 +408,26 @@ void main() {
       // (The big button waits for the values: see `login_live_test.dart`.)
       await tester.tap(find.text('Google'));
       await tester.tap(find.text('Facebook'));
-      await tester.tap(find.text('Forgot password?'));
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginPage), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the link "Forgot password?" opens the Forgot password page', (
+      tester,
+    ) async {
+      final router = await _openLogin(tester);
+
+      await tester.tap(find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ForgotPasswordPage), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.forgotPassword,
+      );
     });
   });
 }

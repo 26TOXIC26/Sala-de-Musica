@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.14)
+# Mini phases b Darija (0.1 → 1.15)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -37,7 +37,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.11 | Log in (l-look) | `4322af9` | 498 |
 | 1.12 | Log in (live) | `306f407` | 523 |
 | 1.13 | Token f kol call w refresh | `32dafb3` | 556 |
-| 1.14 | Splash, keep me signed in w route guard | «1.14 Splash and route guard» (chof `git log`) | 626 |
+| 1.14 | Splash, keep me signed in w route guard | `7e99ca3` | 626 |
+| 1.15 | Forgot password (look w live) | «1.15 Forgot password» (chof `git log`) | 660 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1139,6 +1140,46 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.15: Forgot password (l-look w live)
+
+**Chno bghina**: l-user li nsa l-password ykteb l-email dyalou, l-backend kay-sift lih **email fih code** (token) bach ybddl l-password. L-page **dima kat-qol nafs l-7aja** ("If this email exists, a reset code was sent."), 7ta ila l-email ma-3ndouch compte: hakka **ma-kayn 7ta wa7d y9der y3ref chkon 3ndou compte** (enumeration).
+
+**Achno tzad**
+- **`ForgotPasswordPage`** (`features/auth/forgot_password_page.dart`, `/forgot-password`, Figma `17:48774` w `17:48795`): top bar "Forgot password" (fleche l Login), titre "Forgot your *password?*" + jomla, champ **Email**, bouton kbir **Send reset code**. 60 px te7t l-top bar w 28 px bin l-groupat.
+- **`AuthRepository.forgotPassword(email)`** = `POST auth/forgot-password/ {email}` (l-email b `cleanEmail`: nqi w b 7orouf sghar).
+- L-bouton **pale** hta ykon l-email 3ndou chkl email (Figma rassmo active; nfs 9a3ida dyal Log in). Mor l-send:
+  - **banner khdar** "If this email exists, a reset code was sent." (l-page **ma-kat9ra7ch** jawab l-backend: koulchi 200 = nfs l-jomla), w **link** "I already have a code" kayban te7t l-bouton (ma-kaydir walou hta l-page dyal Reset f 1.16).
+  - Ila l-user bddel l-email: l-banner kaymsa7 (7it kan-hder 3la l-email l-9dim), l-link kayb9a. Y9der y3awd ysift.
+  - **400** (l-backend ma-kay9blch had l-email, b7al `maya@studio..cc` li l-telifoun kay9blo): jomlat l-backend te7t l-champ. **Mochkil okhra** (ma kayn chbaka, crash): banner 7mer.
+  - Mli l-backend kaykhdem: l-champ pale, spinner f l-bouton, w send tani **ma-kayt-sifetch**.
+- Link **"Forgot password?"** f Log in daba kayfta7 l-page; l-guard: had l-page **dyal user bla login** (user dakhel kay-rj3o l `/home`).
+- **`PageIntroduction`** (widget mchtarak): titre (b kelma italic cyan) + 10 px + jomla. Kan 3and Register bohdou (private); mli bghina nfs 7aja f Forgot (w Reset f 1.16) nqltou l `shared/widgets/` (9a3ida: l-page **ma-kat-sna3ch copy dyalha**).
+- Tests: **660** (men 626): look (**11**), live (**14**), repository (**3**), PageIntroduction (**4**), guard/router.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Kssr 3la qasd**: 16 kssra (l-email ma-kayt-nqach, l-link ma-kayban-ch, l-banner ma-kaymsa7ch, "done" kayskiyft email khayb, send tani bla 7ssa, 400 ma-kayban-ch te7t l-champ, l-mochkil ma-kay-banch, fleche l Welcome, link dyal Login ma-kaydir walou, l-guard nsa l-page, 8 bdal 10, 56 bdal 60, jomla ghalat, banner machi khdar, spinner ma-kayw9efch, route ma-kaynch). **2 men-hom ma-tfshlouch** f l-lowl: tests dyali (**N4** w **N5**) kay-chkou f l-**request** bkri (l-request kaywsl l fake network mor chwiya dyal microtasks) → ma-kay-chofouch request li tsifet. *7all*: zedt `pump(50 ms)` 9bel l-check; daba kolhom tfshlo.
+2. **"Send reset code"** f Figma = "code", walakin l-email dyal l-backend kay9ol **"Token"** (43 7arf) w fih link `.../api/auth/reset-password/?token=...` li **ma-kaykhdemch f browser** (kaybghi POST). L-user kay-copi l-token (b7al Verify). Ktebt hadchi f `plan.md`.
+3. **Link "I already have a code"** ma-kaydir walou 7ta 1.16 (7it page dyal Reset ma-kaynach mazal).
+
+**Kifach tchecki**
+1. `make mobile-test` (**660 tests**) w `make mobile-analyze`.
+2. `make up` (backend + Mailhog) w `make mobile-run`: `/login` → "Forgot password?" → ktb `alice@42.fr` → **Send reset code** → banner khdar. F Mailhog (`http://localhost:8025`) kayn email jdid l alice: "Reset your Music Room Password" b "Token: ...".
+3. Jrreb email ma-3ndou compte (`nobody@nowhere.cc`): **nfs banner**, w **ma-kayn email jdid** f Mailhog.
+4. `maya@studio..cc` → jomla dyal l-backend te7t l-champ.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Mailhog):
+- `maya@studio.cc` (ma-3ndouch compte) → banner khdar, **0 email** jdid; `Alice@42.FR` → banner, **email wa7ed** l `alice@42.fr` (token 43 7arf); audit log: `POST /api/auth/forgot-password/ 200` (Platform *Web*).
+- `maya@studio..cc` → 400 + jomla "Enter a valid email address." te7t l-champ, bla banner khdar.
+- Backend mtfi: banner 7mer "Can't reach the server…". Fleche → `/login`. Alice dakhla → `/forgot-password` kat-rjj3ha l `/home`.
+- Mo9arana m3a Figma: l-hala "sent" **1.82/255** (kol box f blastou, l-texts f 1 px, l-titres 1 px l-fo9 b7al dima); l-form khawi: l-far9 ghir f l-bouton (pale 3la qasd).
+- L-token dyal alice li tsna3 f t-jriba **tms7** mn l-DB.
+
+**Kelmat jdad**
+- **enumeration (user enumeration)**: hajoum fih l-mouhajim kayjarreb emails bach y3ref chkon 3ndou compte; l-7all: dima nfs jawab.
+- **`PageIntroduction`**: widget mchtarak: titre + jomla f fo9 l-page.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1174,7 +1215,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `4322af9` | 1.11 Log in look |
 | `306f407` | 1.12 Log in live |
 | `32dafb3` | 1.13 Token and refresh |
-| (had l-commit) | 1.14 Splash and route guard |
+| `7e99ca3` | 1.14 Splash and route guard |
+| (had l-commit) | 1.15 Forgot password |
 
 ---
 
@@ -1312,3 +1354,5 @@ Kol mini phase katmchi b nfs l-tartib:
 | **route guard** | 9a3ida li katqol wach l-user y9der yfta7 had l-page wla la, w fin ymchi. |
 | **redirect** | f go_router: fonction kat-bddel l-adresse 9bel ma tban l-page. |
 | **placeholder** | page mo2a99ata li kat-bqa hta ntbddlouha b l-page l-7a9i9iya. |
+| **user enumeration** | hajoum: l-mouhajim kayjarreb emails bach y3ref chkon 3ndou compte. L-7all: dima nfs jawab. |
+| **`PageIntroduction`** | widget mchtarak: titre (b kelma italic cyan) + jomla te7tou. |

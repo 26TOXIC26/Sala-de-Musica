@@ -11,6 +11,7 @@ import '../../data/auth_repository.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
@@ -205,7 +206,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _Introduction(),
+                    const PageIntroduction(
+                      title: 'Join the ',
+                      accent: 'room',
+                      copy:
+                          'Create an account to vote on tracks and build '
+                          'playlists with friends.',
+                    ),
                     // Figma (the Log in page): a banner sits under the title,
                     // 24 pixels from the title and from the fields.
                     if (_problem != null) ...[
@@ -285,45 +292,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The title and the short text under it.
-///
-/// Figma: the "Introduction" frame, 10 pixels between the two texts.
-class _Introduction extends StatelessWidget {
-  const _Introduction();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Figma: Title/28/SemiBold, and the word "room" in the italic style
-        // and the cyan color.
-        Text.rich(
-          TextSpan(
-            style: AppText.title28,
-            children: [
-              const TextSpan(text: 'Join the '),
-              TextSpan(
-                text: 'room',
-                style: AppText.title28Italic.copyWith(
-                  color: AppColors.actionPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        // Figma: Body/14/Regular — 22, soft color.
-        Text(
-          'Create an account to vote on tracks and build playlists with '
-          'friends.',
-          style: AppText.body14.copyWith(color: AppColors.textSoft),
-        ),
-      ],
     );
   }
 }

@@ -437,4 +437,57 @@ void main() {
       );
     });
   });
+
+  group('forgotPassword', () {
+    test('sends the email, in lower case and without spaces, to '
+        'POST auth/forgot-password/', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "If that email exists, a password reset link has been sent."}',
+      );
+
+      await _repositoryWith(adapter).forgotPassword('  Alice@42.FR ');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/auth/forgot-password/',
+      );
+      expect(request.data, {'email': 'alice@42.fr'});
+    });
+
+    test('an address that the backend does not accept (400)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"email": ["Enter a valid email address."]}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).forgotPassword('maya@studio..cc'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.fieldErrors['email'],
+                'fieldErrors[email]',
+                'Enter a valid email address.',
+              ),
+        ),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down()).forgotPassword('a@b.cc'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }
