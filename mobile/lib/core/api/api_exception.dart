@@ -16,6 +16,11 @@ enum ApiErrorKind {
   /// 403: the server says "you are not allowed".
   forbidden,
 
+  /// 403 with `needs_verification: true` (log in): the email and the password
+  /// are right, but the email is not verified yet. The user must verify it
+  /// first, so this is not the same as [forbidden].
+  emailNotVerified,
+
   /// 404: it does not exist, or it is private and you cannot see it.
   notFound,
 
@@ -129,8 +134,14 @@ class ApiException implements Exception {
   /// and the body (Dio gives the body already decoded: a `Map`, a `List` or a
   /// `String`).
   factory ApiException.fromResponse({int? statusCode, Object? body}) {
-    final kind = _kindOf(statusCode);
     final data = _decode(body);
+    // The backend says `needs_verification: true` when a user logs in with an
+    // email that is not verified. It is a 403, but it needs its own handling.
+    final needsVerification =
+        statusCode == 403 && data is Map && data['needs_verification'] == true;
+    final kind = needsVerification
+        ? ApiErrorKind.emailNotVerified
+        : _kindOf(statusCode);
 
     // The sentence that the server wrote for the user, if there is one.
     String? text;
@@ -152,9 +163,12 @@ class ApiException implements Exception {
       text = _firstText(data);
     }
 
-    // For these two the app has its own sentence (and its own page). The text
-    // of the server is a technical one ("No Playlist matches the given query.").
-    if (kind == ApiErrorKind.notFound || kind == ApiErrorKind.server) {
+    // For these three the app has its own sentence (and its own page). The text
+    // of the server is a technical one ("No Playlist matches the given query.",
+    // or "...check your inbox (Mailhog)").
+    if (kind == ApiErrorKind.notFound ||
+        kind == ApiErrorKind.server ||
+        kind == ApiErrorKind.emailNotVerified) {
       text = null;
     }
 
@@ -204,6 +218,8 @@ String _defaultMessage(ApiErrorKind kind) {
       return 'Please log in again.';
     case ApiErrorKind.forbidden:
       return 'You are not allowed to do this.';
+    case ApiErrorKind.emailNotVerified:
+      return 'Your email is not verified yet. Check your inbox.';
     case ApiErrorKind.notFound:
       return 'Not found.';
     case ApiErrorKind.conflict:

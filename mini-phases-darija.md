@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.11)
+# Mini phases b Darija (0.1 → 1.12)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -34,7 +34,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.8 | Verify email (l-look) | `df4b97e` | 404 |
 | 1.9 | Saved login (bla screen) | `328258a` | 430 |
 | 1.10 | Verify email (live) | `c36cd7b` | 463 |
-| 1.11 | Log in (l-look) | «1.11 Log in look» (chof `git log`) | 498 |
+| 1.11 | Log in (l-look) | `4322af9` | 498 |
+| 1.12 | Log in (live) | «1.12 Log in live» (chof `git log`) | 523 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1007,6 +1008,49 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.12: Log in (live)
+
+**Chno bghina**: l-bouton "Log in" **kay-sift l-email w l-password l-backend** (`POST auth/login/`). Ila s7a7: l-login kayt-7fed (`AuthController.signIn`) w l-app kat-fta7 **Home**. Ila ghalat (401): banner "Wrong email or password." w **l-joj champat 3ndhom khat l-error**. Ila l-email ma-t-verifach (403): banner "not verified" w "Verify now" kat-fta7 page Verify m3a l-email.
+
+**Achno tzad**
+- `ApiException`: no3 jdid **`emailNotVerified`** (403 m3a `needs_verification: true`). L-jomla dyal l-backend kat-dkker "Mailhog", donc l-app kat-st3mel jomlatha: "Your email is not verified yet. Check your inbox.".
+- `AuthRepository.login(email, password)`: kay-sift `cleanEmail` + l-password kif ktbo l-user; kay-9ra `{tokens, user}` b `AuthSession.fromAnswer`.
+- `loginPasswordError`: l-password khassha **tkon ktouba** (ghir hadchi: compte 9dim y9der ykon 3ndou 9a3ida okhra, w l-backend hwa li kay3ref).
+- **`FormInput`** (controller + focusNode + 9a3ida + `left` + `serverError`) tn9lat men Register l fichier mchtarak `features/auth/form_input.dart` (Register w Login kay-st3mlouh).
+- `LoginPage` daba `ConsumerStatefulWidget`:
+  - **L-bouton kbir pale** hta ykon l-email mzyan w l-password ktouba; l-messages te7t l-champat mor ma l-user ykhrj men l-champ (b7al Register); touche *done* = l-bouton. Spinner + champat pale mli kayt-sna l-backend.
+  - **Login s7i7** → `signIn` → `context.go('/home')`.
+  - **401** → banner error + `hasError` 3la l-joj champat. **403** → banner warning + "Verify now" → `/verify-email?email=...` (m3a l-email nqi). **Mochkil okhra** (ma kayn chbaka, crash, jawab bla tokens) → banner error b jomla dyal l-app.
+  - L-banner w l-khtout kaytmsaw mli l-user kayktb; l-try jdid kay-nsa l-9dim; l-page kat-rj3 l fo9 bach t-bayyen l-banner; ila l-user khrj 9bel l-jawab, l-page kat-ignori.
+  - "Verify now" **ma-kay-siftch email jdid**: l-user 3ndou dak li tsift mli sjjel (wla **Resend email** mor 30 s).
+- Tests: **523** (men 498): `login_live_test.dart` (**16**), repository (**5**), rules (**2**), `ApiException` (**2**).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Test dyal 1.11** ("l-bouton nachit w ma-kaydir walou") ma b9ach s7i7: daba l-bouton pale f l-lowl. *7all*: bddelt l-test (l-bouton kbir daba f `login_live_test.dart`).
+2. **Kssr 3la qasd**: 9 kssrat (401 → banner 3adi, 403 → banner dyal 401, ma-kayt-7fedch l-login, bla garde, l-banner ma-kaytmsach, l-try jdid ma-kay-nsach, nsit `if (!mounted)` (bug dyal 1.10), "Verify now" b l-email ma-nqich, l-champat bla khat error): **kolhom tfshlo test**.
+3. **Chrome**: l-9iyam dyal Figma (`maya@studio.cc` + 10 7orouf) → sna3t compte **ma-t-verifach** b l-API, w b **password ghalat** (401) w b **s7i7** (403) 7ssalt 3la l-joj states b nafs l-9iyam, donc 9arant m3a Figma (1.38 w 1.55 men 255).
+4. **Alice** ktebt `Alice@42.FR` (7orouf kbar 3la qasd): l-app sifto `alice@42.fr` w l-backend (li kay-9ren 7arf b 7arf) 9blo → **rule 14** kat-khdem.
+5. L-comptes dyal t-jriba: **7aydt** `maya@studio.cc` (l-DB rj3at 3 users).
+
+**Kifach tchecki**
+1. `make mobile-test` (**523 tests**) w `make mobile-analyze`.
+2. `make up` (backend + Mailhog) w `make mobile-run`: Home → "Open the Log in page (/login)": dkhl `alice@42.fr` / `Password123!` → **Home**. 3awd b password ghalat → banner + khat error.
+3. Sjjel compte jdid (Register) w **ma-t-verifih**; mor-ha Log in b nafs l-email → banner "not verified" → **Verify now** → page Verify.
+4. Tfi l-backend (`docker stop musicroom_backend`) w jrreb: "Can't reach the server…".
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i):
+- 401: banner "Wrong email or password." w l-joj champat 3ndhom khat l-error (`169,220,229`).
+- 403: banner warning m3a "Verify now" → `/verify-email?email=maya@studio.cc`.
+- Backend mtfi: "Can't reach the server…".
+- `Alice@42.FR` → **Home** (`/home`), w l-tokens mchffrin f l-browser.
+- Mo9arana m3a Figma: wrong password **1.38/255**, not verified **1.55/255**, l-texts ≤ 2 px.
+
+**Kelmat jdad**
+- **`emailNotVerified`**: no3 mochkil: l-password s7i7 walakin l-email ma-t-verifach.
+- **`FormInput`**: sandouq sghir li fih controller + focus + 9a3ida dyal champ.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1039,7 +1083,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `df4b97e` | 1.8 Verify email look |
 | `328258a` | 1.9 Saved login |
 | `c36cd7b` | 1.10 Verify live |
-| (had l-commit) | 1.11 Log in look |
+| `4322af9` | 1.11 Log in look |
+| (had l-commit) | 1.12 Log in live |
 
 ---
 
@@ -1060,7 +1105,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |
 | — | Figma ma fihch pill dyal "Can't reach the server". N-zidouha f Figma? | `plan.md` 4.6 |
 | 0.10 | L-install kan kbir (~17 GB f l-home, machi ~3 GB): wach n7aydou chi 7aja (mataln `snapshots` ~2.5 GB)? | `plan.md` 2.5 |
-| D4 | App dyal **release**: wach n-mn3o `http://` (ghir `https://`)? Daba kat-9bl joj. (Kan-qtarah: iyeh. **Daba kay-7bss 1.12**: l-app kat-sift password mn 1.7, w page Log in ghadi tsift-o tani.) | `plan.md` (Phase 0 check report) |
+| D4 | App dyal **release**: wach n-mn3o `http://` (ghir `https://`)? Daba kat-9bl joj. (Kan-qtarah: iyeh; walakin hadchi kay-7bss l-app dyal release 3la backend local b `http://`, donc ma-bddeltch walou bla jawabk. Register w Log in joj kay-siftou password.) | `plan.md` (Phase 0 check report) |
 | — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
@@ -1168,3 +1213,5 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`TapGestureRecognizer`** | kay-sm3 tap 3la juz2 men text (l-link). |
 | **profile build** | build `--profile` (b7al release walakin `kReleaseMode` = false) bach nchoufo f Chrome l-7ajat dyal debug. |
 | **`kReleaseMode`** | `true` f release: kan-st3mlouha bach nkhbbiw l-7ajat dyal debug. |
+| **`emailNotVerified`** | no3 mochkil: l-password s7i7 walakin l-email ma-t-verifach. |
+| **`FormInput`** | sandouq sghir li fih controller + focus + 9a3ida dyal champ. |

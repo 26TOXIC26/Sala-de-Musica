@@ -5,8 +5,8 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
-/// The calls of the account: Register, Verify email and Resend the email. Log
-/// in and the others come in the next mini phases.
+/// The calls of the account: Register, Verify email, Resend the email and Log
+/// in. The others come in the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -42,6 +42,31 @@ class AuthRepository {
     // The answer is `{message, user: {id, email, ...}}`. If it ever looks
     // different, the email that we sent is the best we have.
     return _savedEmail(response.data) ?? sentEmail;
+  }
+
+  /// Logs in: `POST auth/login/`. The email is sent through [cleanEmail], the
+  /// password as it was typed.
+  ///
+  /// Gives back the login (the two tokens).
+  ///
+  /// Throws an [ApiException] when it fails: `unauthorized` (401) says the email
+  /// or the password is wrong, and `emailNotVerified` (403) says that the
+  /// account exists and the password is right, but the email must be verified
+  /// first.
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _post('auth/login/', {
+      'email': cleanEmail(email),
+      'password': password,
+    });
+    final session = AuthSession.fromAnswer(response.data);
+    if (session == null) {
+      // The backend said "yes" but did not give the login. We cannot go on.
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return session;
   }
 
   /// Checks the code of the email: `POST auth/verify-email/`. If the code is

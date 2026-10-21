@@ -42,6 +42,43 @@ void main() {
       expect(problem.fieldErrors, isEmpty);
     });
 
+    test('403 with needs_verification is its own kind, with our sentence', () {
+      // What the real backend sends for a login with an email that is not
+      // verified (we asked it, 2026-10-21).
+      final problem = answer(403, {
+        'error': 'Email is not verified. Please check your inbox (Mailhog).',
+        'needs_verification': true,
+      });
+
+      expect(problem.kind, ApiErrorKind.emailNotVerified);
+      expect(problem.statusCode, 403);
+      // The sentence of the server talks about Mailhog: not for a user.
+      expect(
+        problem.message,
+        'Your email is not verified yet. Check your inbox.',
+      );
+      expect(problem.fieldErrors, isEmpty);
+    });
+
+    test('needs_verification must be true and the status must be 403', () {
+      expect(
+        answer(403, {'error': 'No.', 'needs_verification': false}).kind,
+        ApiErrorKind.forbidden,
+      );
+      expect(
+        answer(403, {'error': 'No.', 'needs_verification': 'yes'}).kind,
+        ApiErrorKind.forbidden,
+      );
+      expect(
+        answer(400, {'error': 'No.', 'needs_verification': true}).kind,
+        ApiErrorKind.invalid,
+      );
+      expect(
+        answer(403, {'error': 'Only the creator.'}).message,
+        'Only the creator.',
+      );
+    });
+
     test('409 (playlist order) ignores the extra keys of the body', () {
       final problem = answer(409, {
         'error': 'The playlist changed. Reload it.',

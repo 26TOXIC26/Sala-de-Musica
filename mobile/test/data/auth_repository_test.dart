@@ -289,4 +289,90 @@ void main() {
       );
     });
   });
+
+  group('login', () {
+    test('sends the email in lower case and the password as typed, and gives '
+        'back the login', () async {
+      final adapter = FakeHttpAdapter.answers(200, _verified);
+
+      final session = await _repositoryWith(adapter)
+          .login(email: '  Alice@42.FR ', password: ' Password123! ');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.uri.toString(), 'http://localhost:8000/api/auth/login/');
+      expect(request.data, {
+        'email': 'alice@42.fr',
+        'password': ' Password123! ',
+      });
+      expect(
+        session,
+        const AuthSession(
+          accessToken: 'access-token-1',
+          refreshToken: 'refresh-token-1',
+        ),
+      );
+    });
+
+    test('a wrong email or password (401)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        401,
+        '{"error": "Invalid email or password."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).login(email: 'a@b.cc', password: 'x'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.unauthorized)
+              .having((e) => e.statusCode, 'statusCode', 401),
+        ),
+      );
+    });
+
+    test(
+      'an email that is not verified (403 with needs_verification)',
+      () async {
+        final adapter = FakeHttpAdapter.answers(
+          403,
+          '{"error": "Email is not verified. Please check your inbox (Mailhog).", '
+          '"needs_verification": true}',
+        );
+
+        await expectLater(
+          _repositoryWith(adapter).login(email: 'a@b.cc', password: 'x'),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.emailNotVerified,
+            ),
+          ),
+        );
+      },
+    );
+
+    test('an answer without the tokens is an error, not a login', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{"user": {}}');
+
+      await expectLater(
+        _repositoryWith(adapter).login(email: 'a@b.cc', password: 'x'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down())
+            .login(email: 'a@b.cc', password: 'x'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }

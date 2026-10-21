@@ -88,6 +88,20 @@ void main() {
     });
   });
 
+  group('loginPasswordError', () {
+    test('an empty password, or only spaces, is a problem', () {
+      expect(loginPasswordError(''), 'Write your password.');
+      expect(loginPasswordError('     '), 'Write your password.');
+    });
+
+    test('any written password is fine: the backend knows if it is right', () {
+      expect(loginPasswordError('x'), isNull);
+      expect(loginPasswordError('short'), isNull); // an old account may have it
+      expect(loginPasswordError('Password123!'), isNull);
+      expect(loginPasswordError(' with spaces inside '), isNull);
+    });
+  });
+
   group('passwordError', () {
     test('the minimum is 8 characters, like the backend', () {
       expect(minPasswordLength, 8);

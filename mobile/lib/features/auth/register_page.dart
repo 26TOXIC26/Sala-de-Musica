@@ -15,6 +15,8 @@ import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
 
+import 'form_input.dart';
+
 /// The Register page: a new user makes an account.
 ///
 /// Figma: "Music Room — Register" (`17:48555`).
@@ -43,9 +45,9 @@ class RegisterPage extends ConsumerStatefulWidget {
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   // The 3 fields, each with its rule (the rules are in `field_rules.dart`).
-  final _name = _FormInput(displayNameError);
-  final _email = _FormInput(emailError);
-  final _password = _FormInput(passwordError);
+  final _name = FormInput(displayNameError);
+  final _email = FormInput(emailError);
+  final _password = FormInput(passwordError);
 
   /// Moves the page up and down. We need it to go back to the top when a
   /// problem shows (see `_showProblem`).
@@ -58,7 +60,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   /// shown in a banner. `null` means: nothing to say.
   String? _problem;
 
-  List<_FormInput> get _inputs => [_name, _email, _password];
+  List<FormInput> get _inputs => [_name, _email, _password];
 
   /// Can the user press the big button? Only when the 3 values are fine.
   bool get _isValid => _inputs.every((input) => input.isValid);
@@ -80,7 +82,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     super.dispose();
   }
 
-  void _onFocusChanged(_FormInput input) {
+  void _onFocusChanged(FormInput input) {
     // The user left the field. From now on it shows its message (if it has one).
     // `mounted` is false when the page is closing: then there is nothing to draw.
     if (mounted && !input.focusNode.hasFocus && !input.left) {
@@ -91,7 +93,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   /// The text of [input] changed. The old message of the backend is not true
   /// any more, and a message (or the big button) may change, so draw the page
   /// again.
-  void _onChanged(_FormInput input) {
+  void _onChanged(FormInput input) {
     setState(() => input.serverError = null);
   }
 
@@ -284,47 +286,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         ),
       ),
     );
-  }
-}
-
-/// One field of the form: its text, its focus, and its rule.
-///
-/// We make the controller and the focus node here (and not inside the field),
-/// because the page needs them: the page reads the text to check it, and the
-/// page hears when the user leaves the field.
-class _FormInput {
-  _FormInput(this.rule);
-
-  /// The rule of this field: gets the text, returns the problem as a sentence,
-  /// or `null` when the text is fine.
-  final String? Function(String text) rule;
-
-  /// Holds the text of the field.
-  final controller = TextEditingController();
-
-  /// Tells if the cursor is in the field.
-  final focusNode = FocusNode();
-
-  /// `true` after the user has been in the field and left it. Before that, the
-  /// field shows no message.
-  bool left = false;
-
-  /// A problem that the backend found in this field (for example *This email
-  /// is already used*). It stays until the user changes the text, or sends the
-  /// form again.
-  String? serverError;
-
-  /// Is the text fine now? (Only our own rule: what the backend says is
-  /// another thing.)
-  bool get isValid => rule(controller.text) == null;
-
-  /// The message to show under the field, or `null` for no message. The word
-  /// of the backend comes first.
-  String? get message => serverError ?? (left ? rule(controller.text) : null);
-
-  void dispose() {
-    controller.dispose();
-    focusNode.dispose();
   }
 }
 

@@ -44,6 +44,17 @@ String? emailError(String text) {
   return null;
 }
 
+/// The password of the Log in page: it must be written. Nothing more: an old
+/// account may have another rule, and the backend says if it is wrong.
+///
+/// Spaces around do not count (the backend removes them).
+String? loginPasswordError(String text) {
+  if (text.trim().isEmpty) {
+    return 'Write your password.';
+  }
+  return null;
+}
+
 /// The password must have at least [minPasswordLength] characters.
 ///
 /// Spaces at the start and at the end do not count: the backend removes them

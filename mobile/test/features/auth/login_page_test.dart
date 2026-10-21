@@ -399,18 +399,15 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
     });
 
-    testWidgets('the buttons look active and do nothing yet', (tester) async {
+    testWidgets('the other buttons look active and do nothing yet', (
+      tester,
+    ) async {
       await _openLogin(tester, problem: 'not-verified');
 
-      expect(
-        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
-        isNotNull,
-      );
-      await tester.tap(find.byType(PrimaryButton));
+      // (The big button waits for the values: see `login_live_test.dart`.)
       await tester.tap(find.text('Google'));
       await tester.tap(find.text('Facebook'));
       await tester.tap(find.text('Forgot password?'));
-      await tester.tap(find.text('Verify now'));
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginPage), findsOneWidget);
