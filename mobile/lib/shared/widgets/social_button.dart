@@ -41,6 +41,7 @@ class SocialButton extends StatelessWidget {
     super.key,
     required this.provider,
     required this.onPressed,
+    this.background,
     this.isLoading = false,
     this.statesController,
   });
@@ -50,6 +51,10 @@ class SocialButton extends StatelessWidget {
 
   /// What happens on a tap. `null` means: the button is disabled.
   final VoidCallback? onPressed;
+
+  /// The color of the button. `null` is the card color (Register and Log in).
+  /// The Welcome page of Figma uses the chip color.
+  final Color? background;
 
   /// `true`: a spinner instead of the text, and taps do nothing.
   final bool isLoading;
@@ -73,7 +78,7 @@ class SocialButton extends StatelessWidget {
       // Figma: Body/12/Medium.
       textStyle: AppText.body12Medium,
       foreground: AppColors.textPrimary,
-      background: AppColors.surfaceCard,
+      background: background ?? AppColors.surfaceCard,
       height: 48,
       radius: 12,
       fillWidth: true,

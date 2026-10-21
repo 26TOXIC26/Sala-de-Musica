@@ -24,6 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
@@ -46,6 +47,10 @@ ProviderContainer _container(WidgetTester tester) {
 }
 
 void main() {
+  // Welcome is the page that a user who is not signed in lands on, and it has long
+  // texts: use the real fonts so that nothing overflows.
+  setUpAll(loadAppFonts);
+
   group('a user who is signed out', () {
     testWidgets('starts on Welcome, and never sees the splash page', (
       tester,

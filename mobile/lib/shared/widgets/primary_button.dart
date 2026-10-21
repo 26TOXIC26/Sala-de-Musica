@@ -29,6 +29,8 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.large,
     this.iconAsset,
+    this.gap = 6,
+    this.letterSpacing,
     this.isLoading = false,
     this.statesController,
   });
@@ -44,6 +46,14 @@ class PrimaryButton extends StatelessWidget {
 
   /// An SVG file of `assets/icons`, shown on the left of the text.
   final String? iconAsset;
+
+  /// The space between the icon and the text (6 pixels in the component; the
+  /// Welcome page of Figma has 8).
+  final double gap;
+
+  /// The space between the letters. `null` is the one of the component (none).
+  /// The Welcome page of Figma has 0.35 on its button.
+  final double? letterSpacing;
 
   /// `true`: a spinner instead of the text, and taps do nothing.
   final bool isLoading;
@@ -62,12 +72,15 @@ class PrimaryButton extends StatelessWidget {
       statesController: statesController,
       iconAsset: iconAsset,
       iconColor: AppColors.textOnPrimary,
+      gap: gap,
       background: AppColors.actionPrimary,
       foreground: AppColors.textOnPrimary,
       // Figma: Body/14/Semi Bold — 20 (big), Body/12/Semi Bold — 20 (small).
-      textStyle: large
-          ? AppText.body14SemiBold.copyWith(height: 20 / 14)
-          : AppText.body12SemiBold,
+      textStyle:
+          (large
+                  ? AppText.body14SemiBold.copyWith(height: 20 / 14)
+                  : AppText.body12SemiBold)
+              .copyWith(letterSpacing: letterSpacing),
       height: large ? 52 : 32,
       radius: large ? 14 : 999,
       fillWidth: large,

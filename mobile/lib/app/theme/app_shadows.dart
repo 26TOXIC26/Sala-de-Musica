@@ -22,6 +22,10 @@ class AppShadows {
   static const Color _black15 = Color(0x26000000);
   static const Color _black40 = Color(0x66000000);
 
+  /// Black at 25% and at 10%: the shadows of the Welcome page.
+  static const Color _black25 = Color(0x40000000);
+  static const Color _black10 = Color(0x1A000000);
+
   /// Turns the blur of Figma into the `blurRadius` of Flutter.
   static double _radius(double figmaBlur) => (figmaBlur / 2 - 0.5) / 0.57735;
 
@@ -32,6 +36,36 @@ class AppShadows {
       color: _black15,
       offset: const Offset(0, 4),
       blurRadius: _radius(12),
+    ),
+  ];
+
+  /// The big picture card of the Welcome page. Figma: `0 25 50` with a spread
+  /// of -12, at 25% black. (A negative spread makes the shadow smaller than the
+  /// card, so it only shows under it.)
+  static List<BoxShadow> get heroCard => [
+    BoxShadow(
+      color: _black25,
+      offset: const Offset(0, 25),
+      blurRadius: _radius(50),
+      spreadRadius: -12,
+    ),
+  ];
+
+  /// A small thing that floats over a picture (the pills and the logo tile of
+  /// the Welcome page). Figma: two shadows, `0 2 4` with a spread of -2 and
+  /// `0 4 6` with a spread of -1, both at 10% black.
+  static List<BoxShadow> get floating => [
+    BoxShadow(
+      color: _black10,
+      offset: const Offset(0, 2),
+      blurRadius: _radius(4),
+      spreadRadius: -2,
+    ),
+    BoxShadow(
+      color: _black10,
+      offset: const Offset(0, 4),
+      blurRadius: _radius(6),
+      spreadRadius: -1,
     ),
   ];
 

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.16)
+# Mini phases b Darija (0.1 → 1.17)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -39,7 +39,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.13 | Token f kol call w refresh | `32dafb3` | 556 |
 | 1.14 | Splash, keep me signed in w route guard | `7e99ca3` | 626 |
 | 1.15 | Forgot password (look w live) | `206ec71` | 660 |
-| 1.16 | Reset password w Password updated | «1.16 Reset password» (chof `git log`) | 719 |
+| 1.16 | Reset password w Password updated | `20e0fb9` | 719 |
+| 1.17 | Welcome (l-look w l-links) | «1.17 Welcome look» (chof `git log`) | 761 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1223,6 +1224,47 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.17: Welcome (l-look w l-links)
+
+**Chno bghina**: l-page dyal **Welcome** l-7a9i9iya (mn Figma `1:2487`) kat-tbddl l-page l-mo2a99ata dyal 1.14: carte kbira dyal tswira, titre "Music sounds better together.", carte dyal "NOW STREAMING NEARBY", boutonat "Create account" w "Log in with Email", Google/Facebook, w l-kteba sghira. "Create account" kayfta7 Register w "Log in with Email" kayfta7 Login.
+
+**Achno tzad**
+- 3 fichiers f `features/welcome/`: `welcome_page.dart` (l-page, l-titre, l-kteba), `welcome_hero.dart` (carte dyal tswira) w `welcome_teaser_card.dart`.
+- L-page **tawila (929.5 px)**, 3la hadchi kat-**scroll**.
+- **Hero card** (350 × 320): tswira (mkt3a mn l-west = `BoxFit.cover`) + **voile** b lon dyal l-page (100% f te7t, 75% f l-west, 30% f foug) + 2 pills dyal **zjaj** (blur) + logo (tile 40 + noqta khdra + "Music Room" + "Session Hub v2.4").
+- **Teaser card** (350 × 82), **tswira ma-3ndhach data 7a9i9i**: user bla login ma-y9drch yqra l-events (plan 5.1), donc dima kat-wri nfs l-room, w ma-kat-dir walou mli tdghat 3liha.
+- **Assets jdad**: dossier `assets/images/` (5 tsawer li f Figma: hero + 3 wjouh + miniature), 6 icons SVG mn Figma, w **font Plus Jakarta Sans Bold** (Figma kat-st3mlha f had l-frame l-titre w "Music Room").
+- 2 ombres jdad f theme: `AppShadows.heroCard` w `AppShadows.floating`.
+- **Options jdad f widgets mchtarkin** (l-frame dyal Welcome mn l-frames l-9dom w fiha chwiya dyal 7ajat mkhtalfa): `LabeledDivider(color, gap)`, `SocialButton(background)`, `SocialSignIn(dividerColor, dividerGap, buttonBackground)`, `PrimaryButton(gap, letterSpacing)`, `SecondaryButton(gap, letterSpacing, iconColor)`. L-9iyam l-default hiya dyal l-component, donc l-pages l-okhra ma-tbdlch.
+- Tests: **761** (men 719): `welcome_page_test.dart` (**30**) + tests dyal l-options.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Miniature dyal teaser kant zr9a**: f Figma l-layer "Overlay" kay-st3mel **blend mode overlay**, w ana dert voile 3adi. *7all*: `ColorFiltered(... BlendMode.overlay)`; daba l-lon l-moyen dyal miniature **b7al Figma** (45.9, 37.1, 25.8 mo9abil 46.2, 37.2, 25.6).
+2. **Boutonat dyal Welcome 9sar b 6 px**: Figma 3ndha `letter spacing` (0.35 w 0.14) li ma-kaynch f l-component → zedt `letterSpacing` option.
+3. **Khat sghir fatah 7ol l-carte** (tahta): l-`fill` li kan ta7t l-tswira kayban f l-7afa l-mdawra (anti-aliasing) 7it l-9a3 dyal l-tswira kaykhwi 3la lon l-page → 7aydt l-fill (b9at ghir l-ombre).
+4. **L-gap 25.125 ghalat**: Flutter kay-7ssb stor l-copy b **23 px** (b7al Figma: 46 l-2 stor) w machi 22.75 → l-gap sar **24.625**.
+5. **L-lockup (logo + smiya) kan 2.5 px ta7t Figma**: Figma 3ndha 2.5 px dyal fra8 te7t l-kteba (46 m3a l-fra8) → zedt padding.
+6. **Kssr 3la qasd**: 27 kssra (titre SemiBold, gap, Create account kayfta7 Login, ma-kayfta7ch, tswira mmdoda, voile 50%, corners 12, "12 active" machi khdra, wjouh 14 px, wjouh mbddlin, lockup, noqta, boutonat Google ma-ghm9ine-ch, gap dyal l-ligne, ma-kayn underline, kteba 2 px, gap dyal icon, envelope, lock ma-kayt-lfach, voile dyal miniature, label ma-khdarch, guests ma-cyan, lockup 10 px, zjaj bla blur, badge kharj...) — **kolhom tfshlo test**. **2** ma-tfshlouch f l-lowl (blur w transparence dyal l-pills) → zedt assertion.
+7. **L-scratchpad tms7** (les scripts dyal Chrome li kunt sna3t): 3awdt sna3t-hom (ma-3ndhom 7ta 3laqa b l-repo).
+
+**Kifach tchecki**
+1. `make mobile-test` (**761 tests**) w `make mobile-analyze`.
+2. `make mobile-run`: bla login (Clear site data) → `/welcome`: scroll l-te7t, "Create account" → Register, "Log in with Email" → Login, Google/Facebook ma-kaydiru walou.
+3. Qarn m3a Figma `1:2487` (390 × 930 f Chrome).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, build profile, 390 × 930):
+- Bla login: `/` → `/welcome`. "Create account" → `/register`, "Log in with Email" → `/login`, les fleches kat-rj3o l `/welcome`; Google w Facebook walou.
+- Mo9arana m3a Figma: **3.7/255** f l-tswira kamla (carte kbira 1.8, teaser 6.5, Create account 1.3, Log in 1.7); l-textat f 1-2 px (l-titre 1-2 px l-fo9 b7al dima, chof 4.6).
+
+**Kelmat jdad**
+- **hero card**: l-carte kbira dyal tswira f foug l-page.
+- **voile (scrim)**: tbaqa dyal lon 3la tswira bach l-ktaba tban mzyan.
+- **blend mode (overlay)**: tari9a bach 2 alwan yt7ddo (overlay kat-khelli l-tswira dakna).
+- **zjaj (frosted glass / blur)**: khalfia mdababa mn wra.
+- **raw values**: 9iyam mktouba b yedd f Figma bla style m3rouf.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1260,7 +1302,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `32dafb3` | 1.13 Token and refresh |
 | `7e99ca3` | 1.14 Splash and route guard |
 | `206ec71` | 1.15 Forgot password |
-| (had l-commit) | 1.16 Reset password |
+| `20e0fb9` | 1.16 Reset password |
+| (had l-commit) | 1.17 Welcome look |
 
 ---
 
@@ -1402,3 +1445,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`PageIntroduction`** | widget mchtarak: titre (b kelma italic cyan) + jomla te7tou (optional). |
 | **clipboard** | l-blasa dyal telifoun li kaykhzzen fiha dak li copiti (3la 7ssab "Paste"). |
 | **code mra wa7da (single-use)** | l-backend kaymsa7 l-code mor ma-ystkhdm, donc ma-kaykhdemch tani. |
+| **hero card** | l-carte kbira dyal tswira f foug l-page. |
+| **voile (scrim)** | tbaqa dyal lon 3la tswira bach l-ktaba tban mzyan. |
+| **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
+| **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |

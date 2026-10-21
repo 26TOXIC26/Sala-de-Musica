@@ -48,6 +48,9 @@ class SecondaryButton extends StatelessWidget {
     required this.onPressed,
     this.kind = SecondaryButtonKind.chip,
     this.iconAsset,
+    this.iconColor,
+    this.gap = 6,
+    this.letterSpacing,
     this.isLoading = false,
     this.statesController,
   });
@@ -62,8 +65,20 @@ class SecondaryButton extends StatelessWidget {
   final SecondaryButtonKind kind;
 
   /// An SVG file of `assets/icons`, shown on the left of the text. It takes
-  /// the color of the text.
+  /// the color of the text, or [iconColor].
   final String? iconAsset;
+
+  /// The color of the icon. `null` is the color of the text. (On the Welcome
+  /// page of Figma the envelope is a little softer than the text.)
+  final Color? iconColor;
+
+  /// The space between the icon and the text (6 pixels in the component; the
+  /// Welcome page of Figma has 8).
+  final double gap;
+
+  /// The space between the letters. `null` is the one of the component (none).
+  /// The Welcome page of Figma has 0.14 on its button.
+  final double? letterSpacing;
 
   /// `true`: a spinner instead of the text, and taps do nothing.
   final bool isLoading;
@@ -129,8 +144,9 @@ class SecondaryButton extends StatelessWidget {
       isLoading: isLoading,
       statesController: statesController,
       iconAsset: iconAsset,
-      iconColor: foreground,
-      textStyle: textStyle,
+      iconColor: iconColor ?? foreground,
+      gap: gap,
+      textStyle: textStyle.copyWith(letterSpacing: letterSpacing),
       foreground: foreground,
       background: background,
       border: border,

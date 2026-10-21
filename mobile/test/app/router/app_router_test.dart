@@ -18,6 +18,7 @@ import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
 /// The address that the app shows now, for example `/events`.
@@ -34,7 +35,20 @@ Finder _tab(String label) {
   );
 }
 
+/// Opens the Welcome page in a window that is tall enough for the whole page
+/// (it is 930 pixels high, and the developer links are under it).
+Future<GoRouter> _openWelcome(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 1100);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  return pumpApp(tester, location: AppRoutes.welcome);
+}
+
 void main() {
+  // The Welcome page has long texts: with the real fonts they have their real
+  // width (the test font is much wider and would make rows overflow).
+  setUpAll(loadAppFonts);
+
   testWidgets('the app opens on the Home tab', (tester) async {
     final router = await pumpApp(tester);
 
@@ -241,7 +255,7 @@ void main() {
   testWidgets('the Welcome page opens Log in, and the back arrow comes back', (
     tester,
   ) async {
-    final router = await pumpApp(tester, location: AppRoutes.welcome);
+    final router = await _openWelcome(tester);
 
     await tester.tap(find.text('Log in with Email'));
     await tester.pumpAndSettle();
@@ -257,7 +271,7 @@ void main() {
   testWidgets(
     'the Welcome page opens Register, and the back arrow comes back',
     (tester) async {
-      final router = await pumpApp(tester, location: AppRoutes.welcome);
+      final router = await _openWelcome(tester);
 
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
@@ -275,7 +289,7 @@ void main() {
     'the Welcome page opens Settings, and the back arrow goes back to '
     'Welcome (a user who is not signed in has no Profile tab)',
     (tester) async {
-      final router = await pumpApp(tester, location: AppRoutes.welcome);
+      final router = await _openWelcome(tester);
 
       await tester.tap(find.text('Open Settings (/settings)'));
       await tester.pumpAndSettle();

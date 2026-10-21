@@ -39,10 +39,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # The icons exported from Figma as SVG files. A folder name with a `/` at the
-  # end means: take every file inside it.
+  # The icons exported from Figma as SVG files, and the pictures of the design
+  # (the Welcome page). A folder name with a `/` at the end means: take every
+  # file inside it.
   assets:
     - assets/icons/
+    - assets/images/
 
   # The fonts of the design (see assets/fonts/README.md).
   # `weight` tells Flutter which file to use for FontWeight.w400, w500 and so on.
@@ -59,6 +61,8 @@ flutter:
       fonts:
         - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
           weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
         - asset: assets/fonts/PlusJakartaSans-SemiBoldItalic.ttf
           weight: 600
           style: italic

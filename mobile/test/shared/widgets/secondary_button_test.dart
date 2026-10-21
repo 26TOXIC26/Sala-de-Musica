@@ -182,4 +182,69 @@ void main() {
 
     expect(_style(tester).backgroundColor!.resolve({}), AppColors.surfaceChip);
   });
+
+  testWidgets('the icon can have its own color and a gap of 8 (Welcome page)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(
+        SecondaryButton(
+          kind: SecondaryButtonKind.card,
+          label: 'Log in with Email',
+          iconAsset: 'assets/icons/envelope.svg',
+          iconColor: AppColors.textSoft,
+          gap: 8,
+          onPressed: () {},
+        ),
+      ),
+    );
+
+    final icon = tester.getRect(find.byType(SvgPicture));
+    final text = tester.getRect(find.text('Log in with Email'));
+    expect(text.left - icon.right, closeTo(8, 0.01));
+    final filter = tester
+        .widget<SvgPicture>(find.byType(SvgPicture))
+        .colorFilter;
+    expect(filter, ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn));
+  });
+
+  testWidgets('the letters can be a little apart (Welcome page)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(
+        SecondaryButton(
+          kind: SecondaryButtonKind.card,
+          label: 'Log in with Email',
+          letterSpacing: 0.14,
+          onPressed: () {},
+        ),
+      ),
+    );
+
+    expect(_textStyle(tester, 'Log in with Email').letterSpacing, 0.14);
+  });
+
+  testWidgets('without an icon color the icon has the color of the text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(
+        SecondaryButton(
+          kind: SecondaryButtonKind.card,
+          label: 'Log in with Email',
+          iconAsset: 'assets/icons/envelope.svg',
+          onPressed: () {},
+        ),
+      ),
+    );
+
+    final filter = tester
+        .widget<SvgPicture>(find.byType(SvgPicture))
+        .colorFilter;
+    expect(filter, ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn));
+    final icon = tester.getRect(find.byType(SvgPicture));
+    final text = tester.getRect(find.text('Log in with Email'));
+    expect(text.left - icon.right, closeTo(6, 0.01));
+  });
 }

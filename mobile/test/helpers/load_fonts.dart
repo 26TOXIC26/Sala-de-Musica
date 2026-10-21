@@ -21,6 +21,7 @@ Future<void> loadAppFonts() async {
     'Plus Jakarta Sans': [
       'assets/fonts/PlusJakartaSans-SemiBold.ttf',
       'assets/fonts/PlusJakartaSans-SemiBoldItalic.ttf',
+      'assets/fonts/PlusJakartaSans-Bold.ttf',
     ],
   };
 

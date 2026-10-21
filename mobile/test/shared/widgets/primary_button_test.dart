@@ -197,4 +197,55 @@ void main() {
       expect(find.byType(SvgPicture), findsNothing);
     });
   });
+
+  testWidgets('the gap between the icon and the text can be 8 (Welcome page)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(
+        PrimaryButton(
+          label: 'Create account',
+          iconAsset: 'assets/icons/music_note.svg',
+          gap: 8,
+          onPressed: () {},
+        ),
+      ),
+    );
+
+    final icon = tester.getRect(find.byType(SvgPicture));
+    final text = tester.getRect(find.text('Create account'));
+    expect(text.left - icon.right, closeTo(8, 0.01));
+  });
+
+  testWidgets('the letters can be a little apart (Welcome page)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(
+        PrimaryButton(
+          label: 'Create account',
+          letterSpacing: 0.35,
+          onPressed: () {},
+        ),
+      ),
+    );
+
+    expect(_textStyle(tester, 'Create account').letterSpacing, 0.35);
+  });
+
+  testWidgets('the gap is 6 by default (Figma component)', (tester) async {
+    await tester.pumpWidget(
+      _page(
+        PrimaryButton(
+          label: 'Create account',
+          iconAsset: 'assets/icons/music_note.svg',
+          onPressed: () {},
+        ),
+      ),
+    );
+
+    final icon = tester.getRect(find.byType(SvgPicture));
+    final text = tester.getRect(find.text('Create account'));
+    expect(text.left - icon.right, closeTo(6, 0.01));
+  });
 }

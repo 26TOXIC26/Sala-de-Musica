@@ -32,6 +32,32 @@ void main() {
       expect(shadow.color, AppColors.effectTealGlow);
     });
 
+    test('heroCard is Figma 0 25 50, spread -12, at 25% black', () {
+      final shadow = AppShadows.heroCard.single;
+
+      expect(shadow.offset, const Offset(0, 25));
+      expect(shadow.blurSigma, closeTo(50 / 2, 0.01));
+      expect(shadow.spreadRadius, -12);
+      expect(shadow.color.a, closeTo(0.25, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test('floating is Figma 0 2 4 (spread -2) and 0 4 6 (spread -1), 10%', () {
+      final shadows = AppShadows.floating;
+
+      expect(shadows, hasLength(2));
+      expect(shadows[0].offset, const Offset(0, 2));
+      expect(shadows[0].blurSigma, closeTo(4 / 2, 0.01));
+      expect(shadows[0].spreadRadius, -2);
+      expect(shadows[1].offset, const Offset(0, 4));
+      expect(shadows[1].blurSigma, closeTo(6 / 2, 0.01));
+      expect(shadows[1].spreadRadius, -1);
+      for (final shadow in shadows) {
+        expect(shadow.color.a, closeTo(0.10, 0.005));
+        expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+      }
+    });
+
     test('bottomBar is Figma 0 -4 20 at 40% black', () {
       final shadow = AppShadows.bottomBar.single;
 

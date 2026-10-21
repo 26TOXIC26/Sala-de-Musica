@@ -85,4 +85,37 @@ void main() {
       expect(tester.getCenter(_rules().at(i)).dy, closeTo(textCenter, 0.51));
     }
   });
+
+  testWidgets('the Welcome page can change the color of the text and the gap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 350,
+              child: LabeledDivider(
+                label: 'OR CONNECT WITH',
+                color: AppColors.textMuted,
+                gap: 16,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.widget<Text>(find.text('OR CONNECT WITH')).style!.color,
+      AppColors.textMuted,
+    );
+    // 16 pixels between the text and each line.
+    final text = tester.getRect(find.text('OR CONNECT WITH'));
+    final rules = _rules();
+    expect(text.left - tester.getRect(rules.at(0)).right, closeTo(16, 0.01));
+    expect(tester.getRect(rules.at(1)).left - text.right, closeTo(16, 0.01));
+  });
 }

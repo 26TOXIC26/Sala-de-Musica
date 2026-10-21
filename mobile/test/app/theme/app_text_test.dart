@@ -167,13 +167,14 @@ void main() {
   });
 
   group('the fonts', () {
-    test('the 5 font files are in the app and are real fonts', () async {
+    test('the 6 font files are in the app and are real fonts', () async {
       const files = [
         'assets/fonts/Inter-Regular.ttf',
         'assets/fonts/Inter-Medium.ttf',
         'assets/fonts/Inter-SemiBold.ttf',
         'assets/fonts/PlusJakartaSans-SemiBold.ttf',
         'assets/fonts/PlusJakartaSans-SemiBoldItalic.ttf',
+        'assets/fonts/PlusJakartaSans-Bold.ttf',
       ];
 
       for (final path in files) {

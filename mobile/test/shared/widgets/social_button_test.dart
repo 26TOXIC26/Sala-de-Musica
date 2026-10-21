@@ -123,4 +123,21 @@ void main() {
         .toList();
     expect(sizes, [const Size(169, 48), const Size(169, 48)]);
   });
+
+  testWidgets('the Welcome page can give it another color', (tester) async {
+    await tester.pumpWidget(
+      _page(
+        SizedBox(
+          width: 169,
+          child: SocialButton(
+            provider: SocialProvider.google,
+            onPressed: () {},
+            background: AppColors.surfaceChip,
+          ),
+        ),
+      ),
+    );
+
+    expect(_style(tester).backgroundColor!.resolve({}), AppColors.surfaceChip);
+  });
 }

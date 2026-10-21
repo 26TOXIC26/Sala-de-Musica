@@ -11,11 +11,25 @@ import '../../app/theme/app_text.dart';
 ///
 /// Figma types the text in capital letters, so [label] must be in capital
 /// letters too: `LabeledDivider(label: 'OR CONNECT WITH')`.
+///
+/// The Welcome page of Figma draws it a little differently (a quieter text and
+/// 16 pixels of space instead of 14): [color] and [gap] are for that.
 class LabeledDivider extends StatelessWidget {
-  const LabeledDivider({super.key, required this.label});
+  const LabeledDivider({
+    super.key,
+    required this.label,
+    this.color = AppColors.textSoft,
+    this.gap = 14,
+  });
 
   /// The text in the middle.
   final String label;
+
+  /// The color of the text.
+  final Color color;
+
+  /// The space between the text and each line.
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
@@ -31,17 +45,14 @@ class LabeledDivider extends StatelessWidget {
     return Row(
       children: [
         rule,
-        const SizedBox(width: 14),
+        SizedBox(width: gap),
         Text(
           label,
           // Figma: "Label/12/Medium — Auto tracking 0.6". "Auto" gives a line
           // of 15 pixels for a text of 12.
-          style: AppText.label.copyWith(
-            color: AppColors.textSoft,
-            height: 15 / 12,
-          ),
+          style: AppText.label.copyWith(color: color, height: 15 / 12),
         ),
-        const SizedBox(width: 14),
+        SizedBox(width: gap),
         rule,
       ],
     );

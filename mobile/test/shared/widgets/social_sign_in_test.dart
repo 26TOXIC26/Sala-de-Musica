@@ -1,3 +1,4 @@
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/shared/widgets/labeled_divider.dart';
 import 'package:app/shared/widgets/social_button.dart';
@@ -71,5 +72,49 @@ void main() {
     expect(find.text('OR CONNECT WITH'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
     expect(find.text('Facebook'), findsOneWidget);
+  });
+
+  testWidgets(
+    'the Welcome look: a quieter line and darker buttons, same size',
+    (tester) async {
+      await tester.pumpWidget(
+        _page(
+          SocialSignIn(
+            onGoogle: () {},
+            onFacebook: () {},
+            dividerColor: AppColors.textMuted,
+            dividerGap: 16,
+            buttonBackground: AppColors.surfaceChip,
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(SocialSignIn)), const Size(350, 83));
+      final divider = tester.widget<LabeledDivider>(
+        find.byType(LabeledDivider),
+      );
+      expect(divider.color, AppColors.textMuted);
+      expect(divider.gap, 16);
+      for (final button in tester.widgetList<SocialButton>(
+        find.byType(SocialButton),
+      )) {
+        expect(button.background, AppColors.surfaceChip);
+      }
+    },
+  );
+
+  testWidgets('without a look it is the one of the forms', (tester) async {
+    await tester.pumpWidget(
+      _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
+    );
+
+    final divider = tester.widget<LabeledDivider>(find.byType(LabeledDivider));
+    expect(divider.color, AppColors.textSoft);
+    expect(divider.gap, 14);
+    for (final button in tester.widgetList<SocialButton>(
+      find.byType(SocialButton),
+    )) {
+      expect(button.background, isNull);
+    }
   });
 }
