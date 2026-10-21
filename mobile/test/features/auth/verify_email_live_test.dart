@@ -555,6 +555,29 @@ void main() {
       expect(find.textContaining('You can resend in'), findsNothing);
     });
 
+    testWidgets('too many tries (429): a banner with the sentence of the app, '
+        'and no new wait', (tester) async {
+      final adapter = _backend(
+        resend: (_) async => _json(
+          '{"detail": "Request was throttled. Expected available in 60 seconds."}',
+          429,
+        ),
+      );
+      await _openVerify(tester, adapter);
+      await tester.pump(const Duration(seconds: 30));
+
+      await tester.tap(_resendLink);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.kind, AppBannerKind.error);
+      expect(banner.message, 'Too many tries. Wait a minute.');
+      // The email was not sent: no countdown starts, and the link works again.
+      expect(find.textContaining('You can resend in'), findsNothing);
+      expect(_linkIsActive(tester), isTrue);
+    });
+
     testWidgets('without an email in the address it cannot be used', (
       tester,
     ) async {

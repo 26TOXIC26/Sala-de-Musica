@@ -434,6 +434,27 @@ void main() {
       expect(find.textContaining('gaierror'), findsNothing);
     });
 
+    testWidgets('too many tries (429): a banner with the sentence of the app, '
+        'and the user can try again', (tester) async {
+      final adapter = FakeHttpAdapter.answers(
+        429,
+        '{"detail": "Request was throttled. Expected available in 60 seconds."}',
+      );
+      await _openLogin(tester, adapter);
+      await _fill(tester);
+
+      await _tapLogIn(tester);
+      await tester.pumpAndSettle();
+
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.kind, AppBannerKind.error);
+      expect(banner.message, 'Too many tries. Wait a minute.');
+      expect(find.textContaining('throttled'), findsNothing);
+      expect(_bothFieldsHaveTheErrorLine(tester), isFalse);
+      expect(_bigButton(tester).onPressed, isNotNull);
+      expect(_bigButton(tester).isLoading, isFalse);
+    });
+
     testWidgets('an answer without the tokens is a problem, not a login', (
       tester,
     ) async {

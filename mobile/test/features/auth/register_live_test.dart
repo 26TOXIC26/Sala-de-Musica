@@ -415,6 +415,26 @@ void main() {
       expect(_bigButton(tester).onPressed, isNotNull);
     });
 
+    testWidgets('too many tries (429): a banner with the sentence of the app, '
+        'and no message under a field', (tester) async {
+      final adapter = FakeHttpAdapter.answers(
+        429,
+        '{"detail": "Request was throttled. Expected available in 60 seconds."}',
+      );
+      await _openRegister(tester, adapter);
+      await _fillAllFine(tester);
+
+      await _tapCreate(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Too many tries. Wait a minute.'), findsOneWidget);
+      expect(find.textContaining('throttled'), findsNothing);
+      expect(find.text('At least 8 characters'), findsOneWidget);
+      // The user can try again.
+      expect(_bigButton(tester).onPressed, isNotNull);
+      expect(_bigButton(tester).isLoading, isFalse);
+    });
+
     testWidgets(
       'a crash of the server: a banner, never the text of the server',
       (tester) async {

@@ -1,4 +1,5 @@
-from django.test import TestCase
+from django.core.cache import cache
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
@@ -6,8 +7,15 @@ from apps.authentication.models import EmailVerificationToken
 
 User = get_user_model()
 
+# The "too many tries" limit counts the calls. These tests make many calls from one
+# address, so they count in memory (not in the Redis of the running backend) and
+# every test starts with empty counts.
+MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+
+@override_settings(CACHES=MEMORY_CACHE)
 class AuthenticationTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.register_url = '/api/auth/register/'
         self.login_url = '/api/auth/login/'

@@ -140,6 +140,18 @@ void main() {
       expect(problem.message, 'Not found.');
     });
 
+    test('429 (too many tries) says our own sentence and hides the detail', () {
+      // The real answer of the backend (we asked it with `curl` on 2026-10-22).
+      final problem = answer(429, {
+        'detail': 'Request was throttled. Expected available in 60 seconds.',
+      });
+
+      expect(problem.kind, ApiErrorKind.tooManyRequests);
+      expect(problem.statusCode, 429);
+      expect(problem.message, 'Too many tries. Wait a minute.');
+      expect(problem.fieldErrors, isEmpty);
+    });
+
     test('405 is "unknown" but keeps the detail and the status', () {
       final problem = answer(405, {'detail': 'Method "DELETE" not allowed.'});
 
@@ -252,6 +264,26 @@ void main() {
       }
     });
 
+    test('a 429 never shows what the server wrote', () {
+      for (final body in [
+        null,
+        '',
+        '<!DOCTYPE html><html>Too Many Requests</html>',
+        {'error': 'Slow down, please.'},
+        {'detail': 'Request was throttled.'},
+        {
+          'email': ['Try later.'],
+        },
+        ['Try later.'],
+      ]) {
+        final problem = answer(429, body);
+
+        expect(problem.kind, ApiErrorKind.tooManyRequests, reason: '$body');
+        expect(problem.message, 'Too many tries. Wait a minute.');
+        expect(problem.fieldErrors, isEmpty);
+      }
+    });
+
     test('502 and 503 are server problems too', () {
       expect(answer(502, null).kind, ApiErrorKind.server);
       expect(answer(503, '').kind, ApiErrorKind.server);
@@ -284,7 +316,7 @@ void main() {
         {'email': <String>[]},
         42,
       ];
-      for (final status in [400, 401, 403, 404, 409, 418, 500]) {
+      for (final status in [400, 401, 403, 404, 409, 418, 429, 500]) {
         for (final body in bodies) {
           final problem = answer(status, body);
 
@@ -454,6 +486,25 @@ void main() {
 
       expect(problem.kind, ApiErrorKind.unauthorized);
       expect(problem.message, 'Invalid email or password.');
+    });
+
+    test('429 with the Retry-After header of the backend', () async {
+      final adapter = FakeHttpAdapter((options) async {
+        return ResponseBody.fromString(
+          '{"detail":"Request was throttled. Expected available in 60 seconds."}',
+          429,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+            'retry-after': ['60'],
+          },
+        );
+      });
+
+      final problem = await problemOf(adapter, 'auth/login/');
+
+      expect(problem.kind, ApiErrorKind.tooManyRequests);
+      expect(problem.statusCode, 429);
+      expect(problem.message, 'Too many tries. Wait a minute.');
     });
 
     test('a crash page (500)', () async {

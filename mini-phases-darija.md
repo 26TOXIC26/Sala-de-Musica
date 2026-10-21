@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.18)
+# Mini phases b Darija (0.1 → 1.19)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -41,7 +41,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.15 | Forgot password (look w live) | `206ec71` | 660 |
 | 1.16 | Reset password w Password updated | `20e0fb9` | 719 |
 | 1.17 | Welcome (l-look w l-links) | `ab0bc53` | 761 |
-| 1.18 | Social login b l-token dyal dev | «1.18 Social login dev token» (chof `git log`) | 812 |
+| 1.18 | Social login b l-token dyal dev | `61fa6d3` | 812 |
+| 1.19 | Too many tries (backend w app) | «1.19 Too many tries» (chof `git log`) | 819 (w 35 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1301,6 +1302,43 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.19: Too many tries (backend w app)
+
+**Chno bghina**: awel mra kan-bddlo **l-backend** f Phase 1. Zedna **7add** (limit) 3la l-calls li y9dro yt-st3mlo l-brute force (jarreb 100 password) wla y-spamiw l-emails: `login`, `register`, `forgot-password` w `resend-verification`. Mli l-user kayfoq l-7add, l-backend kayrdd **429**, w l-app kat-wri "Too many tries. Wait a minute." f l-4 pages (Log in, Register, Forgot password w "Resend email" dyal Verify email). Hada howa **gap G6** mn `plan.md`.
+
+**Achno tzad**
+- **Backend** (`backend/core/settings.py`): `CACHES` = **Redis** (database 1; l-WebSocket kay-st3mel database 0), w `DEFAULT_THROTTLE_RATES`: `login` w `register` **5 f d-d9i9a**, `forgot_password` w `resend_verification` **3 f d-d9i9a**. L-counters f Redis, donc kaybqaw ila t3awd l-backend w kol containers kaychofhom.
+- **Backend** (`apps/authentication/views.py`): 4 views zdt `throttle_classes = [ScopedRateThrottle]` w `throttle_scope`. Kol call **kayt7seb** (s7i7 wla ghalat: 7ta login s7i7 kayt7seb). Mli kayfoq l-7add: **429** m3a header `Retry-After` (chhal mn tania), w l-call **ma-kaydir walou** (ma-kaytsna3-ch compte, ma-kaytsift-ch email).
+- Ila **Redis mtfi**, had l-4 calls kayrddo **500** (l-calls l-okhra kaykhdmo 3adi; jarrebtha). `docker-compose.yml` kay-bda Redis 9bel l-backend, donc f l-7ala l-3adiya ma-kayt-sra walou.
+- L-7add **b l-address dyal l-connexion**. `NUM_PROXIES: 0` = l-backend **ma-kayt-9ch** f header `X-Forwarded-For` (7it wa7ed y9dr y-bddlo f kol call w yhrb mn l-7add).
+- **Tests dyal backend**: fichier jdid `test_throttling.py` (**10 tests**: 5 ghalat → 6 = 429 7ta b password s7i7, kol call w 7addo, `Retry-After`, call mrfoud ma-kaydir walou, mor d9i9a kaydkhl, kol call 3ndou count dyalo, kol address 3ndha count dyalha, X-Forwarded-For ma-kayhrbch, l-calls l-okhra ma-3ndhomch 7add). `make test` = **35** (men 25).
+- **App**: `ApiErrorKind.tooManyRequests` (429) w l-jomla "Too many tries. Wait a minute." (l-jomla dyal l-backend, "Request was throttled. Expected available in 60 seconds.", technique w kat-tbdl, donc l-app 3ndha jomlatha). L-4 pages kay-st3mlo `problem.message` dima, donc **ma-tbddlo walou**: ghir zedt test l kol page. Tests dyal Flutter: **819** (men 812).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **L-tests dyal l-backend kano ghadi ykhrbo b rassom**: `test_auth.py` kay-dir bzaf dyal register/login mn nfs l-IP (`127.0.0.1`), w l-counters f Redis kaybqaw bin tests w bin runs. *7all*: l-tests kay-st3mlo cache f **memory** (`override_settings`) w kay-clear-ew 9bel kol test, donc ma-kay-lms-och Redis dyal l-server.
+2. **Header `X-Forwarded-For`**: DRF b default kay-tqi fih. *7all*: `NUM_PROXIES: 0` + test (5 ghalat b `X-Forwarded-For` mkhtalf kol mra, w 6 = 429).
+3. **Kssr 3la qasd**: **16 kssra** (12 f backend: 7aydt l-7add mn kol view, bddlt kol 9ima, "min" → "hour", nfs scope l joj views, `NUM_PROXIES` None; 4 f app: 429 ma-kaytm7ach, jomla okhra, kayban text dyal server, kayt3awd server). **Kolhom tfshlo test.**
+4. **L-IP f dev**: mn l-laptop kolchi (Chrome, emulator) kayban b `172.18.0.1` (l-gateway dyal Docker), donc f dev kolchi f nfs l-count. F production, ila 7titi proxy (Caddy/Nginx) khass `NUM_PROXIES` = **1**, wla kolchi ghadi yban b7al l-proxy (mktouba f `plan.md` 2.x).
+
+**Kifach tchecki**
+1. `make test` (backend, **35 tests**), `make mobile-test` (**819**) w `make mobile-analyze`.
+2. `docker restart musicroom_backend` (daphne ma-kaydir-ch reload mli kat-bddel Python), w mn **Log in** dir 6 mrrat password ghalat: f 6 kayban "Too many tries. Wait a minute.".
+3. Tsna d9i9a, w dkhl b password s7i7: kaydkhl.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i):
+- Log in b `alice@42.fr`: 5 mrrat "Wrong email or password." (401), l-6 = "Too many tries. Wait a minute." (429). Password s7i7 mor chwiya **mrfoud tani** (429). Mor ~60 s: kaydkhl l `/home`.
+- Forgot password b email li ma-kaynch: 3 mrrat "If this email exists, a reset code was sent.", l-4 = "Too many tries. Wait a minute.".
+- `curl`: register 5 × 400 w l-6 = 429; resend-verification 3 × 200 w l-4 = 429; `verify-email` (bla 7add) 8 mrrat bla 429.
+- L-counters tm7aw mn Redis mor t-tjriba (alice ma-b9atch mqfla).
+
+**Kelmat jdad**
+- **rate limit (throttling)**: 7add 3la 3dad l-calls f modda mo7adda.
+- **429**: code dyal HTTP "Too Many Requests" (bzaf dyal tries).
+- **cache**: dakira sri3a (hna Redis) fiha l-counters.
+- **proxy**: server wast bin l-user w l-backend (b7al Caddy wla Nginx).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1340,7 +1378,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `206ec71` | 1.15 Forgot password |
 | `20e0fb9` | 1.16 Reset password |
 | `ab0bc53` | 1.17 Welcome look |
-| (had l-commit) | 1.18 Social login dev token |
+| `61fa6d3` | 1.18 Social login with the dev token |
+| (had l-commit) | 1.19 Too many tries |
 
 ---
 
@@ -1484,6 +1523,10 @@ Kol mini phase katmchi b nfs l-tartib:
 | **code mra wa7da (single-use)** | l-backend kaymsa7 l-code mor ma-ystkhdm, donc ma-kaykhdemch tani. |
 | **dev token** | token mzywr li l-backend kay9blo ghir mli `DEBUG=True`, bach nbniw bla Google Cloud. |
 | **snack bar** | message sghir kayban f te7t l-ecran w kaytm7a b rassou. |
+| **rate limit (throttling)** | 7add 3la 3dad l-calls f modda mo7adda (hna: 5 logins f d-d9i9a). Fo9ou, l-backend kayrdd 429. |
+| **429** | code dyal HTTP "Too Many Requests": bzaf dyal tries, tsna chwiya. |
+| **cache** | dakira sri3a (hna Redis) fiha l-counters dyal l-7add. |
+| **proxy** | server wast bin l-user w l-backend (Caddy wla Nginx f production). |
 | **hero card** | l-carte kbira dyal tswira f foug l-page. |
 | **voile (scrim)** | tbaqa dyal lon 3la tswira bach l-ktaba tban mzyan. |
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |

@@ -27,6 +27,10 @@ enum ApiErrorKind {
   /// 409: someone changed the same thing before us (the playlist order).
   conflict,
 
+  /// 429: too many tries in a short time (log in, register, forgot password and
+  /// resend the email). The user must wait a little.
+  tooManyRequests,
+
   /// 5xx: the server has a problem.
   server,
 
@@ -59,7 +63,7 @@ enum ApiErrorKind {
 ///
 /// - `{"error": "Invalid email or password."}`: a sentence in `error`.
 /// - `{"detail": "Not found."}`: a sentence in `detail` (Django REST does this
-///   for 401, 403, 404 and 405).
+///   for 401, 403, 404, 405 and 429).
 /// - `{"email": ["Enter a valid email address."], "password": [...]}`: a list
 ///   of problems for each field (a 400 when the input is wrong). A key
 ///   `non_field_errors` is a problem that belongs to no field.
@@ -163,12 +167,14 @@ class ApiException implements Exception {
       text = _firstText(data);
     }
 
-    // For these three the app has its own sentence (and its own page). The text
-    // of the server is a technical one ("No Playlist matches the given query.",
-    // or "...check your inbox (Mailhog)").
+    // For these four the app has its own sentence (the first three also have
+    // their own page). The text of the server is a technical one ("No Playlist
+    // matches the given query.", "...check your inbox (Mailhog)", "Request was
+    // throttled. Expected available in 60 seconds.").
     if (kind == ApiErrorKind.notFound ||
         kind == ApiErrorKind.server ||
-        kind == ApiErrorKind.emailNotVerified) {
+        kind == ApiErrorKind.emailNotVerified ||
+        kind == ApiErrorKind.tooManyRequests) {
       text = null;
     }
 
@@ -224,6 +230,8 @@ String _defaultMessage(ApiErrorKind kind) {
       return 'Not found.';
     case ApiErrorKind.conflict:
       return 'This changed on the server. Reload it and try again.';
+    case ApiErrorKind.tooManyRequests:
+      return 'Too many tries. Wait a minute.';
     case ApiErrorKind.server:
       return 'The server has a problem. Try again in a moment.';
     case ApiErrorKind.noNetwork:
@@ -252,6 +260,8 @@ ApiErrorKind _kindOf(int? statusCode) {
       return ApiErrorKind.notFound;
     case 409:
       return ApiErrorKind.conflict;
+    case 429:
+      return ApiErrorKind.tooManyRequests;
     default:
       return ApiErrorKind.unknown;
   }

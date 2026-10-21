@@ -1,5 +1,6 @@
 from rest_framework import status, views, permissions
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import extend_schema
 from django.utils import timezone
@@ -25,6 +26,8 @@ def get_tokens_for_user(user):
 @extend_schema(tags=['Authentication'])
 class RegisterView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'register'
 
     @extend_schema(request=RegisterSerializer, responses={201: UserSummarySerializer})
     def post(self, request):
@@ -76,6 +79,8 @@ class VerifyEmailView(views.APIView):
 @extend_schema(tags=['Authentication'])
 class LoginView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
     @extend_schema(request=LoginSerializer)
     def post(self, request):
@@ -109,6 +114,8 @@ class LoginView(views.APIView):
 @extend_schema(tags=['Authentication'])
 class ForgotPasswordView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'forgot_password'
 
     @extend_schema(request=ForgotPasswordSerializer)
     def post(self, request):
@@ -257,6 +264,8 @@ class ResendVerificationView(views.APIView):
     Resend verification email to unverified user.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'resend_verification'
 
     @extend_schema(request=ResendVerificationSerializer)
     def post(self, request):

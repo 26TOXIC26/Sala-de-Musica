@@ -317,6 +317,30 @@ void main() {
       expect(_bigButton(tester).isLoading, isFalse);
     });
 
+    testWidgets('too many tries (429): an error banner with the sentence of '
+        'the app, no link', (tester) async {
+      await _openForgot(
+        tester,
+        FakeHttpAdapter.answers(
+          429,
+          '{"detail": "Request was throttled. Expected available in 60 seconds."}',
+        ),
+      );
+      await tester.enterText(_emailBox, 'alice@42.fr');
+      await tester.pump();
+
+      await _tapSend(tester);
+      await tester.pumpAndSettle();
+
+      final banner = tester.widget<AppBanner>(_banner);
+      expect(banner.kind, AppBannerKind.error);
+      expect(banner.message, 'Too many tries. Wait a minute.');
+      expect(_link, findsNothing);
+      // The user can try again.
+      expect(_bigButton(tester).onPressed, isNotNull);
+      expect(_bigButton(tester).isLoading, isFalse);
+    });
+
     testWidgets('a crash of the backend (500): an error banner with the '
         'sentence of the app', (tester) async {
       await _openForgot(
