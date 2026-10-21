@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/token_store.dart';
@@ -19,6 +21,19 @@ ProviderContainer _container(TokenStore store) {
   );
   addTearDown(container.dispose);
   return container;
+}
+
+/// A store that holds the answer of `read` until [_gate] is open.
+class _SlowStore extends MemoryTokenStore {
+  _SlowStore(this._gate, AuthSession? saved) : super(saved);
+
+  final Future<void> _gate;
+
+  @override
+  Future<AuthSession?> read() async {
+    await _gate;
+    return super.read();
+  }
 }
 
 void main() {
@@ -74,6 +89,23 @@ void main() {
 
       expect(store.session, _other);
       expect(container.read(authControllerProvider).value, _other);
+    });
+
+    test('a sign in while the saved login is still being read wins', () async {
+      // The store answers when we say so. The saved login is old news.
+      final gate = Completer<void>();
+      final store = _SlowStore(gate.future, _other);
+      final container = _container(store);
+
+      // This starts the read, and it is not finished.
+      final controller = container.read(authControllerProvider.notifier);
+      await controller.signIn(_session);
+      gate.complete();
+      await container.read(authControllerProvider.future);
+      await pumpEventQueue();
+
+      // The new login was not replaced by the old one that came late.
+      expect(container.read(authControllerProvider).value, _session);
     });
 
     test('tells the widgets that watch it', () async {

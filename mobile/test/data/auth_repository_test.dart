@@ -1,6 +1,7 @@
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
 import 'package:app/data/auth_repository.dart';
+import 'package:app/data/auth_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_http_adapter.dart';
@@ -17,6 +18,16 @@ const _created = '''
     "avatar_url": null,
     "is_email_verified": false
   }
+}
+''';
+
+// What the real backend answers to `POST auth/verify-email/` with a good code.
+const _verified = '''
+{
+  "message": "Email successfully verified.",
+  "tokens": {"refresh": "refresh-token-1", "access": "access-token-1"},
+  "user": {"id": "a3b3", "email": "maya@studio.cc", "display_name": "Maya",
+           "avatar_url": null, "is_email_verified": true}
 }
 ''';
 
@@ -170,6 +181,109 @@ void main() {
             (e) => e.kind,
             'kind',
             ApiErrorKind.server,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('verifyEmail', () {
+    test(
+      'sends the code, without the spaces, and gives back the login',
+      () async {
+        final adapter = FakeHttpAdapter.answers(200, _verified);
+
+        final session = await _repositoryWith(adapter)
+            .verifyEmail('  Xk3-9fT_abc ');
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/auth/verify-email/',
+        );
+        // The name of the field is the one of the backend.
+        expect(request.data, {'token': 'Xk3-9fT_abc'});
+        expect(
+          session,
+          const AuthSession(
+            accessToken: 'access-token-1',
+            refreshToken: 'refresh-token-1',
+          ),
+        );
+      },
+    );
+
+    test('a wrong code: the sentence of the backend', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"error": "Invalid verification token."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).verifyEmail('nope'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.message,
+                'message',
+                'Invalid verification token.',
+              ),
+        ),
+      );
+    });
+
+    test('an answer without the tokens is an error, not a login', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{"message": "ok"}');
+
+      await expectLater(
+        _repositoryWith(adapter).verifyEmail('Xk3-9fT_abc'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down()).verifyEmail('Xk3-9fT_abc'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('resendVerification', () {
+    test(
+      'sends the email, in lower case, to POST auth/resend-verification/',
+      () async {
+        final adapter = FakeHttpAdapter.answers(200, '{"message": "sent"}');
+
+        await _repositoryWith(adapter).resendVerification('  Maya@STUDIO.cc ');
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/auth/resend-verification/',
+        );
+        expect(request.data, {'email': 'maya@studio.cc'});
+      },
+    );
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down())
+            .resendVerification('maya@studio.cc'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
           ),
         ),
       );

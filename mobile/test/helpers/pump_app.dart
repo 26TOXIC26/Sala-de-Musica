@@ -43,7 +43,9 @@ Future<SharedPreferences> fakePreferences([
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
 ///   `false` for a page that always has something moving, like the style
 ///   guide with its spinners: `pumpAndSettle` would never finish there, so the
-///   test waits one second instead.
+///   test waits [settleTime] instead (one second by default). A page with a
+///   countdown (Verify email) also needs `false`, because `pumpAndSettle` would
+///   wait for the whole countdown. Give `Duration.zero` to see it at the start.
 Future<GoRouter> pumpApp(
   WidgetTester tester, {
   String location = AppRoutes.home,
@@ -51,6 +53,7 @@ Future<GoRouter> pumpApp(
   HttpClientAdapter? adapter,
   TokenStore? tokenStore,
   bool settle = true,
+  Duration settleTime = const Duration(seconds: 1),
 }) async {
   final saved = preferences ?? await fakePreferences();
   final router = createRouter(initialLocation: location);
@@ -73,7 +76,7 @@ Future<GoRouter> pumpApp(
     await tester.pumpAndSettle();
   } else {
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(settleTime);
   }
   return router;
 }

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.9)
+# Mini phases b Darija (0.1 → 1.10)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -32,7 +32,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.6 | Register (l-checks 3la t-telifoun) | `342f782` | 353 |
 | 1.7 | Register (live, kat-kellem l-backend) | `aff4249` | 381 |
 | 1.8 | Verify email (l-look) | `df4b97e` | 404 |
-| 1.9 | Saved login (bla screen) | «1.9 Saved login» (chof `git log`) | 430 |
+| 1.9 | Saved login (bla screen) | `328258a` | 430 |
+| 1.10 | Verify email (live) | «1.10 Verify live» (chof `git log`) | 463 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -915,6 +916,52 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.10: Verify email (live)
+
+**Chno bghina**: l-bouton "Verify email" **kay-sift l-code l-backend** (`POST auth/verify-email/`). Ila l-code s7i7: l-email kayt-verifa **w l-user kaydkhl** (l-backend kay3ti l-tokens), `AuthController.signIn` kay-7fed l-login, w l-app kat-fta7 **Home**. Ila l-code ghalat wla 9dim: l-message dyal l-backend kayban te7t l-champ. W "Resend email" kat-tlb email jdid, b **tsnna dyal 30 tanya** w 3dad kay-nqs.
+
+**Achno tzad**
+- `AuthRepository`: **`verifyEmail(code)`** (kay-sift `{token}` bla fraghat; kay-9ra `{tokens: {access, refresh}}` b `AuthSession.fromAnswer`; ila l-jawab bla tokens → `ApiException`) w **`resendVerification(email)`** (m3a `cleanEmail`). L-`_post` mchtarak bin l-calls.
+- `AuthSession.fromAnswer(body)`: kat-9ra l-tokens men jawab dyal l-backend (kat-3ti `null` ila ma-chbehch).
+- `VerifyEmailPage` daba `ConsumerStatefulWidget`:
+  - **L-bouton kbir pale** hta ykon fih code (l-fraghat ma-kay-t7sbouch); touche *done* = l-bouton. **Spinner** w l-champ pale mli kayt-sna l-backend; tap tani ma-kayt-siftch.
+  - **Code s7i7**: `signIn(session)` (kat-7fed tokens) → `context.go('/home')`.
+  - **400** ("Invalid verification token." / "Verification token has expired.") → te7t l-champ. **Mochkil okhra** (ma kayn chbaka, crash) → **banner** te7t l-introduction. L-banner kaytmsa mli l-user kayktb, w l-try jdid kay-nsa l-messages l-9dam.
+  - **Resend email**: pale 30 tanya (men mli kat-fta7 l-page, 7it Register tawa sift l-email); "You can resend in 0:30." **kay-nqs kol tanya**; mor 30 s l-link kay-khdem w l-text kaytmsa (l-blasa tb9a, donc l-page ma-kat-t7rrekch). Tap → request + **banner khdr** "A new email is on its way." + 30 tanya mn jdid. Ila fshl → banner dyal ghalat w y9der y3awd f tawa. Bla `?email=` f l-adresse → l-link pale dima.
+  - Ila l-user khrj men l-page 9bel ma ywsl l-jawab: l-page **kat-ignori** l-jawab (l-email t-verifa; ymchi login 3adi).
+- Tests: **463** (men 430): `verify_email_live_test.dart` (**24**), repository (**6**), session (**2**), controller (**1**). `pumpApp` zdna lih `settleTime`: page fiha countdown ma-kat-sta7el-ch `pumpAndSettle` (kay-stenna 30 tanya).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Bug 7a9i9i lqah test**: ila l-user khrj men l-page w jawab l-backend ja mor-ha → `StateError: Using "ref" when a widget is about to or has been unmounted is unsafe`. *7all*: `if (!mounted) return;` 9bel ma nst3mlo `ref` mor `await`.
+2. **Kssr 3la qasd (mutation)**: 9 kssrat, **8 tfshlo test**; wa7da (`verifyEmail(_code.text + " ")`) **ma-tfshlch** 7it l-repository kay-9te3 l-fraghat (w 3ndo test dyalo), donc ma-bddlat walou.
+3. **`pumpAndSettle` m3a countdown**: kay-stenna 30 tanya kamlin w l-text "0:30" kaytmsa. *7all*: `settle: false` + `settleTime: Duration.zero` (tests dyal l-look dyal 1.8 tbddlo).
+4. **L-email twil** f l-jomla (`maya.t110.…@example.com`): l-jomla kat-dkhl 3la 3 stor (66 px) w kolchi kayhbet b 22 px. Machi bug (kif Figma ila l-email twil).
+5. **Check dyal l-clipboard f Chrome**: l-`input.value` (DOM) ma-kan-ch m-synchronisé f dak l-wa9t, donc test dyali kayn "False". L-picture w nj7 l-verify (b nafs l-code) bayynou bli **Paste khddam**. (L-code f Mailhog bda b `0x0x…` 3la 7ssab sodfa.)
+6. Probe l-mo2a99at f `main.dart` (print dyal "SAVED_LOGIN present=…"): **ma-tcommitach**, rjjt l-fichier mor l-build.
+
+**Kifach tchecki**
+1. `make mobile-test` (**463 tests**) w `make mobile-analyze`.
+2. `make up` (backend + Mailhog) w `make mobile-run`: Home → Register → email jdid → **Verify**: l-bouton pale w "You can resend in 0:30.". Ktb code ghalat → "Invalid verification token." te7t l-champ.
+3. Fta7 Mailhog (`http://localhost:8025`), copier l-code men "Token: …", dghat **Paste** w **Verify email** → **Home**.
+4. Nsa 30 tanya → dghat **Resend email** → banner khdr + email tani f Mailhog.
+5. Mse7 l-users dyal t-jarib men DB (b l-email dyalhom).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Mailhog):
+- Register → Verify: l-bouton w Resend `aria-disabled`; "0:29" mor tanya.
+- Code ghalat → "Invalid verification token." te7t l-champ. Code s7i7 (43 7arf men Mailhog) b **Paste** → **Home** (`/home`).
+- **Storage dyal l-browser**: `FlutterSecureStorage.access_token` (409 7arf), `.refresh_token` (413) w `FlutterSecureStorage` (l-clé, 44): **mchffrin**, ma-kayn ta token mqrou2 (`eyJ`).
+- **Reload**: l-console kat-9ol `SAVED_LOGIN present=true` → l-app **9rat l-login men jdid**; f awel start kant `false`.
+- Resend: pale w kay-nqs (0:29 → 0:24 mor 5 s), mor 28 s kay-khdem; mor tap: banner khdr, "0:30" mn jdid, w **joj emails** f Mailhog.
+- **7aydt l-2 users dyal t-jriba**: l-DB rj3at **3 users**.
+
+**Kelmat jdad**
+- **`Timer.periodic`**: timer li kay-khdem kol mouda (hna kol tanya) w kay-nqs l-3dad.
+- **`mounted`**: wach l-page mazal 7aya (9bel ma nst3mlo `ref`/`context` mor `await`).
+- **`localStorage`**: blasa f l-browser li kay7fed data sghira dyal l-site.
+- **`aria-disabled`**: 3alama f l-accessibility tree: l-bouton mtfi.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -945,7 +992,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `342f782` | 1.6 Register checks |
 | `aff4249` | 1.7 Register live |
 | `df4b97e` | 1.8 Verify email look |
-| (had l-commit) | 1.9 Saved login |
+| `328258a` | 1.9 Saved login |
+| (had l-commit) | 1.10 Verify live |
 
 ---
 
@@ -1067,3 +1115,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **timeout** | l-wa9t l-a9sa li kan-stennaw. |
 | **plugin** | package fih code dyal Android/iOS (khass `q` w `make mobile-run` mor ma tzad). |
 | **logcat** | l-log dyal Android (`adb logcat`). |
+| **`Timer.periodic`** | timer li kay-khdem kol mouda (hna kol tanya) w kay-nqs l-3dad. |
+| **`mounted`** | wach l-page mazal 7aya (9bel ma nst3mlo `ref` / `context` mor `await`). |
+| **`localStorage`** | blasa f l-browser li kay7fed data sghira dyal l-site. |
+| **`aria-disabled`** | 3alama f l-accessibility tree: l-bouton mtfi. |

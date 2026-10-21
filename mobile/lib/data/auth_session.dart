@@ -11,6 +11,21 @@ class AuthSession {
   final String accessToken;
   final String refreshToken;
 
+  /// Reads the login in the answer of the backend. Verify email (and later Log
+  /// in) answer `{"tokens": {"access": "...", "refresh": "..."}, "user": {...}}`.
+  ///
+  /// Gives `null` when the answer does not look like that.
+  static AuthSession? fromAnswer(Object? body) {
+    if (body is! Map) return null;
+    final tokens = body['tokens'];
+    if (tokens is! Map) return null;
+    final access = tokens['access'];
+    final refresh = tokens['refresh'];
+    if (access is! String || access.isEmpty) return null;
+    if (refresh is! String || refresh.isEmpty) return null;
+    return AuthSession(accessToken: access, refreshToken: refresh);
+  }
+
   @override
   bool operator ==(Object other) {
     return other is AuthSession &&

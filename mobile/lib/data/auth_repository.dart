@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import 'auth_session.dart';
 
-/// The calls of the account: for now only Register. Verify, Log in and the
-/// others come in the next mini phases.
+/// The calls of the account: Register, Verify email and Resend the email. Log
+/// in and the others come in the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -33,22 +34,54 @@ class AuthRepository {
   }) async {
     final sentEmail = cleanEmail(email);
 
-    final Response<Object?> response;
-    try {
-      response = await _dio.post<Object?>(
-        'auth/register/',
-        data: {
-          'email': sentEmail,
-          'password': password,
-          'display_name': displayName.trim(),
-        },
-      );
-    } on DioException catch (error) {
-      throw ApiException.fromDioException(error);
-    }
+    final response = await _post('auth/register/', {
+      'email': sentEmail,
+      'password': password,
+      'display_name': displayName.trim(),
+    });
     // The answer is `{message, user: {id, email, ...}}`. If it ever looks
     // different, the email that we sent is the best we have.
     return _savedEmail(response.data) ?? sentEmail;
+  }
+
+  /// Checks the code of the email: `POST auth/verify-email/`. If the code is
+  /// good, the email is verified **and the user is logged in**: the backend
+  /// gives the tokens.
+  ///
+  /// The spaces around the code are cut (a code never has them).
+  ///
+  /// Throws an [ApiException] when it fails: `invalid` (400) says that the code
+  /// is wrong or too old (`Invalid verification token.`, `Verification token
+  /// has expired.`).
+  Future<AuthSession> verifyEmail(String code) async {
+    final response = await _post('auth/verify-email/', {'token': code.trim()});
+    final session = AuthSession.fromAnswer(response.data);
+    if (session == null) {
+      // The backend said "yes" but did not give the login. We cannot go on.
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return session;
+  }
+
+  /// Asks for a new email with the code: `POST auth/resend-verification/`.
+  ///
+  /// The backend always answers "yes", even for an email that it does not
+  /// know (so nobody can find out who has an account).
+  Future<void> resendVerification(String email) async {
+    await _post('auth/resend-verification/', {'email': cleanEmail(email)});
+  }
+
+  /// Sends [data] to [path] and gives back the answer. A failure becomes an
+  /// [ApiException].
+  Future<Response<Object?>> _post(
+    String path,
+    Map<String, Object?> data,
+  ) async {
+    try {
+      return await _dio.post<Object?>(path, data: data);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
   }
 }
 

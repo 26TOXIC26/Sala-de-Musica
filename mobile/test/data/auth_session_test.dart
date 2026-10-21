@@ -38,4 +38,49 @@ void main() {
     expect(text, isNot(contains('access-1')));
     expect(text, isNot(contains('refresh-1')));
   });
+
+  group('fromAnswer', () {
+    test('reads the tokens of the answer of the backend', () {
+      final session = AuthSession.fromAnswer({
+        'message': 'Email successfully verified.',
+        'tokens': {'refresh': 'refresh-1', 'access': 'access-1'},
+        'user': {'id': 'a3b3'},
+      });
+
+      expect(
+        session,
+        const AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1'),
+      );
+    });
+
+    test('an answer that does not look like that gives null', () {
+      for (final body in <Object?>[
+        null,
+        '',
+        'text',
+        [],
+        {},
+        {'tokens': null},
+        {'tokens': 'abc'},
+        {'tokens': {}},
+        {
+          'tokens': {'access': 'a'},
+        },
+        {
+          'tokens': {'refresh': 'r'},
+        },
+        {
+          'tokens': {'access': '', 'refresh': 'r'},
+        },
+        {
+          'tokens': {'access': 'a', 'refresh': ''},
+        },
+        {
+          'tokens': {'access': 1, 'refresh': 2},
+        },
+      ]) {
+        expect(AuthSession.fromAnswer(body), isNull, reason: '$body');
+      }
+    });
+  });
 }

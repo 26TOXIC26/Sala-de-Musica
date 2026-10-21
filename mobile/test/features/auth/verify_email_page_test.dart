@@ -12,8 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Verify email page (mini phase 1.8, the look). The numbers come from the
-// Figma frame `17:48746`.
+// The look of the Verify email page (mini phase 1.8). The numbers come from the
+// Figma frame `17:48746`. What the page does is tested in
+// `verify_email_live_test.dart`.
 
 const _email = 'maya@studio.cc';
 
@@ -32,11 +33,15 @@ Future<void> _openVerify(WidgetTester tester, {String? email = _email}) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
+  // The page counts down 30 seconds. `settle: false` and no waiting show it at
+  // the start, like the Figma frame ("You can resend in 0:30.").
   await pumpApp(
     tester,
     location: email == null
         ? AppRoutes.verifyEmail
         : AppRoutes.verifyEmailFor(email),
+    settle: false,
+    settleTime: Duration.zero,
   );
 }
 
@@ -336,7 +341,12 @@ void main() {
     tester.view.physicalSize = const Size(360, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await pumpApp(tester, location: AppRoutes.verifyEmailFor(_email));
+    await pumpApp(
+      tester,
+      location: AppRoutes.verifyEmailFor(_email),
+      settle: false,
+      settleTime: Duration.zero,
+    );
 
     await tester.ensureVisible(find.text('Use a different email'));
     await tester.pumpAndSettle();
