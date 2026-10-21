@@ -3,7 +3,7 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/features/auth/login_page.dart';
 import 'package:app/features/auth/register_page.dart';
-import 'package:app/features/home/home_page.dart';
+import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/labeled_divider.dart';
@@ -389,14 +389,14 @@ void main() {
       );
     });
 
-    testWidgets('the back arrow goes to the Home tab', (tester) async {
+    testWidgets('the back arrow goes to the Welcome page', (tester) async {
       final router = await _openLogin(tester);
 
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(HomePage), findsOneWidget);
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
     });
 
     testWidgets('the other buttons look active and do nothing yet', (

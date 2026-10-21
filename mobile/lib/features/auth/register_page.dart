@@ -193,9 +193,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             // person who has no account has no profile).
             AppTopBar(
               title: 'Create account',
-              // The Welcome page does not exist yet (mini phase 1.17). Until
-              // then the arrow goes to the Home tab.
-              onBack: () => context.go(AppRoutes.home),
+              // Back to the Welcome page, where a user who is not signed in
+              // starts.
+              onBack: () => context.go(AppRoutes.welcome),
             ),
             // The page scrolls on a short screen, or when the keyboard is open.
             Expanded(

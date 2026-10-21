@@ -7,6 +7,22 @@ class AppRoutes {
   // This class only holds names, so nobody should make an object of it.
   AppRoutes._();
 
+  /// The first page, the plain address `/`. It shows the logo while the app
+  /// checks that the saved login still works. It is never a place to stay: the
+  /// router sends the user away as soon as the answer is known.
+  static const String splash = '/';
+
+  /// The address of the splash page for a user who wanted to open [from] (for
+  /// example `/events`): `/?from=%2Fevents`. When the check is over, the router
+  /// sends the user on to [from] (if the rules allow it).
+  static String splashFor(String from) {
+    return Uri(path: splash, queryParameters: {'from': from}).toString();
+  }
+
+  /// The Welcome page: where a user who is not signed in lands. (The real page
+  /// comes in mini phase 1.17; until then it is a small placeholder.)
+  static const String welcome = '/welcome';
+
   // The 4 tabs of the bottom bar.
   static const String home = '/home';
   static const String events = '/events';

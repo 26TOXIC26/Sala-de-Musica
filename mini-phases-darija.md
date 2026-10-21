@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.13)
+# Mini phases b Darija (0.1 → 1.14)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -36,7 +36,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.10 | Verify email (live) | `c36cd7b` | 463 |
 | 1.11 | Log in (l-look) | `4322af9` | 498 |
 | 1.12 | Log in (live) | `306f407` | 523 |
-| 1.13 | Token f kol call w refresh | «1.13 Token and refresh» (chof `git log`) | 556 |
+| 1.13 | Token f kol call w refresh | `32dafb3` | 556 |
+| 1.14 | Splash, keep me signed in w route guard | «1.14 Splash and route guard» (chof `git log`) | 626 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1090,6 +1091,54 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.14: Splash, keep me signed in w route guard
+
+**Chno bghina**: mli l-user kay-fta7 l-app w 3ndou **login m7foud**, l-app kat-wri **splash** (logo) w kat-ssewl l-backend (`GET auth/me/`) wach l-login mazal khdam; mor-ha kat-dkhl l-user l **Home** (wla l-page li tlb f l-browser). Ila ma-3ndouch login: **Welcome** mn l-lowl. W **chkon ma-dkhlch ma-y9drch yfta7 l-tabs**.
+
+**Achno tzad**
+- **Splash** (`features/splash/splash_page.dart`, Figma `17:48873`): tile 64 + "Music Room" + noqta khdra + "Music sounds better together." + glow + bar sghira f l-te7t li kat-t7rrk (Figma rassmha tabta; f telifoun li fih "animations off" kat-bqa tabta).
+- **`AuthRepository.checkLogin()`** = `GET auth/me/` (l-token kayt-zad b rassou: interceptor dyal 1.13, w ila l-access 9dim kayt-jdd).
+- **`loginCheckProvider`**: kaykhdem **mra wa7da** f l-bdaya. Ma-kayn login → walou. Kayn login → `GET auth/me/`: ila b9a **401** (7ta mor refresh) → l-login mat → `signOut`. Ay mochkil okhra (ma kayn chbaka, crash, timeout) → **l-login kayb9a** w l-user kaydkhl (y9der ykon ghir offline).
+- **`LoginStatus`** (`checking` / `signedIn` / `signedOut`) w **`loginStatusProvider`**: kay-jm3 l-login w l-check f 7aja wa7da.
+- **`routeGuard`** (`app/router/route_guard.dart`): **fonction 3adiya** (bla widget) kat-akhod l-status w l-adresse li bgha l-user, w katqol fin ymchi (`null` = ybqa). L-9awa3id (chof `plan.md` 4.5):
+  - **checking** → koulchi f splash (`/?from=...`: kat-tdkker l-adresse li bgha).
+  - **signedOut** → y9der yfta7 Welcome, Log in, Register, Verify, **Settings** (7it fiha l-server address w telifoun 7a9i9i kaybghiha 9bel l-login) w style guide; ay 7aja okhra (tabs, adresse majhoula) → `/welcome`.
+  - **signedIn** → kolchi, ghir Welcome / Log in / Register / Verify → `/home`.
+  - Splash mor l-check: kat-siyyft l-user l `from` (reload 3la `/events` kayb9a f `/events`) wla Home; `from` khassha tbda b `/` wa7da (ma-t9blch `https://...` wla `//host`).
+- **Router**: `createRouter(ref)` w `routerProvider`; `MusicRoomApp` daba `ConsumerWidget`. `redirect` kay-n3ada l-guard, w `ref.listen(loginStatusProvider, ... router.refresh())` kay-7rrk l-user f l-7in mli ydkhl wla ykhrj (wla ila l-login mat f ay call).
+- **Welcome (placeholder)**: "Create account", "Log in with Email" (w f debug: Settings w style guide). L-links dyal Register w Login li kano f Home tn9lo l Welcome; l-fleche dyal Login w Register kat-rj3 l Welcome.
+- `pumpApp` (helper dyal tests): daba kayb9a **signed in** ila l-adresse kat7taj login (Home...), w signed out l Login/Register/Verify/Settings; `signedIn: true/false` ila bghiti.
+- Tests: **626** (men 556).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Logo f Figma ghalat**: l-"Broadcast symbol" f frame dyal Splash mrsoum sghir w f l-foug-lisr dyal tile (l-vectors 3ndhom scale ghalat); f Welcome (`1:2517`) nafs l-logo mrsoum mzyan. *7all*: rssemto f l-west b l-9iyam dyal Splash (arcs 32 w 16, noqta 4, khat 2), w ktebt l-mochkil f `plan.md` 4.6 bach t-3rf.
+2. **Kssr 3la qasd**: 15 kssra (l-tabs mftou7in bla login, signedIn y9der yfta7 Login, ma-kayn splash, nsa `from`, Settings msdod, `from` b `//`, `from` bla `/`, l-check ma-kay-7yydch l-login, l-check kay-7yyd 7ta ila ma kayn chbaka, l-check kaybda ghir mli kayn login, router ma-kay3awdch ychouf, ma kayn guard, bar ma-kat-t7rrkch, mosafa 20 bdal 22, adresse ghalat) — **kolhom tfshlo test**. Wa7da fl-lowl ma-tfshlatch (check dyal `hasScheme`/`hasAuthority` f `from`) 7it **ma-kaynch tari9a tkhlih ytsawb**: `from` li kaybda b `/` wa7da ma-ykounch 3ndou scheme wla authority → **code mayyet**, 7aydto.
+3. **Test dyali kan-bda l-check b rassou** (l-helper kan-9ra `loginCheckProvider.future`) w hadchi kan-khbbi bug (l-check kaybda ghir mli kayn login). *7all*: l-helper daba kay-stenna ghir l-status ykhrj men `checking`, b7al l-router.
+4. Tests dyal l-fleche dyal Login w Register kano m3a Home: daba m3a **Welcome** (l-user bla login ma-ymchich l Home).
+
+**Kifach tchecki**
+1. `make mobile-test` (**626 tests**) w `make mobile-analyze`.
+2. `make up` w `make mobile-run`: bla login (Chrome DevTools → Application → *Clear site data*) → `/` kay-dkhlk l **Welcome**; `/home` w `/events` kay-rjj3ouk l Welcome.
+3. Log in b `alice@42.fr`: `/home`. 3awd reload (F5): b9iti signed in w b9iti f nafs l-page (`/events` kayb9a `/events`).
+4. W nta signed in: jrreb `/login` → kay-rj3ek l `/home`.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + audit log):
+- Bla login: `/` → `/welcome`, **l-backend ma-t-3ayyet 3lih walou**; tabs w adresse majhoula → `/welcome`; `/login`, `/register`, `/verify-email`, `/settings` kay-bqaw.
+- Alice: reload 3la `/home` wla `/events` → kayb9a, w f audit log: **`GET /api/auth/me/ 200`** (Platform *Web*). `/login`, `/register`, `/welcome`, `/`, `/verify-email` → `/home`.
+- Backend **mjmmed** (`docker pause`): splash kat-bqa (`/?from=/events`) w mor ~**5.5 s** (connect timeout dyal Dio) l-app katkmml b l-login l-m7foud.
+- Server **mtfi** f l-bdaya: l-login kayb9a w Home kayt-fta7.
+- **Hook mou2a99at** (ma-bqach f l-code) li kay-khrb l-access token: audit log **`GET me 401` → `POST refresh 200` → `GET me 200`**, tokens jdad tm7fdo, w reload mor-ha: call wa7ed `GET me 200`. Ila khrbt **l-joj**: `GET me 401` → `POST refresh 401` → tokens tm7aw mn l-browser → **Welcome**.
+- Mo9arana m3a Figma: l-tswira kamla **0.86/255**; l-boxes f blastom (noqta w tagline f 1 px); l-isem 1 px l-fo9 (b7al l-titres kolhom, chof 4.6); l-logo mkhtalif 3la qasd.
+
+**Kelmat jdad**
+- **splash**: l-page dyal l-bdaya (logo) li kat-bqa hta l-app t3ref wach l-user dakhel.
+- **route guard**: 9a3ida li katqol wach l-user y9der yfta7 had l-page wla la, w fin ymchi.
+- **redirect**: f go_router, fonction kat-bddel l-adresse 9bel ma tban l-page.
+- **placeholder**: page mo2a99ata (ghir bach l-app tb9a tkhdem) li ghadi tbddlha l-page l-7a9i9iya mor.
+- **`from`**: l-adresse li bgha l-user (kat-tkteb f splash bach nrj3o liha mor l-check).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1124,7 +1173,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `c36cd7b` | 1.10 Verify live |
 | `4322af9` | 1.11 Log in look |
 | `306f407` | 1.12 Log in live |
-| (had l-commit) | 1.13 Token and refresh |
+| `32dafb3` | 1.13 Token and refresh |
+| (had l-commit) | 1.14 Splash and route guard |
 
 ---
 
@@ -1258,3 +1308,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | **interceptor** | mosa3ed li kay-chouf kol call dyal Dio (9bel / mor / mli kat-fshl). |
 | **rotation (refresh token)** | l-backend kay-7bs l-refresh token mn awel isti3mal w kay3ti jdid. |
 | **single-flight** | bzaf dyal calls kay-stennaw refresh wa7ed bla ma ydiro bzaf. |
+| **splash** | l-page dyal l-bdaya (logo) li kat-bqa hta l-app t3ref wach l-user dakhel. |
+| **route guard** | 9a3ida li katqol wach l-user y9der yfta7 had l-page wla la, w fin ymchi. |
+| **redirect** | f go_router: fonction kat-bddel l-adresse 9bel ma tban l-page. |
+| **placeholder** | page mo2a99ata li kat-bqa hta ntbddlouha b l-page l-7a9i9iya. |

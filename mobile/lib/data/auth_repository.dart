@@ -5,8 +5,8 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
-/// The calls of the account: Register, Verify email, Resend the email and Log
-/// in. The others come in the next mini phases.
+/// The calls of the account: Register, Verify email, Resend the email, Log in
+/// and the check of the saved login. The others come in the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -67,6 +67,23 @@ class AuthRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return session;
+  }
+
+  /// Asks the backend if the saved login still works: `GET auth/me/`.
+  ///
+  /// The token goes on the call by itself (see `AuthInterceptor`), and an old
+  /// access token is renewed on the way. So this call only fails when the login
+  /// is really dead, or when the backend cannot be reached.
+  ///
+  /// Throws an [ApiException] when it fails: `unauthorized` (401) says the
+  /// login is dead (the refresh did not help), the other kinds (`noNetwork`,
+  /// `timeout`, `server`) say that we could not find out.
+  Future<void> checkLogin() async {
+    try {
+      await _dio.get<Object?>('auth/me/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
   }
 
   /// Checks the code of the email: `POST auth/verify-email/`. If the code is

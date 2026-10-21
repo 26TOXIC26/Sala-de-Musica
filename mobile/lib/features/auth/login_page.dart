@@ -217,9 +217,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             // Figma: the Top bar, with the back arrow and no profile button.
             AppTopBar(
               title: 'Log in',
-              // The Welcome page does not exist yet (mini phase 1.17). Until
-              // then the arrow goes to the Home tab.
-              onBack: () => context.go(AppRoutes.home),
+              // Back to the Welcome page, where a user who is not signed in
+              // starts.
+              onBack: () => context.go(AppRoutes.welcome),
             ),
             Expanded(
               child: SingleChildScrollView(

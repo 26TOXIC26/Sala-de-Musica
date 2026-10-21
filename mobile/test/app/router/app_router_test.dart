@@ -10,6 +10,7 @@ import 'package:app/features/home/home_page.dart';
 import 'package:app/features/playlists/playlists_page.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/settings/settings_page.dart';
+import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -194,37 +195,68 @@ void main() {
     expect(_address(router), AppRoutes.login);
   });
 
-  testWidgets('the Home page opens Log in, and the back arrow comes back', (
+  testWidgets('Welcome has its own address, without the bottom bar', (
     tester,
   ) async {
-    final router = await pumpApp(tester);
+    final router = await pumpApp(tester, location: AppRoutes.welcome);
 
-    await tester.tap(find.text('Open the Log in page (/login)'));
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    expect(_address(router), AppRoutes.welcome);
+  });
+
+  testWidgets('the Welcome page opens Log in, and the back arrow comes back', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: AppRoutes.welcome);
+
+    await tester.tap(find.text('Log in with Email'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
     expect(_address(router), AppRoutes.login);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(_address(router), AppRoutes.home);
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(_address(router), AppRoutes.welcome);
   });
 
-  testWidgets('the Home page opens Register, and the back arrow comes back', (
-    tester,
-  ) async {
-    final router = await pumpApp(tester);
+  testWidgets(
+    'the Welcome page opens Register, and the back arrow comes back',
+    (tester) async {
+      final router = await pumpApp(tester, location: AppRoutes.welcome);
 
-    await tester.tap(find.text('Open the Register page (/register)'));
-    await tester.pumpAndSettle();
-    expect(find.byType(RegisterPage), findsOneWidget);
-    expect(_address(router), AppRoutes.register);
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RegisterPage), findsOneWidget);
+      expect(_address(router), AppRoutes.register);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(_address(router), AppRoutes.home);
-  });
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(_address(router), AppRoutes.welcome);
+    },
+  );
+
+  testWidgets(
+    'the Welcome page opens Settings, and the back arrow goes back to '
+    'Welcome (a user who is not signed in has no Profile tab)',
+    (tester) async {
+      final router = await pumpApp(tester, location: AppRoutes.welcome);
+
+      await tester.tap(find.text('Open Settings (/settings)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(_address(router), AppRoutes.settings);
+
+      // The arrow of Settings goes to the Profile tab. A user who is not signed
+      // in cannot open it, so the guard sends them to Welcome.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(_address(router), AppRoutes.welcome);
+    },
+  );
 
   testWidgets('the style guide has its own address, without the bottom bar', (
     tester,

@@ -375,4 +375,66 @@ void main() {
       );
     });
   });
+
+  group('checkLogin', () {
+    test('asks GET auth/me/ and says nothing when the login works', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{"id": "a3b3"}');
+
+      await _repositoryWith(adapter).checkLogin();
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.toString(), 'http://localhost:8000/api/auth/me/');
+    });
+
+    test('a login that the backend refuses (401)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        401,
+        '{"detail": "Given token not valid for any token type"}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).checkLogin(),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unauthorized,
+          ),
+        ),
+      );
+    });
+
+    test('a crash of the backend (500) is not a refused login', () async {
+      final adapter = FakeHttpAdapter.answers(
+        500,
+        '<h1>Server Error</h1>',
+        'text/html',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).checkLogin(),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.server,
+          ),
+        ),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down()).checkLogin(),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }

@@ -1,6 +1,6 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/features/auth/register_page.dart';
-import 'package:app/features/home/home_page.dart';
+import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -325,7 +325,7 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(WelcomePage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
