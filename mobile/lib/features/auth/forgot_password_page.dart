@@ -26,8 +26,8 @@ import 'form_input.dart';
 ///   code was sent.* The backend answers "yes" for an email that it does not
 ///   know too, so nobody can find out who has an account. (The banner goes away
 ///   when the user changes the email: it talks about the old one.)
-/// - After the first send the link *I already have a code* shows. The Reset
-///   password page comes in mini phase 1.16: until then the link does nothing.
+/// - After the first send the link *I already have a code* shows. It opens the
+///   Reset password page, where the user writes the code from the email.
 /// - If the backend does not accept the text as an email (400), the message of
 ///   the backend shows under the field. Any other problem (no network, a crash)
 ///   shows an error banner.
@@ -223,11 +223,11 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     ),
                     if (_wasSent) ...[
                       const SizedBox(height: 28),
-                      // Figma: a small cyan link, in the middle. The Reset
-                      // password page comes in mini phase 1.16.
+                      // Figma: a small cyan link, in the middle. It opens the
+                      // Reset password page.
                       Center(
                         child: TextButton(
-                          onPressed: () {},
+                          onPressed: () => context.go(AppRoutes.resetPassword),
                           style: linkButtonStyle,
                           child: const Text('I already have a code'),
                         ),

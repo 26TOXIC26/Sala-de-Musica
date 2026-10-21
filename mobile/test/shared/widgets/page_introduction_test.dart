@@ -96,4 +96,31 @@ void main() {
     expect(style.fontSize, 14);
     expect(style.fontFamily, AppText.bodyFont);
   });
+
+  testWidgets('without a text it is only the title (36 pixels high)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 350,
+              child: PageIntroduction(title: 'A fresh ', accent: 'start'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('A fresh start', findRichText: true), findsOneWidget);
+    // One text only: no space and no second line under the title.
+    expect(find.byType(Text), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(PageIntroduction)).height,
+      closeTo(36, 0.01),
+    );
+  });
 }

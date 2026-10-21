@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
+import '../../core/clipboard/clipboard_text.dart';
 import '../../data/auth_controller.dart';
 import '../../data/auth_repository.dart';
 import '../../data/auth_session.dart';
@@ -118,16 +118,9 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
 
   /// The *Paste* action: puts the text of the clipboard in the code field.
   Future<void> _paste() async {
-    final ClipboardData? data;
-    try {
-      data = await Clipboard.getData(Clipboard.kTextPlain);
-    } catch (_) {
-      // A browser can refuse to give the clipboard. The user can still paste
-      // with the menu of the system, so there is nothing more to do.
-      return;
-    }
-    final text = data?.text?.trim();
-    if (!mounted || text == null || text.isEmpty) return;
+    final text = await readClipboardText();
+    // The user may have left the page while we waited for the clipboard.
+    if (!mounted || text == null) return;
 
     // The cursor goes to the end of the text, like after a normal paste.
     _code.value = TextEditingValue(

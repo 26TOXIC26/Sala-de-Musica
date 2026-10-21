@@ -490,4 +490,80 @@ void main() {
       );
     });
   });
+
+  group('resetPassword', () {
+    test('sends the code (without spaces) and the new password to '
+        'POST auth/reset-password/', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Password has been successfully reset."}',
+      );
+
+      await _repositoryWith(
+        adapter,
+      ).resetPassword(code: ' Xk3-9fT_abc\n', newPassword: ' New Secret 99 ');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/auth/reset-password/',
+      );
+      // The password goes as it was typed.
+      expect(request.data, {
+        'token': 'Xk3-9fT_abc',
+        'new_password': ' New Secret 99 ',
+      });
+    });
+
+    test('a code that is wrong or too old (400 with an error)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"error": "Invalid reset token."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .resetPassword(code: 'x', newPassword: 'abcd1234'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having((e) => e.message, 'message', 'Invalid reset token.')
+              .having((e) => e.fieldErrors, 'fieldErrors', isEmpty),
+        ),
+      );
+    });
+
+    test('a password that is refused (400 with a field)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"new_password": ["Ensure this field has at least 8 characters."]}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).resetPassword(code: 'x', newPassword: 'short'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.fieldErrors['new_password'],
+            'fieldErrors[new_password]',
+            'Ensure this field has at least 8 characters.',
+          ),
+        ),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down())
+            .resetPassword(code: 'x', newPassword: 'abcd1234'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }

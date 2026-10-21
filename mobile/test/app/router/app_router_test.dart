@@ -3,7 +3,9 @@ import 'dart:ui' show Size;
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/features/auth/forgot_password_page.dart';
 import 'package:app/features/auth/login_page.dart';
+import 'package:app/features/auth/password_updated_page.dart';
 import 'package:app/features/auth/register_page.dart';
+import 'package:app/features/auth/reset_password_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/features/dev/style_guide_page.dart';
 import 'package:app/features/events/events_page.dart';
@@ -204,6 +206,26 @@ void main() {
     expect(find.byType(ForgotPasswordPage), findsOneWidget);
     expect(find.byType(AppBottomBar), findsNothing);
     expect(_address(router), AppRoutes.forgotPassword);
+  });
+
+  testWidgets('Reset password has its own address, without the bottom bar', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: AppRoutes.resetPassword);
+
+    expect(find.byType(ResetPasswordPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    expect(_address(router), AppRoutes.resetPassword);
+  });
+
+  testWidgets('Password updated has its own address, without the bottom bar', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: AppRoutes.passwordUpdated);
+
+    expect(find.byType(PasswordUpdatedPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    expect(_address(router), AppRoutes.passwordUpdated);
   });
 
   testWidgets('Welcome has its own address, without the bottom bar', (

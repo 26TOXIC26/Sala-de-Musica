@@ -8,7 +8,8 @@ import '../../app/theme/app_text.dart';
 ///
 /// Figma: the "Introduction" frame: the title (Title/28/SemiBold) with its last
 /// word in the italic style and the cyan color, 10 pixels of space, and the text
-/// (Body/14/Regular in the soft color).
+/// (Body/14/Regular in the soft color). Some pages have only the title (*Welcome
+/// back*, *A fresh start*): then leave [copy] out.
 ///
 /// ```dart
 /// PageIntroduction(
@@ -16,6 +17,7 @@ import '../../app/theme/app_text.dart';
 ///   accent: 'room',
 ///   copy: 'Create an account to vote on tracks and build playlists with friends.',
 /// )
+/// PageIntroduction(title: 'Welcome ', accent: 'back')
 /// ```
 ///
 /// [title] is the first part of the title, with the space at its end. [accent]
@@ -26,7 +28,7 @@ class PageIntroduction extends StatelessWidget {
     super.key,
     required this.title,
     required this.accent,
-    required this.copy,
+    this.copy,
   });
 
   /// The first part of the title, for example `Join the ` (with the space).
@@ -35,12 +37,14 @@ class PageIntroduction extends StatelessWidget {
   /// The last word of the title, in italic and cyan, for example `room`.
   final String accent;
 
-  /// The short text under the title.
-  final String copy;
+  /// The short text under the title. `null` means: only the title.
+  final String? copy;
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      // As high as the texts, and not as high as the space it is given.
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text.rich(
@@ -57,8 +61,13 @@ class PageIntroduction extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        Text(copy, style: AppText.body14.copyWith(color: AppColors.textSoft)),
+        if (copy != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            copy!,
+            style: AppText.body14.copyWith(color: AppColors.textSoft),
+          ),
+        ],
       ],
     );
   }

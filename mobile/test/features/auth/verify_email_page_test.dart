@@ -5,10 +5,10 @@ import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_clipboard.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
@@ -266,25 +266,6 @@ void main() {
   });
 
   group('the Paste action', () {
-    /// Puts [text] on the (fake) clipboard of the system.
-    void putOnClipboard(WidgetTester tester, String? text) {
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.getData') {
-            return text == null ? null : <String, dynamic>{'text': text};
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-    }
-
     String codeText(WidgetTester tester) {
       return tester.widget<TextField>(find.byType(TextField)).controller!.text;
     }
@@ -316,16 +297,7 @@ void main() {
     ) async {
       await _openVerify(tester);
       await tester.enterText(find.byType(TextField), 'abc');
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async => throw PlatformException(code: 'denied'),
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+      breakClipboard(tester);
 
       await tester.tap(find.text('Paste'));
       await tester.pumpAndSettle();

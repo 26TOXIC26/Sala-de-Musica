@@ -6,8 +6,8 @@ import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
 /// The calls of the account: Register, Verify email, Resend the email, Log in,
-/// the check of the saved login and Forgot password. The others come in the next
-/// mini phases.
+/// the check of the saved login, Forgot password and Reset password. The others
+/// come in the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -82,6 +82,27 @@ class AuthRepository {
   /// say that the backend could not be reached.
   Future<void> forgotPassword(String email) async {
     await _post('auth/forgot-password/', {'email': cleanEmail(email)});
+  }
+
+  /// Sets a new password with the code of the email: `POST auth/reset-password/`.
+  ///
+  /// The spaces around the code are cut (a paste can bring them, and a code never
+  /// has them). The password is sent as it was typed. The backend uses the code
+  /// **once**: it is gone after a good reset.
+  ///
+  /// Throws an [ApiException] when it fails: `invalid` (400) says that the code
+  /// is wrong or too old (`Invalid reset token.`, `Password reset token
+  /// expired.`, in the message), or that a field is not accepted (`fieldErrors`
+  /// has `token` or `new_password`, for example *Ensure this field has at least
+  /// 8 characters.*).
+  Future<void> resetPassword({
+    required String code,
+    required String newPassword,
+  }) async {
+    await _post('auth/reset-password/', {
+      'token': code.trim(),
+      'new_password': newPassword,
+    });
   }
 
   /// Asks the backend if the saved login still works: `GET auth/me/`.

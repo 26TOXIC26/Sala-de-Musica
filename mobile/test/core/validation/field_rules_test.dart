@@ -102,6 +102,54 @@ void main() {
     });
   });
 
+  group('resetCodeError', () {
+    test('an empty code, or only spaces, is a problem', () {
+      expect(resetCodeError(''), 'Write the code from the email.');
+      expect(resetCodeError('   \n '), 'Write the code from the email.');
+    });
+
+    test('any written code is fine: the backend knows if it is right', () {
+      expect(resetCodeError('x'), isNull);
+      expect(resetCodeError('Xk3-9fT_abc'), isNull);
+      expect(resetCodeError('  Xk3-9fT_abc \n'), isNull); // a paste brings them
+    });
+  });
+
+  group('confirmPasswordError', () {
+    test('the same password is fine', () {
+      expect(confirmPasswordError('NewSecret99', 'NewSecret99'), isNull);
+    });
+
+    test('a different password is a problem', () {
+      expect(
+        confirmPasswordError('NewSecret98', 'NewSecret99'),
+        'The passwords do not match.',
+      );
+      expect(
+        confirmPasswordError('', 'NewSecret99'),
+        'The passwords do not match.',
+      );
+    });
+
+    test('a capital letter makes it different', () {
+      expect(
+        confirmPasswordError('newsecret99', 'NewSecret99'),
+        'The passwords do not match.',
+      );
+    });
+
+    test('spaces at the start and the end do not count (the backend removes '
+        'them)', () {
+      expect(confirmPasswordError('NewSecret99 ', 'NewSecret99'), isNull);
+      expect(confirmPasswordError(' NewSecret99', 'NewSecret99  '), isNull);
+      // Spaces inside do count.
+      expect(
+        confirmPasswordError('New Secret99', 'NewSecret99'),
+        'The passwords do not match.',
+      );
+    });
+  });
+
   group('passwordError', () {
     test('the minimum is 8 characters, like the backend', () {
       expect(minPasswordLength, 8);

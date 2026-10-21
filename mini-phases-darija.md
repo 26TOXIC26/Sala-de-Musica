@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.15)
+# Mini phases b Darija (0.1 → 1.16)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -38,7 +38,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.12 | Log in (live) | `306f407` | 523 |
 | 1.13 | Token f kol call w refresh | `32dafb3` | 556 |
 | 1.14 | Splash, keep me signed in w route guard | `7e99ca3` | 626 |
-| 1.15 | Forgot password (look w live) | «1.15 Forgot password» (chof `git log`) | 660 |
+| 1.15 | Forgot password (look w live) | `206ec71` | 660 |
+| 1.16 | Reset password w Password updated | «1.16 Reset password» (chof `git log`) | 719 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1180,6 +1181,48 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.16: Reset password w Password updated
+
+**Chno bghina**: l-user 3ndou **code mn l-email** (li sifto "Forgot password"), kayktbo w kayktb **password jdid mrtayn**; l-backend kaybddel l-password. Mor-ha page **"Password updated"** w bouton "Back to log in". Mor had l-9issa: l-password jdid kaydkhl, l-9dim **la**.
+
+**Achno tzad**
+- **`ResetPasswordPage`** (`/reset-password`, Figma `17:48821`): top bar "Reset password" (fleche l Forgot), titre "A fresh *start*" (titre bohdou, bla jomla), **3 champat** 20 px bin-ethom: **Reset code** (m3a "Paste" cyan), **New password** ("At least 8 characters" + 3in), **Confirm new password** (3in), w bouton kbir **Reset password**.
+- **L-bouton pale** hta ykono l-3 9iyam mzyanin: code ktoub, password 8 7orouf (l-fra8at f l-bdaya w l-akhir ma-kay7sbouch, b7al l-backend), w **l-password tani nafs l-ewel** (`confirmPasswordError`). Jomlat "The passwords do not match." dyali (Figma ma-3ndhach).
+- **Paste** (`readClipboardText`): kay9ra l-clipboard w kay9ss l-fra8at. Had l-code kan 3and Verify bohdou; mli bghinah hna **nqltou l `core/clipboard/`** (Verify w Reset kay-st3mloh).
+- **`AuthRepository.resetPassword`** = `POST auth/reset-password/ {token, new_password}` (l-code bla fra8at, l-password kif ktbo l-user).
+- **Mli yjib 200** → `context.go('/password-updated')`: l-form **ma-kaybqach f l-historique**, donc fleche ma-t-rjj3ch l code deja mst3mel.
+- **Mli l-backend yrfd** (400): jomla kat-banet **te7t l-champ li tkhsou**: `{error: "Invalid reset token."}` w `"...token expired."` te7t **l-code**; `{token: [...]}` te7t l-code; `{new_password: [...]}` te7t l-password. Mochkil okhra (ma kayn chbaka, crash) → banner 7mer. Mli l-backend kaykhdem: champat pale, spinner, w send tani ma-kayt-sifetch.
+- **`PasswordUpdatedPage`** (`/password-updated`, Figma `17:48854`): dayra khadra (96) fiha **3alama "check"** (40) li rssemtha mn l-vector dyal Figma (`assets/icons/check_badge.svg`), titre "Password *updated*", jomla, bouton "Back to log in" (fleche dyal top bar tmchi l Login).
+- Link **"I already have a code"** f Forgot daba kayfta7 Reset.
+- L-guard: Reset w Password updated **pages dyal user bla login**.
+- **`PageIntroduction`**: jomla t7t l-titre **optional** (Login w Reset 3ndhom titre bohdou); Login tn9l lih titre dyalo l had l-widget. W l-widget daba **ghir bqdr l-textat** (ma-kayakhodch kolchi l-3ali).
+- Tests: **719** (men 660).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Jarrabt l-backend l-7a9i9i 9bel ma nktb l-code** (compte mo2a99at, tms7ou mor): ma-kayn code → `{token: [...]}`, password 9sir → `{new_password: [...]}` (b7al `1234567 `), code ghalat → `{error: "Invalid reset token."}`, code 9dim → `{error: "Password reset token expired."}`, code s7i7 m3a fra8at 7waleh → **kaykhdem** (l-backend kay9ss), **mra tanya b nafs l-code → refus**, mor reset: password jdid **kaydkhl** w l-9dim **401**. Hakka tests dyali b l-jawabat l-7a9i9iya.
+2. **Test dyal `PageIntroduction`** (bla jomla) kan-fshl: l-widget kan Column kat-akhod **kol l-3ali** li t3ta. *7all*: `mainAxisSize: min`.
+3. **Kssr 3la qasd**: 22 kssra (code b fra8at, smiyt l-champ "code" bdal "token", joj passwords mkhtalfin 9bolhom, bouton ma-kaykhdemch 3la l-password tani, success kaymchi l Login, l-message dyal code ma-kayban-ch, message dyal password te7t l-code, network bla banner, send tani bla 7ssa, Paste ma-kay9ssch l-fra8at, l-guard nsa Reset, nsa Password updated, link dyal Forgot ma-kaydir walou, "Back to log in" l Home, 44 bdal 48, 16 bdal 20, dayra 90 bdal 96, fleche l Login, intro kat-akhod l-3ali, n9arno l-password tani b l-fra8at, bla Paste, bla jomla) — **kolhom tfshlo test** mn awel mra.
+4. L-check "Paste": l-script dyali 9ra `input.value` w jab l-code l-9dim (7it Flutter kay-syncy l-DOM ghir l champ li 3ndou l-focus), walakin **l-reset njh b 200** m3a l-code l-7a9i9i = Paste khdem. (Ma-nbdlch l-code 3la hadchi.)
+
+**Kifach tchecki**
+1. `make mobile-test` (**719 tests**) w `make mobile-analyze`.
+2. `make up` w `make mobile-run`: sjjel compte w verifih (wla stkhdem compte jrrb), `/login` → "Forgot password?" → ktb l-email → **Send reset code** → "I already have a code".
+3. F Mailhog (`http://localhost:8025`) 7ell l-email w **copi "Token: ..."**. F l-page: **Paste** (wla ktb), password jdid mrtayn → **Reset password** → "Password updated" → "Back to log in".
+4. Dkhl b l-password jdid (kaydkhl). Jrreb **nfs l-code mra tanya** → "Invalid reset token.".
+5. Jrreb joj passwords mkhtalfin → "The passwords do not match.".
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Mailhog, compte mo2a99at):
+- Forgot → email jdid b token dyal 43 7arf → link → Reset. Code ghalat → "Invalid reset token." te7t l-code (`POST ... 400`). Code s7i7 b **Paste** + password jdid → `/password-updated` (`POST ... 200`). L-password jdid **200**, l-9dim **401**.
+- Nfs l-code mra tanya → "Invalid reset token."; code 9dim (sna3to b yedi) → "Password reset token expired."; backend mtfi → banner "Can't reach the server…". Fleche dyal Reset → `/forgot-password`; "Back to log in" → `/login`; dkhlt b l-password jdid → `/home`.
+- Mo9arana m3a Figma: **Password updated 1.35/255** (dayra b 0.5); l-form khawi 5.7 (kolchi f l-bouton li pale 3la qasd; kol champ ≤ 2 men 255).
+- L-compte l-mo2a99at **tms7** mn l-DB; password dyal alice ma-tmssch.
+
+**Kelmat jdad**
+- **clipboard**: l-blasa dyal telifoun li kaykhzzen fiha dak li copiti (3la 7ssab "Paste").
+- **code mra wa7da (single-use)**: l-backend kaymsa7 l-code mor ma-ystkhdm, donc ma-kaykhdemch tani.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1216,7 +1259,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `306f407` | 1.12 Log in live |
 | `32dafb3` | 1.13 Token and refresh |
 | `7e99ca3` | 1.14 Splash and route guard |
-| (had l-commit) | 1.15 Forgot password |
+| `206ec71` | 1.15 Forgot password |
+| (had l-commit) | 1.16 Reset password |
 
 ---
 
@@ -1355,4 +1399,6 @@ Kol mini phase katmchi b nfs l-tartib:
 | **redirect** | f go_router: fonction kat-bddel l-adresse 9bel ma tban l-page. |
 | **placeholder** | page mo2a99ata li kat-bqa hta ntbddlouha b l-page l-7a9i9iya. |
 | **user enumeration** | hajoum: l-mouhajim kayjarreb emails bach y3ref chkon 3ndou compte. L-7all: dima nfs jawab. |
-| **`PageIntroduction`** | widget mchtarak: titre (b kelma italic cyan) + jomla te7tou. |
+| **`PageIntroduction`** | widget mchtarak: titre (b kelma italic cyan) + jomla te7tou (optional). |
+| **clipboard** | l-blasa dyal telifoun li kaykhzzen fiha dak li copiti (3la 7ssab "Paste"). |
+| **code mra wa7da (single-use)** | l-backend kaymsa7 l-code mor ma-ystkhdm, donc ma-kaykhdemch tani. |

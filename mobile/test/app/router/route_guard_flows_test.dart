@@ -7,7 +7,9 @@ import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/features/auth/forgot_password_page.dart';
 import 'package:app/features/auth/login_page.dart';
+import 'package:app/features/auth/password_updated_page.dart';
 import 'package:app/features/auth/register_page.dart';
+import 'package:app/features/auth/reset_password_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
@@ -99,34 +101,35 @@ void main() {
       }
     });
 
-    testWidgets(
-      'can open Log in, Register, Verify, Forgot password, Settings',
-      (tester) async {
-        final router = await pumpApp(
-          tester,
-          location: AppRoutes.welcome,
-          signedIn: false,
-        );
+    testWidgets('can open the pages of the account, and Settings', (
+      tester,
+    ) async {
+      final router = await pumpApp(
+        tester,
+        location: AppRoutes.welcome,
+        signedIn: false,
+      );
 
-        final pages = <String, Type>{
-          AppRoutes.login: LoginPage,
-          AppRoutes.register: RegisterPage,
-          AppRoutes.verifyEmailFor('maya@studio.cc'): VerifyEmailPage,
-          AppRoutes.forgotPassword: ForgotPasswordPage,
-          // Settings holds the server address: a user needs it before they can
-          // log in.
-          AppRoutes.settings: SettingsPage,
-        };
-        for (final page in pages.entries) {
-          router.go(page.key);
-          // The Verify email page has a countdown that never stops.
-          await tester.pump(const Duration(seconds: 1));
+      final pages = <String, Type>{
+        AppRoutes.login: LoginPage,
+        AppRoutes.register: RegisterPage,
+        AppRoutes.verifyEmailFor('maya@studio.cc'): VerifyEmailPage,
+        AppRoutes.forgotPassword: ForgotPasswordPage,
+        AppRoutes.resetPassword: ResetPasswordPage,
+        AppRoutes.passwordUpdated: PasswordUpdatedPage,
+        // Settings holds the server address: a user needs it before they can
+        // log in.
+        AppRoutes.settings: SettingsPage,
+      };
+      for (final page in pages.entries) {
+        router.go(page.key);
+        // The Verify email page has a countdown that never stops.
+        await tester.pump(const Duration(seconds: 1));
 
-          expect(find.byType(page.value), findsOneWidget, reason: page.key);
-          expect(_address(router), page.key);
-        }
-      },
-    );
+        expect(find.byType(page.value), findsOneWidget, reason: page.key);
+        expect(_address(router), page.key);
+      }
+    });
 
     testWidgets('keeps the address when the app starts on a page that is open '
         'to them (a reload of the browser)', (tester) async {
@@ -143,8 +146,8 @@ void main() {
   });
 
   group('a user who is signed in', () {
-    testWidgets('is sent Home from Welcome, Log in, Register, Verify and '
-        'Forgot password', (tester) async {
+    testWidgets('is sent Home from every page of the account (Welcome, Log in, '
+        'Register, Verify, Forgot, Reset, Password updated)', (tester) async {
       final router = await pumpApp(tester, location: AppRoutes.home);
 
       for (final address in [
@@ -153,6 +156,8 @@ void main() {
         AppRoutes.register,
         AppRoutes.verifyEmailFor('maya@studio.cc'),
         AppRoutes.forgotPassword,
+        AppRoutes.resetPassword,
+        AppRoutes.passwordUpdated,
       ]) {
         router.go(address);
         await tester.pumpAndSettle();

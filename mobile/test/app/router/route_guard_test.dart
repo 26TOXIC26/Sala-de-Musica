@@ -27,6 +27,8 @@ const _signedOutPages = [
   AppRoutes.register,
   AppRoutes.verifyEmail,
   AppRoutes.forgotPassword,
+  AppRoutes.resetPassword,
+  AppRoutes.passwordUpdated,
 ];
 
 /// The pages that anybody may open.

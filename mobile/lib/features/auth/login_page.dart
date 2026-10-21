@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
-import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/validation/field_rules.dart';
 import '../../data/auth_controller.dart';
@@ -14,6 +12,7 @@ import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/link_button.dart';
+import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
@@ -230,7 +229,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _Title(),
+                    const PageIntroduction(title: 'Welcome ', accent: 'back'),
                     // The banner sits under the title, 24 pixels from it and
                     // from the fields.
                     if (_problem != null) ...[
@@ -329,30 +328,5 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           message: _problemMessage ?? 'Something went wrong. Try again.',
         );
     }
-  }
-}
-
-/// "Welcome back", with the word "back" in italic and cyan.
-///
-/// Figma: the "Introduction" frame (only a title). Title/28/SemiBold.
-class _Title extends StatelessWidget {
-  const _Title();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        style: AppText.title28,
-        children: [
-          const TextSpan(text: 'Welcome '),
-          TextSpan(
-            text: 'back',
-            style: AppText.title28Italic.copyWith(
-              color: AppColors.actionPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

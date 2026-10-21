@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/features/auth/forgot_password_page.dart';
+import 'package:app/features/auth/reset_password_page.dart';
 import 'package:app/features/auth/login_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
@@ -170,6 +172,29 @@ void main() {
 
       expect(_banner, findsNothing);
       expect(_link, findsOneWidget);
+    });
+  });
+
+  group('the link "I already have a code"', () {
+    testWidgets('opens the Reset password page', (tester) async {
+      final router = await _openForgot(
+        tester,
+        FakeHttpAdapter.answers(200, _sent),
+      );
+      await tester.enterText(_emailBox, 'alice@42.fr');
+      await tester.pump();
+      await _tapSend(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(_link);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ResetPasswordPage), findsOneWidget);
+      expect(find.byType(ForgotPasswordPage), findsNothing);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.resetPassword,
+      );
     });
   });
 

@@ -55,6 +55,26 @@ String? loginPasswordError(String text) {
   return null;
 }
 
+/// The code of the Reset password page: it must be written. Nothing more: the
+/// backend knows if it is right. Spaces around it do not count (a paste can bring
+/// them, and the backend removes them).
+String? resetCodeError(String text) {
+  if (text.trim().isEmpty) {
+    return 'Write the code from the email.';
+  }
+  return null;
+}
+
+/// The second password of the Reset password page must be the same as the first
+/// one ([password]). Spaces at the start and the end do not count (the backend
+/// removes them from the password).
+String? confirmPasswordError(String text, String password) {
+  if (text.trim() != password.trim()) {
+    return 'The passwords do not match.';
+  }
+  return null;
+}
+
 /// The password must have at least [minPasswordLength] characters.
 ///
 /// Spaces at the start and at the end do not count: the backend removes them
