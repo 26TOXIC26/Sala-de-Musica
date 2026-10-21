@@ -1,0 +1,84 @@
+import 'package:dio/dio.dart';
+
+import 'fake_http_adapter.dart';
+
+// A fake backend that acts like the real one for the login tokens (plan.md 3.1):
+// an access token is good until a test says it is old, and a refresh token is
+// good **once** (the backend *rotates* it: it blocks the old one as soon as it
+// is used). So a second refresh with the same token is refused, like for real,
+// and a test fails if the app does it.
+
+ResponseBody jsonAnswer(String body, int status) {
+  return ResponseBody.fromString(
+    body,
+    status,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+}
+
+/// A fake backend with the rules of the real one.
+class FakeAuthBackend {
+  /// The access token that the backend accepts now.
+  String validAccess = 'access-1';
+
+  /// The only refresh token that the backend accepts now. After a refresh it is
+  /// the new one.
+  String validRefresh = 'refresh-1';
+
+  /// How many times `auth/refresh/` was called.
+  int refreshCalls = 0;
+
+  /// The number of the next pair of tokens: `access-2` / `refresh-2`.
+  int _next = 2;
+
+  /// Changes how `auth/refresh/` answers (to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? refreshAnswer;
+
+  /// Every call that arrived, as text, in order:
+  /// `GET users/me/ Bearer access-1`.
+  final List<String> log = [];
+
+  late final FakeHttpAdapter adapter = FakeHttpAdapter(_answer);
+
+  Future<ResponseBody> _answer(RequestOptions options) async {
+    final token = options.headers['Authorization'];
+    log.add('${options.method} ${options.path} ${token ?? '-'}');
+
+    if (options.path == 'auth/refresh/') {
+      refreshCalls++;
+      // The refresh takes a moment, so calls that fail together meet it.
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      if (refreshAnswer != null) return refreshAnswer!(options);
+      final data = options.data as Map;
+      if (data['refresh'] != validRefresh) {
+        return jsonAnswer(
+          '{"detail": "Token is blacklisted", "code": "token_not_valid"}',
+          401,
+        );
+      }
+      final number = _next++;
+      validAccess = 'access-$number';
+      validRefresh = 'refresh-$number';
+      return jsonAnswer(
+        '{"access": "$validAccess", "refresh": "$validRefresh"}',
+        200,
+      );
+    }
+
+    // A slow call: its answer comes late, after a refresh could have ended.
+    if (options.path == 'users/slow/') {
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+    }
+
+    if (token == 'Bearer $validAccess') {
+      return jsonAnswer('{"ok": true}', 200);
+    }
+    return jsonAnswer(
+      '{"detail": "Given token not valid for any token type", '
+      '"code": "token_not_valid"}',
+      401,
+    );
+  }
+}

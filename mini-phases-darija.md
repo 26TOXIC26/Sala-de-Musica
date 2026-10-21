@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.12)
+# Mini phases b Darija (0.1 → 1.13)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -35,7 +35,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.9 | Saved login (bla screen) | `328258a` | 430 |
 | 1.10 | Verify email (live) | `c36cd7b` | 463 |
 | 1.11 | Log in (l-look) | `4322af9` | 498 |
-| 1.12 | Log in (live) | «1.12 Log in live» (chof `git log`) | 523 |
+| 1.12 | Log in (live) | `306f407` | 523 |
+| 1.13 | Token f kol call w refresh | «1.13 Token and refresh» (chof `git log`) | 556 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1051,6 +1052,44 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.13: Token f kol call w refresh (interceptor)
+
+**Chno bghina**: kol call l-backend li machi public khassha tkon fiha **`Authorization: Bearer <access token>`**. W ila l-backend jaweb **401** (l-access token 9dim: kayb9a 60 d9i9a), l-app **t-jded l-login b7aloha**: `POST auth/refresh/` **mra wa7da**, t-7fed **refresh token jdid**, w t3awd l-call li fshlat. Ila l-backend rfd l-refresh: l-user kaykhrj.
+
+**Achno tzad**
+- `lib/core/api/auth_interceptor.dart` → **`AuthInterceptor`**. **Interceptor** = mosa3ed kay-chouf kol call dyal Dio: 9bel ma tkhrj (`onRequest`) w mli kat-fshl (`onError`).
+  - **F l-khrouj**: l-call li machi public kat-akhd l-token (ila l-user dakhel). Public (7 calls): `register`, `verify-email`, `resend-verification`, `login`, `refresh`, `forgot-password`, `reset-password`. `auth/social/` machi public: bla login ma-kayn token, w m3a login kay-rbT compte l l-user.
+  - **Mli kayji 401**: 
+    1. **Refresh wa7ed bs** l-kol l-calls li fshlo m3a ba3d (kay-stennaw nafs l-jawab). 3lach? **L-backend kay-7bs l-refresh token l-9dim mn awel ma kay-t-st3mel** (rotation): refresh tani b nafs l-token kayt-rfd w kay-khrj l-user bla sabab.
+    2. Kat-7fed **l-access jdid w l-refresh jdid** (`AuthController.signIn`, donc t-bqa f telifoun).
+    3. Kat3awd l-call **mra wa7da** b l-token jdid.
+  - Call li tsifto b l-token l-9dim walakin l-401 dyalha jat **mor** l-refresh: kat-t3awd b l-token jdid **bla refresh tani**.
+  - **Ila l-backend rfd l-refresh** (400/401/403): l-login mat → `signOut`. **Ila ma-jawbch** (ma kayn chbaka, crash, 429): l-login kayb9a (y9der ykon ghir offline) w l-call kat-fshl b "Can't reach the server", machi "log in again". Jawab 200 bla access token: ma-kayt-7fedch walou. L-call li t3awdat w jat 401 mra tanya: ma-kat-t3awdch.
+  - **`SessionAccess`** (read/save/clear): l-bab sghir bin l-interceptor w l-login. `dioProvider` kay3tih `AuthController`; l-test kay3tih fake.
+- `api_client.dart`: `dioProvider` daba fih l-interceptor + Dio tani **bla interceptor** l-refresh (l-refresh ma-ykhssouch ytlb refresh).
+- Tests: **556** (men 523): `auth_interceptor_test.dart` (**27**), `dio_provider_auth_test.dart` (**6**, m3a `AuthController` l-7a9i9i). **Backend fake dyal test kay-dir rotation b7al l-7a9i9i** (`test/helpers/fake_auth_backend.dart`): refresh tani b nafs l-token kay-fshl l-test.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **T-jriba 3la l-backend l-7a9i9i** (bash script): `refresh` kay-3ti `{access, refresh}` jdad; l-refresh l-9dim mor l-isti3mal → `401 {detail: "Token is blacklisted"}`; garbage → 401; body khawi → `400 {refresh: [...]}`; access token m-st3mel ka refresh → 401. Ktebtha f `plan.md` 3.1. (L-script 3mel tzjir dyal refresh tokens dyal alice: 7ala 3adiya f l-backend.)
+2. **Test dyal "401 tani ma-ydirch boucle"** kan-fshl: l-backend dyali l-fake kan-9bl l-access jdid mor refresh, donc l-call li t3awdat njhat. *7all*: `refreshAnswer` kay-3ti tokens jdad walakin l-backend **ma-kay-9blhom-ch**.
+3. **Kssr 3la qasd**: 8 kssrat (refresh l-kol call, token 3la public, ma-7fdnach l-jdid, ma-9ren-ach l-token l-9dim, ma-msa7nach l-login mli yrfd, network kay-khrj l-user, l-user ychouf 401 blast network, forgot-password machi public): **kolhom tfshlo test**. (Kssra 9: "t3awd mra tanya" ma-jrrebtha: kat-dir boucle bla nihaya.)
+4. L-check l-kamel f l-app (access token 9dim → refresh → l-call kat3awd) ghadi ykon f **1.14**, awel mini phase fiha call b token (`GET auth/me/`).
+
+**Kifach tchecki**
+1. `make mobile-test` (**556 tests**) w `make mobile-analyze`.
+2. Ma-kayn chi 7aja jdida tban f l-écran daba (ma-zal ma-kayn page katkhdem b token). L-9issa l-kamla f 1.14.
+
+**Natija dyal t-jriba dyali**
+- 556 tests; 5 calls li fshlo m3a ba3d → **refresh wa7ed**; l-refresh jdid t-7fed (f `AuthController` w f l-storage).
+- Backend 7a9i9i: shape dyal jawabat (chof 3.1) w rotation.
+
+**Kelmat jdad**
+- **interceptor**: mosa3ed li kay-chouf kol call dyal Dio (9bel / mor / mli kat-fshl).
+- **rotation**: l-backend kay-7bs l-refresh token mn awel isti3mal w kay3ti jdid.
+- **single-flight**: bzaf dyal calls kay-stennaw refresh wa7ed.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1084,7 +1123,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `328258a` | 1.9 Saved login |
 | `c36cd7b` | 1.10 Verify live |
 | `4322af9` | 1.11 Log in look |
-| (had l-commit) | 1.12 Log in live |
+| `306f407` | 1.12 Log in live |
+| (had l-commit) | 1.13 Token and refresh |
 
 ---
 
@@ -1215,3 +1255,6 @@ Kol mini phase katmchi b nfs l-tartib:
 | **`kReleaseMode`** | `true` f release: kan-st3mlouha bach nkhbbiw l-7ajat dyal debug. |
 | **`emailNotVerified`** | no3 mochkil: l-password s7i7 walakin l-email ma-t-verifach. |
 | **`FormInput`** | sandouq sghir li fih controller + focus + 9a3ida dyal champ. |
+| **interceptor** | mosa3ed li kay-chouf kol call dyal Dio (9bel / mor / mli kat-fshl). |
+| **rotation (refresh token)** | l-backend kay-7bs l-refresh token mn awel isti3mal w kay3ti jdid. |
+| **single-flight** | bzaf dyal calls kay-stennaw refresh wa7ed bla ma ydiro bzaf. |
