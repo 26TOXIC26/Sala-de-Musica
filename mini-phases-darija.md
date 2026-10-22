@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.21)
+# Mini phases b Darija (0.1 → 2.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -45,6 +45,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.19 | Too many tries (backend w app) | `0a56b1a` | 819 (w 35 f backend) |
 | 1.20 | Google sign-in 7a9i9i (Chrome w telifoun) | `16274d1` | 899 |
 | 1.21 | Phase 1 check (fta7 sarim) + `make mobile-emulator` | `589e8e5` | 899 (w 35 f backend) |
+| — | Knssou Facebook (decision D2) | `5de4c40` | 892 |
+| 2.1 | Settings: l-cards l-okhra (look) | «2.1 Settings other cards» (chof `git log`) | 921 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1430,6 +1432,39 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 2.1: Settings, l-cards l-okhra (look)
+
+**Chno bghina**: l-page dyal **Settings** (Figma `17:49316`) fiha daba, mor l-card dyal **Server** (dert-ha f 0.8): **Linked accounts**, **Security**, **This device** w l-bouton **Log out**. Hadchi look bark: l-boutonat kaybano khdamin walakin ma-kaydiru walou (kol wa7d kay-khdem f phase dyalo: Log out 2.2, Change password 2.3, Link 2.5).
+
+**Achno tzad**
+- 3 cards jdad f `features/settings/`: `linked_accounts_card.dart`, `security_card.dart`, `device_card.dart`.
+- **`StatusPill`** (`shared/widgets/status_pill.dart`): l-"pill" l-khdar (**Linked**, **Email verified**, **Connected**), 26 px 3la tool. L-card dyal Server b9at tst3mlha.
+- Icon jdida: `chevron_right.svg` (l-sahm f "Change password").
+- **Linked accounts** = ghir **Google** (7it knssina Facebook, D2). Google **linked**: l-pill + l-email te7t smitou; Google **ma-linkedch**: l-bouton sghir **Link**. L-page kat-wri "Link" daba, 7it l-app ma-ta3rfch (l-backend ghadi y3ti `linked_providers` f 2.4, w 2.5 kay9raha).
+- **Security**: "Change password" m3a sahm + pill "Email verified" (dima s7i7a: ma-kay-dkhl 7ta wa7ed bla email mverifié).
+- **This device**: Platform / Device / App version. **L-9iyam hna dyal Figma bark** (Android, Pixel 8, 1.0.0): f 2.2 kan-7ottou l-9iyam l-7a9i9iya.
+- **Log out** = l-bouton "danger" (350 × 52) m3a sahm.
+- Tests: **921** (men 892). L-card dyal Server b9at b nfs l-tests.
+
+**Achno tsl7 (mochkil → 7all)**
+1. L-ligne "Change password" f Figma **22 px** (sghira 3la sbe3). Zedt **44 px** dyal tap-area, w n9set 11 px mn l-fra8 (16) foug w te7t, bach l-ktaba tb9a f nfs l-blasa dyal Figma.
+2. **L-card dyal Server 48 px a7wel mn Figma** (zedna "Use default" w "Save"): l-note dyal 0.11 kant katqol 16, ghalta. S77t-ha.
+3. **L-ktaba f Chrome ghlida chwiya mn Figma** (ratio ~1.4 f l-9iyam l-sghira, 1.17 f l-ktaba tqila): chrito b 6 textat, **kolhom** b nafs l-nisba, donc hiya tari9at Flutter ki-rsm l-ktaba, machi l-wazn.
+4. **Kssr 3la qasd**: 25 kssra (pill 12 px, l-icon 6 px, mchi mdawr, l-card l-gadim linked/not linked, sahm l-lisar, 22 px bla tap-area, l-9iya dyal l-device 3la lisar, l-cards 12 px, Log out bla sahm...). **2** ma-tfshlouch f l-lowl: (a) l-card linked/not-linked mbdlin → zedt test, (b) l-9ima 3la lisar kant ghir t-tst l-"box" machi l-ktaba → daba kan9is l-ktaba nafsha.
+5. L-Figma frame kan-7sbou b `y` b 64 px na9sa (l-top bar): 7it l-positions f l-dump relatives l-"Content". Sla7t l-9iyas.
+
+**Kifach tchecki**
+1. `make mobile-run` → Profile → Settings (wla `/settings`): chouf l-4 cards w Log out. Scroll l-te7t.
+2. `/dev`: l-card dyal Linked accounts b joj looks.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i 390 px, m9arn m3a Figma): Security **1.4**/255, This device **2.4**, Log out **1.3**, l-card dyal Google "linked" **1.8** (f `/dev`), top bar 3.4. L-bouton "Link" b9a b 1 px sghir (3ric l-ktaba).
+
+**Kelmat jdad**
+- **pill**: label sghir mdawr (b7al "Linked").
+- **tap area**: l-mnta9a li kat-tssta9bal l-sbe3 (khassha tkoun 44 px 3la l-a9all).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1474,7 +1509,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `16274d1` | 1.20 Real Google sign-in (phone window and Chrome button) |
 | `36d9dfb` | make mobile-emulator says what happens; new make mobile-run-phone |
 | `589e8e5` | 1.21 Phase 1 check |
-| (had l-commit) | Remove the Facebook button (decision D2) |
+| `5de4c40` | Remove the Facebook button (decision D2: Google only) |
+| (had l-commit) | 2.1 Settings other cards |
 
 ---
 

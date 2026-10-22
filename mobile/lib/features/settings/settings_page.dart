@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
@@ -16,15 +15,16 @@ import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
+import '../../shared/widgets/status_pill.dart';
+import 'device_card.dart';
+import 'linked_accounts_card.dart';
+import 'security_card.dart';
 
 /// The Settings page.
 ///
-/// For now it has only the Server card (the other cards come in Phase 2).
-/// Figma: "Music Room — Settings" (`17:49316`).
-///
-/// The top bar, the field, the buttons and the status pill are simple and
-/// private here. The shared versions come later: buttons in 1.2, text field in
-/// 1.3, top bar in 1.4.
+/// The cards, from the top: Server (made in 0.8), Linked accounts, Security,
+/// This device, and the button *Log out* (made in 2.1; what they do comes in 2.2,
+/// 2.3 and 2.5). Figma: "Music Room — Settings" (`17:49316`).
 ///
 /// `ConsumerStatefulWidget` is a `StatefulWidget` that can read providers (the
 /// boxes of Riverpod) with `ref`.
@@ -158,6 +158,63 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
   }
 
+  /// The Server card: the address of the backend, the test, and the buttons.
+  Widget _buildServerCard() {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Server', style: AppText.title18),
+          const SizedBox(height: 16),
+          AppTextField(
+            controller: _controller,
+            label: 'Server address',
+            hintText: 'http://192.168.1.20:8000',
+            errorText: _error,
+            // The keyboard for web addresses, and no "helpful"
+            // spelling changes.
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => _clearMessages(),
+            onSubmitted: (_) => _save(),
+          ),
+          // "Saved." is good news, not a problem, so it is not the
+          // `errorText` of the field. It sits under the field in the
+          // same place.
+          if (_error == null && _info != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              _info!,
+              style: AppText.body12.copyWith(color: AppColors.statusSuccess),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // Figma: the "Connection" row, the button on the left
+          // and the pill on the right.
+          _ConnectionRow(connection: _connection, onTest: _testConnection),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SecondaryButton(label: 'Use default', onPressed: _useDefault),
+              PrimaryButton(
+                label: 'Save',
+                size: AppButtonSize.small,
+                onPressed: _save,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Only change this for testing.',
+            style: AppText.body12.copyWith(color: AppColors.textSoft),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -177,68 +234,32 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('Server', style: AppText.title18),
-                      const SizedBox(height: 16),
-                      AppTextField(
-                        controller: _controller,
-                        label: 'Server address',
-                        hintText: 'http://192.168.1.20:8000',
-                        errorText: _error,
-                        // The keyboard for web addresses, and no "helpful"
-                        // spelling changes.
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.done,
-                        onChanged: (_) => _clearMessages(),
-                        onSubmitted: (_) => _save(),
-                      ),
-                      // "Saved." is good news, not a problem, so it is not the
-                      // `errorText` of the field. It sits under the field in the
-                      // same place.
-                      if (_error == null && _info != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _info!,
-                          style: AppText.body12.copyWith(
-                            color: AppColors.statusSuccess,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      // Figma: the "Connection" row, the button on the left
-                      // and the pill on the right.
-                      _ConnectionRow(
-                        connection: _connection,
-                        onTest: _testConnection,
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          SecondaryButton(
-                            label: 'Use default',
-                            onPressed: _useDefault,
-                          ),
-                          PrimaryButton(
-                            label: 'Save',
-                            size: AppButtonSize.small,
-                            onPressed: _save,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Only change this for testing.',
-                        style: AppText.body12.copyWith(
-                          color: AppColors.textSoft,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildServerCard(),
+                    const SizedBox(height: 16),
+                    // The state of the link comes from the backend (2.4 and 2.5);
+                    // until then Google shows the button *Link*.
+                    LinkedAccountsCard(onLinkGoogle: () {}),
+                    const SizedBox(height: 16),
+                    SecurityCard(onChangePassword: () {}),
+                    const SizedBox(height: 16),
+                    // The values of Figma, as a sample: mini phase 2.2 puts the
+                    // real ones.
+                    const ThisDeviceCard(
+                      platform: 'Android',
+                      device: 'Pixel 8',
+                      appVersion: '1.0.0',
+                    ),
+                    const SizedBox(height: 16),
+                    SecondaryButton(
+                      kind: SecondaryButtonKind.danger,
+                      label: 'Log out',
+                      iconAsset: 'assets/icons/log_out.svg',
+                      onPressed: () {},
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -294,7 +315,8 @@ class _ConnectionRow extends StatelessWidget {
 /// Figma: the Pill component. "Connected" is its green variant, with a check
 /// icon (`17:50920`). Figma has no pill for a problem, so "Can't reach the
 /// server" uses the error colors of the design (`text/error` on
-/// `surface/error`) with the "x" icon of the pill `17:50849`.
+/// `surface/error`) with the "x" icon of the pill `17:50849`. The look of the
+/// pill itself is in `StatusPill`.
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.connection});
 
@@ -302,16 +324,17 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `liveRegion`: a screen reader says the new result when it appears.
     switch (connection) {
       case _Connection.untested:
         // Nothing to say yet.
         return const SizedBox.shrink();
       case _Connection.checking:
-        return _pill(
+        return const StatusPill(
           background: AppColors.surfaceChip,
           color: AppColors.textSoft,
           text: 'Testing…',
-          leading: const SizedBox(
+          leading: SizedBox(
             width: 12,
             height: 12,
             child: CircularProgressIndicator(
@@ -319,62 +342,18 @@ class _StatusPill extends StatelessWidget {
               color: AppColors.textSoft,
             ),
           ),
+          liveRegion: true,
         );
       case _Connection.connected:
-        return _pill(
-          background: AppColors.surfaceSuccessTint,
-          color: AppColors.statusSuccess,
-          text: 'Connected',
-          leading: _icon('assets/icons/check.svg', AppColors.statusSuccess),
-        );
+        return StatusPill.success(text: 'Connected', liveRegion: true);
       case _Connection.unreachable:
-        return _pill(
+        return const StatusPill(
           background: AppColors.surfaceError,
           color: AppColors.textError,
           text: "Can't reach the server",
-          leading: _icon('assets/icons/x.svg', AppColors.textError),
+          leading: StatusPillIcon('assets/icons/x.svg', AppColors.textError),
+          liveRegion: true,
         );
     }
-  }
-
-  /// A 12 x 12 icon painted with [color].
-  Widget _icon(String asset, Color color) {
-    return SvgPicture.asset(
-      asset,
-      width: 12,
-      height: 12,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-    );
-  }
-
-  /// The pill: 10 pixels on each side, 4 above and below, 5 between the icon
-  /// and the text, fully round (Figma). With a line of 18, it is 26 pixels high.
-  Widget _pill({
-    required Color background,
-    required Color color,
-    required String text,
-    required Widget leading,
-  }) {
-    return Semantics(
-      // A screen reader says the new result when it appears.
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              leading,
-              const SizedBox(width: 5),
-              Text(text, style: AppText.body12Medium.copyWith(color: color)),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

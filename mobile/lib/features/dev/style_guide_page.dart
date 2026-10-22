@@ -12,6 +12,8 @@ import '../../shared/widgets/labeled_divider.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/social_button.dart';
+import '../../shared/widgets/status_pill.dart';
+import '../settings/linked_accounts_card.dart';
 
 /// Writes a color as text: `#5FA8B3`, or `#5FA8B3 at 10%` when it is see-through.
 String describeColor(Color color) {
@@ -86,6 +88,7 @@ class StyleGuidePage extends StatelessWidget {
             ..._buildButtons(),
             ..._buildTextFields(),
             ..._buildTopBarAndBanners(),
+            ..._buildSettingsParts(),
           ],
         ),
       ),
@@ -232,6 +235,43 @@ class StyleGuidePage extends StatelessWidget {
       const _TitledSample(
         title: 'LabeledDivider',
         child: LabeledDivider(label: 'OR CONNECT WITH'),
+      ),
+    ];
+  }
+
+  /// The title, a short help, the pills and the card of the linked accounts.
+  List<Widget> _buildSettingsParts() {
+    return [
+      const SizedBox(height: 32),
+      Text('Settings', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'The pill and the Linked accounts card of the Settings page (Figma: '
+        'Pill, Linked accounts). The card has two looks: Google linked (the '
+        'pill and the email) and Google not linked (the button Link).',
+        style: AppText.body14,
+      ),
+      const _GroupTitle('PILL'),
+      _TitledSample(
+        title: 'StatusPill.success',
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            StatusPill.success(text: 'Connected'),
+            StatusPill.success(text: 'Linked'),
+            StatusPill.success(text: 'Email verified'),
+          ],
+        ),
+      ),
+      const _GroupTitle('LINKED ACCOUNTS'),
+      const _TitledSample(
+        title: 'LinkedAccountsCard · Google linked',
+        child: LinkedAccountsCard(googleLinked: true, email: 'maya@studio.cc'),
+      ),
+      _TitledSample(
+        title: 'LinkedAccountsCard · Google not linked',
+        child: LinkedAccountsCard(onLinkGoogle: () {}),
       ),
     ];
   }

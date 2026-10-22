@@ -2,9 +2,11 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/features/dev/style_guide_page.dart';
+import 'package:app/features/settings/linked_accounts_card.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
+import 'package:app/shared/widgets/status_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -135,6 +137,30 @@ void main() {
     // Each of them has a loading sample with a spinner.
     expect(find.byType(CircularProgressIndicator), findsNWidgets(5));
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the page shows the pills and the two looks of the Linked '
+      'accounts card', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    );
+
+    expect(find.text('StatusPill.success'), findsOneWidget);
+    expect(find.byType(StatusPill), findsNWidgets(4)); // 3 samples + Linked
+    // Google linked: the pill and the email. Google not linked: the button.
+    final cards = find.byType(LinkedAccountsCard, skipOffstage: false);
+    expect(cards, findsNWidgets(2));
+    Finder inCards(String text) => find.descendant(
+      of: cards,
+      matching: find.text(text, skipOffstage: false),
+    );
+    expect(inCards('maya@studio.cc'), findsOneWidget);
+    expect(inCards('Link'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

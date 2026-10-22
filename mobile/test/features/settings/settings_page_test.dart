@@ -4,6 +4,12 @@ import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/core/config/server_address.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/features/settings/device_card.dart';
+import 'package:app/features/settings/linked_accounts_card.dart';
+import 'package:app/features/settings/security_card.dart';
+import 'package:app/shared/widgets/app_card.dart';
+import 'package:app/shared/widgets/primary_button.dart';
+import 'package:app/shared/widgets/secondary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +43,166 @@ Future<void> _typeAndSave(WidgetTester tester, String text) async {
 void main() {
   // The pills need the real width of the text (see `loadAppFonts`).
   setUpAll(loadAppFonts);
+
+  group('the other cards (mini phase 2.1, Figma 17:49316)', () {
+    /// A window that is high enough for the whole page.
+    void tallWindow(WidgetTester tester) {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('come after the Server card in the order of Figma, 16 pixels '
+        'apart, and 350 wide', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      final server = tester.getRect(find.byType(AppCard).first);
+      final linked = tester.getRect(find.byType(LinkedAccountsCard));
+      final security = tester.getRect(find.byType(SecurityCard));
+      final device = tester.getRect(find.byType(ThisDeviceCard));
+      final logOut = tester.getRect(find.byType(SecondaryButton).last);
+
+      expect(server.left, 20);
+      expect(server.width, 350);
+      for (final card in [linked, security, device, logOut]) {
+        expect(card.left, 20);
+        expect(card.width, 350);
+      }
+      expect(linked.top - server.bottom, 16);
+      expect(security.top - linked.bottom, 16);
+      expect(device.top - security.bottom, 16);
+      expect(logOut.top - device.bottom, 16);
+      // Under the button there are 32 pixels (Figma).
+      expect(
+        tester.getRect(find.byType(Scaffold)).bottom,
+        greaterThan(logOut.bottom + 32),
+      );
+    });
+
+    testWidgets('have the heights of Figma (Linked accounts has only Google, '
+        'so it is shorter)', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      expect(tester.getSize(find.byType(LinkedAccountsCard)).height, 108);
+      expect(tester.getSize(find.byType(SecurityCard)).height, 140);
+      expect(tester.getSize(find.byType(ThisDeviceCard)).height, 214);
+    });
+
+    testWidgets('have the texts of Figma', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      for (final text in [
+        'Linked accounts',
+        'Google',
+        'Link',
+        'Security',
+        'Change password',
+        'Email verified',
+        'This device',
+        'Platform',
+        'Device',
+        'App version',
+        'We send these with every action so the server can keep a log.',
+        'Log out',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+    });
+
+    testWidgets('have no Facebook (decision D2)', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      expect(find.textContaining('Facebook'), findsNothing);
+    });
+
+    testWidgets('Google shows the button Link until the page knows that it is '
+        'linked', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      expect(find.text('Linked'), findsNothing);
+      expect(find.text('Link'), findsOneWidget);
+    });
+
+    testWidgets('the button Log out is the danger button of Figma: 350 x 52, '
+        'with the arrow', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      final button = tester.widget<SecondaryButton>(
+        find.byType(SecondaryButton).last,
+      );
+      expect(button.label, 'Log out');
+      expect(button.kind, SecondaryButtonKind.danger);
+      expect(button.iconAsset, 'assets/icons/log_out.svg');
+      expect(
+        tester.getSize(find.byType(SecondaryButton).last),
+        const Size(350, 52),
+      );
+    });
+
+    testWidgets('This device shows the values of Figma for now (2.2 puts the '
+        'real ones)', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      for (final text in ['Android', 'Pixel 8', '1.0.0']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+    });
+
+    testWidgets('the buttons look active, and do nothing yet (2.2, 2.3 and 2.5 '
+        'give them their work)', (tester) async {
+      tallWindow(tester);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      expect(
+        tester
+            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'Link'))
+            .onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<SecurityCard>(find.byType(SecurityCard)).onChangePassword,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<SecondaryButton>(find.byType(SecondaryButton).last)
+            .onPressed,
+        isNotNull,
+      );
+      // A tap on each of them is harmless.
+      await tester.tap(find.text('Link'));
+      await tester.tap(find.text('Change password'));
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SecurityCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a short screen scrolls down to the button Log out', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester, location: AppRoutes.settings);
+
+      await tester.scrollUntilVisible(
+        find.text('Log out'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      expect(find.text('Log out'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   testWidgets('shows the Server card of the design', (tester) async {
     await pumpApp(tester, location: AppRoutes.settings);
