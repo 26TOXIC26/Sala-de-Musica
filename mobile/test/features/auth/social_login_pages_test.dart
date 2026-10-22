@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/data/auth_session.dart';
+import 'package:app/data/google_sign_in_service.dart';
+import 'package:app/data/social_sign_in_cancelled.dart';
 import 'package:app/data/social_token_source.dart';
 import 'package:app/features/home/home_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:app/shared/widgets/google_rendered_button.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:app/shared/widgets/social_button.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_auth_backend.dart';
+import '../../helpers/fake_google_sign_in_service.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
@@ -22,6 +26,10 @@ import '../../helpers/pump_app.dart';
 // them: Welcome, Register and Log in. Each page keeps its own way to show a
 // problem: Register and Log in have a banner, Welcome has none in its design, so
 // it uses a snack bar.
+//
+// And the real Google sign-in (mini phase 1.20): with a Google client ID a phone
+// asks Google when our button is tapped, and the web shows the button that Google
+// draws (here a stand-in) and signs in with the ID token that it gives.
 
 const _answer = '''
 {
@@ -60,6 +68,7 @@ Future<GoRouter> _open(
   FakeHttpAdapter adapter, {
   MemoryTokenStore? store,
   SocialTokenSource? source,
+  FakeGoogleSignInService? google,
 }) async {
   tester.view.physicalSize = const Size(390, 1100);
   tester.view.devicePixelRatio = 1.0;
@@ -72,6 +81,7 @@ Future<GoRouter> _open(
     tokenStore: store,
     overrides: [
       if (source != null) socialTokenSourceProvider.overrideWithValue(source),
+      if (google != null) googleSignInServiceProvider.overrideWithValue(google),
     ],
   );
 }
@@ -98,6 +108,15 @@ SocialButton _button(WidgetTester tester, SocialProvider provider) {
   return tester
       .widgetList<SocialButton>(find.byType(SocialButton))
       .firstWhere((button) => button.provider == provider);
+}
+
+/// The button that Google draws (here: its stand-in).
+final _googleDraws = find.byKey(renderedGoogleButtonKey);
+
+/// Nothing is said to the user: no banner and no snack bar.
+void _expectNoMessage() {
+  expect(find.byType(AppBanner), findsNothing);
+  expect(find.byType(SnackBar), findsNothing);
 }
 
 /// The message of the problem, wherever the page shows it.
@@ -248,6 +267,265 @@ void main() {
           findsOneWidget,
         );
         expect(adapter.requests, isEmpty);
+      });
+
+      group('with a Google client ID, on a phone', () {
+        testWidgets('our button asks Google and sends the ID token that comes '
+            'back', (tester) async {
+          final google = FakeGoogleSignInService(token: 'real-id-token');
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          final store = MemoryTokenStore();
+          await _open(tester, page, adapter, store: store, google: google);
+
+          await _tap(tester, 'Google');
+          await tester.pumpAndSettle();
+
+          expect(google.signInCalls, 1);
+          expect(adapter.requests.single.data, {
+            'provider': 'google',
+            'token': 'real-id-token',
+          });
+          expect(store.session, _session);
+          expect(find.byType(HomePage), findsOneWidget);
+        });
+
+        testWidgets('Facebook still has the dev token', (tester) async {
+          final google = FakeGoogleSignInService();
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          await _open(tester, page, adapter, google: google);
+
+          await _tap(tester, 'Facebook');
+          await tester.pumpAndSettle();
+
+          expect(google.signInCalls, 0);
+          expect(adapter.requests.single.data, {
+            'provider': 'facebook',
+            'token': 'dev-facebook-token:alice@42.fr',
+          });
+        });
+
+        testWidgets('a user who closes the window of Google: nothing is said, '
+            'nothing is sent, and they can try again', (tester) async {
+          final google = FakeGoogleSignInService()
+            ..signInError = const SocialSignInCancelled();
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          final router = await _open(tester, page, adapter, google: google);
+
+          await _tap(tester, 'Google');
+          await tester.pumpAndSettle();
+
+          _expectNoMessage();
+          expect(adapter.requests, isEmpty);
+          expect(router.routeInformationProvider.value.uri.path, page.location);
+          expect(_button(tester, SocialProvider.google).isLoading, isFalse);
+          expect(_button(tester, SocialProvider.google).onPressed, isNotNull);
+
+          // The second try works.
+          google.signInError = null;
+          await _tap(tester, 'Google');
+          await tester.pumpAndSettle();
+          expect(find.byType(HomePage), findsOneWidget);
+        });
+
+        testWidgets('a problem of Google: a sentence, and nothing is sent', (
+          tester,
+        ) async {
+          final google = FakeGoogleSignInService()
+            ..signInError = StateError('no Google services');
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          await _open(tester, page, adapter, google: google);
+
+          await _tap(tester, 'Google');
+          await tester.pumpAndSettle();
+
+          expect(
+            _message(
+              page,
+              'Could not start the sign-in with Google. Try again.',
+            ),
+            findsOneWidget,
+          );
+          expect(adapter.requests, isEmpty);
+          expect(_button(tester, SocialProvider.google).onPressed, isNotNull);
+        });
+
+        testWidgets('while the window of Google is open: a spinner on the '
+            'button, and nothing else can be tapped', (tester) async {
+          final google = FakeGoogleSignInService()
+            ..signInWaits = Completer<void>();
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          await _open(tester, page, adapter, google: google);
+
+          await _tap(tester, 'Google');
+
+          expect(_button(tester, SocialProvider.google).isLoading, isTrue);
+          expect(_button(tester, SocialProvider.google).onPressed, isNull);
+          expect(_button(tester, SocialProvider.facebook).onPressed, isNull);
+
+          google.signInWaits!.complete();
+          await tester.pumpAndSettle();
+          expect(find.byType(HomePage), findsOneWidget);
+        });
+      });
+
+      group('with a Google client ID, on the web', () {
+        FakeGoogleSignInService webGoogle() {
+          return FakeGoogleSignInService(needsRenderedButton: true);
+        }
+
+        testWidgets('the button that Google draws takes the place of ours', (
+          tester,
+        ) async {
+          await _open(
+            tester,
+            page,
+            FakeHttpAdapter.down(),
+            google: webGoogle(),
+          );
+
+          expect(_googleDraws, findsOneWidget);
+          expect(find.text('Google'), findsNothing);
+          expect(find.text('Facebook'), findsOneWidget);
+        });
+
+        testWidgets('the ID token that it gives signs the user in', (
+          tester,
+        ) async {
+          final google = webGoogle();
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          final store = MemoryTokenStore();
+          await _open(tester, page, adapter, store: store, google: google);
+
+          google.giveToken('id-token-from-the-button');
+          await tester.pumpAndSettle();
+
+          expect(adapter.requests.single.path, 'auth/social/');
+          expect(adapter.requests.single.data, {
+            'provider': 'google',
+            'token': 'id-token-from-the-button',
+          });
+          expect(store.session, _session);
+          expect(find.byType(HomePage), findsOneWidget);
+        });
+
+        testWidgets('while the answer comes: our own button with a spinner, '
+            'then the button of Google is back', (tester) async {
+          final google = webGoogle();
+          final backend = _slowBackend();
+          await _open(tester, page, backend.adapter, google: google);
+
+          google.giveToken('id-token-from-the-button');
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          expect(_googleDraws, findsNothing);
+          expect(_button(tester, SocialProvider.google).isLoading, isTrue);
+          expect(_button(tester, SocialProvider.google).onPressed, isNull);
+          expect(_button(tester, SocialProvider.facebook).onPressed, isNull);
+
+          backend.answerNow.complete();
+          await tester.pumpAndSettle();
+          expect(find.byType(HomePage), findsOneWidget);
+        });
+
+        testWidgets('a token that the backend refuses: a sentence, the page '
+            'stays, and the button of Google is back', (tester) async {
+          final google = webGoogle();
+          final router = await _open(
+            tester,
+            page,
+            FakeHttpAdapter.answers(
+              400,
+              '{"error": "Failed to verify google token."}',
+            ),
+            google: google,
+          );
+
+          google.giveToken('id-token-from-the-button');
+          await tester.pumpAndSettle();
+
+          expect(
+            _message(page, 'Could not sign in with Google. Try again.'),
+            findsOneWidget,
+          );
+          expect(router.routeInformationProvider.value.uri.path, page.location);
+          expect(_googleDraws, findsOneWidget);
+        });
+
+        testWidgets('a second token while the first one works is ignored', (
+          tester,
+        ) async {
+          final google = webGoogle();
+          final backend = _slowBackend();
+          await _open(tester, page, backend.adapter, google: google);
+
+          google.giveToken('id-token-1');
+          google.giveToken('id-token-2');
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          expect(backend.adapter.requests, hasLength(1));
+          expect(backend.adapter.requests.single.data, {
+            'provider': 'google',
+            'token': 'id-token-1',
+          });
+          backend.answerNow.complete();
+          await tester.pumpAndSettle();
+        });
+
+        testWidgets('a token that comes after the user left the page: they '
+            'are not signed in behind their back', (tester) async {
+          final google = webGoogle();
+          final backend = _slowBackend();
+          final store = MemoryTokenStore();
+          final router = await _open(
+            tester,
+            page,
+            backend.adapter,
+            store: store,
+            google: google,
+          );
+          google.giveToken('id-token-from-the-button');
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          router.go(
+            page.location == AppRoutes.login
+                ? AppRoutes.register
+                : AppRoutes.login,
+          );
+          await tester.pump();
+          backend.answerNow.complete();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          expect(tester.takeException(), isNull);
+          expect(store.session, isNull);
+          expect(find.byType(HomePage), findsNothing);
+        });
+
+        testWidgets('Facebook still works, with the dev token', (tester) async {
+          final adapter = FakeHttpAdapter.answers(200, _answer);
+          await _open(tester, page, adapter, google: webGoogle());
+
+          await _tap(tester, 'Facebook');
+          await tester.pumpAndSettle();
+
+          expect(adapter.requests.single.data, {
+            'provider': 'facebook',
+            'token': 'dev-facebook-token:alice@42.fr',
+          });
+          expect(find.byType(HomePage), findsOneWidget);
+        });
+
+        testWidgets('without a Google client ID nothing is drawn by Google', (
+          tester,
+        ) async {
+          await _open(tester, page, FakeHttpAdapter.down());
+
+          expect(_googleDraws, findsNothing);
+          expect(find.text('Google'), findsOneWidget);
+        });
       });
 
       testWidgets('leaving the page before the answer: the user is not signed '

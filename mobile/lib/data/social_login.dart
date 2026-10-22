@@ -4,6 +4,7 @@ import '../core/api/api_exception.dart';
 import 'auth_controller.dart';
 import 'auth_repository.dart';
 import 'auth_session.dart';
+import 'social_sign_in_cancelled.dart';
 import 'social_token_source.dart';
 
 /// How a try to sign in with Google or Facebook ended.
@@ -19,6 +20,10 @@ enum SocialLoginOutcome {
 
   /// The page was closed while we waited, so nothing was done.
   abandoned,
+
+  /// The user closed the window of Google without choosing. No message: it is
+  /// not a problem.
+  cancelled,
 }
 
 /// The end of a try, and its message when there is one to show.
@@ -60,6 +65,8 @@ class SocialLogin {
     final String? token;
     try {
       token = await tokenSource.tokenFor(provider);
+    } on SocialSignInCancelled {
+      return const SocialLoginResult(SocialLoginOutcome.cancelled);
     } catch (_) {
       return SocialLoginResult(
         SocialLoginOutcome.failed,
@@ -72,6 +79,18 @@ class SocialLogin {
         '$name sign-in is not available in this version yet.',
       );
     }
+
+    return runWithToken(provider, token, stillHere: stillHere);
+  }
+
+  /// The second half of [run], for a token that we already have: the button that
+  /// Google draws on the web gives the token by itself, nobody asked for it.
+  Future<SocialLoginResult> runWithToken(
+    String provider,
+    String token, {
+    required bool Function() stillHere,
+  }) async {
+    final name = _displayName(provider);
 
     final AuthSession session;
     try {

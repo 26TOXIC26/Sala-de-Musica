@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../data/google_sign_in_service.dart';
 import '../../data/social_login.dart';
+import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/social_button.dart';
@@ -45,14 +47,43 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
   SocialProvider? _signingIn;
 
   /// What a button of Google or Facebook does.
-  Future<void> _signInWith(SocialProvider provider) async {
+  Future<void> _signInWith(SocialProvider provider) {
+    return _runSocial(
+      provider,
+      (login) => login.run(provider.name, stillHere: () => mounted),
+    );
+  }
+
+  /// The button that Google draws (the web) gave an ID token by itself.
+  Future<void> _signInWithGoogleToken(String token) {
+    return _runSocial(
+      SocialProvider.google,
+      (login) => login.runWithToken('google', token, stillHere: () => mounted),
+    );
+  }
+
+  /// The Google button of the web, or `null` when there is none (a phone, or no
+  /// Google client ID).
+  GoogleWebSignIn? _googleWeb() {
+    final google = ref.watch(googleSignInServiceProvider);
+    if (google == null || !google.needsRenderedButton) return null;
+    return GoogleWebSignIn(
+      ready: google.ready,
+      tokens: google.tokens,
+      onToken: _signInWithGoogleToken,
+    );
+  }
+
+  /// Runs a sign-in ([start]) and shows what came out of it.
+  Future<void> _runSocial(
+    SocialProvider provider,
+    Future<SocialLoginResult> Function(SocialLogin login) start,
+  ) async {
     // A second tap while we wait must not start a second sign-in.
     if (_signingIn != null) return;
     setState(() => _signingIn = provider);
 
-    final result = await ref
-        .read(socialLoginProvider)
-        .run(provider.name, stillHere: () => mounted);
+    final result = await start(ref.read(socialLoginProvider));
 
     // The user may have left the page while we waited. (A page that is gone
     // cannot use `context` or `ref`.)
@@ -67,6 +98,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(result.message!)));
       case SocialLoginOutcome.abandoned:
+      case SocialLoginOutcome.cancelled:
         break;
     }
   }
@@ -120,6 +152,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                     ? () => _signInWith(SocialProvider.facebook)
                     : null,
                 loading: _signingIn,
+                googleWeb: _googleWeb(),
                 dividerColor: AppColors.textMuted,
                 dividerGap: 16,
                 buttonBackground: AppColors.surfaceChip,

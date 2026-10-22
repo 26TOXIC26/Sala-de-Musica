@@ -5,6 +5,7 @@ import 'package:app/core/config/server_address_provider.dart';
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/social_login.dart';
+import 'package:app/data/social_sign_in_cancelled.dart';
 import 'package:app/data/social_token_source.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
@@ -36,6 +37,13 @@ const _session = AuthSession(
 class _BrokenTokenSource implements SocialTokenSource {
   @override
   Future<String?> tokenFor(String provider) async => throw StateError('no SDK');
+}
+
+/// A source of tokens for a user who closes the window of Google.
+class _CancelledTokenSource implements SocialTokenSource {
+  @override
+  Future<String?> tokenFor(String provider) async =>
+      throw const SocialSignInCancelled();
 }
 
 Future<({ProviderContainer container, MemoryTokenStore store})> _start({
@@ -147,6 +155,73 @@ void main() {
         result.message,
         'Could not start the sign-in with Google. Try again.',
       );
+      expect(app.store.session, isNull);
+    });
+  });
+
+  group('a user who closes the window of Google', () {
+    test('is a cancel: no message, no call, no login', () async {
+      final adapter = FakeHttpAdapter.answers(200, _answer);
+      final app = await _start(
+        adapter: adapter,
+        source: _CancelledTokenSource(),
+      );
+
+      final result = await _run(app.container, 'google');
+
+      expect(result.outcome, SocialLoginOutcome.cancelled);
+      expect(result.message, isNull);
+      expect(adapter.requests, isEmpty);
+      expect(app.store.session, isNull);
+    });
+  });
+
+  group('a token that is already there (the button of Google, on the web)', () {
+    Future<SocialLoginResult> runWithToken(
+      ProviderContainer container, {
+      bool Function()? stillHere,
+    }) {
+      return container
+          .read(socialLoginProvider)
+          .runWithToken(
+            'google',
+            'id-token-from-the-button',
+            stillHere: stillHere ?? () => true,
+          );
+    }
+
+    test('is sent as it is, and the login is saved', () async {
+      final adapter = FakeHttpAdapter.answers(200, _answer);
+      // The source is not asked: the token came by itself.
+      final app = await _start(adapter: adapter, source: _BrokenTokenSource());
+
+      final result = await runWithToken(app.container);
+
+      expect(result.outcome, SocialLoginOutcome.signedIn);
+      expect(adapter.requests.single.path, 'auth/social/');
+      expect(adapter.requests.single.data, {
+        'provider': 'google',
+        'token': 'id-token-from-the-button',
+      });
+      expect(app.store.session, _session);
+    });
+
+    test('a token that the backend refuses (400): our own sentence', () async {
+      final app = await _start(adapter: FakeHttpAdapter.answers(400, _refused));
+
+      final result = await runWithToken(app.container);
+
+      expect(result.outcome, SocialLoginOutcome.failed);
+      expect(result.message, 'Could not sign in with Google. Try again.');
+      expect(app.store.session, isNull);
+    });
+
+    test('a page that was closed: not signed in behind its back', () async {
+      final app = await _start(adapter: FakeHttpAdapter.answers(200, _answer));
+
+      final result = await runWithToken(app.container, stillHere: () => false);
+
+      expect(result.outcome, SocialLoginOutcome.abandoned);
       expect(app.store.session, isNull);
     });
   });

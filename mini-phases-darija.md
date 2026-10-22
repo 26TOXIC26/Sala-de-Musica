@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.19)
+# Mini phases b Darija (0.1 → 1.20)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -42,7 +42,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.16 | Reset password w Password updated | `20e0fb9` | 719 |
 | 1.17 | Welcome (l-look w l-links) | `ab0bc53` | 761 |
 | 1.18 | Social login b l-token dyal dev | `61fa6d3` | 812 |
-| 1.19 | Too many tries (backend w app) | «1.19 Too many tries» (chof `git log`) | 819 (w 35 f backend) |
+| 1.19 | Too many tries (backend w app) | `0a56b1a` | 819 (w 35 f backend) |
+| 1.20 | Google sign-in 7a9i9i (Chrome w telifoun) | «1.20 Real Google sign-in» (chof `git log`) | 899 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1339,6 +1340,40 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.20: Google sign-in 7a9i9i (Chrome w telifoun)
+
+**Chno bghina**: l-bouton **Google** ykhdem b Google l-7a9i9i (machi ghir l-token dyal dev): l-user kaykhtar compte dyalo, Google kay3ti l-app **ID token**, l-app kat-siftou l `POST auth/social/`, w l-backend kay-t2akkad m3a Google. Kolchi **mrbout b client ID** (mn Google Cloud): **bla client ID kolchi kayb9a kif kan** (token dyal dev).
+
+**Achno tzad**
+- 2 packages jdad: `google_sign_in` w `google_sign_in_web`.
+- **`GoogleSignInService`** (`data/google_sign_in_service.dart`) = l-bab sghira l l-plugin. `PluginGoogleSignInService` hiya l-7a9i9iya; f tests kan-st3mlo `FakeGoogleSignInService`, bach ma-nfta7ch window dyal Google f test.
+- **Telifoun**: l-bouton dyalna kay-fta7 window dyal Google (`authenticate()`), w kayrj3 l-ID token. L-client ID (dyal **web**) kan-st3mlouh b7al `serverClientId`: hiya li kat-khelli Google t3ti ID token li l-backend y9dr y-chekkih.
+- **Web (Chrome)**: Google **ma-kay-sma7ch** l-app tbda l-sign-in mn bouton dyalha (`authenticate()` ma-kaykhdemch f web). Ghir l-bouton li **Google kat-rsmo** hiya li kat-bda. Donc f Chrome, f blast l-bouton dyalna kayban l-bouton dyal Google (kahl, "Sign in", 40 px) (`GoogleWebButton`), w kol ID token kay3tih kaymchi l l-page, li katdkhel l-user.
+- `SocialLoginOutcome.cancelled`: ila l-user sedd window dyal Google, **ma-kayban ta message** (ghir l-spinner kaytw9ef).
+- `make mobile-run` kay9ra `GOOGLE_CLIENT_ID` mn `.env` (wla `make mobile-run GOOGLE_CLIENT_ID=...`) w kay3tih l l-app b `--dart-define`.
+- Tests: **899** (men 819). Backend: 35 (ma-tbddlch).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **L-plan kan ghalat 7ta chwiya**: "google_sign_in kay3ti ID token w ntsifto" — f web ma-kaynch `authenticate()`. L-7all: l-bouton dyal Google (Google hiya li kat-rsmo).
+2. **L-bouton dyal Google f web 40 px (machi 48)** w l-lugha dyal l-ktaba katb9a b9arar dyal Google (3ndi f-Chrome tbayn b l-fransiya mn 9bel ma-n-7tt `locale: en`). Ma-n9drch n-bddlhom.
+3. **Google kat-7mmel script dyalha mli kat-bda l-app f web**, 7ta ila ma-kayn client ID (talab sghir l `accounts.google.com`). Jerrbt b `accounts.google.com` mmnou3: l-app kat-khdem 3adi.
+4. Plugin kay-bda **mra wa7da** ghir: ila ma-bdach (ma-kayn l-net) khassk t3awd t-lanci l-app.
+5. L-bouton dyal Google ma-y9drch ykoun pale wla y-wri spinner: mli kayn chi 7aja khdama, kan-7ett l-bouton dyalna (pale/spinner) f blastou, w mli tssala kayrj3 dyal Google.
+6. **Kssr 3la qasd**: 46 kssra (service: clientId/serverClientId, scope, cancel, web ma-kaybdach mn bouton dyalna, plugin kay-bda mra b mra, error kay-w9ef stream, stream jdid kol mra, token khawi, sign-out kay3ti token, service dima kayn; source: Facebook kayssewl Google...; SocialLogin: cancel = failure, user kaydkhl b ghafla; widgets: bouton dyal Google mli kayn spinner, mli l-page mchghola, l-onToken l-qdim, ma-kay-tw9ef-ch mli kayzoul, 3 pages (web/phone mbddlin, token l Facebook...)). **Wa7da ma-tfshlch (W1)**: l-bouton dyal Google mli kayn spinner w l-page ba9ia 3ndha action → zedt test jdid. Daba **kolhom tfshlo**.
+
+**Kifach tchecki**
+1. `make mobile-test` (**899**) w `make mobile-analyze`.
+2. **Bla client ID**: `make mobile-run` → Welcome → Google → kaydkhl Home (alice, b token dyal dev) b7al dima.
+3. **B client ID dyalk** (chof l-khatawat f `plan.md` 5.1): kteb f `.env` `GOOGLE_CLIENT_ID=...`, `make up`, `make mobile-run`. F Welcome w Register w Login l-bouton dyal Google daba **hiya li Google rsmat** ("Sign in"): dghat 3lih, khtar compte dyalek, w l-app kaydkhl l Home b had l-compte.
+
+**Natija dyal t-jriba dyali**
+- Chrome 7a9i9i, **bla client ID**: Welcome > Google > `POST /api/auth/social/ 200` > `/home`. Ila `accounts.google.com` mmnou3: nfs l-7aja (l-app ma-t7ssach).
+- Chrome 7a9i9i, **b client ID mzywr**: Welcome, Register w Login kayban fihom l-bouton dyal Google f l-3amoud li lisar (Facebook b9a dyalna), kay-t7rrk m3a scroll, w mli ndghat 3lih tfta7 window dyal Google (jawab dyal Google howa "invalid_client", w hadchi howa l-sa7i7 l client ID mzywr).
+- **App dyal release f emulator** (Android 14 m3a Google services; l-plan kay-9ol khass n-chekkiw mn release mli kan-zidou plugin): **bla client ID** → "Google sign-in is not available in this version yet."; **b client ID mzywr** → l-plugin bda, w Android sewlat Credential Manager 3la compte Google (l-emulator ma-3ndouch), w l-app 9alat "Could not start the sign-in with Google. Try again." w b9at tkhdem. Ma-kayn **ta crash** f `adb logcat`.
+- **Mazal ma-t-jerrebch** (khassa wa7ed, nta): l-sign-in l-7a9i9i b client ID 7a9i9i w compte Google 7a9i9i.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1379,7 +1414,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `20e0fb9` | 1.16 Reset password |
 | `ab0bc53` | 1.17 Welcome look |
 | `61fa6d3` | 1.18 Social login with the dev token |
-| (had l-commit) | 1.19 Too many tries |
+| `0a56b1a` | 1.19 Too many tries (backend limit and app message) |
+| (had l-commit) | 1.20 Real Google sign-in |
 
 ---
 
@@ -1407,6 +1443,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
+| 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). | `plan.md` 5.1 |
 
 ---
 
@@ -1527,6 +1564,10 @@ Kol mini phase katmchi b nfs l-tartib:
 | **429** | code dyal HTTP "Too Many Requests": bzaf dyal tries, tsna chwiya. |
 | **cache** | dakira sri3a (hna Redis) fiha l-counters dyal l-7add. |
 | **proxy** | server wast bin l-user w l-backend (Caddy wla Nginx f production). |
+| **ID token** | token (JWT) li Google kay3ti l-app mli l-user kaykhtar compte; l-backend kay-t2akkad mnnou m3a Google. |
+| **client ID** | smiya dyal l-app dyalna 3and Google (kat-t3mel f Google Cloud, kat-tsala b `.apps.googleusercontent.com`). Machi secret. |
+| **OAuth consent screen** | l-page f Google Cloud fin kat-3ti smiyt l-app w chkoun y9dr yst3mlha (Test users). |
+| **plugin (google_sign_in)** | package fih code dyal Android/iOS/web (machi ghir Dart), 3la hadchi khassk tdir `q` w t3awd `make mobile-run`. |
 | **hero card** | l-carte kbira dyal tswira f foug l-page. |
 | **voile (scrim)** | tbaqa dyal lon 3la tswira bach l-ktaba tban mzyan. |
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |

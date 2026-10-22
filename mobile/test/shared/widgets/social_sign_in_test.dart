@@ -1,11 +1,14 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_theme.dart';
+import 'package:app/shared/widgets/google_rendered_button.dart';
+import 'package:app/shared/widgets/google_web_button.dart';
 import 'package:app/shared/widgets/labeled_divider.dart';
 import 'package:app/shared/widgets/social_button.dart';
 import 'package:app/shared/widgets/social_sign_in.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_google_sign_in_service.dart';
 import '../../helpers/load_fonts.dart';
 
 // The numbers come from the "Social sign in" frame of Figma (350 x 83).
@@ -134,6 +137,131 @@ void main() {
     await tester.tap(find.text('Google'), warnIfMissed: false);
     await tester.tap(find.text('Facebook'));
     expect(taps, 1);
+  });
+
+  group('the Google button of the web', () {
+    final googleButton = find.byKey(renderedGoogleButtonKey);
+
+    GoogleWebSignIn web(FakeGoogleSignInService google) {
+      return GoogleWebSignIn(
+        ready: google.ready,
+        tokens: google.tokens,
+        onToken: (_) {},
+      );
+    }
+
+    testWidgets('replaces our Google button, in the same place and with the '
+        'same size', (tester) async {
+      final google = FakeGoogleSignInService(needsRenderedButton: true);
+      await tester.pumpWidget(
+        _page(
+          SocialSignIn(
+            onGoogle: () {},
+            onFacebook: () {},
+            googleWeb: web(google),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(googleButton, findsOneWidget);
+      expect(find.text('Google'), findsNothing);
+      expect(find.text('Facebook'), findsOneWidget);
+      expect(tester.getSize(find.byType(SocialSignIn)), const Size(350, 83));
+      expect(
+        tester.getRect(find.byType(GoogleWebButton)),
+        const Rect.fromLTWH(0, 35, 169, 48),
+      );
+    });
+
+    testWidgets('without googleWeb nothing changes', (tester) async {
+      await tester.pumpWidget(
+        _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
+      );
+      await tester.pump();
+
+      expect(googleButton, findsNothing);
+      expect(find.text('Google'), findsOneWidget);
+    });
+
+    testWidgets('while Google signs in, our button shows its spinner', (
+      tester,
+    ) async {
+      final google = FakeGoogleSignInService(needsRenderedButton: true);
+      await tester.pumpWidget(
+        _page(
+          SocialSignIn(
+            onGoogle: null,
+            onFacebook: null,
+            loading: SocialProvider.google,
+            googleWeb: web(google),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(googleButton, findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets(
+      'a spinner is always on our own button, even if the page forgot '
+      'to take the action away',
+      (tester) async {
+        final google = FakeGoogleSignInService(needsRenderedButton: true);
+        await tester.pumpWidget(
+          _page(
+            SocialSignIn(
+              onGoogle: () {},
+              onFacebook: () {},
+              loading: SocialProvider.google,
+              googleWeb: web(google),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(googleButton, findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      },
+    );
+
+    testWidgets('while Facebook signs in, our pale Google button is shown (the '
+        'button of Google cannot be pale)', (tester) async {
+      final google = FakeGoogleSignInService(needsRenderedButton: true);
+      await tester.pumpWidget(
+        _page(
+          SocialSignIn(
+            onGoogle: null,
+            onFacebook: null,
+            loading: SocialProvider.facebook,
+            googleWeb: web(google),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(googleButton, findsNothing);
+      expect(find.text('Google'), findsOneWidget);
+    });
+
+    testWidgets('a page that is busy (no action for Google) shows our pale '
+        'button', (tester) async {
+      final google = FakeGoogleSignInService(needsRenderedButton: true);
+      await tester.pumpWidget(
+        _page(
+          SocialSignIn(
+            onGoogle: null,
+            onFacebook: null,
+            googleWeb: web(google),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(googleButton, findsNothing);
+      expect(find.text('Google'), findsOneWidget);
+    });
   });
 
   testWidgets('`loading` puts a spinner on one button only', (tester) async {

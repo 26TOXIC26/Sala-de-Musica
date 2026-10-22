@@ -62,6 +62,12 @@ DEVICE ?= chrome
 WEB_PORT ?= 5000
 # The name of the virtual Android phone (made in mini phase 0.10).
 AVD ?= musicroom_pixel
+# The OAuth client ID of Google (a *web* client, see plan.md 5.1): it turns on the real
+# Google sign-in. Write  GOOGLE_CLIENT_ID=...  in .env (best), or give it here:
+#   make mobile-run GOOGLE_CLIENT_ID=...
+# Empty = the app uses the dev token instead (and the release app says "not available").
+GOOGLE_CLIENT_ID ?= $(shell sed -n 's/^GOOGLE_CLIENT_ID=//p' .env 2>/dev/null | head -n 1 | tr -d "\"'[:space:]")
+DART_DEFINES = $(if $(GOOGLE_CLIENT_ID),--dart-define=GOOGLE_CLIENT_ID=$(GOOGLE_CLIENT_ID))
 
 # Stops with a clear message when Flutter is not installed.
 check-flutter:
@@ -73,7 +79,7 @@ mobile-deps: check-flutter
 
 # Run the app (in Chrome: http://localhost:5000). Press q in the terminal to stop it.
 mobile-run: check-flutter
-	cd mobile && $(FLUTTER) run -d $(DEVICE) $(if $(filter chrome web-server,$(DEVICE)),--web-port=$(WEB_PORT))
+	cd mobile && $(FLUTTER) run -d $(DEVICE) $(if $(filter chrome web-server,$(DEVICE)),--web-port=$(WEB_PORT)) $(DART_DEFINES)
 
 # Start the virtual Android phone (the emulator). Wait until you see its home
 # screen, then run the app in it:   make mobile-run DEVICE=emulator-5554

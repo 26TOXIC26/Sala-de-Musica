@@ -8,10 +8,12 @@ import '../../core/validation/field_rules.dart';
 import '../../data/auth_controller.dart';
 import '../../data/auth_repository.dart';
 import '../../data/auth_session.dart';
+import '../../data/google_sign_in_service.dart';
 import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/link_button.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
@@ -145,7 +147,38 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// What the Google and Facebook buttons do: sign in with that provider.
-  Future<void> _signInWith(SocialProvider provider) async {
+  Future<void> _signInWith(SocialProvider provider) {
+    return _runSocial(
+      provider,
+      (login) => login.run(provider.name, stillHere: () => mounted),
+    );
+  }
+
+  /// The button that Google draws (the web) gave an ID token by itself.
+  Future<void> _signInWithGoogleToken(String token) {
+    return _runSocial(
+      SocialProvider.google,
+      (login) => login.runWithToken('google', token, stillHere: () => mounted),
+    );
+  }
+
+  /// The Google button of the web, or `null` when there is none (a phone, or no
+  /// Google client ID).
+  GoogleWebSignIn? _googleWeb() {
+    final google = ref.watch(googleSignInServiceProvider);
+    if (google == null || !google.needsRenderedButton) return null;
+    return GoogleWebSignIn(
+      ready: google.ready,
+      tokens: google.tokens,
+      onToken: _signInWithGoogleToken,
+    );
+  }
+
+  /// Runs a sign-in ([start]) and shows what came out of it.
+  Future<void> _runSocial(
+    SocialProvider provider,
+    Future<SocialLoginResult> Function(SocialLogin login) start,
+  ) async {
     if (_busy) return;
     setState(() {
       _signingIn = provider;
@@ -153,9 +186,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _problemMessage = null;
     });
 
-    final result = await ref
-        .read(socialLoginProvider)
-        .run(provider.name, stillHere: () => mounted);
+    final result = await start(ref.read(socialLoginProvider));
 
     // The user may have left the page while we waited.
     if (!mounted) return;
@@ -172,6 +203,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         });
         _showBanner();
       case SocialLoginOutcome.abandoned:
+      case SocialLoginOutcome.cancelled:
         break;
     }
   }
@@ -338,6 +370,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ? null
                           : () => _signInWith(SocialProvider.facebook),
                       loading: _signingIn,
+                      googleWeb: _googleWeb(),
                     ),
                     const SizedBox(height: 24),
                     TextWithLink(
