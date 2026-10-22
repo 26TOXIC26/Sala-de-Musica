@@ -62,6 +62,9 @@ DEVICE ?= chrome
 WEB_PORT ?= 5000
 # The name of the virtual Android phone (made in mini phase 0.10).
 AVD ?= musicroom_pixel
+# `adb` talks to the virtual phone. The first virtual phone is always called emulator-5554.
+ADB ?= $(shell which adb 2>/dev/null || echo $(HOME)/Android/Sdk/platform-tools/adb)
+PHONE ?= emulator-5554
 # The OAuth client ID of Google (a *web* client, see plan.md 5.1): it turns on the real
 # Google sign-in. Write  GOOGLE_CLIENT_ID=...  in .env (best), or give it here:
 #   make mobile-run GOOGLE_CLIENT_ID=...
@@ -81,13 +84,36 @@ mobile-deps: check-flutter
 mobile-run: check-flutter
 	cd mobile && $(FLUTTER) run -d $(DEVICE) $(if $(filter chrome web-server,$(DEVICE)),--web-port=$(WEB_PORT)) $(DART_DEFINES)
 
-# Start the virtual Android phone (the emulator). Wait until you see its home
-# screen, then run the app in it:   make mobile-run DEVICE=emulator-5554
+# Start the virtual Android phone (the emulator) and wait until Android is ready (15 to 40
+# seconds). It only starts the phone: to see the app in it, run   make mobile-run-phone
+# (`make mobile-run` alone opens Chrome, the default device).
+# If the phone is already running it says so. Android cannot open the same phone twice,
+# and Flutter hides that error, so a second `make mobile-emulator` used to do nothing.
 # In the emulator the computer is `10.0.2.2`, and the app already knows it.
 # If the window closes by itself after a second, see plan.md section 2.5
 # (the graphics setting of the virtual phone).
-mobile-emulator: check-flutter
-	cd mobile && $(FLUTTER) emulators --launch $(AVD)
+mobile-emulator: phone-start
+	@echo "To run the app in the phone:  make mobile-run-phone"
+
+# The part of the two phone commands that starts the phone and waits for it.
+phone-start: check-flutter
+	@if "$(ADB)" -s $(PHONE) get-state >/dev/null 2>&1; then \
+		echo "The phone is already running (its window may be behind other windows)."; \
+	else \
+		echo "Starting the phone $(AVD) ..."; \
+		( cd mobile && $(FLUTTER) emulators --launch $(AVD) ) || exit 1; \
+		ready=no; \
+		for i in $$(seq 1 90); do \
+			if [ "$$("$(ADB)" -s $(PHONE) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then ready=yes; break; fi; \
+			sleep 2; \
+		done; \
+		if [ "$$ready" = yes ]; then echo "The phone is ready."; else echo "The phone is still starting: wait for its home screen."; fi; \
+	fi
+
+# Run the app in the virtual phone. It starts the phone first when it is not running.
+# (The same as   make mobile-run DEVICE=emulator-5554   after   make mobile-emulator.)
+mobile-run-phone: phone-start
+	@$(MAKE) --no-print-directory mobile-run DEVICE=$(PHONE)
 
 # Run the tests of the app.
 mobile-test: check-flutter
@@ -97,4 +123,4 @@ mobile-test: check-flutter
 mobile-analyze: check-flutter
 	cd mobile && $(FLUTTER) analyze
 
-.PHONY: check-flutter mobile-deps mobile-run mobile-emulator mobile-test mobile-analyze
+.PHONY: check-flutter mobile-deps mobile-run mobile-emulator phone-start mobile-run-phone mobile-test mobile-analyze
