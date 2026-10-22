@@ -17,6 +17,7 @@ class _FakePlatform extends GoogleSignInPlatform {
   final bool phone;
 
   final initCalls = <InitParameters>[];
+  int signOutCalls = 0;
   final authenticateCalls = <AuthenticateParameters>[];
   final events = StreamController<AuthenticationEvent>.broadcast();
 
@@ -68,7 +69,7 @@ class _FakePlatform extends GoogleSignInPlatform {
   ) async => null;
 
   @override
-  Future<void> signOut(SignOutParams params) async {}
+  Future<void> signOut(SignOutParams params) async => signOutCalls++;
 
   @override
   Future<void> disconnect(DisconnectParams params) async {}
@@ -179,6 +180,18 @@ void main() {
 
       await expectLater(app.service.signIn(), throwsUnsupportedError);
       expect(app.platform.authenticateCalls, isEmpty);
+    });
+  });
+
+  group('signOut', () {
+    test('makes the plugin forget the account (and starts it if it was not '
+        'started)', () async {
+      final app = _start();
+
+      await app.service.signOut();
+
+      expect(app.platform.initCalls, hasLength(1));
+      expect(app.platform.signOutCalls, 1);
     });
   });
 

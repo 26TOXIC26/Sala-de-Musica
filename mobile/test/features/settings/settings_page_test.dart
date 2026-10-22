@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
+import 'package:app/core/api/client_info.dart';
 import 'package:app/core/config/server_address.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/data/google_sign_in_service.dart';
 import 'package:app/features/settings/device_card.dart';
 import 'package:app/features/settings/linked_accounts_card.dart';
 import 'package:app/features/settings/security_card.dart';
+import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_card.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:app/shared/widgets/secondary_button.dart';
@@ -14,9 +17,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_auth_backend.dart';
+import '../../helpers/fake_google_sign_in_service.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
+import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
 /// The text that is in the address field now.
@@ -43,6 +50,219 @@ Future<void> _typeAndSave(WidgetTester tester, String text) async {
 void main() {
   // The pills need the real width of the text (see `loadAppFonts`).
   setUpAll(loadAppFonts);
+
+  group('Log out (mini phase 2.2)', () {
+    /// What the backend got for the log out (the app also checks the login with
+    /// `GET auth/me/` when it starts).
+    List<String> logoutCalls(FakeAuthBackend backend) =>
+        backend.log.where((line) => line.contains('auth/logout/')).toList();
+
+    /// The backend accepts the tokens that a test "is logged in" with.
+    FakeAuthBackend backendOfTheLogin() {
+      return FakeAuthBackend()
+        ..validAccess = fakeLogin.accessToken
+        ..validRefresh = fakeLogin.refreshToken;
+    }
+
+    /// Opens Settings as a user who is signed in, in a window that shows the
+    /// whole page.
+    Future<GoRouter> openSignedIn(
+      WidgetTester tester, {
+      required HttpClientAdapter adapter,
+      MemoryTokenStore? store,
+      FakeGoogleSignInService? google,
+    }) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      return pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        signedIn: true,
+        adapter: adapter,
+        tokenStore: store,
+        overrides: [
+          if (google != null)
+            googleSignInServiceProvider.overrideWithValue(google),
+        ],
+      );
+    }
+
+    testWidgets('sends the refresh token, clears the login and opens Welcome', (
+      tester,
+    ) async {
+      final backend = backendOfTheLogin();
+      final store = MemoryTokenStore(fakeLogin);
+      final router = await openSignedIn(
+        tester,
+        adapter: backend.adapter,
+        store: store,
+      );
+
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+
+      expect(logoutCalls(backend), [
+        'POST auth/logout/ Bearer test-access-token',
+      ]);
+      expect(backend.logoutBodies, ['test-refresh-token']);
+      expect(store.session, isNull);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
+      // Everything went well: no message.
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('after it, the Back button of the phone cannot bring the '
+        'Settings of the old login back (the login is gone)', (tester) async {
+      final backend = backendOfTheLogin();
+      final store = MemoryTokenStore(fakeLogin);
+      await openSignedIn(tester, adapter: backend.adapter, store: store);
+
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+
+      // The Home page needs a login: a signed-out user cannot open it.
+      final router = GoRouter.of(tester.element(find.byType(WelcomePage)));
+      router.go(AppRoutes.home);
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomePage), findsOneWidget);
+    });
+
+    testWidgets('while it works: a spinner on the button, and a second tap '
+        'sends nothing', (tester) async {
+      final answerNow = Completer<void>();
+      final backend = backendOfTheLogin();
+      var logoutRequests = 0;
+      await openSignedIn(
+        tester,
+        adapter: FakeHttpAdapter((options) async {
+          // Only the log out is slow (the start of the app is not).
+          if (options.path == 'auth/logout/') {
+            logoutRequests++;
+            await answerNow.future;
+          }
+          return backend.adapter.fetch(options, null, null);
+        }),
+      );
+
+      await tester.tap(find.text('Log out'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final button = tester.widget<SecondaryButton>(
+        find.byType(SecondaryButton).last,
+      );
+      expect(button.isLoading, isTrue);
+      expect(button.onPressed, isNull);
+      await tester.tap(find.byType(SecondaryButton).last, warnIfMissed: false);
+      await tester.pump();
+      expect(logoutRequests, 1, reason: 'only the first tap sent a call');
+
+      answerNow.complete();
+      await tester.pumpAndSettle();
+      expect(backend.logoutBodies, hasLength(1));
+      expect(find.byType(WelcomePage), findsOneWidget);
+    });
+
+    testWidgets('two quick taps (in the same frame) send only one call', (
+      tester,
+    ) async {
+      final answerNow = Completer<void>();
+      final backend = backendOfTheLogin();
+      var logoutRequests = 0;
+      await openSignedIn(
+        tester,
+        adapter: FakeHttpAdapter((options) async {
+          if (options.path == 'auth/logout/') {
+            logoutRequests++;
+            await answerNow.future;
+          }
+          return backend.adapter.fetch(options, null, null);
+        }),
+      );
+
+      // No `pump` between the 2 taps: the page has not drawn the spinner yet, so
+      // the page itself must ignore the second tap.
+      await tester.tap(find.text('Log out'));
+      await tester.tap(find.text('Log out'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(logoutRequests, 1);
+      answerNow.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('no network: logged out on the phone, and a message says that '
+        'the server was not told', (tester) async {
+      final store = MemoryTokenStore(fakeLogin);
+      await openSignedIn(tester, adapter: FakeHttpAdapter.down(), store: store);
+
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+
+      expect(store.session, isNull);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(
+        find.text(
+          'Logged out on this phone only: the server could not be told.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the backend says that the refresh token was already dead: '
+        'logged out, no message', (tester) async {
+      final backend = backendOfTheLogin()..validRefresh = 'another-refresh';
+      final store = MemoryTokenStore(fakeLogin);
+      await openSignedIn(tester, adapter: backend.adapter, store: store);
+
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+
+      expect(store.session, isNull);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a user who is not signed in: Welcome, and nothing is sent', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final backend = backendOfTheLogin();
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        signedIn: false,
+        adapter: backend.adapter,
+      );
+
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+
+      expect(logoutCalls(backend), isEmpty);
+      expect(find.byType(WelcomePage), findsOneWidget);
+    });
+
+    testWidgets('the Google account is forgotten, and a Google that never '
+        'answers does not keep the user on the page', (tester) async {
+      final google = FakeGoogleSignInService()
+        ..signOutWaits = Completer<void>();
+      final backend = backendOfTheLogin();
+      await openSignedIn(tester, adapter: backend.adapter, google: google);
+
+      await tester.tap(find.text('Log out'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4)); // after the 3 seconds
+      await tester.pumpAndSettle();
+
+      expect(google.signOutCalls, 1);
+      expect(find.byType(WelcomePage), findsOneWidget);
+    });
+  });
 
   group('the other cards (mini phase 2.1, Figma 17:49316)', () {
     /// A window that is high enough for the whole page.
@@ -145,18 +365,45 @@ void main() {
       );
     });
 
-    testWidgets('This device shows the values of Figma for now (2.2 puts the '
-        'real ones)', (tester) async {
+    testWidgets('This device shows what the app sends with every call (2.2)', (
+      tester,
+    ) async {
       tallWindow(tester);
       await pumpApp(tester, location: AppRoutes.settings);
 
-      for (final text in ['Android', 'Pixel 8', '1.0.0']) {
+      // `fakeClientInfo` is what the app says about itself in the tests.
+      for (final text in ['Android', 'Pixel 8', '0.1.0']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
+      // Each value is on the row of its label.
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('Android'), top('Platform'));
+      expect(top('Pixel 8'), top('Device'));
+      expect(top('0.1.0'), top('App version'));
+      // The sample values of Figma are gone.
+      expect(find.text('1.0.0'), findsNothing);
     });
 
-    testWidgets('the buttons look active, and do nothing yet (2.2, 2.3 and 2.5 '
-        'give them their work)', (tester) async {
+    testWidgets('the values are written as the backend gets them (cleaned, as '
+        'in the headers)', (tester) async {
+      tallWindow(tester);
+      await pumpApp(
+        tester,
+        location: AppRoutes.settings,
+        clientInfo: const ClientInfo(
+          platform: 'Web',
+          deviceModel: 'Chrome  on L\u00ednux\n x86_64',
+          appVersion: '2.0.0',
+        ),
+      );
+
+      expect(find.text('Web'), findsOneWidget);
+      expect(find.text('Chrome on Lnux x86_64'), findsOneWidget);
+      expect(find.text('2.0.0'), findsOneWidget);
+    });
+
+    testWidgets('the buttons Link and Change password look active, and do '
+        'nothing yet (2.3 and 2.5 give them their work)', (tester) async {
       tallWindow(tester);
       await pumpApp(tester, location: AppRoutes.settings);
 
@@ -170,16 +417,9 @@ void main() {
         tester.widget<SecurityCard>(find.byType(SecurityCard)).onChangePassword,
         isNotNull,
       );
-      expect(
-        tester
-            .widget<SecondaryButton>(find.byType(SecondaryButton).last)
-            .onPressed,
-        isNotNull,
-      );
       // A tap on each of them is harmless.
       await tester.tap(find.text('Link'));
       await tester.tap(find.text('Change password'));
-      await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
       expect(find.byType(SecurityCard), findsOneWidget);
       expect(tester.takeException(), isNull);

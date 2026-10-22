@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.1)
+# Mini phases b Darija (0.1 → 2.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -46,7 +46,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.20 | Google sign-in 7a9i9i (Chrome w telifoun) | `16274d1` | 899 |
 | 1.21 | Phase 1 check (fta7 sarim) + `make mobile-emulator` | `589e8e5` | 899 (w 35 f backend) |
 | — | Knssou Facebook (decision D2) | `5de4c40` | 892 |
-| 2.1 | Settings: l-cards l-okhra (look) | «2.1 Settings other cards» (chof `git log`) | 921 |
+| 2.1 | Settings: l-cards l-okhra (look) | `2aa694e` | 921 |
+| 2.2 | Settings: l-9iyam dyal t-telifoun w Log out | «2.2 Settings device info and log out» (chof `git log`) | 950 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1465,6 +1466,51 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 2.2: Settings, l-9iyam dyal t-telifoun w Log out
+
+**Chno bghina**: (1) l-card **This device** twri **l-9iyam l-7a9i9iya** (machi dyal Figma). (2) L-bouton **Log out** ykhdem 7a9i9a: ygol l-backend "7bs had l-login", y-nssa Google, ymsa7 l-login mn t-telifoun w yzidk l **Welcome**.
+
+**Achno tzad**
+- `lib/data/log_out.dart` (jdid): l-classe **`LogOut`** w `logOutProvider`. Kat-rje3 `done` (l-backend 7bs l-token) wla `onlyHere` (l-login tmsa7 ghir f t-telifoun).
+- `AuthRepository.logout(refreshToken:)` = `POST auth/logout/` b `{refresh}` (l-Bearer kay-7ettou l-interceptor).
+- `AuthController.session` (kay9ra l-login l-7ali) w `GoogleSignInService.signOut()` (bach Google ma-ytfakkarch l-compte).
+- **This device** kay9ra `clientInfoProvider.headers`: **nafs l-9iyam li kan-sifto l-backend** (mnaddfin), donc l-card w l-audit log dima b nafs l-kalam.
+- **Log out**: spinner mli kat-khdem, w joj taps f nafs l-wa9t = tap wa7da.
+- Tests: **950** (men 921): 29 jdad, 15 menhom l `LogOut` b rassha.
+
+**Kifach khdam Log out** (b t-tartib)
+1. Kay9ra l-login l-7ali (access + refresh token).
+2. Kay-sift `POST auth/logout/` m3a l-refresh token: l-backend kay-7ettou f **black list**, w b7akka ma-ymkn l-7ad ysna3 access token jdid bih.
+3. Ila l-access token kan qdim, l-interceptor kay-jeddou f t-triq (w l-backend kay-7bs l-refresh token li sifetna, 7it kay-7bs l-qdim mli kay3ti jdid): hna kan-3awdo n-siftou b l-refresh token **jdid**.
+4. Ila l-backend 9al **400** (l-token mat deja) wla **401** (l-login kolo mat): mzyan, ma-b9a walou n-7bsou.
+5. Ila l-mochkil chi 7aja okhra (ma-kayn internet, 500...): `onlyHere`. Kan-mse7o l-login mn t-telifoun w kan-wriw snack bar: *"Logged out on this phone only: the server could not be told."* (l-token l-9dim mazal khdam 7ta 7 iyam f l-server, donc khssna n9olo l-user l-7a9i9a.)
+6. Google: `signOut()` b **3 tawani max** (ila Google tqil, ma-n-7bssouch l-user).
+7. **Dima** kan-mse7o l-login mn t-telifoun (7ta ila kolchi fshl): wa7ed li dghat **Log out** ma-khassou ybqa dakhel bsbb internet.
+8. Kan-mchiw l **Welcome** b `router.go`, 7it **Settings maftou7a l kolchi** (l-user bla login ymken ybddel l-adresse dyal server), donc l-router ma-kay-tle3-ch mnha wa7ed.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Kssra wa7da ma-tfshlch f l-lowl**: joj rows f l-card (*Platform* w *Device*) mbdlin. L-test kan ghir y9ra l-9iyam, daba kay-chouf **fin** kol row. (Joj kssrat okhra ma-kanoch s7a7: l-code ma-kan-ch kay-t-compila, 3awdthom b tari9a okhra w tfshlo.) Natija: **24 mn 24** tfshlo.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` / `Password123!`.
+2. Mchi l `/settings`: **This device** = Platform *Web*, Device *Chrome on ...*, App version *0.1.0*.
+3. Dghet **Log out**: katwlli f **Welcome**. Fta7 `/home`: kayrdd lik l Welcome.
+4. Bach tchouf 7alat "l-server ma-3rfch": tfi l-backend (`docker stop musicroom_backend`), dkhl, w dghet **Log out**: Welcome + snack bar. (Mor-ha: `docker start musicroom_backend`.)
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **24 mn 24**):
+- L-card: *Web* / *Chrome on Linux x86_64* / *0.1.0* = nafs l-9iyam li kayn f audit log dyal backend.
+- **Log out**: Welcome; l-black list mn 7 l **8**; `POST auth/refresh/` b l-token l-9dim → **401 "Token is blacklisted"**; `/home` mor Log out → Welcome; f storage dyal l-browser ma-b9ach l-access w l-refresh.
+- **L-backend mtfi**: Welcome + snack bar; l-black list ma-tzadch (8 → 8); l-refresh token mazal khdam (**200**): hada howa 3lach l-snack bar khassou y9ol l-7a9i9a.
+- Audit log: `POST /api/auth/logout/ 200 | Web | Chrome on Linux x86_64`.
+
+**Mazal ma-jarrebnach**: sign-out dyal Google b compte 7a9i9i (khassk client ID, nafs l-7ala dyal 1.20). L-code dyalo 3ndo tests (Google tqil, Google fshl, w ma-kaynch Google).
+
+**Kelmat jdad**
+- **black list**: lista dyal tokens li l-backend ma-ba9ich y9blhom (mor Log out).
+- **best effort (7sab l-jehd)**: n-jerrbo, w ila ma-tsala7ch ma-n-wa9fo-ch l-khidma (b7al Google hna).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1510,7 +1556,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `36d9dfb` | make mobile-emulator says what happens; new make mobile-run-phone |
 | `589e8e5` | 1.21 Phase 1 check |
 | `5de4c40` | Remove the Facebook button (decision D2: Google only) |
-| (had l-commit) | 2.1 Settings other cards |
+| `2aa694e` | 2.1 Settings: the other cards (look) |
+| (had l-commit) | 2.2 Settings device info and log out |
 
 ---
 
@@ -1538,7 +1585,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
-| 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). | `plan.md` 5.1 |
+| 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). Mor l-jarraba, dghet **Settings > Log out** w l-bouton dyal Google mra okhra: Google khassou ys2lk ina compte (sign-out dyal 2.2: ma-jarrebnahch). | `plan.md` 5.1 |
 | 1.21 | L-**emulator kay-t-crashi** mn wa9t l-wa9t (signal 11 f l-code dyal l-GPU). Ila kaytkarrar 3ndk, 9ol liya w njerrbou `Vulkan = off` (`plan.md` 2.5). Mn daba **`make mobile-run-phone`** howa l-amr bach t-chouf l-app f t-telifoun. | `plan.md` 2.5 |
 
 ---
@@ -1670,3 +1717,5 @@ Kol mini phase katmchi b nfs l-tartib:
 | **voile (scrim)** | tbaqa dyal lon 3la tswira bach l-ktaba tban mzyan. |
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
 | **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |
+| **black list (blacklist)** | lista dyal tokens li l-backend ma-ba9ich y9blhom: mor **Log out** l-refresh token kayt7ett fiha, w ma-ymkn l-7ad ysna3 bih access token jdid. |
+| **best effort** | n-jerrbo, w ila ma-tsala7ch ma-n-wa9fo-ch l-khidma (b7al sign-out dyal Google f Log out). |

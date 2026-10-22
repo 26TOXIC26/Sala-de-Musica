@@ -36,6 +36,9 @@ class FakeAuthBackend {
   /// Changes how `auth/refresh/` answers (to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? refreshAnswer;
 
+  /// The refresh tokens that `auth/logout/` received, in order.
+  final List<Object?> logoutBodies = [];
+
   /// Every call that arrived, as text, in order:
   /// `GET users/me/ Bearer access-1`.
   final List<String> log = [];
@@ -65,6 +68,28 @@ class FakeAuthBackend {
         '{"access": "$validAccess", "refresh": "$validRefresh"}',
         200,
       );
+    }
+
+    // Log out: it needs a good access token, and it blocks the refresh token
+    // (only the one that is good now; another one is refused, like for real).
+    if (options.path == 'auth/logout/') {
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final refresh = (options.data as Map)['refresh'];
+      logoutBodies.add(refresh);
+      if (refresh != validRefresh) {
+        return jsonAnswer(
+          '{"error": "Invalid or expired refresh token."}',
+          400,
+        );
+      }
+      validRefresh = '(blocked by the log out)';
+      return jsonAnswer('{"message": "Logged out successfully."}', 200);
     }
 
     // A slow call: its answer comes late, after a refresh could have ended.

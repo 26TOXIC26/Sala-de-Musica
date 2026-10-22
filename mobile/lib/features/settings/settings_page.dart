@@ -9,6 +9,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/connection_check.dart';
 import '../../core/config/server_address.dart';
 import '../../core/config/server_address_provider.dart';
+import '../../data/log_out.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -23,8 +24,10 @@ import 'security_card.dart';
 /// The Settings page.
 ///
 /// The cards, from the top: Server (made in 0.8), Linked accounts, Security,
-/// This device, and the button *Log out* (made in 2.1; what they do comes in 2.2,
-/// 2.3 and 2.5). Figma: "Music Room — Settings" (`17:49316`).
+/// This device, and the button *Log out* (made in 2.1). *This device* shows what
+/// the app sends with every call, and *Log out* really logs out (made in 2.2);
+/// *Change password* comes in 2.3 and *Link* in 2.5. Figma: "Music Room —
+/// Settings" (`17:49316`).
 ///
 /// `ConsumerStatefulWidget` is a `StatefulWidget` that can read providers (the
 /// boxes of Riverpod) with `ref`.
@@ -51,6 +54,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// A number that goes up at every test (and when the user types). An answer
   /// that comes late, from an older test, is then ignored.
   int _checkNumber = 0;
+
+  /// `true` while *Log out* works (the button shows a spinner).
+  bool _loggingOut = false;
 
   @override
   void initState() {
@@ -158,6 +164,43 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
   }
 
+  /// The card *This device*: the three things that the app sends with every
+  /// call (see `ClientInfo`), written as the backend gets them.
+  Widget _buildDeviceCard() {
+    final sent = ref.watch(clientInfoProvider).headers;
+    return ThisDeviceCard(
+      platform: sent['X-Client-Platform']!,
+      device: sent['X-Device-Model']!,
+      appVersion: sent['X-App-Version']!,
+    );
+  }
+
+  /// What *Log out* does: cancel the login on the backend, forget the Google
+  /// account, clear the login of the phone, and go to Welcome.
+  Future<void> _logOut() async {
+    if (_loggingOut) return;
+    // Taken now: after the wait this page may be gone.
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    setState(() => _loggingOut = true);
+
+    final result = await ref.read(logOutProvider).run();
+
+    // Settings is open to everybody (a user who is not signed in can set the
+    // address of the server), so the router does not move a signed-out user away
+    // from it: we go to Welcome ourselves.
+    router.go(AppRoutes.welcome);
+    if (result == LogOutResult.onlyHere) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Logged out on this phone only: the server could not be told.',
+          ),
+        ),
+      );
+    }
+  }
+
   /// The Server card: the address of the backend, the test, and the buttons.
   Widget _buildServerCard() {
     return AppCard(
@@ -245,19 +288,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     const SizedBox(height: 16),
                     SecurityCard(onChangePassword: () {}),
                     const SizedBox(height: 16),
-                    // The values of Figma, as a sample: mini phase 2.2 puts the
-                    // real ones.
-                    const ThisDeviceCard(
-                      platform: 'Android',
-                      device: 'Pixel 8',
-                      appVersion: '1.0.0',
-                    ),
+                    _buildDeviceCard(),
                     const SizedBox(height: 16),
                     SecondaryButton(
                       kind: SecondaryButtonKind.danger,
                       label: 'Log out',
                       iconAsset: 'assets/icons/log_out.svg',
-                      onPressed: () {},
+                      isLoading: _loggingOut,
+                      onPressed: _loggingOut ? null : _logOut,
                     ),
                   ],
                 ),

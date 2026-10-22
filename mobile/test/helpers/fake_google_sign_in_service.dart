@@ -45,6 +45,23 @@ class FakeGoogleSignInService implements GoogleSignInService {
   @override
   Stream<String> get tokens => _tokens.stream;
 
+  /// How many times [signOut] was called.
+  int signOutCalls = 0;
+
+  /// When it is not `null`, [signOut] throws it.
+  Object? signOutError;
+
+  /// While it is not completed, [signOut] waits (a Google that is slow).
+  Completer<void>? signOutWaits;
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+    await signOutWaits?.future;
+    final error = signOutError;
+    if (error != null) throw error;
+  }
+
   @override
   Future<String> signIn() async {
     signInCalls++;

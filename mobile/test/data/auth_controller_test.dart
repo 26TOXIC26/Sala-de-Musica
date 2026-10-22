@@ -124,6 +124,20 @@ void main() {
     });
   });
 
+  group('session', () {
+    test('is the login that the app has now, or null', () async {
+      final container = _container(MemoryTokenStore());
+      await container.read(authControllerProvider.future);
+      final controller = container.read(authControllerProvider.notifier);
+
+      expect(controller.session, isNull);
+      await controller.signIn(_session);
+      expect(controller.session, _session);
+      await controller.signOut();
+      expect(controller.session, isNull);
+    });
+  });
+
   group('signOut', () {
     test(
       'removes the saved login and says that the user is signed out',

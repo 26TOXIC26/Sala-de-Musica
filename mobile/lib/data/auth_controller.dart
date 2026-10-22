@@ -44,6 +44,10 @@ class AuthController extends AsyncNotifier<AuthSession?> {
   }
 
   /// The user is verified or logged in: save the login, and say so.
+  /// The login that the app has now, or `null` (signed out, or the saved login
+  /// is not read yet).
+  AuthSession? get session => state.value;
+
   Future<void> signIn(AuthSession session) async {
     try {
       await ref.read(tokenStoreProvider).write(session);

@@ -6,8 +6,8 @@ import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
 /// The calls of the account: Register, Verify email, Resend the email, Log in,
-/// the check of the saved login, Forgot password, Reset password and the Google
-/// sign-in. The others come in the next mini phases.
+/// the check of the saved login, Forgot password, Reset password, the Google
+/// sign-in and Log out. The others come in the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -132,6 +132,16 @@ class AuthRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return session;
+  }
+
+  /// Cancels the login on the backend: `POST auth/logout/ {refresh}`. The backend
+  /// blocks that refresh token, so nobody can make a new access token with it.
+  ///
+  /// The call needs the access token (`AuthInterceptor` puts it). Throws an
+  /// [ApiException] when it fails: `invalid` (400) says that the refresh token is
+  /// already dead (blocked, or too old), so there is nothing left to cancel.
+  Future<void> logout({required String refreshToken}) async {
+    await _post('auth/logout/', {'refresh': refreshToken});
   }
 
   /// Asks the backend if the saved login still works: `GET auth/me/`.

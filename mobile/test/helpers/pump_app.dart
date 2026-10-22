@@ -57,6 +57,8 @@ Future<SharedPreferences> fakePreferences([
 /// - [tokenStore]: the place where the login is saved. By default it is in
 ///   memory, so no test touches the real storage of a phone. It decides [signedIn]
 ///   when you give it.
+/// - [clientInfo]: what the app says about itself (platform, device, version).
+///   By default [fakeClientInfo].
 /// - [overrides]: more providers to replace, for example the source of the
 ///   social tokens.
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
@@ -73,6 +75,7 @@ Future<GoRouter> pumpApp(
   SharedPreferences? preferences,
   HttpClientAdapter? adapter,
   TokenStore? tokenStore,
+  ClientInfo clientInfo = fakeClientInfo,
   List<Override> overrides = const [],
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
@@ -92,7 +95,7 @@ Future<GoRouter> pumpApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(saved),
-        clientInfoProvider.overrideWithValue(fakeClientInfo),
+        clientInfoProvider.overrideWithValue(clientInfo),
         tokenStoreProvider.overrideWithValue(store),
         httpClientAdapterProvider.overrideWithValue(
           adapter ?? FakeHttpAdapter.down(),

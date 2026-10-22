@@ -257,6 +257,55 @@ void main() {
     });
   });
 
+  group('logout', () {
+    test('sends the refresh token to POST auth/logout/', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Logged out successfully."}',
+      );
+
+      await _repositoryWith(adapter).logout(refreshToken: 'refresh-token-1');
+
+      expect(adapter.requests.single.method, 'POST');
+      expect(adapter.requests.single.path, 'auth/logout/');
+      expect(adapter.requests.single.data, {'refresh': 'refresh-token-1'});
+    });
+
+    test('a refresh token that the backend refuses (400): the exception says '
+        'invalid', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"error": "Invalid or expired refresh token."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).logout(refreshToken: 'old'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.message,
+                'message',
+                'Invalid or expired refresh token.',
+              ),
+        ),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down()).logout(refreshToken: 'x'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
+
   group('resendVerification', () {
     test(
       'sends the email, in lower case, to POST auth/resend-verification/',

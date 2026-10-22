@@ -38,6 +38,11 @@ abstract class GoogleSignInService {
   ///
   /// Throws [SocialSignInCancelled] when the user closes the window.
   Future<String> signIn();
+
+  /// Makes Google forget the account that the user chose, so that the next
+  /// sign-in asks again (mini phase 2.2: Log out calls it). It can fail, or be
+  /// slow (no network): the caller must not wait for it for long.
+  Future<void> signOut();
 }
 
 /// The real service: it talks to the plugin `google_sign_in`.
@@ -106,6 +111,12 @@ class PluginGoogleSignInService implements GoogleSignInService {
       }
       rethrow;
     }
+  }
+
+  @override
+  Future<void> signOut() async {
+    await ready;
+    await GoogleSignIn.instance.signOut();
   }
 }
 
