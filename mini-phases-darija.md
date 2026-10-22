@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.3)
+# Mini phases b Darija (0.1 → 2.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -48,7 +48,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Knssou Facebook (decision D2) | `5de4c40` | 892 |
 | 2.1 | Settings: l-cards l-okhra (look) | `2aa694e` | 921 |
 | 2.2 | Settings: l-9iyam dyal t-telifoun w Log out | `0e32248` | 950 |
-| 2.3 | Change password (sheet) | «2.3 Settings change password» (chof `git log`) | 1013 |
+| 2.3 | Change password (sheet) | `5e2abb1` | 1013 |
+| 2.4 | [BACKEND] `linked_providers` f `auth/me/` | «2.4 linked_providers» (chof `git log`) | 1013 (w 45 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1559,6 +1560,32 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.4: [BACKEND] `linked_providers` f `auth/me/` (G16)
+
+**Chno bghina**: Settings khassha t-3ref wach Google **linked** wla la (bach t-wri "Linked" wla l-bouton "Link"). Ma-kan-ch hadchi f l-backend (gap G16). Daba `GET auth/me/` kay-wri **lista dyal l-comptes li mrbou6in**.
+
+**Achno tbddel** (backend, `apps/authentication/serializers.py`)
+- `UserSummarySerializer` zad fih champ **`linked_providers`**: lista dyal smiyat dyal l-providers, **kol wa7ed mra wa7da**, **b tartib alphabétique**. Mataln `["google"]`, wla `[]` ila ma-3ndou walou, wla `["facebook", "google"]`.
+- Hada l-serializer homa li kay-st3mlou **kolchi** (register, verify-email, login, social, me), donc l-champ kayn f **kol jawab** fih l-user. L-muhim l 2.5: `POST auth/social/` **m3a Bearer** (rabt Google) kay-rje3 `user.linked_providers` jdid, donc l-app ma-khassha-ch t-3awd `GET auth/me/`.
+- Query wa7da zayda (`user.social_accounts`). Ma-kayn-ch migration.
+- Tests: **10 jdad** f `test_linked_providers.py` (w **45** f l-backend kolo): bla compte → `[]`; google → `["google"]`; 2 google + facebook → `["facebook", "google"]` (mra mra, b tartib); compte dyal chi wa7ed akhor ma-kaybanch; l-champs l-okhra mazal kaynin; `me` b la login mazal 401; jawab dyal link; awal sign-in b Google; jawab dyal login; query wa7da.
+
+**Kifach tchecki**
+1. `make up`, w `make test` → **45 tests OK**.
+2. Dkhl b alice (Swagger `http://localhost:8000/api/docs/` → `POST /api/auth/login/`), copy l-`access`, w f **Authorize** dkhlo. `GET /api/auth/me/` → `"linked_providers": []`.
+3. `POST /api/auth/social/` b `{"provider": "google", "token": "dev-google-token:alice@42.fr"}` (l-dev token kaykhdem ghir f `DEBUG=True`): l-jawab fih `"linked_providers": ["google"]`; `GET /api/auth/me/` kayqol nafs-ha.
+
+**Natija dyal t-jriba dyali** (backend 7a9i9i, **14 mn 14**): alice `[]` → mor l-link `["google"]` (f jawab dyal link, f `me`, w f login mor-ha); l-link mra tanya kayqol "already linked" w ma-kaybddl walou; bob ma-kaychouf walou; `me` b la login 401. **8 kssrat 3la qasd, kolhom tfshlo test** (wa7da kant "mutant" ma-ytsta3mlch: set mqlouba mn l-awal kayb9a f tartib s7i7 b l-hadha; bddltha b tartib ghalat dima). L-comptes li dert f t-jriba tm7aw.
+
+**7aja khass t-3ref (l 2.5)**: l-lista fiha **ghir smiyat**. L-backend ma-kay7fedch l-email dyal compte dyal Google (`SocialAccount` fih ghir `provider` w `provider_user_id`), donc l-card "Linked" **ma-t9drch twri l-email dyal Google** li Figma kaydirou te7t l-ism. F 2.5 kan-qrrou: nwriw l-email dyal l-user (howa howa ila dkhl b Google) wla ma-nwriw walou.
+
+**Kelmat jdad**
+- **serializer**: l-class li kat-7wwel l-objet dyal DB l JSON (hna: l-user).
+- **`SerializerMethodField`**: champ f l-JSON li l-9ima dyalo katt7seb b fonction (`get_linked_providers`).
+- **mutant**: kssra 3la qasd li kankhdmou b-ha bach nchoufo wach l-tests kaytfshlo.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1606,7 +1633,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `5de4c40` | Remove the Facebook button (decision D2: Google only) |
 | `2aa694e` | 2.1 Settings: the other cards (look) |
 | `0e32248` | 2.2 Settings: device info and log out |
-| (had l-commit) | 2.3 Settings: change password (sheet) |
+| `5e2abb1` | 2.3 Settings: change password (sheet) |
+| (had l-commit) | 2.4 [BACKEND] linked_providers in auth/me |
 
 ---
 
@@ -1768,6 +1796,9 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
 | **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |
 | **black list (blacklist)** | lista dyal tokens li l-backend ma-ba9ich y9blhom: mor **Log out** l-refresh token kayt7ett fiha, w ma-ymkn l-7ad ysna3 bih access token jdid. |
+| **serializer** | class li kat-7wwel objet dyal DB l JSON (hna l-user f `auth/me/`). |
+| **`SerializerMethodField`** | champ f l-JSON li l-9ima dyalo katt7seb b fonction (`get_linked_providers`). |
+| **mutant** | kssra 3la qasd f l-code li kan-jarbo bach nchoufo wach l-tests kaytfshlo. |
 | **bottom sheet** | l-ecran li kaytl3 mn te7t w kayt-7ett foug l-page (b7al Change password). |
 | **dimmed (overlay/dimmed)** | l-page li mn wra l-sheet kat-bqa mdlma (60% mn lon dyal l-page). |
 | **`PopScope`** | kay-9ol l-Flutter wach had l-page / sheet y9dr ytsed b sahm wla back dyal telifoun. |

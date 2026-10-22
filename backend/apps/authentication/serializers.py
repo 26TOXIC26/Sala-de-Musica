@@ -37,9 +37,19 @@ class SocialAuthSerializer(serializers.Serializer):
     token = serializers.CharField(help_text="Google ID token or Facebook access token")
 
 class UserSummarySerializer(serializers.ModelSerializer):
+    # The social accounts that are linked to this user, for example ['google']: every
+    # provider once, in alphabetical order. The Settings page of the phone reads it to
+    # show "Linked" (gap G16 in plan.md). The same field is in every answer that
+    # carries the user (register, verify-email, login, social, me), so a phone can
+    # read the new list right after it links an account.
+    linked_providers = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ['id', 'email', 'display_name', 'avatar_url', 'is_email_verified']
+        fields = ['id', 'email', 'display_name', 'avatar_url', 'is_email_verified', 'linked_providers']
+
+    def get_linked_providers(self, user) -> list[str]:
+        return sorted(set(user.social_accounts.values_list('provider', flat=True)))
 
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField(help_text="The refresh token to be invalidated")
