@@ -122,21 +122,16 @@ void _expectLayout(WidgetTester tester, {required double bannerHeight}) {
     width: 350,
     height: 15,
   );
+  // Figma has two buttons of 169 pixels; ours is alone, so it has the whole
+  // width.
   final social = find.byType(SocialButton);
+  expect(social, findsOneWidget);
   _expectBox(
     'Google',
-    tester.getRect(social.at(0)),
+    tester.getRect(social),
     left: 20,
     top: 497 + shift,
-    width: 169,
-    height: 48,
-  );
-  _expectBox(
-    'Facebook',
-    tester.getRect(social.at(1)),
-    left: 201,
-    top: 497 + shift,
-    width: 169,
+    width: 350,
     height: 48,
   );
   _expectBox(
@@ -193,7 +188,8 @@ void main() {
       expect(_forgot, findsOneWidget);
       expect(find.text('OR CONNECT WITH'), findsOneWidget);
       expect(find.text('Google'), findsOneWidget);
-      expect(find.text('Facebook'), findsOneWidget);
+      // The design also has a Facebook button; we dropped it (decision D2).
+      expect(find.text('Facebook'), findsNothing);
       expect(_copy, findsOneWidget);
       // A person who is not signed in has no profile.
       expect(find.byTooltip('Profile'), findsNothing);
@@ -400,7 +396,7 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
     });
 
-    testWidgets('Google and Facebook look active (see '
+    testWidgets('The Google button looks active (see '
         '`social_login_pages_test`)', (tester) async {
       await _openLogin(tester, problem: 'not-verified');
 

@@ -12,7 +12,6 @@ import '../../data/social_login.dart';
 import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
-import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import 'welcome_hero.dart';
 import 'welcome_teaser_card.dart';
@@ -21,14 +20,15 @@ import 'welcome_teaser_card.dart';
 ///
 /// Figma: "Music Room — Welcome & Auth" (`1:2487`), 390 x 929.5: a big picture
 /// card, the headline, a teaser card, the button *Create account*, the button
-/// *Log in with Email*, the Google and Facebook buttons, and the fine print. It
-/// is higher than a phone screen, so the page scrolls.
+/// *Log in with Email*, the Google button, and the fine print. It is higher than
+/// a phone screen, so the page scrolls. (The design also has a Facebook button.
+/// We dropped it: there is no Facebook sign-in behind it, decision D2.)
 ///
 /// - *Create account* opens Register, and *Log in with Email* opens Log in.
-/// - Google and Facebook sign the user in (mini phase 1.18): outside the release
-///   app with the dev token (see `DevSocialTokenSource`), and with the real
-///   Google token from mini phase 1.20. A problem shows in a snack bar, because
-///   the design has no place for a banner here.
+/// - Google signs the user in (mini phase 1.18): outside the release app with
+///   the dev token (see `DevSocialTokenSource`), and with the real Google token
+///   from mini phase 1.20. A problem shows in a snack bar, because the design
+///   has no place for a banner here.
 /// - The teaser card and the numbers in the picture are not real data (see
 ///   [WelcomeTeaserCard]).
 ///
@@ -43,21 +43,17 @@ class WelcomePage extends ConsumerStatefulWidget {
 }
 
 class _WelcomePageState extends ConsumerState<WelcomePage> {
-  /// The provider whose sign-in works now, or `null`.
-  SocialProvider? _signingIn;
+  /// `true` while the sign-in with Google works.
+  bool _signingIn = false;
 
-  /// What a button of Google or Facebook does.
-  Future<void> _signInWith(SocialProvider provider) {
-    return _runSocial(
-      provider,
-      (login) => login.run(provider.name, stillHere: () => mounted),
-    );
+  /// What the Google button does.
+  Future<void> _signInWithGoogle() {
+    return _runSignIn((login) => login.run('google', stillHere: () => mounted));
   }
 
   /// The button that Google draws (the web) gave an ID token by itself.
   Future<void> _signInWithGoogleToken(String token) {
-    return _runSocial(
-      SocialProvider.google,
+    return _runSignIn(
       (login) => login.runWithToken('google', token, stillHere: () => mounted),
     );
   }
@@ -75,20 +71,19 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
   }
 
   /// Runs a sign-in ([start]) and shows what came out of it.
-  Future<void> _runSocial(
-    SocialProvider provider,
+  Future<void> _runSignIn(
     Future<SocialLoginResult> Function(SocialLogin login) start,
   ) async {
     // A second tap while we wait must not start a second sign-in.
-    if (_signingIn != null) return;
-    setState(() => _signingIn = provider);
+    if (_signingIn) return;
+    setState(() => _signingIn = true);
 
     final result = await start(ref.read(socialLoginProvider));
 
     // The user may have left the page while we waited. (A page that is gone
     // cannot use `context` or `ref`.)
     if (!mounted) return;
-    setState(() => _signingIn = null);
+    setState(() => _signingIn = false);
 
     switch (result.outcome) {
       case SocialLoginOutcome.signedIn:
@@ -144,14 +139,9 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
               // 32 pixels, so the block starts 20.5 pixels under the button.
               const SizedBox(height: 20.5),
               SocialSignIn(
-                // While one sign-in works, the buttons ignore taps.
-                onGoogle: _signingIn == null
-                    ? () => _signInWith(SocialProvider.google)
-                    : null,
-                onFacebook: _signingIn == null
-                    ? () => _signInWith(SocialProvider.facebook)
-                    : null,
-                loading: _signingIn,
+                // While the sign-in works, the button ignores taps.
+                onGoogle: _signingIn ? null : _signInWithGoogle,
+                isLoading: _signingIn,
                 googleWeb: _googleWeb(),
                 dividerColor: AppColors.textMuted,
                 dividerGap: 16,

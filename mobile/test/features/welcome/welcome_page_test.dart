@@ -610,7 +610,7 @@ void main() {
     );
   });
 
-  group('Google and Facebook (Figma 1:2571)', () {
+  group('The Google button (Figma 1:2571)', () {
     testWidgets('the line is quiet, with its text in the middle of a row', (
       tester,
     ) async {
@@ -632,47 +632,37 @@ void main() {
       expect(tester.getRect(lines.at(1)).left - text.right, closeTo(16, 0.01));
     });
 
-    testWidgets('the 2 buttons are 169 x 48 and darker than on the forms', (
-      tester,
-    ) async {
+    testWidgets('the button is 350 x 48 (Figma has two of 169, we dropped the '
+        'Facebook one) and darker than on the forms', (tester) async {
       await _openWelcome(tester);
 
       final buttons = find.byType(SocialButton);
-      expect(buttons, findsNWidgets(2));
-      // Figma: 12 pixels between them. (The row is 0.5 pixel higher than in
-      // Figma: the box of the line has an odd height there.)
+      expect(buttons, findsOneWidget);
+      expect(find.text('Facebook'), findsNothing);
+      // (The row is 0.5 pixel higher than in Figma: the box of the line has an
+      // odd height there.)
       _expectBox(
         'google',
-        tester.getRect(buttons.at(0)),
+        tester.getRect(buttons),
         left: 20,
         top: 771,
-        width: 169,
+        width: 350,
         height: 48,
       );
-      _expectBox(
-        'facebook',
-        tester.getRect(buttons.at(1)),
-        left: 201,
-        top: 771,
-        width: 169,
-        height: 48,
+      expect(
+        tester.widget<SocialButton>(buttons).background,
+        AppColors.surfaceChip,
       );
-      for (final button in tester.widgetList<SocialButton>(buttons)) {
-        expect(button.background, AppColors.surfaceChip);
-      }
     });
 
-    testWidgets('they are active (what they do is in the tests of 1.18)', (
+    testWidgets('it is active (what it does is in the tests of 1.18)', (
       tester,
     ) async {
       await _openWelcome(tester);
 
-      for (final button in tester.widgetList<SocialButton>(
-        find.byType(SocialButton),
-      )) {
-        expect(button.onPressed, isNotNull, reason: button.provider.title);
-        expect(button.isLoading, isFalse);
-      }
+      final button = tester.widget<SocialButton>(find.byType(SocialButton));
+      expect(button.onPressed, isNotNull);
+      expect(button.isLoading, isFalse);
     });
   });
 

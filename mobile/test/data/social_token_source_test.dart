@@ -17,10 +17,6 @@ void main() {
         const source = DevSocialTokenSource();
 
         expect(await source.tokenFor('google'), 'dev-google-token:alice@42.fr');
-        expect(
-          await source.tokenFor('facebook'),
-          'dev-facebook-token:alice@42.fr',
-        );
       },
     );
 
@@ -41,40 +37,30 @@ void main() {
       const source = NoSocialTokenSource();
 
       expect(await source.tokenFor('google'), isNull);
-      expect(await source.tokenFor('facebook'), isNull);
     });
   });
 
   group('GoogleSocialTokenSource', () {
     test('Google: the token that the Google sign-in gives', () async {
       final google = FakeGoogleSignInService(token: 'real-id-token');
-      final source = GoogleSocialTokenSource(
-        google: google,
-        others: const DevSocialTokenSource(),
-      );
+      final source = GoogleSocialTokenSource(google: google);
 
       expect(await source.tokenFor('google'), 'real-id-token');
       expect(google.signInCalls, 1);
     });
 
-    test('Facebook: the other source, and Google is not asked', () async {
+    test('any other provider: no token, and Google is not asked', () async {
       final google = FakeGoogleSignInService();
-      final source = GoogleSocialTokenSource(
-        google: google,
-        others: const DevSocialTokenSource(email: 'bob@42.fr'),
-      );
+      final source = GoogleSocialTokenSource(google: google);
 
-      expect(await source.tokenFor('facebook'), 'dev-facebook-token:bob@42.fr');
+      expect(await source.tokenFor('facebook'), isNull);
       expect(google.signInCalls, 0);
     });
 
     test('a user who closes the window of Google is a cancel', () async {
       final google = FakeGoogleSignInService()
         ..signInError = const SocialSignInCancelled();
-      final source = GoogleSocialTokenSource(
-        google: google,
-        others: const NoSocialTokenSource(),
-      );
+      final source = GoogleSocialTokenSource(google: google);
 
       expect(source.tokenFor('google'), throwsA(isA<SocialSignInCancelled>()));
     });
@@ -95,29 +81,28 @@ void main() {
       );
     });
 
-    test('with a Google client ID the release app signs in with Google, and '
-        'only with Google', () async {
-      final source = createSocialTokenSource(
-        isRelease: true,
-        google: FakeGoogleSignInService(token: 'real-id-token'),
-      );
+    test(
+      'with a Google client ID the release app signs in with Google',
+      () async {
+        final source = createSocialTokenSource(
+          isRelease: true,
+          google: FakeGoogleSignInService(token: 'real-id-token'),
+        );
 
-      expect(await source.tokenFor('google'), 'real-id-token');
-      expect(await source.tokenFor('facebook'), isNull);
-    });
+        expect(source, isA<GoogleSocialTokenSource>());
+        expect(await source.tokenFor('google'), 'real-id-token');
+      },
+    );
 
-    test('with a Google client ID a debug app signs in with Google, and uses '
-        'the dev token for Facebook', () async {
+    test('with a Google client ID a debug app signs in with Google too, not '
+        'with the dev token', () async {
       final source = createSocialTokenSource(
         isRelease: false,
         google: FakeGoogleSignInService(token: 'real-id-token'),
       );
 
+      expect(source, isA<GoogleSocialTokenSource>());
       expect(await source.tokenFor('google'), 'real-id-token');
-      expect(
-        await source.tokenFor('facebook'),
-        'dev-facebook-token:alice@42.fr',
-      );
     });
   });
 

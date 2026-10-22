@@ -33,7 +33,7 @@ class AppTheme {
       textTheme: AppText.textTheme,
       // A short message at the bottom (a snack bar), in the look of a card. The
       // design has none, so this is ours: the Welcome page uses it for a problem
-      // of Google or Facebook, because it has no place for a banner.
+      // of Google, because it has no place for a banner.
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceCard,
         contentTextStyle: AppText.body14,

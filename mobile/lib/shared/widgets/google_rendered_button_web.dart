@@ -8,8 +8,9 @@ const renderedGoogleButtonKey = Key('rendered-google-button');
 ///
 /// Only this button can start a Google sign-in on the web: a button of our own
 /// cannot. We ask for the look that fits our dark pages: black, square corners,
-/// the short text "Sign in", in English (without [locale] Google writes it in the
-/// language of the browser).
+/// the text "Sign in with Google", in English (without [locale] Google writes it
+/// in the language of the browser). The button has the whole width of the row,
+/// at most 400 pixels (the limit of Google).
 Widget renderedGoogleButton(double width) {
   return KeyedSubtree(
     key: renderedGoogleButtonKey,
@@ -18,7 +19,7 @@ Widget renderedGoogleButton(double width) {
         type: google.GSIButtonType.standard,
         theme: google.GSIButtonTheme.filledBlack,
         size: google.GSIButtonSize.large,
-        text: google.GSIButtonText.signin,
+        text: google.GSIButtonText.signinWith,
         shape: google.GSIButtonShape.rectangular,
         minimumWidth: width,
         locale: 'en',

@@ -17,7 +17,7 @@ import '../helpers/fake_http_adapter.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// What the Google and Facebook buttons do (mini phase 1.18): get a token, send it
+// What the Google button does (mini phase 1.18): get a token, send it
 // to `POST auth/social/`, and save the login. What the real backend answers:
 const _answer = '''
 {
@@ -77,23 +77,18 @@ Future<SocialLoginResult> _run(
 
 void main() {
   group('a good sign-in', () {
-    test('sends the dev token of the provider to POST auth/social/', () async {
+    test('sends the dev token of Google to POST auth/social/', () async {
       final adapter = FakeHttpAdapter.answers(200, _answer);
       final app = await _start(adapter: adapter);
 
       await _run(app.container, 'google');
-      await _run(app.container, 'facebook');
 
-      expect(adapter.requests, hasLength(2));
-      expect(adapter.requests[0].method, 'POST');
-      expect(adapter.requests[0].path, 'auth/social/');
-      expect(adapter.requests[0].data, {
+      expect(adapter.requests, hasLength(1));
+      expect(adapter.requests.single.method, 'POST');
+      expect(adapter.requests.single.path, 'auth/social/');
+      expect(adapter.requests.single.data, {
         'provider': 'google',
         'token': 'dev-google-token:alice@42.fr',
-      });
-      expect(adapter.requests[1].data, {
-        'provider': 'facebook',
-        'token': 'dev-facebook-token:alice@42.fr',
       });
     });
 
@@ -127,16 +122,11 @@ void main() {
       );
 
       final google = await _run(app.container, 'google');
-      final facebook = await _run(app.container, 'facebook');
 
       expect(google.outcome, SocialLoginOutcome.unavailable);
       expect(
         google.message,
         'Google sign-in is not available in this version yet.',
-      );
-      expect(
-        facebook.message,
-        'Facebook sign-in is not available in this version yet.',
       );
       expect(adapter.requests, isEmpty);
       expect(app.store.session, isNull);
@@ -241,7 +231,7 @@ void main() {
     test('no network: the sentence of the app', () async {
       final app = await _start(adapter: FakeHttpAdapter.down());
 
-      final result = await _run(app.container, 'facebook');
+      final result = await _run(app.container, 'google');
 
       expect(result.outcome, SocialLoginOutcome.failed);
       expect(result.message, startsWith("Can't reach the server"));

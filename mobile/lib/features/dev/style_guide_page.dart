@@ -228,16 +228,6 @@ class StyleGuidePage extends StatelessWidget {
           ),
         ),
       ),
-      _TitledSample(
-        title: 'SocialButton · Facebook',
-        child: SizedBox(
-          width: 169,
-          child: SocialButton(
-            provider: SocialProvider.facebook,
-            onPressed: () {},
-          ),
-        ),
-      ),
       const _GroupTitle('DIVIDER'),
       const _TitledSample(
         title: 'LabeledDivider',

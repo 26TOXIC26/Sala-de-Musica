@@ -5,18 +5,20 @@ import 'google_web_button.dart';
 import 'labeled_divider.dart';
 import 'social_button.dart';
 
-/// The line "OR CONNECT WITH" and the Google and Facebook buttons under it.
+/// The line "OR CONNECT WITH" and the Google button under it.
 ///
-/// Figma: the "Social sign in" frame of Register and Log in: 20 pixels between
-/// the line and the buttons, 12 pixels between the two buttons. It is 83 pixels
-/// high and as wide as the space it has.
+/// Figma: the "Social sign in" frame of Register and Log in has a Google and a
+/// Facebook button side by side. We show only Google, as wide as the space it
+/// has (decision D2: there is no Facebook sign-in behind the other button). The
+/// block is 83 pixels high like in Figma: the line, 20 pixels, and the 48-pixel
+/// button.
 ///
 /// ```dart
-/// SocialSignIn(onGoogle: _google, onFacebook: _facebook)
+/// SocialSignIn(onGoogle: _google)
 /// ```
 ///
-/// While one sign-in works, give `loading: SocialProvider.google`: that button
-/// shows a spinner, and give `null` as the 2 actions so the buttons ignore taps.
+/// While the sign-in works, give `isLoading: true`: the button shows a spinner,
+/// and give `null` as the action so the button ignores taps.
 ///
 /// On the web the Google button is the one that Google draws (a button of our own
 /// cannot start the sign-in there). Give [googleWeb] to get it: it shows only when
@@ -24,14 +26,13 @@ import 'social_button.dart';
 /// button is shown (pale, or with its spinner).
 ///
 /// The Welcome page of Figma draws it a little differently (a quieter text, 16
-/// pixels around it, and darker buttons): [dividerColor], [dividerGap] and
+/// pixels around it, and a darker button): [dividerColor], [dividerGap] and
 /// [buttonBackground] are for that.
 class SocialSignIn extends StatelessWidget {
   const SocialSignIn({
     super.key,
     required this.onGoogle,
-    required this.onFacebook,
-    this.loading,
+    this.isLoading = false,
     this.googleWeb,
     this.dividerColor = AppColors.textSoft,
     this.dividerGap = 14,
@@ -41,12 +42,8 @@ class SocialSignIn extends StatelessWidget {
   /// What happens on a tap on the Google button. `null` disables it.
   final VoidCallback? onGoogle;
 
-  /// What happens on a tap on the Facebook button. `null` disables it.
-  final VoidCallback? onFacebook;
-
-  /// The provider whose button shows a spinner (it works at this moment), or
-  /// `null` when nothing works.
-  final SocialProvider? loading;
+  /// `true` while the sign-in works: the button shows a spinner.
+  final bool isLoading;
 
   /// The Google button of the web (see [GoogleWebSignIn]). `null` on a phone, and
   /// when there is no real Google sign-in.
@@ -58,7 +55,7 @@ class SocialSignIn extends StatelessWidget {
   /// The space between that text and the lines.
   final double dividerGap;
 
-  /// The color of the 2 buttons. `null` is the card color.
+  /// The color of the button. `null` is the card color.
   final Color? buttonBackground;
 
   /// Our own Google button, or the one that Google draws on the web.
@@ -66,13 +63,13 @@ class SocialSignIn extends StatelessWidget {
     final own = SocialButton(
       provider: SocialProvider.google,
       onPressed: onGoogle,
-      isLoading: loading == SocialProvider.google,
+      isLoading: isLoading,
       background: buttonBackground,
     );
     final web = googleWeb;
     // Google's button cannot be pale or show a spinner, so it only shows when the
     // user can really use it: nothing works, and the Google button is active.
-    if (web == null || loading != null || onGoogle == null) return own;
+    if (web == null || isLoading || onGoogle == null) return own;
     return GoogleWebButton(web: web, fallback: own);
   }
 
@@ -88,20 +85,7 @@ class SocialSignIn extends StatelessWidget {
           gap: dividerGap,
         ),
         const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(child: _googleButton()),
-            const SizedBox(width: 12),
-            Expanded(
-              child: SocialButton(
-                provider: SocialProvider.facebook,
-                onPressed: onFacebook,
-                isLoading: loading == SocialProvider.facebook,
-                background: buttonBackground,
-              ),
-            ),
-          ],
-        ),
+        _googleButton(),
       ],
     );
   }

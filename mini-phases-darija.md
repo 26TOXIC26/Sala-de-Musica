@@ -44,7 +44,7 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.18 | Social login b l-token dyal dev | `61fa6d3` | 812 |
 | 1.19 | Too many tries (backend w app) | `0a56b1a` | 819 (w 35 f backend) |
 | 1.20 | Google sign-in 7a9i9i (Chrome w telifoun) | `16274d1` | 899 |
-| 1.21 | Phase 1 check (fta7 sarim) + `make mobile-emulator` | «1.21 Phase 1 check» (chof `git log`) | 899 (w 35 f backend) |
+| 1.21 | Phase 1 check (fta7 sarim) + `make mobile-emulator` | `589e8e5` | 899 (w 35 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1411,6 +1411,25 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Tbdil bin 1.21 w 2.1: knssou l-bouton dyal Facebook (decision D2)
+
+**Chno bghina**: nta 9olti: *"remove login using facebook option from app bcz no backend exist for it"*. Daba l-app **ma-3ndhach Facebook**: Google bohdou. (Hada machi mini phase mn l-plan: hiya decision dyalk, D2.)
+
+**Achno tbddel**
+- `SocialSignIn` daba fih ghir l-bouton dyal **Google**, **350 px** 3ric (f Figma kanou joj boutonat dyal 169 px). L-block bqa **83 px** l-3oloww, donc l-pages ma-t7rrkch.
+- 7aydt: `SocialProvider.facebook`, `onFacebook`, l-logo `facebook_logo.svg`, w l-partie dyal Facebook f `GoogleSocialTokenSource` (hiya daba Google bohda).
+- F Welcome, Register w Login: `_signingIn` sar `bool` (kan `SocialProvider?`), w `SocialSignIn(onGoogle, isLoading)`.
+- Web: l-bouton li Google katrsmo daba **3ric 350 px** w kay-kteb "Sign in with Google".
+- **Backend ma-tmssch**: l-code dyal Facebook mazal fih, walakin l-app ma-kat-st3mlou-ch. Ila bghiti n7aydouh mnnou, 9olha liya.
+- Tests: **892** (men 899): 7aydt l-tests dyal Facebook w beddelt l-9iyam (350 f blast 169).
+- `plan.md`: D2 = *Google bohdou* (l-subject kay-9ol Facebook **wla** Google), w beddelt l-ligne dyal 2.5 ("link Google").
+
+**Kifach tchecki**: `make mobile-run` → Welcome, Register w Login: bouton wa7ed dyal Google 3ric. Ila 3ndk client ID: l-bouton dyal Google 3ric tani.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, 390 × 930): Welcome (771), Register (617) w Login (497): l-bouton 350 × 48 f nfs l-mkan, ma-kayn "Facebook" f l-page. B client ID mzywr: l-bouton dyal Google 3ric 350 px. **12 kssra** (spinner, bouton 3ric, `facebook` rje3 f l-enum...) kolhom tfshlo test.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1454,7 +1473,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `0a56b1a` | 1.19 Too many tries (backend limit and app message) |
 | `16274d1` | 1.20 Real Google sign-in (phone window and Chrome button) |
 | `36d9dfb` | make mobile-emulator says what happens; new make mobile-run-phone |
-| (had l-commit) | 1.21 Phase 1 check |
+| `589e8e5` | 1.21 Phase 1 check |
+| (had l-commit) | Remove the Facebook button (decision D2) |
 
 ---
 
@@ -1469,7 +1489,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | — | L-11 frames l-asliya f Figma **bla text style**. N-7awlohom l styles? | `plan.md` 4.6 |
 | — | Pills l-khdr (Live / Public): **couleur dyalhom tabta** (hard-coded), machi variable | `plan.md` 4.6 |
 | D1 | Audio f live room: kol telefon kay-khdem preview dyal 30s men Deezer? | `plan.md` |
-| D2 | Google lowel w Facebook tani? | `plan.md` |
+| D2 | ~~Google lowel w Facebook tani?~~ **Tkrrer (22/10): Google bohdou**, l-app ma-3ndhach Facebook | `plan.md` |
 | D3 | Delegation (service 3): n-khelliwha mor? | `plan.md` |
 | — | **Push** l GitHub: imta? | — |
 | — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |

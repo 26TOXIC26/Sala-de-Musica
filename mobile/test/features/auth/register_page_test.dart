@@ -94,7 +94,8 @@ void main() {
     // The social part and the 2 lines at the end.
     expect(find.text('OR CONNECT WITH'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
-    expect(find.text('Facebook'), findsOneWidget);
+    // The design also has a Facebook button; we dropped it (decision D2).
+    expect(find.text('Facebook'), findsNothing);
     expect(_logInLine, findsOneWidget);
     expect(_termsLine, findsOneWidget);
   });
@@ -179,22 +180,16 @@ void main() {
       height: 15,
     );
 
+    // Figma has two buttons of 169 pixels; ours is alone, so it has the whole
+    // width.
     final social = find.byType(SocialButton);
-    expect(social, findsNWidgets(2));
+    expect(social, findsOneWidget);
     _expectBox(
       'Google',
-      tester.getRect(social.at(0)),
+      tester.getRect(social),
       left: 20,
       top: 617,
-      width: 169,
-      height: 48,
-    );
-    _expectBox(
-      'Facebook',
-      tester.getRect(social.at(1)),
-      left: 201,
-      top: 617,
-      width: 169,
+      width: 350,
       height: 48,
     );
 
@@ -305,7 +300,7 @@ void main() {
   });
 
   testWidgets(
-    'Google and Facebook look active (see `social_login_pages_test`)',
+    'The Google button looks active (see `social_login_pages_test`)',
     (tester) async {
       await _openRegister(tester);
 

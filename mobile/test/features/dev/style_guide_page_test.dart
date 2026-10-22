@@ -122,7 +122,6 @@ void main() {
       'Log out',
       'Change server address',
       'Google',
-      'Facebook',
       'OR CONNECT WITH',
     ]) {
       expect(find.text(label), findsWidgets, reason: label);

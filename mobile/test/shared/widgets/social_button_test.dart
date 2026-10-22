@@ -59,26 +59,18 @@ void main() {
       expect(logo.bytesLoader.toString(), contains(provider.logoAsset));
     }
     expect(SocialProvider.google.title, 'Google');
-    expect(SocialProvider.facebook.title, 'Facebook');
+    // Only Google: the design has a Facebook button too, but it was dropped
+    // (decision D2).
+    expect(SocialProvider.values, [SocialProvider.google]);
   });
 
-  testWidgets('Google keeps its own colors, Facebook has the text color', (
-    tester,
-  ) async {
+  testWidgets('the logo of Google keeps its own colors', (tester) async {
     await tester.pumpWidget(
       _page(SizedBox(width: 169, child: _button(SocialProvider.google))),
     );
     expect(
       tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
       isNull,
-    );
-
-    await tester.pumpWidget(
-      _page(SizedBox(width: 169, child: _button(SocialProvider.facebook))),
-    );
-    expect(
-      tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
-      const ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn),
     );
   });
 
@@ -99,29 +91,20 @@ void main() {
     );
   });
 
-  testWidgets('two buttons share a row of 350 with 12 between them', (
+  testWidgets('it is as wide as the space it has: 169 (Figma) or 350 (alone)', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _page(
-        SizedBox(
-          width: 350,
-          child: Row(
-            children: [
-              Expanded(child: _button(SocialProvider.google)),
-              const SizedBox(width: 12),
-              Expanded(child: _button(SocialProvider.facebook)),
-            ],
-          ),
-        ),
-      ),
-    );
+    for (final width in [169.0, 350.0]) {
+      await tester.pumpWidget(
+        _page(SizedBox(width: width, child: _button(SocialProvider.google))),
+      );
 
-    final sizes = tester
-        .widgetList(find.byType(FilledButton))
-        .map((w) => tester.getSize(find.byWidget(w)))
-        .toList();
-    expect(sizes, [const Size(169, 48), const Size(169, 48)]);
+      expect(
+        tester.getSize(find.byType(FilledButton)),
+        Size(width, 48),
+        reason: 'width $width',
+      );
+    }
   });
 
   testWidgets('the Welcome page can give it another color', (tester) async {

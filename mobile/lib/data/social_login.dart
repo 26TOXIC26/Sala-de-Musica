@@ -7,7 +7,7 @@ import 'auth_session.dart';
 import 'social_sign_in_cancelled.dart';
 import 'social_token_source.dart';
 
-/// How a try to sign in with Google or Facebook ended.
+/// How a try to sign in with Google ended.
 enum SocialLoginOutcome {
   /// The backend said yes: the user is signed in (the login is saved).
   signedIn,
@@ -36,8 +36,8 @@ class SocialLoginResult {
   final String? message;
 }
 
-/// What the Google and Facebook buttons do (Welcome, Register and Log in use it):
-/// get a token, send it to `POST auth/social/`, and save the login.
+/// What the Google button does (Welcome, Register and Log in use it): get a
+/// token, send it to `POST auth/social/`, and save the login.
 ///
 /// It does not use `ref`, so it is safe after a wait: a page cannot use `ref`
 /// once it is closed.
@@ -52,7 +52,7 @@ class SocialLogin {
   final AuthRepository repository;
   final AuthController auth;
 
-  /// Signs in with [provider] (`'google'` or `'facebook'`).
+  /// Signs in with [provider] (`'google'`).
   ///
   /// [stillHere] tells if the page that started this is still open. If it is not
   /// when the answer comes, the user is **not** signed in behind their back.

@@ -628,7 +628,7 @@ void main() {
     test('no server: the exception says so', () async {
       await expectLater(
         _repositoryWith(FakeHttpAdapter.down())
-            .socialLogin(provider: 'facebook', token: 'x'),
+            .socialLogin(provider: 'google', token: 'x'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.kind,

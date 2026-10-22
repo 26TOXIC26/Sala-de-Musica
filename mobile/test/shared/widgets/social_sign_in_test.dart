@@ -11,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_google_sign_in_service.dart';
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the "Social sign in" frame of Figma (350 x 83).
+// The numbers come from the "Social sign in" frame of Figma (350 x 83). Figma has
+// a Google and a Facebook button side by side (169 pixels each); we dropped the
+// Facebook one (decision D2), so the Google button has the whole width.
 
 Widget _page(Widget child) {
   return MaterialApp(
@@ -28,63 +30,48 @@ Widget _page(Widget child) {
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('is 83 pixels high: the line, 20 pixels, and the 2 buttons', (
+  testWidgets('is 83 pixels high: the line, 20 pixels, and the button', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
-    );
+    await tester.pumpWidget(_page(SocialSignIn(onGoogle: () {})));
 
     expect(tester.getSize(find.byType(SocialSignIn)), const Size(350, 83));
     expect(
       tester.getRect(find.byType(LabeledDivider)),
       const Rect.fromLTWH(0, 0, 350, 15),
     );
-    final buttons = find.byType(SocialButton);
-    expect(buttons, findsNWidgets(2));
-    // 20 pixels under the line, 169 wide each, 12 pixels between them.
-    expect(tester.getRect(buttons.at(0)), const Rect.fromLTWH(0, 35, 169, 48));
+    // 20 pixels under the line, and as wide as the block (Figma: 169, next to
+    // the Facebook button that we dropped).
     expect(
-      tester.getRect(buttons.at(1)),
-      const Rect.fromLTWH(181, 35, 169, 48),
+      tester.getRect(find.byType(SocialButton)),
+      const Rect.fromLTWH(0, 35, 350, 48),
     );
   });
 
-  testWidgets('each button calls its own action', (tester) async {
-    final taps = <String>[];
-    await tester.pumpWidget(
-      _page(
-        SocialSignIn(
-          onGoogle: () => taps.add('google'),
-          onFacebook: () => taps.add('facebook'),
-        ),
-      ),
-    );
+  testWidgets('the button calls its action', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(_page(SocialSignIn(onGoogle: () => taps++)));
 
     await tester.tap(find.text('Google'));
-    await tester.tap(find.text('Facebook'));
 
-    expect(taps, ['google', 'facebook']);
+    expect(taps, 1);
   });
 
-  testWidgets('has the texts of Figma', (tester) async {
-    await tester.pumpWidget(
-      _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
-    );
+  testWidgets('has the texts of Figma, and no Facebook', (tester) async {
+    await tester.pumpWidget(_page(SocialSignIn(onGoogle: () {})));
 
     expect(find.text('OR CONNECT WITH'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
-    expect(find.text('Facebook'), findsOneWidget);
+    expect(find.text('Facebook'), findsNothing);
   });
 
   testWidgets(
-    'the Welcome look: a quieter line and darker buttons, same size',
+    'the Welcome look: a quieter line and a darker button, same size',
     (tester) async {
       await tester.pumpWidget(
         _page(
           SocialSignIn(
             onGoogle: () {},
-            onFacebook: () {},
             dividerColor: AppColors.textMuted,
             dividerGap: 16,
             buttonBackground: AppColors.surfaceChip,
@@ -98,45 +85,33 @@ void main() {
       );
       expect(divider.color, AppColors.textMuted);
       expect(divider.gap, 16);
-      for (final button in tester.widgetList<SocialButton>(
-        find.byType(SocialButton),
-      )) {
-        expect(button.background, AppColors.surfaceChip);
-      }
+      expect(
+        tester.widget<SocialButton>(find.byType(SocialButton)).background,
+        AppColors.surfaceChip,
+      );
     },
   );
 
   testWidgets('without a look it is the one of the forms', (tester) async {
-    await tester.pumpWidget(
-      _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
-    );
+    await tester.pumpWidget(_page(SocialSignIn(onGoogle: () {})));
 
     final divider = tester.widget<LabeledDivider>(find.byType(LabeledDivider));
     expect(divider.color, AppColors.textSoft);
     expect(divider.gap, 14);
-    for (final button in tester.widgetList<SocialButton>(
-      find.byType(SocialButton),
-    )) {
-      expect(button.background, isNull);
-    }
+    expect(
+      tester.widget<SocialButton>(find.byType(SocialButton)).background,
+      isNull,
+    );
   });
 
   testWidgets('a button with no action ignores taps and looks pale', (
     tester,
   ) async {
-    var taps = 0;
-    await tester.pumpWidget(
-      _page(SocialSignIn(onGoogle: null, onFacebook: () => taps++)),
-    );
+    await tester.pumpWidget(_page(SocialSignIn(onGoogle: null)));
 
-    final buttons = tester
-        .widgetList<SocialButton>(find.byType(SocialButton))
-        .toList();
-    expect(buttons[0].onPressed, isNull);
-    expect(buttons[1].onPressed, isNotNull);
-    await tester.tap(find.text('Google'), warnIfMissed: false);
-    await tester.tap(find.text('Facebook'));
-    expect(taps, 1);
+    final button = tester.widget<SocialButton>(find.byType(SocialButton));
+    expect(button.onPressed, isNull);
+    expect(button.isLoading, isFalse);
   });
 
   group('the Google button of the web', () {
@@ -154,30 +129,23 @@ void main() {
         'same size', (tester) async {
       final google = FakeGoogleSignInService(needsRenderedButton: true);
       await tester.pumpWidget(
-        _page(
-          SocialSignIn(
-            onGoogle: () {},
-            onFacebook: () {},
-            googleWeb: web(google),
-          ),
-        ),
+        _page(SocialSignIn(onGoogle: () {}, googleWeb: web(google))),
       );
       await tester.pump();
 
       expect(googleButton, findsOneWidget);
       expect(find.text('Google'), findsNothing);
-      expect(find.text('Facebook'), findsOneWidget);
       expect(tester.getSize(find.byType(SocialSignIn)), const Size(350, 83));
       expect(
         tester.getRect(find.byType(GoogleWebButton)),
-        const Rect.fromLTWH(0, 35, 169, 48),
+        const Rect.fromLTWH(0, 35, 350, 48),
       );
+      // Google draws it as wide as the block.
+      expect(tester.getSize(googleButton).width, 350);
     });
 
     testWidgets('without googleWeb nothing changes', (tester) async {
-      await tester.pumpWidget(
-        _page(SocialSignIn(onGoogle: () {}, onFacebook: () {})),
-      );
+      await tester.pumpWidget(_page(SocialSignIn(onGoogle: () {})));
       await tester.pump();
 
       expect(googleButton, findsNothing);
@@ -190,12 +158,7 @@ void main() {
       final google = FakeGoogleSignInService(needsRenderedButton: true);
       await tester.pumpWidget(
         _page(
-          SocialSignIn(
-            onGoogle: null,
-            onFacebook: null,
-            loading: SocialProvider.google,
-            googleWeb: web(google),
-          ),
+          SocialSignIn(onGoogle: null, isLoading: true, googleWeb: web(google)),
         ),
       );
       await tester.pump();
@@ -213,8 +176,7 @@ void main() {
           _page(
             SocialSignIn(
               onGoogle: () {},
-              onFacebook: () {},
-              loading: SocialProvider.google,
+              isLoading: true,
               googleWeb: web(google),
             ),
           ),
@@ -226,36 +188,11 @@ void main() {
       },
     );
 
-    testWidgets('while Facebook signs in, our pale Google button is shown (the '
-        'button of Google cannot be pale)', (tester) async {
-      final google = FakeGoogleSignInService(needsRenderedButton: true);
-      await tester.pumpWidget(
-        _page(
-          SocialSignIn(
-            onGoogle: null,
-            onFacebook: null,
-            loading: SocialProvider.facebook,
-            googleWeb: web(google),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(googleButton, findsNothing);
-      expect(find.text('Google'), findsOneWidget);
-    });
-
     testWidgets('a page that is busy (no action for Google) shows our pale '
         'button', (tester) async {
       final google = FakeGoogleSignInService(needsRenderedButton: true);
       await tester.pumpWidget(
-        _page(
-          SocialSignIn(
-            onGoogle: null,
-            onFacebook: null,
-            googleWeb: web(google),
-          ),
-        ),
+        _page(SocialSignIn(onGoogle: null, googleWeb: web(google))),
       );
       await tester.pump();
 
@@ -264,33 +201,27 @@ void main() {
     });
   });
 
-  testWidgets('`loading` puts a spinner on one button only', (tester) async {
+  testWidgets('`isLoading` puts a spinner on the button, in place of its text', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      _page(
-        SocialSignIn(
-          onGoogle: null,
-          onFacebook: null,
-          loading: SocialProvider.facebook,
-        ),
-      ),
+      _page(SocialSignIn(onGoogle: null, isLoading: true)),
     );
 
-    final buttons = tester
-        .widgetList<SocialButton>(find.byType(SocialButton))
-        .toList();
-    expect(buttons[0].isLoading, isFalse);
-    expect(buttons[1].isLoading, isTrue);
+    expect(
+      tester.widget<SocialButton>(find.byType(SocialButton)).isLoading,
+      isTrue,
+    );
     // The spinner takes the place of the text: the text is still there (so the
     // button keeps its size) but it is not seen.
-    double opacityOf(String label) => tester
+    final opacity = tester
         .widget<Opacity>(
           find
-              .ancestor(of: find.text(label), matching: find.byType(Opacity))
+              .ancestor(of: find.text('Google'), matching: find.byType(Opacity))
               .first,
         )
         .opacity;
-    expect(opacityOf('Facebook'), 0);
-    expect(opacityOf('Google'), 1);
+    expect(opacity, 0);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 }

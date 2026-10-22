@@ -16,7 +16,6 @@ import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
-import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
 
@@ -65,11 +64,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   /// shown in a banner. `null` means: nothing to say.
   String? _problem;
 
-  /// The provider (Google or Facebook) whose sign-in works now, or `null`.
-  SocialProvider? _signingIn;
+  /// `true` while the sign-in with Google works.
+  bool _signingIn = false;
 
   /// Is something at work? The form is pale and the buttons ignore taps.
-  bool get _busy => _isLoading || _signingIn != null;
+  bool get _busy => _isLoading || _signingIn;
 
   List<FormInput> get _inputs => [_name, _email, _password];
 
@@ -114,19 +113,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (_isValid) _createAccount();
   }
 
-  /// What the Google and Facebook buttons do: sign in with that provider. A user
-  /// who has no account yet gets one (the backend makes it, already verified).
-  Future<void> _signInWith(SocialProvider provider) {
-    return _runSocial(
-      provider,
-      (login) => login.run(provider.name, stillHere: () => mounted),
-    );
+  /// What the Google button does: sign in with Google. A user who has no account
+  /// yet gets one (the backend makes it, already verified).
+  Future<void> _signInWithGoogle() {
+    return _runSignIn((login) => login.run('google', stillHere: () => mounted));
   }
 
   /// The button that Google draws (the web) gave an ID token by itself.
   Future<void> _signInWithGoogleToken(String token) {
-    return _runSocial(
-      SocialProvider.google,
+    return _runSignIn(
       (login) => login.runWithToken('google', token, stillHere: () => mounted),
     );
   }
@@ -144,13 +139,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   /// Runs a sign-in ([start]) and shows what came out of it.
-  Future<void> _runSocial(
-    SocialProvider provider,
+  Future<void> _runSignIn(
     Future<SocialLoginResult> Function(SocialLogin login) start,
   ) async {
     if (_busy) return;
     setState(() {
-      _signingIn = provider;
+      _signingIn = true;
       _problem = null;
     });
 
@@ -158,7 +152,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
     // The user may have left the page while we waited.
     if (!mounted) return;
-    setState(() => _signingIn = null);
+    setState(() => _signingIn = false);
 
     switch (result.outcome) {
       case SocialLoginOutcome.signedIn:
@@ -345,20 +339,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     PrimaryButton(
                       label: 'Create account',
                       isLoading: _isLoading,
-                      onPressed: _isValid && _signingIn == null
+                      onPressed: _isValid && !_signingIn
                           ? _createAccount
                           : null,
                     ),
                     const SizedBox(height: 24),
                     SocialSignIn(
-                      // While something works, the buttons ignore taps.
-                      onGoogle: _busy
-                          ? null
-                          : () => _signInWith(SocialProvider.google),
-                      onFacebook: _busy
-                          ? null
-                          : () => _signInWith(SocialProvider.facebook),
-                      loading: _signingIn,
+                      // While something works, the button ignores taps.
+                      onGoogle: _busy ? null : _signInWithGoogle,
+                      isLoading: _signingIn,
                       googleWeb: _googleWeb(),
                     ),
                     const SizedBox(height: 24),

@@ -6,7 +6,7 @@ import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
 /// The calls of the account: Register, Verify email, Resend the email, Log in,
-/// the check of the saved login, Forgot password, Reset password and the social
+/// the check of the saved login, Forgot password, Reset password and the Google
 /// sign-in. The others come in the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
@@ -105,16 +105,16 @@ class AuthRepository {
     });
   }
 
-  /// Signs in with Google or Facebook: `POST auth/social/ {provider, token}`.
+  /// Signs in with Google: `POST auth/social/ {provider, token}`.
   ///
-  /// [provider] is `google` or `facebook`. [token] is what that provider gave to
-  /// the user (an ID token for Google, an access token for Facebook). While the
-  /// backend runs with `DEBUG=True` it also accepts the text of the dev token
-  /// (see `DevSocialTokenSource`).
+  /// [provider] is `google` (the backend also knows `facebook`, but the app has
+  /// no Facebook sign-in). [token] is what Google gave to the user (an ID token).
+  /// While the backend runs with `DEBUG=True` it also accepts the text of the dev
+  /// token (see `DevSocialTokenSource`).
   ///
   /// The backend makes the account if the email is new (already verified, since
-  /// Google or Facebook checked it), or signs in the user that has this email.
-  /// It answers like Log in: `{tokens, user}`.
+  /// Google checked it), or signs in the user that has this email. It answers
+  /// like Log in: `{tokens, user}`.
   ///
   /// Throws an [ApiException] when it fails: `invalid` (400) says that the token
   /// was not accepted, or that the provider gave no email.

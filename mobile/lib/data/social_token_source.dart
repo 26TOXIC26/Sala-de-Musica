@@ -11,14 +11,15 @@ const String defaultDevSocialEmail = String.fromEnvironment(
   defaultValue: 'alice@42.fr',
 );
 
-/// Where the token of a social sign-in (Google, Facebook) comes from.
+/// Where the token of a social sign-in (Google) comes from.
 ///
-/// The backend wants a token that Google or Facebook gave to the user, and it
-/// checks it with them. This class is the door to get that token: the app does
-/// not care how. A test gives a fake one.
+/// The backend wants a token that Google gave to the user, and it checks it
+/// with Google. This class is the door to get that token: the app does not care
+/// how. A test gives a fake one. (The backend also knows Facebook, but the app
+/// has no Facebook sign-in: decision D2 in `plan.md`.)
 abstract class SocialTokenSource {
-  /// The token for [provider] (`'google'` or `'facebook'`), or `null` when this
-  /// version of the app cannot get one.
+  /// The token for [provider] (`'google'`), or `null` when this version of the
+  /// app cannot get one.
   ///
   /// Throws `SocialSignInCancelled` when the user closes the window of the
   /// provider.
@@ -42,7 +43,7 @@ class DevSocialTokenSource implements SocialTokenSource {
 }
 
 /// No token at all: this version of the app cannot sign in with that provider.
-/// (The release app has no dev token, and Facebook has no real sign-in yet.)
+/// (The release app has no dev token and no Google client ID.)
 class NoSocialTokenSource implements SocialTokenSource {
   const NoSocialTokenSource();
 
@@ -50,17 +51,16 @@ class NoSocialTokenSource implements SocialTokenSource {
   Future<String?> tokenFor(String provider) async => null;
 }
 
-/// The real Google token for `google` (mini phase 1.20), and [others] for every
-/// other provider (Facebook has no real sign-in yet).
+/// The real Google token (mini phase 1.20). For any other provider it gives
+/// nothing.
 class GoogleSocialTokenSource implements SocialTokenSource {
-  const GoogleSocialTokenSource({required this.google, required this.others});
+  const GoogleSocialTokenSource({required this.google});
 
   final GoogleSignInService google;
-  final SocialTokenSource others;
 
   @override
-  Future<String?> tokenFor(String provider) {
-    return provider == 'google' ? google.signIn() : others.tokenFor(provider);
+  Future<String?> tokenFor(String provider) async {
+    return provider == 'google' ? google.signIn() : null;
   }
 }
 
@@ -74,12 +74,8 @@ SocialTokenSource createSocialTokenSource({
   required bool isRelease,
   GoogleSignInService? google,
 }) {
-  final others = isRelease
-      ? const NoSocialTokenSource()
-      : const DevSocialTokenSource();
-  return google == null
-      ? others
-      : GoogleSocialTokenSource(google: google, others: others);
+  if (google != null) return GoogleSocialTokenSource(google: google);
+  return isRelease ? const NoSocialTokenSource() : const DevSocialTokenSource();
 }
 
 /// The source that the app uses. A test puts a fake one (`overrideWithValue`).
