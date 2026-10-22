@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 1.20)
+# Mini phases b Darija (0.1 → 1.21)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -43,7 +43,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.17 | Welcome (l-look w l-links) | `ab0bc53` | 761 |
 | 1.18 | Social login b l-token dyal dev | `61fa6d3` | 812 |
 | 1.19 | Too many tries (backend w app) | `0a56b1a` | 819 (w 35 f backend) |
-| 1.20 | Google sign-in 7a9i9i (Chrome w telifoun) | «1.20 Real Google sign-in» (chof `git log`) | 899 |
+| 1.20 | Google sign-in 7a9i9i (Chrome w telifoun) | `16274d1` | 899 |
+| 1.21 | Phase 1 check (fta7 sarim) + `make mobile-emulator` | «1.21 Phase 1 check» (chof `git log`) | 899 (w 35 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1374,6 +1375,42 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 1.21: Phase 1 check (fta7 sarim) w 3lach `make mobile-emulator` ma-kaykhdemch lik
+
+**Chno bghina**: nrja3 nchekki **Phase 1 kamla** (1.1 → 1.20) b nafs tari9a dyal 0.11: kolchi 7a9i9i. Chrome 7a9i9i + backend 7a9i9i + Mailhog 7a9i9i + telifoun (emulator) + tests. W nchouf **3lach ma-t9drch tst3mel `make mobile-emulator`**.
+
+**Achno tchekkit (kolchi nja7)**
+- **Chrome (19 check)**: Register jdid → l-email f Mailhog (code dyal 43 7arf) → Verify → Home. Reload w sedd/7ell Chrome = mazal signed in. Bla login: `/` → Welcome w `/home` → Welcome; signed in: `/login` → Home. Login s7i7 → Home, ghalat → banner. Forgot → email f Mailhog → Reset → "Password updated" → l-password jdid kaydkhl, l-9dim 401, w nfs l-code ma-ykhdemch mra tanya (400). 5 ghalat → l-6 "Too many tries. Wait a minute.". Google (token dyal dev) → Home.
+- **Telifoun** (app dyal **release** f emulator): Login b alice → Home → sedd l-app w 7ellha → **Home dghya** (l-login t7fed f Keystore dyal Android). **Register jdid** → l-email f Mailhog → kteb l-code f telifoun → Home. App dyal **debug**: Google (token dyal dev) → Home.
+- Welcome m3a Figma: **3.71/255** (kant 3.73): ma-tbddel walou mor 1.18, 1.19, 1.20.
+- Tests: **899** (app) + **35** (backend), `analyze` w `format` nqiyin, ma-kayn ta secret f git, ma-kayn `print` wla `TODO` f `lib/`.
+
+**Achno tl9a (mochkil → 7all)**
+1. **`make mobile-emulator` kay-lanci ghir t-telifoun, ma-kay-fta7ch l-app.** F history dyal terminal dyalk, mor kol mra bdit l-telifoun, kteb `make mobile-run` **bla `DEVICE=emulator-5554`**, w hadchi kay-fta7 **Chrome** (howa l-device d-default). L-app ma-jat-ch l-telifoun abadan.
+2. **Mra tanya `make mobile-emulator` w t-telifoun mazal m7loul = ma-kaydir walou.** Android kay-refd ("Running multiple emulators with the same AVD is an experimental feature"), walakin Flutter kay-khbbi had l-message w `make` kay-9ol OK. *7all*: `make mobile-emulator` daba **kay-tsna t-telifoun ykoun jahez** (wla kay-9ol "The phone is already running") w kay-9ol achno t-dir mor-ha. Zedt **`make mobile-run-phone`**: kay-lanci t-telifoun ila ma-kaynch w kay-fta7 l-app fih (b7al `make mobile-run DEVICE=emulator-5554`).
+3. **L-emulator kay-t-crashi mn wa9t l-wa9t** (signal 11 f `libgfxstream_backend`, l-code dyal l-GPU): 2 mrrat l-yom (wa7da mor `adb uninstall`), w ma-9drtch n3awd n-sna3ha b rassi (jerrebt `uninstall` joj mrrat, ma-t-crashach). Ma-9drtch n-7ellha: ktebt-ha f `plan.md` 2.5 (mor-ha n9dro njerrbou `Vulkan = off`). Kol crash kaykhelli fichier ~1 GB f `/var/lib/systemd/coredump` (Linux kaymse7hom b rassou mor chwiya d-iyam).
+4. **L-check "too many tries" fshel mra**, walakin **ghalat f script dyali**: l-page kat-wri l-message mra wa7da, walakin f l-accessibility tree kaybano mrrten, w script kan-9ssed mra. L-backend kay-3ti `429` s7i7 (chof l-log). Sla7t l-script w 3awdt: nja7.
+5. **Nta dert `make down`** (7ta Postgres w Redis tfaw) wst l-check: 3awdt `make up` bach n9dr nkmml, w f l-lekhr n-dir `make down` (kif tfitihom nta).
+6. **Ma-lancit-ch `flutter run`** (7it howa l-amr dyalk): bnit l-app dyal debug (172 MB), tlancat b `adb install`, nfs t-tari9a dyal 0.10.
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome): Register jdid, fta7 Mailhog (`http://localhost:8025`), nsekh l-code, Verify → Home.
+2. `make mobile-emulator` (kay-tsna w kay-9ol "The phone is ready."), mor-ha `make mobile-run-phone` (3 dqayq f l-mra lawla).
+3. 3awd `make mobile-emulator` w t-telifoun mazal m7loul: kaydir "The phone is already running".
+
+**Natija dyal t-jriba dyali**
+- Chrome: **19 / 19** (18 f l-lowla w l-check dyal "too many tries" b script m-sle7 = nja7). Backend kaybayyen kol call (register 201, verify 200, login 200/401/429, forgot 200, reset 200/400, social 200).
+- Telifoun: `POST auth/login/ 200`, `GET auth/me/ 200` mor restart, `POST auth/register/ 201`, `POST auth/verify-email/ 200`, `POST auth/social/ 200`: kolhom b `Android | sdk_gphone64_x86_64`.
+- `make mobile-emulator`: mn telifoun tafi → "Starting the phone ... The phone is ready." f ~8 tawani; mra tanya → "The phone is already running".
+- Mor l-check: mse7t l-comptes dyal test (`phase1-chrome@...`, `phase1-phone@...`), l-emails dyalhom f Mailhog w l-counters dyal l-7add. Mazal khassk **nta** t-jerreb Google 7a9i9i b client ID dyalk (`plan.md` 5.1).
+
+**Kelmat jdad**
+- **AVD**: smiyt t-telifoun virtuel (`musicroom_pixel`).
+- **core dump**: fichier kbir kaykhdmou Linux mli chi programme kay-crashi (`coredumpctl list`).
+- **device (flutter)**: fin kat-tlanca l-app: `chrome` (default) wla `emulator-5554` (t-telifoun).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1415,7 +1452,9 @@ Kol mini phase katmchi b nfs l-tartib:
 | `ab0bc53` | 1.17 Welcome look |
 | `61fa6d3` | 1.18 Social login with the dev token |
 | `0a56b1a` | 1.19 Too many tries (backend limit and app message) |
-| (had l-commit) | 1.20 Real Google sign-in |
+| `16274d1` | 1.20 Real Google sign-in (phone window and Chrome button) |
+| `36d9dfb` | make mobile-emulator says what happens; new make mobile-run-phone |
+| (had l-commit) | 1.21 Phase 1 check |
 
 ---
 
@@ -1444,6 +1483,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
 | 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). | `plan.md` 5.1 |
+| 1.21 | L-**emulator kay-t-crashi** mn wa9t l-wa9t (signal 11 f l-code dyal l-GPU). Ila kaytkarrar 3ndk, 9ol liya w njerrbou `Vulkan = off` (`plan.md` 2.5). Mn daba **`make mobile-run-phone`** howa l-amr bach t-chouf l-app f t-telifoun. | `plan.md` 2.5 |
 
 ---
 
@@ -1565,6 +1605,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | **cache** | dakira sri3a (hna Redis) fiha l-counters dyal l-7add. |
 | **proxy** | server wast bin l-user w l-backend (Caddy wla Nginx f production). |
 | **ID token** | token (JWT) li Google kay3ti l-app mli l-user kaykhtar compte; l-backend kay-t2akkad mnnou m3a Google. |
+| **AVD** | smiyt t-telifoun virtuel (`musicroom_pixel`). |
+| **core dump** | fichier kbir kaykhdmou Linux mli chi programme kay-crashi (`coredumpctl list`). |
 | **client ID** | smiya dyal l-app dyalna 3and Google (kat-t3mel f Google Cloud, kat-tsala b `.apps.googleusercontent.com`). Machi secret. |
 | **OAuth consent screen** | l-page f Google Cloud fin kat-3ti smiyt l-app w chkoun y9dr yst3mlha (Test users). |
 | **plugin (google_sign_in)** | package fih code dyal Android/iOS/web (machi ghir Dart), 3la hadchi khassk tdir `q` w t3awd `make mobile-run`. |
