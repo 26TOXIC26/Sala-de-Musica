@@ -106,7 +106,8 @@ void main() {
 
       await tester.tap(_tab('Profile'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
+      // The round button with the gear, at the top of the Profile page.
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
 
       // Settings has its own address, and it covers the bottom bar.

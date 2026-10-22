@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4)
+# Mini phases b Darija (0.1 → 2.4 w 2.6)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -49,7 +49,9 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.1 | Settings: l-cards l-okhra (look) | `2aa694e` | 921 |
 | 2.2 | Settings: l-9iyam dyal t-telifoun w Log out | `0e32248` | 950 |
 | 2.3 | Change password (sheet) | `5e2abb1` | 1013 |
-| 2.4 | [BACKEND] `linked_providers` f `auth/me/` | «2.4 linked_providers» (chof `git log`) | 1013 (w 45 f backend) |
+| 2.4 | [BACKEND] `linked_providers` f `auth/me/` | `e31c558` | 1013 (w 45 f backend) |
+| 2.5 | Link Google | **tfat daba** (l-backend ma-3ndouch Google sign-in mfa3el) | — |
+| 2.6 | Profile: l-jiha l-foqiya (look) | «2.6 Profile top part» (chof `git log`) | 1085 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1586,6 +1588,43 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.6: Profile, l-jiha l-foqiya (look)
+
+**Chno 9olti**: *"The Google sign-in feature is not yet enabled in the backend. so skip it and go 2.6"*. Donc **2.5 (Link Google) tfat** 7ta y-khdem Google f l-backend, w dert **2.6**.
+
+**Chno bghina**: l-tab **Profile** (Figma `1:1569`) daba kaybqa fiha l-jiha l-foqiya: l-header, l-carte dyal l-user (tswira, smiya, boutonat), l-3onwan "Information Access Layers" w l-carte **Public Information** (bio w genres). Hadchi **look** bark: l-ma3loumat **dyal Figma** (smiya "Maya Lin"...) l-7ed ma-nkhdmou **2.8** (hna ghadi njibou l-ma3loumat l-7a9i9iya).
+
+**Achno tzad**
+- `shared/widgets/app_header.dart`: **`AppHeader`** = foug dyal tab (Music Room b nou9ta khadra, smiyt s-safha te7tha, w tswira sghira f lymen). Awal safha kat-st3mlou, w Home / Events / Playlists ghadi y-st3mlouh mor-ha.
+- `app_avatar.dart` (tswira mdawra, w ila ma-kaynach tswira kat-ban chakhs sghir), `genre_chip.dart` (l-"chips" dyal l-genres), w noo3 jdid dyal `SecondaryButton`: **`compact`** (40 px, zwaya 8, dil khfif).
+- `features/profile/`: `profile_page.dart`, `profile_persona_card.dart` (l-carte), `profile_avatar.dart` (tswira kbira b 7alqa w check khder), `public_information_card.dart`, w `profile_sample.dart` (l-ma3loumat dyal Figma, kay-bqaw hta 2.8).
+- **Boutoun dyal l-engrenage (gear)** f foug lymen: kay-fta7 **Settings**. 9bl kan "Settings" text mo2a99at f l-placeholder; daba hadchi howa **l-tari9 l-wa7id** l Settings.
+- 6 icons jdad mn Figma (globe, eye sghira, pencil, shield, gear, check sghir) w 2 tswar mithal.
+- Tests: **1085** (men 1013): 72 jdad.
+
+**Achno 7ayydna** (l-backend ma-3ndouch ma3loumat 3lihom, `plan.md` 5.10): bouton **Share**, "Brooklyn Node Active", icon dyal cast, `@handle` w "Joined Brooklyn Sound Collective", **Premium Member**, w l-3 arqam (Rooms Hosted, Shared Crates, **Followers**). Ma-khallinach "tqoub": l-boutonat salou te7t smiya, w l-carte 9sar (222 px, f Figma 274).
+
+**Achno tsl7 (mochkil → 7all)**
+1. **L-gear kan kbir f telifoun mn Android** (48 px 3wad 40) w kan-dfa3 kol l-safha 8 px l-te7t. Chrome ma-kayban-ch (kan-khdem ghir f web). L-test li khdam b "Android" kchf-ha. L-7all: `tapTargetSize: shrinkWrap`.
+2. Boutonat "Edit Profile" w "Privacy Controls" f-lowl kano **pale** w "Privacy Cont…" mqtou3 (padding 16 kbir 3la nsf carte 155 px). Daba padding 8 w kaybanou nichan.
+3. L-header kan-st3mel tswira wa7da, w Figma 3ndha tswira okhra (l-wjh a9rb): jebt tswira tanya.
+4. Mn 96 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**: lon dyal l-murabba3 dyal l-globe, lon cyan dyal l-3onwan s-sghir, tswira dyal l-carte (t9dr t-tbddl b s-sghira bla ma ytfshl chi test), w 3rd dyal l-3onwan. Zedt test l kol wa7da w daba kolhom tfshlo.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl b alice, w kli9 3la tab **Profile**.
+2. Qarn m3a Figma `1:1569` (foug bark): header, gear, carte b tswira, "Information Access Layers", **Public Information** b bio w 4 chips.
+3. Dghet l-gear → **Settings** kaytl3. Back → Profile.
+4. Dghet **Edit Profile**: ma-kayt-dir walou (hta 2.9).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, 390 px, m9arn m3a Figma): **14 sandou9 kolhom f blasthom b < 0.2 px** (header, check, smiya, l-3onwan, l-carte w ktabtha, l-chips). L-fra9 dyal s-sora: header 2.1, gear 1.5, foug dyal l-carte 1.6 (mn 255); l-ktaba l-ktar (bio) 7.5 7it l-ktaba dyal Flutter f browser tqila chwiya (b7al 2.1); l-boutonat 10.8 7it homa **3rad bzaf** (nsf-nsf, b-ma ykounou f Figma 7ssb l-ktaba).
+
+**Kelmat jdad**
+- **placeholder / sample data**: ma3loumat mzywra (dyal Figma) li kat-t3awd mor-ha b l-7a9i9iya.
+- **hug (shrinkWrap)**: l-element kaybqa b 7jm dyal l-contenu bark.
+- **tap target**: l-mnta9a li kat-tssta9bal l-sbe3; Material kay-7ettha 48 px 3la telifoun.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1634,7 +1673,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `2aa694e` | 2.1 Settings: the other cards (look) |
 | `0e32248` | 2.2 Settings: device info and log out |
 | `5e2abb1` | 2.3 Settings: change password (sheet) |
-| (had l-commit) | 2.4 [BACKEND] linked_providers in auth/me |
+| `e31c558` | 2.4 [BACKEND] linked_providers in auth/me |
+| (had l-commit) | 2.6 Profile: top part (look) |
 
 ---
 
@@ -1663,6 +1703,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
 | G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
+| 2.5 | **Link Google** tfat: l-backend ma-3ndouch Google sign-in mfa3el. Mli y-khdem, n-rj3ou l 2.5 (l-bouton "Link" f Settings w l-carte "Linked"). | `plan.md` 2.5 |
 | 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). Mor l-jarraba, dghet **Settings > Log out** w l-bouton dyal Google mra okhra: Google khassou ys2lk ina compte (sign-out dyal 2.2: ma-jarrebnahch). | `plan.md` 5.1 |
 | 1.21 | L-**emulator kay-t-crashi** mn wa9t l-wa9t (signal 11 f l-code dyal l-GPU). Ila kaytkarrar 3ndk, 9ol liya w njerrbou `Vulkan = off` (`plan.md` 2.5). Mn daba **`make mobile-run-phone`** howa l-amr bach t-chouf l-app f t-telifoun. | `plan.md` 2.5 |
 
@@ -1796,6 +1837,9 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
 | **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |
 | **black list (blacklist)** | lista dyal tokens li l-backend ma-ba9ich y9blhom: mor **Log out** l-refresh token kayt7ett fiha, w ma-ymkn l-7ad ysna3 bih access token jdid. |
+| **placeholder / sample data** | ma3loumat mzywra (dyal Figma) li kat-t3awd mor-ha b l-7a9i9iya (hna: smiya "Maya Lin" f Profile hta 2.8). |
+| **hug (`shrinkWrap`)** | l-element kaybqa b 7jm dyal l-contenu bark. |
+| **tap target** | l-mnta9a li kat-tssta9bal l-sbe3; Material kay-7ettha 48 px 3la telifoun. |
 | **serializer** | class li kat-7wwel objet dyal DB l JSON (hna l-user f `auth/me/`). |
 | **`SerializerMethodField`** | champ f l-JSON li l-9ima dyalo katt7seb b fonction (`get_linked_providers`). |
 | **mutant** | kssra 3la qasd f l-code li kan-jarbo bach nchoufo wach l-tests kaytfshlo. |

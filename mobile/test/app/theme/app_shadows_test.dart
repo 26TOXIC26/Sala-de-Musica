@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 //   cards of the Settings frame:  drop shadow 0 4 12, black at 15%
 //   shadow above the bottom bar:  drop shadow 0 -4 20, black at 40%
 //   large primary button:         drop shadow 0 5 14, teal-glow (cyan at 20%)
+//   small controls (Profile):      drop shadow 0 1 2, black at 5%
+//   big avatar (Profile):          drop shadow 0 4 20, cyan at 25%
 //
 // Figma blurs like a web page: sigma = blur / 2. Flutter has another formula
 // (sigma = 0.57735 * blurRadius + 0.5), so `AppShadows` must not copy the Figma
@@ -56,6 +58,30 @@ void main() {
         expect(shadow.color.a, closeTo(0.10, 0.005));
         expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
       }
+    });
+
+    test('subtle is Figma 0 1 2 at 5% black', () {
+      final shadow = AppShadows.subtle.single;
+
+      expect(shadow.offset, const Offset(0, 1));
+      expect(shadow.blurSigma, closeTo(2 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.05, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test('avatarGlow is Figma 0 4 20 in the main cyan at 25%', () {
+      final shadow = AppShadows.avatarGlow.single;
+
+      expect(shadow.offset, const Offset(0, 4));
+      expect(shadow.blurSigma, closeTo(20 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.25, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
     });
 
     test('bottomBar is Figma 0 -4 20 at 40% black', () {

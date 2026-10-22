@@ -175,6 +175,51 @@ void main() {
     );
   });
 
+  testWidgets(
+    'compact: 40 high, round corners of 8, a light shadow, as wide as '
+    'the space it has',
+    (tester) async {
+      await tester.pumpWidget(
+        _page(
+          SecondaryButton(
+            kind: SecondaryButtonKind.compact,
+            label: 'Edit Profile',
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      _expectLook(
+        tester,
+        label: 'Edit Profile',
+        size: const Size(350, 40),
+        radius: 8,
+        background: AppColors.surfaceCard,
+        textColor: AppColors.textPrimary,
+        fontSize: 14,
+        weight: FontWeight.w600,
+      );
+      // Figma: Body/14/Semi Bold — 20.
+      expect(
+        _textStyle(tester, 'Edit Profile').height,
+        closeTo(20 / 14, 0.001),
+      );
+      // The light shadow of the Profile buttons (`0 1 2` at 5%).
+      final shadowBox = tester.widget<DecoratedBox>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              ((widget.decoration as BoxDecoration).boxShadow?.isNotEmpty ??
+                  false),
+        ),
+      );
+      final shadow = (shadowBox.decoration as BoxDecoration).boxShadow!.single;
+      expect(shadow.offset, const Offset(0, 1));
+      expect(shadow.color.a, closeTo(0.05, 0.005));
+    },
+  );
+
   testWidgets('the default kind is the chip', (tester) async {
     await tester.pumpWidget(
       _page(SecondaryButton(label: 'Reject', onPressed: () {})),

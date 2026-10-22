@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import 'app_button.dart';
 
-/// The 4 looks of the secondary button. Each one has its own size, like in
+/// The 5 looks of the secondary button. Each one has its own size, like in
 /// Figma.
 enum SecondaryButtonKind {
   /// A small dark pill ("Reject", "Test connection", "Use default").
@@ -20,6 +21,11 @@ enum SecondaryButtonKind {
   /// A big button that looks like a card, for a row of a list ("Change server
   /// address").
   card,
+
+  /// A button of 40 pixels with small round corners and a light shadow, as wide
+  /// as the space it has ("Edit Profile" and "Privacy Controls" in the Profile
+  /// card).
+  compact,
 }
 
 /// The quiet button: it is next to the main action, or alone for a small thing.
@@ -125,6 +131,20 @@ class SecondaryButton extends StatelessWidget {
           size: AppButtonSize.large,
           height: 50,
         );
+      case SecondaryButtonKind.compact:
+        return _build(
+          // Figma: Body/14/Semi Bold — 20.
+          textStyle: AppText.body14SemiBold.copyWith(height: 20 / 14),
+          foreground: AppColors.textPrimary,
+          background: AppColors.surfaceCard,
+          size: AppButtonSize.large,
+          height: 40,
+          radius: 8,
+          // The text and the icon are centered; Figma has only about 10 pixels
+          // at the sides of the longest button (*Privacy Controls*).
+          horizontalPadding: 8,
+          shadows: AppShadows.subtle,
+        );
     }
   }
 
@@ -135,6 +155,9 @@ class SecondaryButton extends StatelessWidget {
     required AppButtonSize size,
     Color? border,
     double? height,
+    double? radius,
+    double? horizontalPadding,
+    List<BoxShadow> shadows = const [],
   }) {
     final large = size == AppButtonSize.large;
 
@@ -151,9 +174,10 @@ class SecondaryButton extends StatelessWidget {
       background: background,
       border: border,
       height: height ?? (large ? 52 : 32),
-      radius: large ? 14 : 999,
+      radius: radius ?? (large ? 14 : 999),
+      shadows: shadows,
       fillWidth: large,
-      horizontalPadding: large ? 16 : 12,
+      horizontalPadding: horizontalPadding ?? (large ? 16 : 12),
     );
   }
 }

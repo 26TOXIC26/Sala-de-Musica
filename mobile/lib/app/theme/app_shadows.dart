@@ -26,6 +26,9 @@ class AppShadows {
   static const Color _black25 = Color(0x40000000);
   static const Color _black10 = Color(0x1A000000);
 
+  /// Black at 5%: the light shadow of the small buttons of the Profile page.
+  static const Color _black05 = Color(0x0D000000);
+
   /// Turns the blur of Figma into the `blurRadius` of Flutter.
   static double _radius(double figmaBlur) => (figmaBlur / 2 - 0.5) / 0.57735;
 
@@ -52,8 +55,9 @@ class AppShadows {
   ];
 
   /// A small thing that floats over a picture (the pills and the logo tile of
-  /// the Welcome page). Figma: two shadows, `0 2 4` with a spread of -2 and
-  /// `0 4 6` with a spread of -1, both at 10% black.
+  /// the Welcome page), and the cards of the Profile page. Figma: two shadows,
+  /// `0 2 4` with a spread of -2 and `0 4 6` with a spread of -1, both at 10%
+  /// black.
   static List<BoxShadow> get floating => [
     BoxShadow(
       color: _black10,
@@ -77,6 +81,26 @@ class AppShadows {
       color: AppColors.effectTealGlow,
       offset: const Offset(0, 5),
       blurRadius: _radius(14),
+    ),
+  ];
+
+  /// A very light shadow under a small control (the round buttons and the buttons
+  /// of the cards of the Profile page). Figma: `0 1 2` at 5% black.
+  static List<BoxShadow> get subtle => [
+    BoxShadow(
+      color: _black05,
+      offset: const Offset(0, 1),
+      blurRadius: _radius(2),
+    ),
+  ];
+
+  /// The glow under the big picture of the Profile page. Figma: `0 4 20` in the
+  /// main cyan at 25%.
+  static List<BoxShadow> get avatarGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.25),
+      offset: const Offset(0, 4),
+      blurRadius: _radius(20),
     ),
   ];
 
