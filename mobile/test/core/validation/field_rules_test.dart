@@ -102,6 +102,22 @@ void main() {
     });
   });
 
+  group('currentPasswordError', () {
+    test('an empty password, or only spaces, is a problem', () {
+      expect(currentPasswordError(''), 'Write your current password.');
+      expect(currentPasswordError('     '), 'Write your current password.');
+    });
+
+    test('any written password is fine: the backend knows if it is right', () {
+      expect(currentPasswordError('x'), isNull);
+      expect(
+        currentPasswordError('short'),
+        isNull,
+      ); // an old account may have it
+      expect(currentPasswordError(' with spaces inside '), isNull);
+    });
+  });
+
   group('resetCodeError', () {
     test('an empty code, or only spaces, is a problem', () {
       expect(resetCodeError(''), 'Write the code from the email.');

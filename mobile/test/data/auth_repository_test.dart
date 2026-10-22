@@ -616,6 +616,88 @@ void main() {
     });
   });
 
+  group('changePassword', () {
+    test('sends the two passwords (as they were typed) to '
+        'POST auth/change-password/', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Password has been successfully updated."}',
+      );
+
+      await _repositoryWith(adapter).changePassword(
+        currentPassword: ' Old Secret 1 ',
+        newPassword: ' New Secret 99 ',
+      );
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/auth/change-password/',
+      );
+      // The names are the ones of the backend, and nothing is cut.
+      expect(request.data, {
+        'old_password': ' Old Secret 1 ',
+        'new_password': ' New Secret 99 ',
+      });
+    });
+
+    test('a current password that is wrong (400 with an error)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"error": "Incorrect current password."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .changePassword(currentPassword: 'x', newPassword: 'abcd1234'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.message,
+                'message',
+                'Incorrect current password.',
+              )
+              .having((e) => e.fieldErrors, 'fieldErrors', isEmpty),
+        ),
+      );
+    });
+
+    test('a password that is refused (400 with a field)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"new_password": ["Ensure this field has at least 8 characters."]}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .changePassword(currentPassword: 'x', newPassword: 'short'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.fieldErrors['new_password'],
+            'fieldErrors[new_password]',
+            'Ensure this field has at least 8 characters.',
+          ),
+        ),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down())
+            .changePassword(currentPassword: 'x', newPassword: 'abcd1234'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
+
   group('socialLogin', () {
     test('sends the provider and the token to POST auth/social/, and gives '
         'back the login', () async {

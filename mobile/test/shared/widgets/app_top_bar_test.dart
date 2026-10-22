@@ -232,6 +232,33 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('a sheet can give another arrow and another name (the arrow '
+        'that goes down, called Close)', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          AppTopBar(
+            title: 'Change password',
+            onBack: () => taps++,
+            backIconAsset: 'assets/icons/chevron_down.svg',
+            backLabel: 'Close',
+          ),
+        ),
+      );
+
+      final arrow = tester.widget<SvgPicture>(
+        find.descendant(of: _backBox(), matching: find.byType(SvgPicture)),
+      );
+      expect(
+        arrow.bytesLoader.toString(),
+        contains('assets/icons/chevron_down.svg'),
+      );
+      expect(find.byTooltip('Close'), findsOneWidget);
+      expect(find.byTooltip('Back'), findsNothing);
+      await tester.tap(find.byTooltip('Close'));
+      expect(taps, 1);
+    });
+
     testWidgets('a tap anywhere on the 44 x 44 square works', (tester) async {
       var taps = 0;
       await tester.pumpWidget(_page(_bar(onBack: () => taps++)));

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.2)
+# Mini phases b Darija (0.1 → 2.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -47,7 +47,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 1.21 | Phase 1 check (fta7 sarim) + `make mobile-emulator` | `589e8e5` | 899 (w 35 f backend) |
 | — | Knssou Facebook (decision D2) | `5de4c40` | 892 |
 | 2.1 | Settings: l-cards l-okhra (look) | `2aa694e` | 921 |
-| 2.2 | Settings: l-9iyam dyal t-telifoun w Log out | «2.2 Settings device info and log out» (chof `git log`) | 950 |
+| 2.2 | Settings: l-9iyam dyal t-telifoun w Log out | `0e32248` | 950 |
+| 2.3 | Change password (sheet) | «2.3 Settings change password» (chof `git log`) | 1013 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1511,6 +1512,53 @@ Kol mini phase katmchi b nfs l-tartib:
 
 ---
 
+## Mini phase 2.3: Change password (sheet)
+
+**Chno bghina**: mli tdghat 3la **Change password** f Settings (card dyal Security), kat-tl3 **sheet** mn te7t (Figma `17:49383`): 3 champs (**Current password**, **New password**, **Confirm new password**) w l-bouton **Update password**, li kay-sift `POST auth/change-password/`.
+
+**Achno tzad**
+- `shared/widgets/app_bottom_sheet.dart` (jdid): **`AppBottomSheet`** = l-hayakel dyal ay sheet (l-ma9bad sghir, top bar b sahm li kay-nzl, w l-contenu) w `showAppBottomSheet(...)` li kay-fta7ha. L-sheet **kaybqa b tool dyal l-contenu walakin 644 px 3la l-a9all** (Figma: min height 644). Ila l-ecran sghir wla l-clavier mftou7, kay-wqf f l-blasa li 3ndo w l-contenu kay-scrolli.
+- `AppTheme.bottomSheetTheme`: lon dyal l-carte, zwaya dyal 24 mn foug, bla dil, w l-page li mn wra-h mghtya b `overlay/dimmed` (60%).
+- `features/settings/change_password_sheet.dart` (jdid): l-formulaire. L-bouton **pale** hta l-3 qiyam ykounou mzyanin (nafs 9awa3id dyal Reset password: l-password jdid 8 7orouf w t-tani nafs-ou). L-message kayban ghir mli l-user kaykhrj mn l-champ.
+- `AuthRepository.changePassword(...)` w 9a3ida jdida `currentPasswordError` ("Write your current password.").
+- `AppTopBar` daba kay9bl **sahm khor** (`backIconAsset`, `backLabel`): `chevron_down.svg`, smito *Close*.
+- Settings: l-ligne "Change password" kat-fta7 l-sheet; mli kayjbd l-password, kayban snack bar **"Password updated."**.
+- Tests: **1013** (men 950): 63 jdad.
+
+**Kifach khdam**
+1. L-user kay-ktb 3 qiyam w kay-dghet **Update password**.
+2. L-app kat-sift `{old_password, new_password}` m3a l-Bearer. L-backend kay-chouf wach l-password l-7ali s7i7.
+3. **S7i7**: l-sheet kay-tsed (m3a `true`), Settings kat-wri snack bar, w l-user **kay-b9a dakhel** (nafs tokens).
+4. **L-password l-7ali ghalat**: l-backend kay-9ol `400 {"error": "Incorrect current password."}` → l-message kayban te7t l-champ lowl, w l-sheet kay-b9a m3a dak li ktbti.
+5. Mochkil okhr (ma-kayn internet, 500, l-login mat): **banner** bin l-champs w l-bouton.
+6. Mli kantsnaw l-jawab: spinner, l-champs pale, tap tani ma-kay-sift walou, w sahm / l-page l-mdlma / back dyal telifoun ma-kaysdouch l-sheet. (Swipe l-te7t kay9dr ysed-ha: l-jawab kayt-7aydd.)
+7. L-bouton dyal profile (foug lymen) kay-fta7 l-Profile.
+
+**Achno tsl7 (mochkil → 7all)**
+Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
+1. Kan-sift l-password t-tani bdl l-jdid (l-test kan-ysta3ml 2 qiyam mtsawyin) → zedt test b spaces mkhtalfin.
+2. Banner mn no3 khor ("warning") → zedt test 3la no3 l-banner.
+3. Champ kayban message-ou mli l-curseur kaydkhl (machi mli kaykhrj) → zedt test: mli l-curseur f l-champ, ma-kayn message.
+4. `Navigator.pop()` 9bl `go(profile)`: go_router kay-7yd l-sheet bo7do, donc l-ligne ma-kanch khdama (kssra "équivalente") → 7aydtha.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl b alice. Settings → Security → **Change password**.
+2. Ktb `wrong` f Current → **Incorrect current password.** te7t l-champ.
+3. Ktb `Password123!` + password jdid (8 7orouf) mrratayn → **Update password**: l-sheet kaytsed w kayban **Password updated.**
+4. Log out, w dkhl b l-password jdid. (Ma-nsach tdir Change password mra okhra bach trje3 `Password123!`.)
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **25 mn 25**): l-sheet m9arn m3a Figma **2.1**/255 (foug l-bouton), l-bouton active **1.0**, top bar **4.3** (nafs 1 px dyal l-titres + l-ktaba Flutter tqila). Ghalat → l-message; s7i7 → "Password updated.", l-login b9a; l-password l-9dim **401**, l-jdid dkhl; w rje3t l-password dyal alice kima kan.
+
+**Mochkil jdid li l9it (G19)**: mli kat-bddl l-password, l-backend **ma-kay-7bs 7ta login okhr**: l-login li kan 9bl b9a khdam (jarrabt: `refresh` b l-token l-9dim 3ta **200**). Ya3ni ila tsraq lik telifoun w bddlti l-password, dak t-telifoun mazal dakhel. Zedtha f `plan.md` (G19) w ma-bddltch l-backend: l9arar dyalk.
+
+**Kelmat jdad**
+- **bottom sheet**: l-ecran li kaytl3 mn te7t w kayt-7ett foug l-page.
+- **dimmed**: l-page li mn wra-h kat-bqa mdlma (60%).
+- **`PopScope`**: kay-9ol l-Flutter wach had l-page y9dr ytsed b sahm/back wla la.
+- **min height / hug**: kaybqa b tool dyal l-contenu walakin ma-ykounch a9all mn 644.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1557,7 +1605,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | `589e8e5` | 1.21 Phase 1 check |
 | `5de4c40` | Remove the Facebook button (decision D2: Google only) |
 | `2aa694e` | 2.1 Settings: the other cards (look) |
-| (had l-commit) | 2.2 Settings device info and log out |
+| `0e32248` | 2.2 Settings: device info and log out |
+| (had l-commit) | 2.3 Settings: change password (sheet) |
 
 ---
 
@@ -1585,6 +1634,7 @@ Kol mini phase katmchi b nfs l-tartib:
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
+| G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
 | 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). Mor l-jarraba, dghet **Settings > Log out** w l-bouton dyal Google mra okhra: Google khassou ys2lk ina compte (sign-out dyal 2.2: ma-jarrebnahch). | `plan.md` 5.1 |
 | 1.21 | L-**emulator kay-t-crashi** mn wa9t l-wa9t (signal 11 f l-code dyal l-GPU). Ila kaytkarrar 3ndk, 9ol liya w njerrbou `Vulkan = off` (`plan.md` 2.5). Mn daba **`make mobile-run-phone`** howa l-amr bach t-chouf l-app f t-telifoun. | `plan.md` 2.5 |
 
@@ -1718,4 +1768,8 @@ Kol mini phase katmchi b nfs l-tartib:
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
 | **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |
 | **black list (blacklist)** | lista dyal tokens li l-backend ma-ba9ich y9blhom: mor **Log out** l-refresh token kayt7ett fiha, w ma-ymkn l-7ad ysna3 bih access token jdid. |
+| **bottom sheet** | l-ecran li kaytl3 mn te7t w kayt-7ett foug l-page (b7al Change password). |
+| **dimmed (overlay/dimmed)** | l-page li mn wra l-sheet kat-bqa mdlma (60% mn lon dyal l-page). |
+| **`PopScope`** | kay-9ol l-Flutter wach had l-page / sheet y9dr ytsed b sahm wla back dyal telifoun. |
+| **min height / hug** | l-sheet kaybqa b tool dyal l-contenu walakin ma-ykounch a9all mn 644 px. |
 | **best effort** | n-jerrbo, w ila ma-tsala7ch ma-n-wa9fo-ch l-khidma (b7al sign-out dyal Google f Log out). |

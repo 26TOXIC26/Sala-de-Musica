@@ -26,7 +26,14 @@ import 'app_button.dart';
 /// The bar does not go under the notch of a phone: put it inside a `SafeArea`
 /// (a `Scaffold` body is not enough).
 class AppTopBar extends StatelessWidget {
-  const AppTopBar({super.key, required this.title, this.onBack, this.trailing});
+  const AppTopBar({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.trailing,
+    this.backIconAsset = 'assets/icons/chevron_left.svg',
+    this.backLabel = 'Back',
+  });
 
   /// The name of the page, for example `Create account`.
   final String title;
@@ -34,6 +41,14 @@ class AppTopBar extends StatelessWidget {
   /// What happens when the user taps the back button. `null` means: no back
   /// button (the place stays empty).
   final VoidCallback? onBack;
+
+  /// The arrow of the back button, an SVG file of `assets/icons`. It points left
+  /// (go back to the last page). A sheet that closes by going down uses
+  /// `chevron_down.svg` (Figma: the variant "Change password" of the Top bar).
+  final String backIconAsset;
+
+  /// The name of the back button for a screen reader, and its tooltip.
+  final String backLabel;
 
   /// A widget on the right, for example [TopBarProfileButton]. `null` means:
   /// nothing there.
@@ -50,7 +65,13 @@ class AppTopBar extends StatelessWidget {
             SizedBox(
               width: 44,
               height: 44,
-              child: onBack == null ? null : _BackButton(onPressed: onBack!),
+              child: onBack == null
+                  ? null
+                  : _BackButton(
+                      onPressed: onBack!,
+                      iconAsset: backIconAsset,
+                      label: backLabel,
+                    ),
             ),
             const SizedBox(width: 10),
             // The title takes all the space that the two buttons leave.
@@ -132,14 +153,20 @@ class TopBarProfileButton extends StatelessWidget {
 
 /// The square back button (44 x 44, round corners of 12, dark grey).
 class _BackButton extends StatelessWidget {
-  const _BackButton({required this.onPressed});
+  const _BackButton({
+    required this.onPressed,
+    required this.iconAsset,
+    required this.label,
+  });
 
   final VoidCallback onPressed;
+  final String iconAsset;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     return _TopBarIconButton(
-      tooltip: 'Back',
+      tooltip: label,
       onPressed: onPressed,
       builder: (states) {
         return DecoratedBox(
@@ -152,9 +179,10 @@ class _BackButton extends StatelessWidget {
             ),
           ),
           child: Center(
-            // Figma: "chevron-left", 18 pixels, in the soft text color.
+            // Figma: "chevron-left" (or "chevron-down"), 18 pixels, in the soft
+            // text color.
             child: SvgPicture.asset(
-              'assets/icons/chevron_left.svg',
+              iconAsset,
               colorFilter: const ColorFilter.mode(
                 AppColors.textSoft,
                 BlendMode.srcIn,

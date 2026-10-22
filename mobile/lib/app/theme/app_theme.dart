@@ -40,6 +40,24 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+      // A sheet that comes up from the bottom (Change password, 2.3). Figma: the
+      // card color, round top corners of 24, no shadow and no line; the page
+      // behind it is covered by the dimmed layer (`overlay/dimmed`: the page color
+      // at 60%).
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppColors.surfaceCard,
+        modalBackgroundColor: AppColors.surfaceCard,
+        modalBarrierColor: AppColors.overlayDimmed,
+        elevation: 0,
+        modalElevation: 0,
+        surfaceTintColor: AppColors.surfaceTransparent,
+        shadowColor: AppColors.surfaceTransparent,
+        // The corners cut what is inside the sheet (a field, a picture).
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
       // `ColorScheme` is the small set of main colors that Material widgets use.
       colorScheme: const ColorScheme.dark(
         primary: AppColors.actionPrimary,

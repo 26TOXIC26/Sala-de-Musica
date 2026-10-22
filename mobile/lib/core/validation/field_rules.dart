@@ -55,6 +55,17 @@ String? loginPasswordError(String text) {
   return null;
 }
 
+/// The current password of the Change password sheet: it must be written. Nothing
+/// more: the backend knows if it is right.
+///
+/// Spaces around do not count (the backend removes them).
+String? currentPasswordError(String text) {
+  if (text.trim().isEmpty) {
+    return 'Write your current password.';
+  }
+  return null;
+}
+
 /// The code of the Reset password page: it must be written. Nothing more: the
 /// backend knows if it is right. Spaces around it do not count (a paste can bring
 /// them, and the backend removes them).

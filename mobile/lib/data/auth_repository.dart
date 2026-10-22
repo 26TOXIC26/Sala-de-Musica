@@ -6,8 +6,9 @@ import '../core/api/api_exception.dart';
 import 'auth_session.dart';
 
 /// The calls of the account: Register, Verify email, Resend the email, Log in,
-/// the check of the saved login, Forgot password, Reset password, the Google
-/// sign-in and Log out. The others come in the next mini phases.
+/// the check of the saved login, Forgot password, Reset password, Change
+/// password, the Google sign-in and Log out. The others come in the next mini
+/// phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -101,6 +102,28 @@ class AuthRepository {
   }) async {
     await _post('auth/reset-password/', {
       'token': code.trim(),
+      'new_password': newPassword,
+    });
+  }
+
+  /// Changes the password of the user who is logged in:
+  /// `POST auth/change-password/ {old_password, new_password}`.
+  ///
+  /// Both passwords are sent as they were typed (the backend cuts the spaces at
+  /// both ends). The call needs the access token (`AuthInterceptor` puts it).
+  /// The login stays good: the backend does not block any refresh token, so this
+  /// phone (and every other one) stays logged in.
+  ///
+  /// Throws an [ApiException] when it fails: `invalid` (400) says that the
+  /// current password is wrong (`Incorrect current password.`, in the message),
+  /// or that a field is not accepted (`fieldErrors` has `old_password` or
+  /// `new_password`, for example *Ensure this field has at least 8 characters.*).
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _post('auth/change-password/', {
+      'old_password': currentPassword,
       'new_password': newPassword,
     });
   }

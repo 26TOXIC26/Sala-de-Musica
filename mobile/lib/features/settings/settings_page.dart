@@ -17,6 +17,7 @@ import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/status_pill.dart';
+import 'change_password_sheet.dart';
 import 'device_card.dart';
 import 'linked_accounts_card.dart';
 import 'security_card.dart';
@@ -26,8 +27,8 @@ import 'security_card.dart';
 /// The cards, from the top: Server (made in 0.8), Linked accounts, Security,
 /// This device, and the button *Log out* (made in 2.1). *This device* shows what
 /// the app sends with every call, and *Log out* really logs out (made in 2.2);
-/// *Change password* comes in 2.3 and *Link* in 2.5. Figma: "Music Room —
-/// Settings" (`17:49316`).
+/// *Change password* opens the sheet of 2.3, and *Link* comes in 2.5. Figma:
+/// "Music Room — Settings" (`17:49316`).
 ///
 /// `ConsumerStatefulWidget` is a `StatefulWidget` that can read providers (the
 /// boxes of Riverpod) with `ref`.
@@ -175,6 +176,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
+  /// The row *Change password*: opens the sheet, and says so when the password
+  /// was changed.
+  Future<void> _openChangePassword() async {
+    // Taken now: after the wait this page may be gone.
+    final messenger = ScaffoldMessenger.of(context);
+    final changed = await showChangePasswordSheet(context);
+    if (changed == true) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Password updated.')),
+      );
+    }
+  }
+
   /// What *Log out* does: cancel the login on the backend, forget the Google
   /// account, clear the login of the phone, and go to Welcome.
   Future<void> _logOut() async {
@@ -286,7 +300,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     // until then Google shows the button *Link*.
                     LinkedAccountsCard(onLinkGoogle: () {}),
                     const SizedBox(height: 16),
-                    SecurityCard(onChangePassword: () {}),
+                    SecurityCard(onChangePassword: _openChangePassword),
                     const SizedBox(height: 16),
                     _buildDeviceCard(),
                     const SizedBox(height: 16),

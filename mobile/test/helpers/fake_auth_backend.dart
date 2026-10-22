@@ -39,6 +39,13 @@ class FakeAuthBackend {
   /// The refresh tokens that `auth/logout/` received, in order.
   final List<Object?> logoutBodies = [];
 
+  /// The password of the user, for `auth/change-password/`. A good change puts
+  /// the new one here.
+  String password = 'OldSecret123';
+
+  /// What `auth/change-password/` received (the body), in order.
+  final List<Map<Object?, Object?>> changePasswordBodies = [];
+
   /// Every call that arrived, as text, in order:
   /// `GET users/me/ Bearer access-1`.
   final List<String> log = [];
@@ -90,6 +97,37 @@ class FakeAuthBackend {
       }
       validRefresh = '(blocked by the log out)';
       return jsonAnswer('{"message": "Logged out successfully."}', 200);
+    }
+
+    // Change password: it needs a good access token. The new password needs 8
+    // characters (checked first, like the serializer of the real backend), and
+    // the current password must be the right one. A good change blocks no token:
+    // the real backend does not (the login of this phone stays good).
+    if (options.path == 'auth/change-password/') {
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final body = options.data as Map;
+      changePasswordBodies.add(body);
+      final newPassword = (body['new_password'] as String).trim();
+      if (newPassword.runes.length < 8) {
+        return jsonAnswer(
+          '{"new_password": ["Ensure this field has at least 8 characters."]}',
+          400,
+        );
+      }
+      if ((body['old_password'] as String).trim() != password) {
+        return jsonAnswer('{"error": "Incorrect current password."}', 400);
+      }
+      password = newPassword;
+      return jsonAnswer(
+        '{"message": "Password has been successfully updated."}',
+        200,
+      );
     }
 
     // A slow call: its answer comes late, after a refresh could have ended.
