@@ -1,7 +1,6 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/data/person.dart';
-import 'package:app/features/friends/friends_sample.dart';
 import 'package:app/features/friends/friends_view.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_tab_bar.dart';
@@ -18,6 +17,15 @@ import '../../helpers/load_fonts.dart';
 // frames "Music Room — Friends" (`17:48989`) and "Music Room — Friends (empty)"
 // (`17:49185`), 390 wide. The view starts at (20, 84): 64 for the top bar and 20
 // above the tabs. (The top bar is tested with the page.)
+
+/// The friends of the Figma frame (the look tests use them).
+const sampleFriends = [
+  Person(id: 'sample-1', name: 'Julian K.'),
+  Person(id: 'sample-2', name: 'Sara Chen'),
+  Person(id: 'sample-3', name: 'Devon Vance'),
+  Person(id: 'sample-4', name: 'Elena Rostova'),
+  Person(id: 'sample-5', name: 'Marcus'),
+];
 
 /// Shows the view where the page puts it: 20 from the edges, 84 from the top.
 Future<void> _open(
@@ -228,6 +236,93 @@ void main() {
       await tester.tap(find.byType(PrimaryButton));
 
       expect(taps, 1);
+    });
+  });
+
+  group('the search box', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+    }
+
+    List<String> names(WidgetTester tester) => [
+      for (final row in tester.widgetList<PersonRow>(find.byType(PersonRow)))
+        row.name,
+    ];
+
+    testWidgets('a part of a name, whatever the case, keeps the friends that '
+        'have it', (tester) async {
+      await _open(tester);
+
+      await type(tester, 'ELE');
+      expect(names(tester), ['Elena Rostova']);
+      await type(tester, 'AR');
+      expect(names(tester), ['Sara Chen', 'Marcus']);
+    });
+
+    testWidgets('the spaces around the text do not count', (tester) async {
+      await _open(tester);
+
+      await type(tester, '  marcus ');
+
+      expect(names(tester), ['Marcus']);
+    });
+
+    testWidgets('the rows that stay come up: the first one is where the first '
+        'row was', (tester) async {
+      await _open(tester);
+
+      await type(tester, 'Marcus');
+
+      expect(
+        tester.getRect(find.byType(PersonRow)),
+        const Rect.fromLTWH(20, 202, 350, 76),
+      );
+    });
+
+    testWidgets('an empty box shows everybody again', (tester) async {
+      await _open(tester);
+      await type(tester, 'Marcus');
+
+      await type(tester, '');
+
+      expect(names(tester), hasLength(5));
+    });
+
+    testWidgets('nobody found: one muted line under the box, and the tabs and '
+        'the box stay', (tester) async {
+      await _open(tester);
+
+      await type(tester, 'zzz');
+
+      expect(find.byType(PersonRow), findsNothing);
+      final line = find.text('No friends match your search.');
+      expect(line, findsOneWidget);
+      expect(tester.widget<Text>(line).style!.color, AppColors.textMuted);
+      expect(tester.widget<Text>(line).textAlign, TextAlign.center);
+      expect(find.byType(AppTabBar), findsOneWidget);
+      expect(find.byType(AppTextField), findsOneWidget);
+      expect(find.byType(EmptyState), findsNothing);
+    });
+
+    testWidgets('the number in the tab is the number of friends, not of the '
+        'rows that are shown', (tester) async {
+      await _open(tester, friendsCount: 5);
+
+      await type(tester, 'Marcus');
+
+      expect(
+        tester.widget<AppTabBar>(find.byType(AppTabBar)).labels.first,
+        'Friends 5',
+      );
+    });
+
+    testWidgets('no line of "no friends match" when there are rows', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      expect(find.text('No friends match your search.'), findsNothing);
     });
   });
 }

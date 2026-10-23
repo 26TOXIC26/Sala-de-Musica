@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.11)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.12)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -56,7 +56,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.8 | Profile live (`GET users/me/`) | `b3b29a0` | 1170 |
 | 2.9 | Edit profile (l-look) | `cf0942b` | 1290 |
 | 2.10 | Edit profile live (`PATCH users/me/`) | `54dbfc0` | 1383 |
-| 2.11 | Friends (l-look) | «2.11 Friends: page (look)» (chof `git log`) | 1451 |
+| 2.11 | Friends (l-look) | `c854366` | 1451 |
+| 2.12 | Friends live (`GET users/friendships/`) | «2.12 Friends: live list» (chof `git log`) | 1505 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1799,6 +1800,36 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.12: Friends live (`GET users/friendships/`)
+
+**Chno bghina**: page Friends daba kat-wri **s-sa7ab l-7a9i9iyin**: alice katchouf **Bob Dylan**, w bob katchouf **Alice Wonder**. Mli kat-7ml: spinner; ila l-backend mtfi: error m3a **Try again**; ila ma-kayn hta sa7eb: l-empty state. L-**search** daba kay-filtrer b smiya.
+
+**Achno tzad**
+- `Friendship` (`fromAnswer`: kay-3ref men jiha dyal l-row hiya "l-chakhs t-tani" b l-id dyali), `FriendsRepository` (`GET users/friendships/`), `friendsProvider` (kay-akhod ghir li **ACCEPTED**, mrttbin b smiya).
+- L-backend kay-jawb b **lista 3adiya** (bla pages) b kol l-7alat (PENDING, ACCEPTED, REJECTED). L-id dyali kay-jib-o mn l-profile (`users/me/`).
+- Tab kayqol **Friends N** (3adad s-sa7ab); **Requests** bla 3adad 7ta 2.13.
+- Search: kteb 7arf wla joj: kay-bqaw ghir li smiyathom fihom dak l-kalam (kbir/sghir ma-kay-hemmch). Ila ma-l9a hta wa7ed: "No friends match your search."
+- Msa7t `friends_sample.dart` w `?empty=true`.
+- Tests: **1505** (men 1451): 54 jdad.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Bug li ghir Chrome 7a9i9i l9ah**: mli l-backend mtfi, l-page kanet kat-9ol "Something went wrong" b blast "Can't reach the server". Riverpod 3 kay-lef l-ghalat dyal provider (l-profile) f `ProviderException` mli provider akhor (friends) kay-stenna-h. Daba kan-fta7-ha w kan-3tiw l-ghalat l-asli (9a3ida jdida 17 f `plan.md` 4.4), w zdt test.
+2. 52 kssra: 48 tfshlo mn l-lowl (jouj mnhom bayno "ma-tfshlch" 7it script dyali ghlat b kelma "loading" f smiyt test), 3 zdt lihom test, w wa7da **ma-kat-bddl walou** (7aydtha).
+3. Docker kan mtfi f l-wst (container kolhom ma-kaynch): `make up` w kml.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run`. Dkhl b alice, Profile, row **Friends**: katchouf "Bob Dylan". Dkhl b bob: katchouf "Alice Wonder".
+2. Kteb "dyl" f search: kay-bqa Bob. Kteb "zzz": "No friends match your search.".
+3. Tfi l-backend (`docker stop musicroom_backend`), 3awd l-page: error "Can't reach the server..." + Try again. Chghl-o w dghet Try again: l-friends rj3o.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **22 mn 22**): alice → Bob, bob → Alice, search, error m3a Try again, w ila l-sadaqa tbdlat l-REJECTED: empty state b "Friends 0" (rje3tha ACCEPTED f l-lekher).
+
+**Kelmat jdad**
+- **`ProviderException`**: ghlaf li Riverpod kay-dir 3la l-ghalat mli provider kay-tsnna provider akhor fshl.
+- **`selectAsync`**: kay-stenna ghir 9ima wa7da mn provider (hna l-id).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1853,7 +1884,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `b3b29a0` | 2.8 Profile: live |
 | `cf0942b` | 2.9 Profile: edit page (look) |
 | `54dbfc0` | 2.10 Profile: edit page (live) |
-| (had l-commit) | 2.11 Friends: page (look) |
+| `c854366` | 2.11 Friends: page (look) |
+| (had l-commit) | 2.12 Friends: live list |
 
 ---
 

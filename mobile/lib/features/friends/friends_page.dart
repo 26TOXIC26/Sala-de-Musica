@@ -1,27 +1,29 @@
-import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/api/api_exception.dart';
+import '../../data/friends_controller.dart';
+import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
-import 'friends_sample.dart';
 import 'friends_view.dart';
 
-/// The Friends page (`/profile/friends`).
+/// The Friends page (`/profile/friends`): the accepted friends of the user.
 ///
-/// Figma: "Music Room — Friends" (`17:48989`) and its empty state (`17:49185`).
-/// It is outside of the tabs (no bottom bar). Mini phase 2.11 is the look: the page
-/// shows the friends of the Figma frame. In a build that is not the release app,
-/// the address `/profile/friends?empty=true` shows the empty state, so that it can
-/// be looked at before there is a real user with no friends.
-class FriendsPage extends StatelessWidget {
-  const FriendsPage({super.key, this.showEmpty = false});
-
-  /// Show the empty state instead of the friends.
-  final bool showEmpty;
+/// Figma: "Music Room — Friends" (`17:48989`) and its empty state (`17:49185`). It
+/// is outside of the tabs (no bottom bar). It loads the friends the first time
+/// that it opens ([friendsProvider]): a cyan spinner while the call runs, the error
+/// banner with *Try again* when it fails (the same look as the Profile tab), and
+/// [FriendsView] when the friends are there.
+class FriendsPage extends ConsumerWidget {
+  const FriendsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final friends = ref.watch(friendsProvider);
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -37,12 +39,30 @@ class FriendsPage extends StatelessWidget {
               child: SingleChildScrollView(
                 // Figma: 20 above and at the sides, 32 under.
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                child: FriendsView(
-                  friends: showEmpty ? const [] : sampleFriends,
-                  friendsCount: showEmpty ? 0 : 12,
-                  requestsCount: 2,
-                  // The look: it does nothing yet (2.15).
-                  onFindPeople: () {},
+                child: friends.when(
+                  data: (list) => FriendsView(
+                    friends: list,
+                    friendsCount: list.length,
+                    // The number of requests comes with the tab Requests (2.13).
+                    // The button does nothing until Find people exists (2.15).
+                    onFindPeople: () {},
+                  ),
+                  loading: () => const Padding(
+                    padding: EdgeInsets.only(top: 56),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.accentCyan,
+                        semanticsLabel: 'Loading your friends',
+                      ),
+                    ),
+                  ),
+                  error: (error, stackTrace) => AppBanner(
+                    kind: AppBannerKind.error,
+                    message: ApiException.from(error).message,
+                    linkLabel: 'Try again',
+                    onLinkPressed: () =>
+                        ref.read(friendsProvider.notifier).reload(),
+                  ),
                 ),
               ),
             ),
@@ -50,10 +70,5 @@ class FriendsPage extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// The empty state of a build that is not the release app.
-  static bool wantsEmpty(Uri address) {
-    return !kReleaseMode && address.queryParameters['empty'] == 'true';
   }
 }

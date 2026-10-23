@@ -44,6 +44,71 @@ Map<String, Object?> sampleProfile() => {
   'date_joined': '2026-10-18T17:33:58.397506Z',
 };
 
+/// The id of the user of [sampleProfile] (the user who is logged in in the tests).
+const sampleUserId = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
+
+/// One row of `GET users/friendships/` as the real backend answers it (read on
+/// 2026-10-23): the two users with their names and pictures, the status, a date.
+Map<String, Object?> friendshipRow({
+  required String id,
+  required String senderId,
+  required String senderName,
+  required String receiverId,
+  required String receiverName,
+  String status = 'ACCEPTED',
+  String? senderAvatar,
+  String? receiverAvatar,
+}) {
+  return {
+    'id': id,
+    'sender': senderId,
+    'sender_name': senderName,
+    'sender_avatar': senderAvatar,
+    'receiver': receiverId,
+    'receiver_name': receiverName,
+    'receiver_avatar': receiverAvatar,
+    'status': status,
+    'created_at': '2026-10-18T17:33:58.522362Z',
+  };
+}
+
+/// The friendships of the user of [sampleProfile]: Bob (accepted, the user sent
+/// it), Dina (accepted, Dina sent it), Cara (waiting, Cara sent it) and Eve
+/// (refused, the user sent it). Only Bob and Dina are friends.
+List<Map<String, Object?>> sampleFriendships() => [
+  friendshipRow(
+    id: 'f-1',
+    senderId: sampleUserId,
+    senderName: 'Maya Lin',
+    receiverId: 'u-bob',
+    receiverName: 'Bob Dylan',
+  ),
+  friendshipRow(
+    id: 'f-2',
+    senderId: 'u-dina',
+    senderName: 'dina Lopez',
+    senderAvatar: 'https://example.com/dina.png',
+    receiverId: sampleUserId,
+    receiverName: 'Maya Lin',
+  ),
+  friendshipRow(
+    id: 'f-3',
+    senderId: 'u-cara',
+    senderName: 'Cara Nel',
+    receiverId: sampleUserId,
+    receiverName: 'Maya Lin',
+    status: 'PENDING',
+  ),
+  friendshipRow(
+    id: 'f-4',
+    senderId: sampleUserId,
+    senderName: 'Maya Lin',
+    receiverId: 'u-eve',
+    receiverName: 'Eve Hart',
+    status: 'REJECTED',
+  ),
+];
+
 /// The problems that the real backend finds in a `PATCH users/me/`, by field
 /// (the same sentences).
 Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
@@ -128,6 +193,15 @@ class FakeAuthBackend {
   /// Changes how `GET users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? profileAnswer;
 
+  /// What `GET users/friendships/` answers. A test changes it.
+  List<Map<String, Object?>> friendships = sampleFriendships();
+
+  /// How many times `GET users/friendships/` was called.
+  int friendshipsCalls = 0;
+
+  /// Changes how `GET users/friendships/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? friendshipsAnswer;
+
   /// What `PATCH users/me/` received (the body), in order.
   final List<Map<Object?, Object?>> patchBodies = [];
 
@@ -199,6 +273,21 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(profile), 200);
+    }
+
+    // The friendships of the user: a plain list, all the statuses, a good access
+    // token needed.
+    if (options.path == 'users/friendships/' && options.method == 'GET') {
+      friendshipsCalls++;
+      if (friendshipsAnswer != null) return friendshipsAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      return jsonAnswer(jsonEncode(friendships), 200);
     }
 
     // Save the profile: it needs a good access token. The rules are the ones of

@@ -1,0 +1,402 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:app/core/api/api_client.dart';
+import 'package:app/core/api/api_exception.dart';
+import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/data/auth_controller.dart';
+import 'package:app/data/auth_session.dart';
+import 'package:app/data/friends_controller.dart';
+import 'package:app/data/my_profile_controller.dart';
+import 'package:app/data/person.dart';
+import 'package:app/data/token_store.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_auth_backend.dart';
+import '../helpers/memory_token_store.dart';
+import '../helpers/pump_app.dart';
+
+// The friends of the user who is logged in (mini phase 2.12): they load when a page
+// asks for them, they stay in memory, *Try again* loads them again, and a new
+// login starts again from nothing.
+
+const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
+const _bob = AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9');
+
+class _App {
+  _App(this.container, this.backend);
+
+  final ProviderContainer container;
+  final FakeAuthBackend backend;
+
+  AsyncValue<List<Person>> get friends => container.read(friendsProvider);
+
+  /// Waits until the friends are not loading any more.
+  Future<void> loaded() async {
+    final giveUp = DateTime.now().add(const Duration(seconds: 3));
+    while (friends.isLoading && DateTime.now().isBefore(giveUp)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await pumpEventQueue();
+  }
+}
+
+Future<_App> _start({FakeAuthBackend? backend}) async {
+  final fake = backend ?? FakeAuthBackend();
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
+      clientInfoProvider.overrideWithValue(fakeClientInfo),
+      httpClientAdapterProvider.overrideWithValue(fake.adapter),
+      tokenStoreProvider.overrideWithValue(MemoryTokenStore(_alice)),
+    ],
+  );
+  addTearDown(container.dispose);
+  await container.read(authControllerProvider.future);
+  return _App(container, fake);
+}
+
+Future<_App> _loaded({FakeAuthBackend? backend}) async {
+  final app = await _start(backend: backend);
+  app.container.listen(friendsProvider, (_, _) {});
+  await app.loaded();
+  return app;
+}
+
+Future<ResponseBody> _serverIsOff(RequestOptions options) async {
+  throw DioException.connectionError(
+    requestOptions: options,
+    reason: 'The server is off (a fake, for the test).',
+  );
+}
+
+void main() {
+  group('the first load', () {
+    test('the first read loads the profile (for my id) and the friendships, '
+        'and the friends come', () async {
+      final app = await _start();
+
+      expect(app.backend.friendshipsCalls, 0, reason: 'nothing asked yet');
+      expect(app.friends.isLoading, isTrue);
+      app.container.listen(friendsProvider, (_, _) {});
+      await app.loaded();
+
+      expect(app.backend.profileCalls, 1);
+      expect(app.backend.friendshipsCalls, 1);
+      expect(app.friends.hasValue, isTrue);
+    });
+
+    test('only the accepted ones are friends, whoever sent the request, in the '
+        'order of the names (the case does not matter)', () async {
+      final app = await _loaded();
+
+      expect(app.friends.value!.map((person) => person.name), [
+        'Bob Dylan',
+        'dina Lopez',
+      ]);
+      expect(app.friends.value!.map((person) => person.id), [
+        'u-bob',
+        'u-dina',
+      ]);
+      expect(app.friends.value!.last.avatarUrl, 'https://example.com/dina.png');
+    });
+
+    test('the order is the one of the names, not the one of the backend, and a '
+        'capital letter does not come first', () async {
+      final backend = FakeAuthBackend()
+        ..friendships = [
+          for (final name in ['Zed', 'adam', 'Bea', 'cleo'])
+            friendshipRow(
+              id: 'f-$name',
+              senderId: sampleUserId,
+              senderName: 'Maya Lin',
+              receiverId: 'u-$name',
+              receiverName: name,
+            ),
+        ];
+      final app = await _loaded(backend: backend);
+
+      expect(app.friends.value!.map((person) => person.name), [
+        'adam',
+        'Bea',
+        'cleo',
+        'Zed',
+      ]);
+    });
+
+    test('the call carries the token of the login', () async {
+      final app = await _loaded();
+
+      expect(
+        app.backend.log,
+        contains('GET users/friendships/ Bearer access-1'),
+      );
+    });
+
+    test('no friend: an empty list (not an error)', () async {
+      final backend = FakeAuthBackend()..friendships = [];
+      final app = await _loaded(backend: backend);
+
+      expect(app.friends.value, isEmpty);
+      expect(app.friends.hasError, isFalse);
+    });
+
+    test('only waiting or refused requests: an empty list', () async {
+      final backend = FakeAuthBackend()
+        ..friendships = sampleFriendships().sublist(2);
+      final app = await _loaded(backend: backend);
+
+      expect(app.friends.value, isEmpty);
+    });
+
+    test('the friends stay in memory: reading them again does not call the '
+        'backend again', () async {
+      final app = await _loaded();
+
+      app.container.read(friendsProvider);
+      await pumpEventQueue();
+
+      expect(app.backend.friendshipsCalls, 1);
+      expect(app.backend.profileCalls, 1);
+    });
+
+    test('a profile that is already loaded is not loaded again', () async {
+      final app = await _start();
+      app.container.listen(myProfileProvider, (_, _) {});
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(app.backend.profileCalls, 1);
+
+      app.container.listen(friendsProvider, (_, _) {});
+      await app.loaded();
+
+      expect(app.backend.profileCalls, 1);
+      expect(app.backend.friendshipsCalls, 1);
+    });
+  });
+
+  group('a problem', () {
+    test(
+      'the server is off for the friendships: the exception says so',
+      () async {
+        final backend = FakeAuthBackend()..friendshipsAnswer = _serverIsOff;
+        final app = await _loaded(backend: backend);
+
+        expect(
+          app.friends.error,
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        );
+      },
+    );
+
+    test('the profile fails: the friends fail with the same problem, and no '
+        'friendship is asked', () async {
+      final backend = FakeAuthBackend()..profileAnswer = _serverIsOff;
+      final app = await _loaded(backend: backend);
+
+      expect(
+        app.friends.error,
+        isA<ApiException>().having(
+          (e) => e.kind,
+          'kind',
+          ApiErrorKind.noNetwork,
+        ),
+      );
+      expect(app.backend.friendshipsCalls, 0);
+    });
+
+    test('it does not try again by itself', () async {
+      final backend = FakeAuthBackend()..friendshipsAnswer = _serverIsOff;
+      final app = await _loaded(backend: backend);
+
+      await Future<void>.delayed(const Duration(seconds: 2));
+
+      expect(app.backend.friendshipsCalls, 1);
+    });
+  });
+
+  group('reload (Try again)', () {
+    test(
+      'after a problem, the same call is made again and the friends come',
+      () async {
+        var serverIsBack = false;
+        final backend = FakeAuthBackend()
+          ..friendshipsAnswer = (options) async {
+            if (!serverIsBack) return _serverIsOff(options);
+            return jsonAnswer(jsonEncode(sampleFriendships()), 200);
+          };
+        final app = await _loaded(backend: backend);
+        expect(app.friends.hasError, isTrue);
+
+        serverIsBack = true;
+        final reloading = app.container.read(friendsProvider.notifier).reload();
+        expect(app.friends.isLoading, isTrue);
+        await reloading;
+
+        expect(app.friends.value, hasLength(2));
+        expect(app.backend.friendshipsCalls, 2);
+      },
+    );
+
+    test('when the profile had failed, Try again loads it first', () async {
+      var serverIsBack = false;
+      final backend = FakeAuthBackend()
+        ..profileAnswer = (options) async {
+          if (!serverIsBack) return _serverIsOff(options);
+          return jsonAnswer(jsonEncode(sampleProfile()), 200);
+        };
+      final app = await _loaded(backend: backend);
+      expect(app.friends.hasError, isTrue);
+
+      serverIsBack = true;
+      await app.container.read(friendsProvider.notifier).reload();
+      // The profile that comes makes the friends load by themselves too.
+      await app.loaded();
+
+      expect(app.friends.value, hasLength(2));
+      expect(app.backend.profileCalls, 2);
+    });
+
+    test('a second problem is a problem again', () async {
+      final backend = FakeAuthBackend()..friendshipsAnswer = _serverIsOff;
+      final app = await _loaded(backend: backend);
+
+      await app.container.read(friendsProvider.notifier).reload();
+
+      expect(app.friends.hasError, isTrue);
+      expect(app.backend.friendshipsCalls, 2);
+    });
+  });
+
+  group('who is logged in', () {
+    test('a log out and a log in as another user load the friends again, '
+        'with the id of the new user', () async {
+      final app = await _loaded();
+      expect(app.friends.value, hasLength(2));
+
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      app.backend
+        ..profile = {...sampleProfile(), 'id': 'u-bob', 'display_name': 'Bob'}
+        ..validAccess = 'access-9'
+        ..validRefresh = 'refresh-9';
+      await app.container.read(authControllerProvider.notifier).signIn(_bob);
+      await pumpEventQueue();
+      await app.loaded();
+
+      // For Bob, the row f-1 (Maya -> Bob) is a friend: Maya.
+      expect(app.friends.value!.map((person) => person.name), ['Maya Lin']);
+      expect(app.backend.log.last, 'GET users/friendships/ Bearer access-9');
+    });
+
+    test('a log out and a log in as the same user load the friends again '
+        '(a new login is a new start)', () async {
+      final app = await _loaded();
+      expect(app.backend.friendshipsCalls, 1);
+
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      await app.container.read(authControllerProvider.notifier).signIn(_alice);
+      await pumpEventQueue();
+      await app.loaded();
+
+      expect(app.backend.friendshipsCalls, 2);
+      expect(app.friends.value, hasLength(2));
+    });
+
+    test(
+      'a renewed token (the same user) does not load the friends again',
+      () async {
+        final app = await _loaded();
+
+        await app.container
+            .read(authControllerProvider.notifier)
+            .signIn(
+              const AuthSession(
+                accessToken: 'access-2',
+                refreshToken: 'refresh-2',
+              ),
+            );
+        await pumpEventQueue();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(app.backend.friendshipsCalls, 1);
+      },
+    );
+
+    test('saving the profile does not load the friends again', () async {
+      final app = await _loaded();
+
+      await app.container.read(myProfileProvider.notifier).save({
+        'public_bio': 'A new bio',
+      });
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(app.backend.friendshipsCalls, 1);
+      expect(app.friends.value, hasLength(2));
+    });
+
+    test(
+      'a new server address loads the friends again, from the new server',
+      () async {
+        final app = await _loaded();
+
+        await app.container
+            .read(serverAddressProvider.notifier)
+            .save('http://192.168.1.20:8000');
+        await pumpEventQueue();
+        await app.loaded();
+
+        expect(app.backend.friendshipsCalls, 2);
+        expect(
+          app.backend.adapter.requests.last.uri.toString(),
+          startsWith('http://192.168.1.20:8000/api/'),
+        );
+      },
+    );
+
+    test(
+      'an answer that comes late for the first user is not put in the list of '
+      'the second one',
+      () async {
+        final answer = Completer<void>();
+        final backend = FakeAuthBackend();
+        var calls = 0;
+        backend.friendshipsAnswer = (options) async {
+          calls++;
+          // The 2nd call is the reload of the first user: it answers late.
+          if (calls == 2) await answer.future;
+          return jsonAnswer(jsonEncode(backend.friendships), 200);
+        };
+        final app = await _loaded(backend: backend);
+
+        final reloading = app.container.read(friendsProvider.notifier).reload();
+        await pumpEventQueue();
+        await app.container.read(authControllerProvider.notifier).signOut();
+        await pumpEventQueue();
+        backend
+          ..profile = {...sampleProfile(), 'id': 'u-bob', 'display_name': 'Bob'}
+          ..validAccess = 'access-9'
+          ..validRefresh = 'refresh-9';
+        await app.container.read(authControllerProvider.notifier).signIn(_bob);
+        await pumpEventQueue();
+        await app.loaded();
+        expect(app.friends.value!.map((person) => person.name), ['Maya Lin']);
+
+        backend.friendships = [];
+        answer.complete();
+        await reloading;
+        await pumpEventQueue();
+
+        expect(app.friends.value!.map((person) => person.name), ['Maya Lin']);
+      },
+    );
+  });
+}

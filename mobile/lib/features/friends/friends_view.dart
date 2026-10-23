@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_text.dart';
 import '../../data/person.dart';
 import '../../shared/widgets/app_tab_bar.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -15,6 +17,10 @@ import '../../shared/widgets/person_row.dart';
 ///
 /// The tab *Friends* is the open one. The other 3 tabs and the button of the empty
 /// state do nothing yet: their pages come in 2.13 and 2.15.
+///
+/// The search box filters the friends by name as the user types (the case does not
+/// matter, and the spaces around the text do not count). Figma has no look for a
+/// search that finds nobody: the app says it in one muted line under the box.
 class FriendsView extends StatefulWidget {
   const FriendsView({
     super.key,
@@ -50,9 +56,20 @@ class _FriendsViewState extends State<FriendsView> {
     super.dispose();
   }
 
+  /// The friends whose name has the text of the search box.
+  List<Person> get _shown {
+    final wanted = _search.text.trim().toLowerCase();
+    if (wanted.isEmpty) return widget.friends;
+    return [
+      for (final friend in widget.friends)
+        if (friend.name.toLowerCase().contains(wanted)) friend,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final requests = widget.requestsCount;
+    final shown = _shown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -82,14 +99,21 @@ class _FriendsViewState extends State<FriendsView> {
             leadingIconAsset: 'assets/icons/search.svg',
             textInputAction: TextInputAction.search,
             autocorrect: false,
+            onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 20),
-          for (var index = 0; index < widget.friends.length; index++) ...[
-            if (index > 0) const SizedBox(height: 12),
-            PersonRow(
-              name: widget.friends[index].name,
-              image: _pictureOf(widget.friends[index]),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'No friends match your search.',
+                textAlign: TextAlign.center,
+                style: AppText.body14.copyWith(color: AppColors.textMuted),
+              ),
             ),
+          for (var index = 0; index < shown.length; index++) ...[
+            if (index > 0) const SizedBox(height: 12),
+            PersonRow(name: shown[index].name, image: _pictureOf(shown[index])),
           ],
         ],
       ],
