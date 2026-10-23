@@ -202,6 +202,12 @@ class FakeAuthBackend {
   /// Changes how `GET users/friendships/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? friendshipsAnswer;
 
+  /// The answers that the user gave to requests, as `accept f-3` or `reject f-3`.
+  final List<String> answers = [];
+
+  /// Changes how `POST users/friendships/{id}/accept|reject/` answers.
+  Future<ResponseBody> Function(RequestOptions options)? answerAnswer;
+
   /// What `PATCH users/me/` received (the body), in order.
   final List<Map<Object?, Object?>> patchBodies = [];
 
@@ -288,6 +294,47 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(friendships), 200);
+    }
+
+    // The user answers a request: `accept` or `reject`. Like the real backend, only
+    // the receiver can do it (403), and an unknown row is a 404.
+    final answer = RegExp(r'^users/friendships/([^/]+)/(accept|reject)/$')
+        .firstMatch(options.path);
+    if (answer != null && options.method == 'POST') {
+      if (answerAnswer != null) return answerAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final id = answer.group(1)!;
+      final action = answer.group(2)!;
+      answers.add('$action $id');
+      final row = friendships.where((row) => row['id'] == id).firstOrNull;
+      if (row == null) {
+        return jsonAnswer(
+          '{"detail": "No Friendship matches the given query."}',
+          404,
+        );
+      }
+      if (row['receiver'] != sampleUserId) {
+        return jsonAnswer(
+          '{"error": "Only the recipient can $action a friend request."}',
+          403,
+        );
+      }
+      row['status'] = action == 'accept' ? 'ACCEPTED' : 'REJECTED';
+      return jsonAnswer(
+        action == 'accept'
+            ? jsonEncode({
+                'message': 'Friend request accepted.',
+                'friendship': row,
+              })
+            : '{"message": "Friend request rejected."}',
+        200,
+      );
     }
 
     // Save the profile: it needs a good access token. The rules are the ones of

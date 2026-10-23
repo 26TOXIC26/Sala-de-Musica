@@ -15,6 +15,7 @@ class Friendship {
     required this.person,
     required this.status,
     required this.iAmSender,
+    this.createdAt,
   });
 
   final String id;
@@ -26,6 +27,20 @@ class Friendship {
 
   /// `true` when the user who is logged in sent the request.
   final bool iAmSender;
+
+  /// When the request was made, or `null` when the backend did not say.
+  final DateTime? createdAt;
+
+  /// The same friendship with another [status] (the request was answered).
+  Friendship withStatus(FriendshipStatus status) {
+    return Friendship(
+      id: id,
+      person: person,
+      status: status,
+      iAmSender: iAmSender,
+      createdAt: createdAt,
+    );
+  }
 
   /// Reads one row of the answer. [myId] is the id of the user who is logged in:
   /// it tells which of the two users is the other one. Gives `null` when the row
@@ -63,6 +78,7 @@ class Friendship {
       ),
       status: _statusOf(body['status']),
       iAmSender: sender == myId,
+      createdAt: DateTime.tryParse(_text(body['created_at'])),
     );
   }
 
@@ -94,11 +110,12 @@ class Friendship {
         other.id == id &&
         other.person == person &&
         other.status == status &&
-        other.iAmSender == iAmSender;
+        other.iAmSender == iAmSender &&
+        other.createdAt == createdAt;
   }
 
   @override
-  int get hashCode => Object.hash(id, person, status, iAmSender);
+  int get hashCode => Object.hash(id, person, status, iAmSender, createdAt);
 
   @override
   String toString() => 'Friendship(${person.name}, ${status.name})';

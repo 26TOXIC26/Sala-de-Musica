@@ -6,9 +6,12 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/friends_controller.dart';
+import '../../data/friends_data.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import 'friends_view.dart';
+import 'requests_view.dart';
+import 'sent_view.dart';
 
 /// The Friends page (`/profile/friends`): the accepted friends of the user.
 ///
@@ -17,12 +20,26 @@ import 'friends_view.dart';
 /// that it opens ([friendsProvider]): a cyan spinner while the call runs, the error
 /// banner with *Try again* when it fails (the same look as the Profile tab), and
 /// [FriendsView] when the friends are there.
-class FriendsPage extends ConsumerWidget {
+class FriendsPage extends ConsumerStatefulWidget {
   const FriendsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FriendsPage> createState() => _FriendsPageState();
+}
+
+class _FriendsPageState extends ConsumerState<FriendsPage> {
+  /// The tab that is open: 0 *Friends*, 1 *Requests*, 2 *Sent*.
+  int _tab = 0;
+
+  /// The tab *Find people* (3) comes with 2.15: until then a tap does nothing.
+  void _selectTab(int index) {
+    if (index <= 2) setState(() => _tab = index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final friends = ref.watch(friendsProvider);
+    final notifier = ref.read(friendsProvider.notifier);
 
     return Scaffold(
       body: SafeArea(
@@ -40,13 +57,7 @@ class FriendsPage extends ConsumerWidget {
                 // Figma: 20 above and at the sides, 32 under.
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                 child: friends.when(
-                  data: (list) => FriendsView(
-                    friends: list,
-                    friendsCount: list.length,
-                    // The number of requests comes with the tab Requests (2.13).
-                    // The button does nothing until Find people exists (2.15).
-                    onFindPeople: () {},
-                  ),
+                  data: (data) => _tabs(data, notifier),
                   loading: () => const Padding(
                     padding: EdgeInsets.only(top: 56),
                     child: Center(
@@ -60,8 +71,7 @@ class FriendsPage extends ConsumerWidget {
                     kind: AppBannerKind.error,
                     message: ApiException.from(error).message,
                     linkLabel: 'Try again',
-                    onLinkPressed: () =>
-                        ref.read(friendsProvider.notifier).reload(),
+                    onLinkPressed: notifier.reload,
                   ),
                 ),
               ),
@@ -69,6 +79,37 @@ class FriendsPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// The tab that is open, for friends that are there.
+  Widget _tabs(FriendsData data, FriendsController notifier) {
+    final friends = data.friends;
+    final received = data.received;
+    switch (_tab) {
+      case 1:
+        return RequestsView(
+          requests: received,
+          friendsCount: friends.length,
+          onAccept: notifier.accept,
+          onReject: notifier.reject,
+          onTabSelected: _selectTab,
+        );
+      case 2:
+        return SentView(
+          sent: data.sent,
+          friendsCount: friends.length,
+          requestsCount: received.length,
+          onTabSelected: _selectTab,
+        );
+    }
+    return FriendsView(
+      friends: friends,
+      friendsCount: friends.length,
+      requestsCount: received.length,
+      // The button does nothing until Find people exists (2.15).
+      onFindPeople: () {},
+      onTabSelected: _selectTab,
     );
   }
 }

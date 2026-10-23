@@ -150,4 +150,80 @@ void main() {
       );
     }
   });
+
+  group('answerRequest', () {
+    test('accept: POST users/friendships/{id}/accept/', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{"message": "ok"}');
+
+      await _repositoryWith(adapter).answerRequest('f-3', accept: true);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/users/friendships/f-3/accept/',
+      );
+    });
+
+    test('reject: POST users/friendships/{id}/reject/', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{"message": "ok"}');
+
+      await _repositoryWith(adapter).answerRequest('f-3', accept: false);
+
+      expect(
+        adapter.requests.single.uri.toString(),
+        'http://localhost:8000/api/users/friendships/f-3/reject/',
+      );
+    });
+
+    test('the sender cannot answer: the 403 comes as a forbidden problem with '
+        'the sentence of the backend', () async {
+      final adapter = FakeHttpAdapter.answers(
+        403,
+        '{"error": "Only the recipient can accept a friend request."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).answerRequest('f-3', accept: true),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'Only the recipient can accept a friend request.',
+              ),
+        ),
+      );
+    });
+
+    test(
+      'a request that does not exist (404) and no server are problems',
+      () async {
+        await expectLater(
+          _repositoryWith(
+            FakeHttpAdapter.answers(404, '{"detail": "Not found."}'),
+          ).answerRequest('x', accept: true),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.notFound,
+            ),
+          ),
+        );
+        await expectLater(
+          _repositoryWith(FakeHttpAdapter.down())
+              .answerRequest('x', accept: false),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.noNetwork,
+            ),
+          ),
+        );
+      },
+    );
+  });
 }

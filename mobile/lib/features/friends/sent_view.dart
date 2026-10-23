@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_text.dart';
+import '../../core/format/time_ago.dart';
+import '../../data/friendship.dart';
+import 'friends_tabs.dart';
+import 'request_card.dart';
+
+/// The tab *Sent* of the Friends page: the requests that the user sent and that
+/// nobody answered yet. It has the look of the tab *Requests* (the same cards,
+/// without the buttons). Figma has no frame for it.
+class SentView extends StatelessWidget {
+  const SentView({
+    super.key,
+    required this.sent,
+    required this.friendsCount,
+    this.requestsCount,
+    this.onTabSelected,
+    this.now,
+  });
+
+  /// The requests that wait for the answer of the other person.
+  final List<Friendship> sent;
+
+  final int friendsCount;
+
+  /// The number of requests that wait for the user (the number of the tab
+  /// *Requests*).
+  final int? requestsCount;
+
+  final ValueChanged<int>? onTabSelected;
+
+  /// The time to count from for *2h ago* (the time of now when it is `null`).
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = now ?? DateTime.now();
+    final count = sent.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FriendsTabs(
+          selected: 2,
+          friendsCount: friendsCount,
+          requestsCount: requestsCount,
+          onSelected: onTabSelected,
+        ),
+        const SizedBox(height: 24),
+        Text(switch (count) {
+          0 => 'You have no request that waits for an answer.',
+          1 => '1 person has not answered yet.',
+          _ => '$count people have not answered yet.',
+        }, style: AppText.body14.copyWith(color: AppColors.textSoft)),
+        if (count > 0) const SizedBox(height: 24),
+        for (var index = 0; index < count; index++) ...[
+          if (index > 0) const SizedBox(height: 12),
+          RequestCard(
+            person: sent[index].person,
+            subtitle: _subtitle(sent[index], time),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _subtitle(Friendship request, DateTime now) {
+    final ago = timeAgo(request.createdAt, now: now);
+    return ago.isEmpty ? 'Sent' : 'Sent $ago';
+  }
+}

@@ -5,6 +5,8 @@ import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/features/friends/friends_page.dart';
 import 'package:app/features/friends/friends_view.dart';
+import 'package:app/features/friends/requests_view.dart';
+import 'package:app/features/friends/sent_view.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
@@ -14,6 +16,7 @@ import 'package:app/shared/widgets/app_tab_bar.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:app/shared/widgets/empty_state.dart';
 import 'package:app/shared/widgets/person_row.dart';
+import 'package:app/shared/widgets/small_pill_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +144,7 @@ void main() {
         expect(names, ['Bob Dylan', 'dina Lopez']);
         expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).labels, [
           'Friends 2',
-          'Requests',
+          'Requests 1',
           'Sent',
           'Find people',
         ]);
@@ -213,6 +216,135 @@ void main() {
 
       expect(find.text('Bob Dylan'), findsOneWidget);
       expect(backend.friendshipsCalls, 1);
+    });
+  });
+
+  group('the tabs', () {
+    Future<void> goTo(WidgetTester tester, String tab) async {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Requests shows the people who asked, with the number of the '
+        'tab', (tester) async {
+      await _open(tester, _backend());
+
+      await goTo(tester, 'Requests 1');
+
+      expect(find.byType(RequestsView), findsOneWidget);
+      expect(find.text('1 person wants to be your friend.'), findsOneWidget);
+      expect(find.text('Cara Nel'), findsOneWidget);
+      expect(find.text('Bob Dylan'), findsNothing);
+      expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).selectedIndex, 1);
+    });
+
+    testWidgets('Accept: Cara is a friend at once (no new call), the tab '
+        'Friends says 3 and Requests has no number', (tester) async {
+      final backend = _backend();
+      await _open(tester, backend);
+      await goTo(tester, 'Requests 1');
+
+      await tester.tap(find.widgetWithText(SmallPillButton, 'Accept'));
+      await tester.pumpAndSettle();
+
+      expect(backend.answers, ['accept f-3']);
+      expect(find.text('Cara Nel'), findsNothing);
+      expect(find.text('You have no friend requests.'), findsOneWidget);
+      expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).labels, [
+        'Friends 3',
+        'Requests',
+        'Sent',
+        'Find people',
+      ]);
+      await goTo(tester, 'Friends 3');
+      expect(find.text('Cara Nel'), findsOneWidget);
+      expect(backend.friendshipsCalls, 1);
+    });
+
+    testWidgets('Reject: the request goes away and Cara is not a friend', (
+      tester,
+    ) async {
+      final backend = _backend();
+      await _open(tester, backend);
+      await goTo(tester, 'Requests 1');
+
+      await tester.tap(find.widgetWithText(SmallPillButton, 'Reject'));
+      await tester.pumpAndSettle();
+
+      expect(backend.answers, ['reject f-3']);
+      expect(find.text('Cara Nel'), findsNothing);
+      expect(find.text('Friends 2'), findsOneWidget);
+    });
+
+    testWidgets('a refusal of the backend: a snack bar with its sentence, the '
+        'request stays', (tester) async {
+      final backend = _backend()
+        ..answerAnswer = (options) async => jsonAnswer(
+          '{"error": "Only the recipient can accept a friend request."}',
+          403,
+        );
+      await _open(tester, backend);
+      await goTo(tester, 'Requests 1');
+
+      await tester.tap(find.widgetWithText(SmallPillButton, 'Accept'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        find.text('Only the recipient can accept a friend request.'),
+        findsOneWidget,
+      );
+      expect(find.text('Cara Nel'), findsOneWidget);
+    });
+
+    testWidgets('Sent shows the requests that nobody answered, with the look '
+        'of Requests', (tester) async {
+      final backend = _backend();
+      backend.friendships.add(
+        friendshipRow(
+          id: 'f-5',
+          senderId: sampleUserId,
+          senderName: 'Maya Lin',
+          receiverId: 'u-finn',
+          receiverName: 'Finn Hale',
+          status: 'PENDING',
+        ),
+      );
+      await _open(tester, backend);
+
+      await goTo(tester, 'Sent');
+
+      expect(find.byType(SentView), findsOneWidget);
+      expect(find.text('1 person has not answered yet.'), findsOneWidget);
+      expect(find.text('Finn Hale'), findsOneWidget);
+      // The refused request of Eve is not shown: the sender is not told.
+      expect(find.text('Eve Hart'), findsNothing);
+      expect(find.byType(SmallPillButton), findsNothing);
+    });
+
+    testWidgets('the tabs go and come back with no new call to the backend', (
+      tester,
+    ) async {
+      final backend = _backend();
+      await _open(tester, backend);
+
+      await goTo(tester, 'Requests 1');
+      await goTo(tester, 'Sent');
+      await goTo(tester, 'Friends 2');
+
+      expect(find.text('Bob Dylan'), findsOneWidget);
+      expect(backend.friendshipsCalls, 1);
+    });
+
+    testWidgets('Find people does nothing yet (its page comes in 2.15)', (
+      tester,
+    ) async {
+      await _open(tester, _backend());
+
+      await goTo(tester, 'Find people');
+
+      expect(find.text('Bob Dylan'), findsOneWidget);
+      expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).selectedIndex, 0);
     });
   });
 

@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/person.dart';
-import '../../shared/widgets/app_tab_bar.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/person_row.dart';
+import 'friends_tabs.dart';
 
 /// The inside of the Friends page: the tabs, the search box, and the friends (or
 /// the empty state when there are none).
@@ -28,6 +28,7 @@ class FriendsView extends StatefulWidget {
     required this.friendsCount,
     this.requestsCount,
     required this.onFindPeople,
+    this.onTabSelected,
   });
 
   /// The friends to show, in this order.
@@ -42,6 +43,9 @@ class FriendsView extends StatefulWidget {
 
   /// The button *Find people* of the empty state.
   final VoidCallback onFindPeople;
+
+  /// What happens when the user taps another tab (it gets the number of the tab).
+  final ValueChanged<int>? onTabSelected;
 
   @override
   State<FriendsView> createState() => _FriendsViewState();
@@ -73,14 +77,11 @@ class _FriendsViewState extends State<FriendsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTabBar(
-          labels: [
-            'Friends ${widget.friendsCount}',
-            requests == null ? 'Requests' : 'Requests $requests',
-            'Sent',
-            'Find people',
-          ],
-          selectedIndex: 0,
+        FriendsTabs(
+          selected: 0,
+          friendsCount: widget.friendsCount,
+          requestsCount: requests,
+          onSelected: widget.onTabSelected,
         ),
         if (widget.friends.isEmpty) ...[
           const SizedBox(height: 56),

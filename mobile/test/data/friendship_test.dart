@@ -29,15 +29,16 @@ void main() {
 
     expect(
       friendship,
-      const Friendship(
+      Friendship(
         id: 'f1',
-        person: Person(
+        person: const Person(
           id: 'bob',
           name: 'Bob Dylan',
           avatarUrl: 'https://x.test/bob.png',
         ),
         status: FriendshipStatus.accepted,
         iAmSender: true,
+        createdAt: DateTime.utc(2026, 10, 18, 17, 33, 58, 522, 362),
       ),
     );
   });
@@ -171,5 +172,48 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('the date of the request is read, and a date that is not good is not '
+      'known', () {
+    expect(
+      Friendship.fromAnswer(_row(), myId: 'me')!.createdAt,
+      DateTime.utc(2026, 10, 18, 17, 33, 58, 522, 362),
+    );
+    for (final date in [null, '', 'yesterday', 5]) {
+      expect(
+        Friendship.fromAnswer({
+          ..._row(),
+          'created_at': date,
+        }, myId: 'me')!.createdAt,
+        isNull,
+        reason: '$date',
+      );
+    }
+  });
+
+  test('withStatus changes the status only', () {
+    final friendship = Friendship.fromAnswer(
+      _row(status: 'PENDING', sender: 'bob', receiver: 'me'),
+      myId: 'me',
+    )!;
+
+    final accepted = friendship.withStatus(FriendshipStatus.accepted);
+
+    expect(accepted.status, FriendshipStatus.accepted);
+    expect(accepted.id, friendship.id);
+    expect(accepted.person, friendship.person);
+    expect(accepted.iAmSender, friendship.iAmSender);
+    expect(accepted.createdAt, friendship.createdAt);
+    expect(friendship.status, FriendshipStatus.pending);
+  });
+
+  test('the date is part of the equality', () {
+    final a = Friendship.fromAnswer(_row(), myId: 'me');
+    final b = Friendship.fromAnswer({
+      ..._row(),
+      'created_at': '2026-10-19T00:00:00Z',
+    }, myId: 'me');
+    expect(a, isNot(b));
   });
 }

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.12)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.13)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -57,7 +57,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.9 | Edit profile (l-look) | `cf0942b` | 1290 |
 | 2.10 | Edit profile live (`PATCH users/me/`) | `54dbfc0` | 1383 |
 | 2.11 | Friends (l-look) | `c854366` | 1451 |
-| 2.12 | Friends live (`GET users/friendships/`) | «2.12 Friends: live list» (chof `git log`) | 1505 |
+| 2.12 | Friends live (`GET users/friendships/`) | `a218136` | 1505 |
+| 2.13 | Friends: tabs Requests w Sent (look w live) | «2.13 Friends: requests and sent» (chof `git log`) | 1581 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1830,6 +1831,35 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.13: Friends, tabs Requests w Sent
+
+**Chno bghina**: l-tabs dyal page Friends kaykhdmo. **Requests**: kat-chouf chkoun tlb mnk s-sdaqa ("2 people want to be your friend.") m3a **Accept** w **Reject**. **Sent**: kat-chouf li sifti w ma-jawbouch (nfs l-look bla boutonat). Mli kat-dghet Accept: chakhs kay-wlli sa7eb f **Friends** f nfs l-wa9t.
+
+**Achno tzad**
+- **Call wa7ed ki-kfi**: `GET users/friendships/` fih kolchi (friends, requests li jaw-ni, li sifti), b `created_at`. Donc 3 listat kay-t-9ado mn nfs l-lista (`FriendsData`) bla `received/` w `sent/`.
+- `Accept` / `Reject` = `POST users/friendships/{id}/accept/` / `reject/`. L-app kat-bddl l-status b rassha (jawab dyal reject ma-fih ghir message).
+- Widgets jdad: **`SmallPillButton`** (boutonat sghar mdawrin: primary, chip, outline), **`RequestCard`**, **`FriendsTabs`**, `RequestsView`, `SentView`, w `timeAgo` ("2h ago").
+- Tab Requests ma-3ndo 3adad ila ma-kayn hta talab. Sent kay-wri ghir li mazal ma-jawbouch (li t-refuza ma-kaytwrach: s-sifter ma-kayt-3lmch).
+- Ila l-backend refuza (mataln 403) wla ma-kayn internet: **snack bar** m3a l-jomla, w l-carte kat-b9a.
+- Tests: **1581** (men 1505): 76 jdad.
+
+**Achno tsl7 (mochkil → 7all)**
+1. Rule "late answer" (16): Accept dyal l-user l-lowl ma-ymchich l-user t-tani (test kan-t-kdb 7it l-row ma-kanch kayban l-t-tani; srft test).
+2. `Colors.transparent` ممنوع برا l-theme (test dyal l-qa3ida): daba kan-st3mlo cyan b opacity 0.
+3. 86 kssra: 81 tfshlo mn l-lowl, 2 zdt lihom test, 3 ma-kay-bddlo walou.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run`. Dkhl b alice → Profile → Friends. F `docker exec musicroom_backend python manage.py shell` sna3 chi talab (wla 7ta Swagger): Requests kat-chouf-hom. Dghet Accept: kay-ban f Friends.
+2. Reject: kay-tm7a. Sent: l-talab li sifti.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **28 mn 28**): b 2 users jdad (Elena Rostova w Marcus, mn 2 sa3at) kat-ban l-page b l-pixel (0.9 mn 255 mn Figma bla avatars); Accept → ACCEPTED f DB; Reject → REJECTED; Sent kat-wri "Dave Check, Sent 3d ago". L-users dyal t-tjriba tm7aw.
+
+**Kelmat jdad**
+- **pill**: chakl mdawr (b7al capsule).
+- **one call, three lists**: nfs l-data kat-t-9assam f 3 listat.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1885,7 +1915,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `cf0942b` | 2.9 Profile: edit page (look) |
 | `54dbfc0` | 2.10 Profile: edit page (live) |
 | `c854366` | 2.11 Friends: page (look) |
-| (had l-commit) | 2.12 Friends: live list |
+| `a218136` | 2.12 Friends: live list |
+| (had l-commit) | 2.13 Friends: requests and sent |
 
 ---
 

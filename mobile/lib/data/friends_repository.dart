@@ -32,6 +32,23 @@ class FriendsRepository {
     }
     return [for (final row in body) ?Friendship.fromAnswer(row, myId: myId)];
   }
+
+  /// Answers a request that somebody sent to the user: `POST
+  /// users/friendships/{id}/accept/` or `.../reject/`. Only the receiver of the
+  /// request can do it (the backend answers 403 for the sender). Throws an
+  /// [ApiException] when it fails.
+  Future<void> answerRequest(
+    String friendshipId, {
+    required bool accept,
+  }) async {
+    try {
+      await _dio.post<Object?>(
+        'users/friendships/$friendshipId/${accept ? 'accept' : 'reject'}/',
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
 }
 
 /// The friend calls, ready for a page to use (on the Dio client of the app, so on

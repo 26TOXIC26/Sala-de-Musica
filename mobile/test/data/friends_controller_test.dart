@@ -7,8 +7,9 @@ import 'package:app/core/config/server_address_provider.dart';
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/friends_controller.dart';
+import 'package:app/data/friends_data.dart';
+import 'package:app/data/friendship.dart';
 import 'package:app/data/my_profile_controller.dart';
-import 'package:app/data/person.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +32,7 @@ class _App {
   final ProviderContainer container;
   final FakeAuthBackend backend;
 
-  AsyncValue<List<Person>> get friends => container.read(friendsProvider);
+  AsyncValue<FriendsData> get friends => container.read(friendsProvider);
 
   /// Waits until the friends are not loading any more.
   Future<void> loaded() async {
@@ -92,15 +93,18 @@ void main() {
         'order of the names (the case does not matter)', () async {
       final app = await _loaded();
 
-      expect(app.friends.value!.map((person) => person.name), [
+      expect(app.friends.value!.friends.map((person) => person.name), [
         'Bob Dylan',
         'dina Lopez',
       ]);
-      expect(app.friends.value!.map((person) => person.id), [
+      expect(app.friends.value!.friends.map((person) => person.id), [
         'u-bob',
         'u-dina',
       ]);
-      expect(app.friends.value!.last.avatarUrl, 'https://example.com/dina.png');
+      expect(
+        app.friends.value!.friends.last.avatarUrl,
+        'https://example.com/dina.png',
+      );
     });
 
     test('the order is the one of the names, not the one of the backend, and a '
@@ -118,7 +122,7 @@ void main() {
         ];
       final app = await _loaded(backend: backend);
 
-      expect(app.friends.value!.map((person) => person.name), [
+      expect(app.friends.value!.friends.map((person) => person.name), [
         'adam',
         'Bea',
         'cleo',
@@ -139,7 +143,7 @@ void main() {
       final backend = FakeAuthBackend()..friendships = [];
       final app = await _loaded(backend: backend);
 
-      expect(app.friends.value, isEmpty);
+      expect(app.friends.value!.friends, isEmpty);
       expect(app.friends.hasError, isFalse);
     });
 
@@ -148,7 +152,7 @@ void main() {
         ..friendships = sampleFriendships().sublist(2);
       final app = await _loaded(backend: backend);
 
-      expect(app.friends.value, isEmpty);
+      expect(app.friends.value!.friends, isEmpty);
     });
 
     test('the friends stay in memory: reading them again does not call the '
@@ -239,7 +243,7 @@ void main() {
         expect(app.friends.isLoading, isTrue);
         await reloading;
 
-        expect(app.friends.value, hasLength(2));
+        expect(app.friends.value!.friends, hasLength(2));
         expect(app.backend.friendshipsCalls, 2);
       },
     );
@@ -259,7 +263,7 @@ void main() {
       // The profile that comes makes the friends load by themselves too.
       await app.loaded();
 
-      expect(app.friends.value, hasLength(2));
+      expect(app.friends.value!.friends, hasLength(2));
       expect(app.backend.profileCalls, 2);
     });
 
@@ -278,7 +282,7 @@ void main() {
     test('a log out and a log in as another user load the friends again, '
         'with the id of the new user', () async {
       final app = await _loaded();
-      expect(app.friends.value, hasLength(2));
+      expect(app.friends.value!.friends, hasLength(2));
 
       await app.container.read(authControllerProvider.notifier).signOut();
       await pumpEventQueue();
@@ -291,7 +295,9 @@ void main() {
       await app.loaded();
 
       // For Bob, the row f-1 (Maya -> Bob) is a friend: Maya.
-      expect(app.friends.value!.map((person) => person.name), ['Maya Lin']);
+      expect(app.friends.value!.friends.map((person) => person.name), [
+        'Maya Lin',
+      ]);
       expect(app.backend.log.last, 'GET users/friendships/ Bearer access-9');
     });
 
@@ -307,7 +313,7 @@ void main() {
       await app.loaded();
 
       expect(app.backend.friendshipsCalls, 2);
-      expect(app.friends.value, hasLength(2));
+      expect(app.friends.value!.friends, hasLength(2));
     });
 
     test(
@@ -340,7 +346,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(app.backend.friendshipsCalls, 1);
-      expect(app.friends.value, hasLength(2));
+      expect(app.friends.value!.friends, hasLength(2));
     });
 
     test(
@@ -388,15 +394,130 @@ void main() {
         await app.container.read(authControllerProvider.notifier).signIn(_bob);
         await pumpEventQueue();
         await app.loaded();
-        expect(app.friends.value!.map((person) => person.name), ['Maya Lin']);
+        expect(app.friends.value!.friends.map((person) => person.name), [
+          'Maya Lin',
+        ]);
 
         backend.friendships = [];
         answer.complete();
         await reloading;
         await pumpEventQueue();
 
-        expect(app.friends.value!.map((person) => person.name), ['Maya Lin']);
+        expect(app.friends.value!.friends.map((person) => person.name), [
+          'Maya Lin',
+        ]);
       },
     );
+  });
+
+  group('answering a request', () {
+    // The request of Cara (row f-3) waits for the user.
+    Friendship cara(_App app) => app.friends.value!.received.single;
+
+    test('accept: the backend is asked, and Cara is a friend at once, with no '
+        'new GET', () async {
+      final app = await _loaded();
+
+      await app.container.read(friendsProvider.notifier).accept(cara(app));
+
+      expect(app.backend.answers, ['accept f-3']);
+      expect(app.friends.value!.friends.map((person) => person.name), [
+        'Bob Dylan',
+        'Cara Nel',
+        'dina Lopez',
+      ]);
+      expect(app.friends.value!.received, isEmpty);
+      expect(app.backend.friendshipsCalls, 1);
+    });
+
+    test('reject: the request goes away, and Cara is not a friend', () async {
+      final app = await _loaded();
+
+      await app.container.read(friendsProvider.notifier).reject(cara(app));
+
+      expect(app.backend.answers, ['reject f-3']);
+      expect(app.friends.value!.received, isEmpty);
+      expect(app.friends.value!.friends, hasLength(2));
+    });
+
+    test('a refusal of the backend is thrown, and nothing changes', () async {
+      final app = await _loaded();
+      app.backend.answerAnswer = (options) async =>
+          jsonAnswer('{"error": "Only the recipient can accept."}', 403);
+
+      await expectLater(
+        app.container.read(friendsProvider.notifier).accept(cara(app)),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.forbidden,
+          ),
+        ),
+      );
+
+      expect(app.friends.value!.received, hasLength(1));
+      expect(app.friends.value!.friends, hasLength(2));
+    });
+
+    test('a server that is off is thrown, and nothing changes', () async {
+      final app = await _loaded();
+      app.backend.answerAnswer = _serverIsOff;
+
+      await expectLater(
+        app.container.read(friendsProvider.notifier).reject(cara(app)),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(app.friends.value!.received, hasLength(1));
+    });
+
+    test('an answer that comes late for the first user is not put in the data '
+        'of the second one', () async {
+      final answer = Completer<void>();
+      // Bob asked the user (row f-9): the user is the receiver, and Bob the sender.
+      final backend = FakeAuthBackend()
+        ..friendships = [
+          friendshipRow(
+            id: 'f-9',
+            senderId: 'u-bob',
+            senderName: 'Bob Dylan',
+            receiverId: sampleUserId,
+            receiverName: 'Maya Lin',
+            status: 'PENDING',
+          ),
+        ];
+      final app = await _loaded(backend: backend);
+      final request = app.friends.value!.received.single;
+      backend.answerAnswer = (options) async {
+        await answer.future;
+        return jsonAnswer('{"message": "ok"}', 200);
+      };
+
+      final accepting = app.container
+          .read(friendsProvider.notifier)
+          .accept(request);
+      await pumpEventQueue();
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      backend
+        ..profile = {...sampleProfile(), 'id': 'u-bob', 'display_name': 'Bob'}
+        ..validAccess = 'access-9'
+        ..validRefresh = 'refresh-9';
+      await app.container.read(authControllerProvider.notifier).signIn(_bob);
+      await pumpEventQueue();
+      await app.loaded();
+      // For Bob the same row is a request that he sent, and nobody answered.
+      expect(app.friends.value!.sent.single.id, 'f-9');
+      expect(app.friends.value!.friends, isEmpty);
+
+      answer.complete();
+      await accepting;
+      await pumpEventQueue();
+
+      // The answer of the first user did not make Maya a friend of Bob.
+      expect(app.friends.value!.friends, isEmpty);
+      expect(app.friends.value!.sent.single.id, 'f-9');
+    });
   });
 }
