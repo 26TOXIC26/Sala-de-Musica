@@ -89,6 +89,10 @@ class FriendshipViewSet(viewsets.ModelViewSet):
     """
     serializer_class = FriendshipSerializer
     permission_classes = [permissions.IsAuthenticated]
+    # A request can only change through `accept` and `reject` (only its receiver can
+    # use them). PUT and PATCH are closed: with them the sender could write
+    # `{"status": "ACCEPTED"}` and accept their own request (gap G2).
+    http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_queryset(self):
         user = self.request.user

@@ -101,3 +101,58 @@ class UsersAndFriendshipTests(TestCase):
         
         # Private notes remain strictly hidden from friend
         self.assertNotIn('private_notes', friend_res.data)
+
+    def test_nobody_can_change_a_friend_request_with_put_or_patch(self):
+        """Gap G2: the sender could write status=ACCEPTED and accept their own request."""
+        self.client.force_authenticate(user=self.alice)
+        res = self.client.post('/api/users/friendships/', {'receiver': str(self.bob.id)})
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        url = f"/api/users/friendships/{res.data['id']}/"
+
+        # The sender is refused, with PATCH and with PUT.
+        patch = self.client.patch(url, {'status': 'ACCEPTED'}, format='json')
+        self.assertEqual(patch.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        put = self.client.put(
+            url, {'receiver': str(self.bob.id), 'status': 'ACCEPTED'}, format='json'
+        )
+        self.assertEqual(put.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(Friendship.objects.get(id=res.data['id']).status, 'PENDING')
+
+        # The receiver is refused too: Bob accepts with `accept`, not with PATCH.
+        self.client.force_authenticate(user=self.bob)
+        receiver_patch = self.client.patch(url, {'status': 'ACCEPTED'}, format='json')
+        self.assertEqual(receiver_patch.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(Friendship.objects.get(id=res.data['id']).status, 'PENDING')
+
+        # The two real ways still work.
+        accept = self.client.post(f'{url}accept/')
+        self.assertEqual(accept.status_code, status.HTTP_200_OK)
+        self.assertEqual(Friendship.objects.get(id=res.data['id']).status, 'ACCEPTED')
+
+    def test_a_request_is_always_pending_when_it_is_made(self):
+        """A sender cannot make an accepted request by writing the status in the POST."""
+        self.client.force_authenticate(user=self.alice)
+        res = self.client.post(
+            '/api/users/friendships/',
+            {'receiver': str(self.bob.id), 'status': 'ACCEPTED'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['status'], 'PENDING')
+
+    def test_a_stranger_cannot_touch_a_friend_request(self):
+        """Somebody who is not in the request does not even see it (404)."""
+        self.client.force_authenticate(user=self.alice)
+        res = self.client.post('/api/users/friendships/', {'receiver': str(self.bob.id)})
+        stranger = User.objects.create_user(
+            email='carol@42.fr', password='Password123!', display_name='Carol',
+            is_email_verified=True,
+        )
+        self.client.force_authenticate(user=stranger)
+        url = f"/api/users/friendships/{res.data['id']}/"
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            self.client.post(f'{url}accept/').status_code, status.HTTP_404_NOT_FOUND
+        )
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(Friendship.objects.get(id=res.data['id']).status, 'PENDING')

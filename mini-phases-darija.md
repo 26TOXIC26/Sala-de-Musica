@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.13)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.14)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -58,7 +58,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.10 | Edit profile live (`PATCH users/me/`) | `54dbfc0` | 1383 |
 | 2.11 | Friends (l-look) | `c854366` | 1451 |
 | 2.12 | Friends live (`GET users/friendships/`) | `a218136` | 1505 |
-| 2.13 | Friends: tabs Requests w Sent (look w live) | «2.13 Friends: requests and sent» (chof `git log`) | 1581 |
+| 2.13 | Friends: tabs Requests w Sent (look w live) | `e8d49a1` | 1581 |
+| 2.14 | [BACKEND] Friend request tampering (G2) | «2.14 [BACKEND] Friend requests: no PUT or PATCH» (chof `git log`) | 1581 (w 48 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1860,6 +1861,27 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.14: [BACKEND] Friend request tampering (G2)
+
+**Chno kan l-mochkil**: li sift talab sdaqa kan y9dr **y9bl-o b rassou**: `PATCH users/friendships/{id}/` b `{"status": "ACCEPTED"}` → 200, w sdaqa tssl7 bla ma-y9bel l-akhor. Jarrabtha 3la l-backend 7a9i9i (qbl l-7all): jawab 200 w status wlla `ACCEPTED`. (`PUT` kan kayddir nfs l-chi.) Hada ghalat khtir: kan y9dr ychouf `friends_only_bio` dyal chi wa7ed bla idn.
+
+**Achno tbddl**
+- `backend/apps/users/views.py`: `http_method_names = ['get', 'post', 'delete', 'head', 'options']` f `FriendshipViewSet`. Daba `PUT` w `PATCH` kayjawbo **405** l kolchi. L-7ala kat-tbddl ghir b `accept` / `reject` (ghir li jat-lih l-talab ymchi lihom; li sift → 403).
+- 3 tests jdad f `apps/users/test_users.py` (daba **48** f backend, men 45): sender b `PATCH`/`PUT` → 405 w l-status kayb9a PENDING; receiver b `PATCH` → 405 (kay-9bl b `accept`); chakhs gharib → 404; w `POST` li fih `status: ACCEPTED` kay-khdem b PENDING.
+- L-app ma-kanet kat-st3ml `PATCH` 3la friendships: ma-tbddl walou f Flutter.
+
+**Kifach tchecki**
+1. `make up` w `make test`: 48 tests k-yduzo. L-test jdid **kayfshl** ila 7ayydti s-stor dyal `http_method_names` (jarrabt: `200 != 405`).
+2. B Swagger wla curl: sna3 talab, w jarreb `PATCH` b l-sender: **405**.
+
+**Natija dyal t-jriba dyali** (backend 7a9i9i): qbl: PATCH → 200 w ACCEPTED; b3d: PATCH w PUT → 405 w status PENDING; `accept` dyal sender mazal 403. L-user dyal t-tjriba tm7a.
+
+**Kelmat jdad**
+- **405 Method Not Allowed**: l-method (PATCH/PUT) ma-3ndha l-7a9 f had l-URL.
+- **`http_method_names`**: lista dyal l-methods li l-view kat-9bel.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1916,7 +1938,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `54dbfc0` | 2.10 Profile: edit page (live) |
 | `c854366` | 2.11 Friends: page (look) |
 | `a218136` | 2.12 Friends: live list |
-| (had l-commit) | 2.13 Friends: requests and sent |
+| `e8d49a1` | 2.13 Friends: requests and sent |
+| (had l-commit) | 2.14 [BACKEND] Friend requests: no PUT or PATCH |
 
 ---
 
