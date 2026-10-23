@@ -18,7 +18,9 @@ import 'edit_profile_form.dart';
 /// again only when that profile is not there (a reload of the page on this
 /// address): a spinner while it loads, and the error with *Try again* when it
 /// fails, like the Profile tab. When the profile is there it shows the form
-/// ([EditProfileForm]).
+/// ([EditProfileForm]), and the form saves through [MyProfileController.save]:
+/// the profile that the backend answers replaces the one in memory, so the
+/// Profile tab shows the change at once.
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
 
@@ -29,7 +31,11 @@ class EditProfilePage extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: profile.when(
-          data: (loaded) => EditProfileForm(profile: loaded),
+          data: (loaded) => EditProfileForm(
+            profile: loaded,
+            onSave: (changes) =>
+                ref.read(myProfileProvider.notifier).save(changes),
+          ),
           loading: () => const _Waiting(),
           error: (error, stackTrace) => _Waiting(
             problem: ApiException.from(error).message,

@@ -1,8 +1,8 @@
 import 'package:app/core/validation/field_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The 3 rules of the Register form (mini phase 1.6). A rule returns the
-// problem as a sentence, or `null` when the text is fine.
+// The rules of the forms (Register: mini phase 1.6; Edit profile: 2.10). A rule
+// returns the problem as a sentence, or `null` when the text is fine.
 
 void main() {
   group('displayNameError', () {
@@ -31,6 +31,121 @@ void main() {
 
     test('spaces around the name do not matter', () {
       expect(displayNameError('  Maya  '), isNull);
+    });
+
+    test('150 characters are fine, 151 are too many (the backend says the '
+        'same)', () {
+      expect(displayNameError('x' * 150), isNull);
+      expect(displayNameError('x' * 151), 'Use 150 characters or fewer.');
+      expect(maxDisplayNameLength, 150);
+    });
+
+    test('the spaces around a name of 150 do not count', () {
+      expect(displayNameError('  ${'x' * 150}  '), isNull);
+    });
+
+    test('an emoji is one character, like for the backend', () {
+      expect(displayNameError('😀' * 150), isNull);
+      expect(displayNameError('😀' * 151), 'Use 150 characters or fewer.');
+    });
+  });
+
+  group('avatarLinkError', () {
+    test('no address is fine (the user has no picture)', () {
+      expect(avatarLinkError(''), isNull);
+      expect(avatarLinkError('   '), isNull);
+    });
+
+    test('a web address is fine', () {
+      expect(avatarLinkError('https://example.com/me.png'), isNull);
+      expect(avatarLinkError('http://example.com/me.png'), isNull);
+      expect(
+        avatarLinkError('https://cdn.example.com/a/b.jpg?size=96'),
+        isNull,
+      );
+      expect(avatarLinkError('http://localhost:8000/me.png'), isNull);
+      expect(avatarLinkError('HTTPS://EXAMPLE.COM/ME.PNG'), isNull);
+    });
+
+    test('spaces around the address do not matter', () {
+      expect(avatarLinkError('  https://example.com/me.png  '), isNull);
+    });
+
+    test('something that is not a web address is a problem', () {
+      const sentence =
+          'Write a web address that starts with http:// or https://.';
+      for (final text in [
+        'not a url',
+        'example.com/me.png',
+        'www.example.com',
+        'https://',
+        'http://',
+        'https:///me.png',
+        'ftp://example.com/me.png',
+        'javascript:alert(1)',
+        'file:///etc/passwd',
+        'mailto:me@example.com',
+        'https://exa mple.com/me.png',
+        'https://example.com/my picture.png',
+        '//example.com/me.png',
+      ]) {
+        expect(avatarLinkError(text), sentence, reason: text);
+      }
+    });
+
+    test('200 characters are fine, 201 are too many (the backend says the '
+        'same)', () {
+      final base = 'https://example.com/';
+      expect(avatarLinkError(base + 'a' * (200 - base.length)), isNull);
+      expect(
+        avatarLinkError(base + 'a' * (201 - base.length)),
+        'Use 200 characters or fewer.',
+      );
+      expect(maxAvatarLinkLength, 200);
+    });
+
+    test(
+      'a long text that is also not an address says that it is too long',
+      () {
+        expect(avatarLinkError('x' * 201), 'Use 200 characters or fewer.');
+      },
+    );
+  });
+
+  group('genreNameError', () {
+    test('an empty name, or only spaces, asks to write one', () {
+      expect(genreNameError('', const []), 'Write a genre name.');
+      expect(genreNameError('   ', const []), 'Write a genre name.');
+    });
+
+    test(
+      'a normal name is fine, and so are a dash, a number and an accent',
+      () {
+        expect(genreNameError('Deep House', const []), isNull);
+        expect(genreNameError('Lo-Fi', const []), isNull);
+        expect(genreNameError('90s Rock', const []), isNull);
+        expect(genreNameError('Électro', const []), isNull);
+        expect(genreNameError('  Jazz  ', const []), isNull);
+      },
+    );
+
+    test('30 characters are fine, 31 are too many', () {
+      expect(genreNameError('x' * 30, const []), isNull);
+      expect(genreNameError('x' * 31, const []), 'Use 30 characters or fewer.');
+      expect(maxGenreNameLength, 30);
+    });
+
+    test('a genre that the user has is a problem, whatever the case and the '
+        'spaces', () {
+      const have = ['Soul', 'Neo-Psychedelia'];
+      const sentence = 'You already have this genre.';
+      expect(genreNameError('Soul', have), sentence);
+      expect(genreNameError('soul', have), sentence);
+      expect(genreNameError('SOUL', have), sentence);
+      expect(genreNameError('  Soul ', have), sentence);
+      expect(genreNameError('neo-psychedelia', have), sentence);
+      expect(genreNameError('Souls', have), isNull);
+      expect(genreNameError('Neo', have), isNull);
     });
   });
 

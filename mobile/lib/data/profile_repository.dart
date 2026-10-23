@@ -34,6 +34,31 @@ class ProfileRepository {
     }
     return profile;
   }
+
+  /// Saves changes: `PATCH users/me/` with only the fields of [changes], under
+  /// the names of the API (`display_name`, `avatar_url`, `public_bio`,
+  /// `friends_only_bio`, `private_notes`, `music_preferences`). A field that is
+  /// not in [changes] is not touched. The email cannot be changed: the backend
+  /// ignores it, so the app never sends it.
+  ///
+  /// Gives the whole profile as the backend has it now (the same answer as
+  /// [fetchMine]). A problem is an [ApiException]: `invalid` (400) has the
+  /// message of each field in `fieldErrors` (`{'display_name': 'This field may
+  /// not be blank.'}`); the other kinds are the same as for [fetchMine].
+  Future<MyProfile> updateMine(Map<String, Object?> changes) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.patch<Object?>('users/me/', data: changes);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final profile = MyProfile.fromAnswer(response.data);
+    if (profile == null) {
+      // The backend said "yes" but sent something that is not a profile.
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return profile;
+  }
 }
 
 /// The profile calls, ready for a page to use.

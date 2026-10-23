@@ -44,6 +44,53 @@ Map<String, Object?> sampleProfile() => {
   'date_joined': '2026-10-18T17:33:58.397506Z',
 };
 
+/// The problems that the real backend finds in a `PATCH users/me/`, by field
+/// (the same sentences).
+Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
+  final problems = <String, List<String>>{};
+
+  if (body.containsKey('display_name')) {
+    final name = body['display_name'];
+    if (name == null) {
+      problems['display_name'] = ['This field may not be null.'];
+    } else if (name is String) {
+      final text = name.trim();
+      if (text.isEmpty) {
+        problems['display_name'] = ['This field may not be blank.'];
+      } else if (text.runes.length > 150) {
+        problems['display_name'] = [
+          'Ensure this field has no more than 150 characters.',
+        ];
+      }
+    }
+  }
+
+  if (body.containsKey('avatar_url')) {
+    final link = body['avatar_url'];
+    if (link is String && link.isNotEmpty) {
+      final address = Uri.tryParse(link);
+      final isUrl =
+          address != null &&
+          !link.contains(' ') &&
+          const ['http', 'https', 'ftp', 'ftps'].contains(address.scheme) &&
+          address.host.isNotEmpty;
+      if (link.runes.length > 200) {
+        problems['avatar_url'] = [
+          'Ensure this field has no more than 200 characters.',
+        ];
+      } else if (!isUrl) {
+        problems['avatar_url'] = ['Enter a valid URL.'];
+      }
+    }
+  }
+
+  if (body.containsKey('music_preferences') &&
+      body['music_preferences'] == null) {
+    problems['music_preferences'] = ['This field may not be null.'];
+  }
+  return problems;
+}
+
 /// A fake backend with the rules of the real one.
 class FakeAuthBackend {
   /// The access token that the backend accepts now.
@@ -80,6 +127,12 @@ class FakeAuthBackend {
 
   /// Changes how `GET users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? profileAnswer;
+
+  /// What `PATCH users/me/` received (the body), in order.
+  final List<Map<Object?, Object?>> patchBodies = [];
+
+  /// Changes how `PATCH users/me/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? patchAnswer;
 
   /// Every call that arrived, as text, in order:
   /// `GET things/ Bearer access-1`.
@@ -144,6 +197,42 @@ class FakeAuthBackend {
           '"code": "token_not_valid"}',
           401,
         );
+      }
+      return jsonAnswer(jsonEncode(profile), 200);
+    }
+
+    // Save the profile: it needs a good access token. The rules are the ones of
+    // the real backend (checked on 2026-10-23): the email, the id and the date
+    // are ignored, the name must be written (150 characters at most), the
+    // picture address must be a URL (200 characters at most, empty or null is
+    // fine), the texts are free (null is fine), the genres cannot be null (and
+    // are not checked more). The answer is the whole profile.
+    if (options.path == 'users/me/' && options.method == 'PATCH') {
+      final body = Map<Object?, Object?>.of(options.data as Map);
+      patchBodies.add(body);
+      if (patchAnswer != null) return patchAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final problems = _profileProblems(body);
+      if (problems.isNotEmpty) return jsonAnswer(jsonEncode(problems), 400);
+      for (final key in const [
+        'display_name',
+        'avatar_url',
+        'public_bio',
+        'friends_only_bio',
+        'private_notes',
+        'music_preferences',
+      ]) {
+        if (!body.containsKey(key)) continue;
+        final value = body[key];
+        profile[key] = key == 'display_name'
+            ? (value! as String).trim()
+            : value;
       }
       return jsonAnswer(jsonEncode(profile), 200);
     }

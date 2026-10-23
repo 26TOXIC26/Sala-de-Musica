@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.9)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.10)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -54,7 +54,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.6 | Profile: l-jiha l-foqiya (look) | `ec03232` | 1085 |
 | 2.7 | Profile: Friends-Only w Private Vault (look) | `7bcc89f` | 1117 |
 | 2.8 | Profile live (`GET users/me/`) | `b3b29a0` | 1170 |
-| 2.9 | Edit profile (l-look) | «2.9 Profile: edit page» (chof `git log`) | 1290 |
+| 2.9 | Edit profile (l-look) | `cf0942b` | 1290 |
+| 2.10 | Edit profile live (`PATCH users/me/`) | «2.10 Profile: edit page live» (chof `git log`) | 1383 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1733,6 +1734,42 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.10: Edit profile live (`PATCH users/me/`)
+
+**Chno bghina**: l-bouton **Save** (foq) w **Save changes** (te7t) daba kay-**siftou** l-ma3loumat l-jdida l-backend, w l-Profile kay-wri-hom. L-email ma-kayt-bdl-ch.
+
+**Achno tzad**
+- Mli kat-dghet **Save**: 1) kay-tchecki l-2 chamoup li 3ndhom qa3ida (**Display name**: mektoub w 150 7arf bzaf; **Avatar link**: khawi mzyan, wla `http://` / `https://`): champ ghalat kay-wri l-message dyalo w l-curseur kay-dkhl fih; 2) kay-sift **ghir li tbddl** (`PATCH users/me/`): l-ktaba bla fra8at f l-lowl w f l-lekher, tswira mms7a = `null`, w l-email **abadan**; 3) l-backend kay-jawb b l-profile kamel w l-app kay-7fdo, donc l-Profile kay-wri l-jdid **bla GET jdid**, w kay-ban **"Profile saved."** w kay-fta7 tab Profile.
+- Ila ma-tbddl walou: ma-kayt-sift walou w kay-rje3 l Profile.
+- Ila l-backend refuza champ (**400**): l-message dyalo kayban te7t l-champ. Chi mochkil akhor (ma-kayn internet, server khrab): **banner** fouq l-bouton l-kbir.
+- Mli kat-sift: l-bouton l-kbir fih **spinner**, **Save** (foq) w l-chamoup bahtin, w s-sahm w l-genres w `+ Add genre` kay-stannaw.
+- **Genres b s7i7**: tap 3la genre = kayt-7yd; tap 3la suggestion = kayt-zad f l-lekher; `+ Add genre` kay-fta7 sheet sghira (`AddGenreSheet`): champ "Genre name", w l-bouton bahet 7ta tkoun l-smiya mzyana (mektouba, 30 7arf bzaf, w ma-3ndkch-ha deja).
+- Tests: **1383** (men 1290): 93 jdad.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Bug 7a9i9i (9dim men 2.8), l9aah test**: ila chi wa7ed 3mel log out w wa7ed akhor dkhl, jawab mt2khkhr (mn "Try again" wla Save dyal l-lowl) kan y9dr y-7ett l-profile dyal l-lowl 3and t-tani, 7it `ref.mounted` kay-b9a `true` mli l-provider kay-t-bna mn jdid. Daba l-controller kay-7seb mrrat l-`build` w kol call kay-7ayd jawabo ila l-3adad tbddl (9a3ida jdida 16 f `plan.md` 4.4). Hadchi sla7 `reload()` dyal 2.8 tani.
+2. `displayNameError` daba kay-refuza aktar mn 150 7arf (Register kay-st3mlha tani).
+3. 6 kssrat mn 111 ma-tfshlo (joj tap f nfs l-wa9t, l-curseur li kay-mchi l-champ ghalat, l-banner w l-messages dyal l-backend li kay-b9aw f t-jriba t-tanya, noua3 l-banner, w l-banner li kay-b9a mli kat-7yd genre): kol wa7da zdt lha test, w 3awdt 22 kssra (had 6 + jirankom): **kolhom tfshlo**.
+4. **Chrome 7a9i9i**: mra wa7da (mn 3 mrrat) l-script fshl 7it l-ktaba f champ l-smiya ma-tkhdmatch f dak l-wa9t (Chrome headless: l-curseur kan 9dd t-tfta7 mn l-app); 3awdto w daz **45 mn 45**. Ma-l9it ta mochkil f l-app.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr`, Profile, mor-ha Edit Profile.
+2. Bddl **Public bio** w dghet **Save changes**: l-Profile kayban fih l-bio jdida w "Profile saved.". (Rjje3 l-bio l-lowla mn Edit Profile.)
+3. Msa7 **Display name** w dghet Save: "Write your name." w walou ma-tsifta. Kteb `nope` f **Avatar link**: message dyal l-web address.
+4. Kteb `https://example` f **Avatar link** w Save: l-backend kay-refuza ("Enter a valid URL.") te7t l-champ.
+5. 7yd genre, zid suggestion, w zid wa7ed jdid b `+ Add genre` (mataln Trip Hop): Save: l-genres kaybano f Profile.
+6. Tfi l-backend (`docker stop musicroom_backend`) w dghet Save: banner "Can't reach the server..." fouq l-bouton. Chghl-o (`docker start musicroom_backend`) w dghet Save mn jdid: kaykhdem.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **45 mn 45**): alice kat-bddl l-bio w l-Profile kay-wri-ha f nfs l-wa9t (`PATCH users/me/ 200` wa7da w **bla** `GET` tani; walou akhor ma-tbddl); smiya khawya w link ghalat kay-wriw l-message w ma-kay-tsifto walou; l-backend 7a9i9i kay-refuza `https://example` w l-message te7t l-champ; l-genres (7yd, suggestion, `Trip Hop`) tsjlo b t-tartib; l-email ma-kayt-kteb-ch; l-backend mtfi → banner, w mor ma-3awdto Save kaykhdem; s-sahm ma-kay-sift walou. Alice rj3at l-7alha f l-lekher (tchecka).
+
+**Kelmat jdad**
+- **`PATCH`**: tbdil ghir dyal chamoup li 3titi (machi l-profile kamel b `PUT`).
+- **banner vs message te7t l-champ**: ila l-mochkil dyal champ → te7t l-champ; ila machi (internet, server) → banner.
+- **build counter**: 3adad kay-zid mli provider kayt-bna mn jdid; call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa.
+- **`ref.mounted`**: kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1785,7 +1822,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `ec03232` | 2.6 Profile: top part (look) |
 | `7bcc89f` | 2.7 Profile: friends-only and private cards (look) |
 | `b3b29a0` | 2.8 Profile: live |
-| (had l-commit) | 2.9 Profile: edit page (look) |
+| `cf0942b` | 2.9 Profile: edit page (look) |
+| (had l-commit) | 2.10 Profile: edit page (live) |
 
 ---
 
@@ -1814,6 +1852,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
 | G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
+| G20 | **[BACKEND]** `PATCH users/me/` ma-kaychecki-ch bzaf: `music_preferences` kay-9bel string, ar9am, objet wla 100 genre; `avatar_url` kay-9bel `ftp://`; l-3 ktaba kay-9blo 10 000 7arf. L-app kat-7mi rassha (kat-nddaf, kat-sift ghir s7i7, w kat-wqqef l-public bio f 300). N-sle7ou l-backend? | `plan.md` G20 |
+| 2.10 | Mli kat-dghet s-sahm w 3ndk tbdilat ma-tsifthach, **kayt-m7aw bla so2al** (Figma ma-fihch "Discard changes?"). N-zido so2al? | `plan.md` 4.6 |
 | 2.5 | **Link Google** tfat: l-backend ma-3ndouch Google sign-in mfa3el. Mli y-khdem, n-rj3ou l 2.5 (l-bouton "Link" f Settings w l-carte "Linked"). | `plan.md` 2.5 |
 | C7 | **[BACKEND]** `requirements.txt` ma-3ndouch versions m7ddda (`>=`): mli l-image tbni mn jdid, kay-jib **a7dath** versions (wqe3 f 23/10/2026). N-thabbtou l-versions (`pip freeze`) 9bl l-demo? | `plan.md` 7 (C7) |
 | 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). Mor l-jarraba, dghet **Settings > Log out** w l-bouton dyal Google mra okhra: Google khassou ys2lk ina compte (sign-out dyal 2.2: ma-jarrebnahch). | `plan.md` 5.1 |
@@ -1970,3 +2010,6 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **`SafeArea`** | kay-khlli l-contenu b3id 3la l-notch w 3la l-khat dyal l-home dyal telifoun. |
 | **mutant li ma-kay-bddl walou** | kssra f l-code li l-app kat-bqa kat-khdem b7al-ha: hadi 3alama bli s-stoura zayda w kan-7aydouha. |
 | **stub (`() {}`)** | action khawya, bach l-bouton y-ban mfa3al 7ta l-khdma t-ji. |
+| **`PATCH`** | request li kay-bddl ghir l-chamoup li 3titi (mashi l-profile kamel). |
+| **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
+| **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |

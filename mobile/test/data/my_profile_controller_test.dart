@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
@@ -225,7 +226,197 @@ void main() {
     );
   });
 
+  group('save', () {
+    /// A profile that is loaded, with the page listening to it.
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.container.listen(myProfileProvider, (_, _) {});
+      await app.loaded();
+      expect(app.profile.hasValue, isTrue);
+      return app;
+    }
+
+    test('sends the changes and keeps the profile that the backend answers '
+        '(no second GET)', () async {
+      final app = await loadedApp();
+      expect(app.backend.profileCalls, 1);
+
+      await app.container.read(myProfileProvider.notifier).save({
+        'public_bio': 'A new bio',
+        'music_preferences': ['Jazz'],
+      });
+
+      expect(app.profile.value?.publicBio, 'A new bio');
+      expect(app.profile.value?.musicPreferences, ['Jazz']);
+      // Nothing else changed.
+      expect(app.profile.value?.displayName, 'Maya Lin');
+      expect(app.profile.value?.email, 'maya@studio.cc');
+      expect(app.backend.patchBodies, [
+        {
+          'public_bio': 'A new bio',
+          'music_preferences': ['Jazz'],
+        },
+      ]);
+      expect(app.backend.log.last, 'PATCH users/me/ Bearer access-1');
+      expect(app.backend.profileCalls, 1);
+    });
+
+    test('the profile is the one of the backend, not the one that was sent '
+        '(the backend cuts the spaces of a name)', () async {
+      final app = await loadedApp();
+
+      await app.container.read(myProfileProvider.notifier).save({
+        'display_name': '  Maya L.  ',
+      });
+
+      expect(app.profile.value?.displayName, 'Maya L.');
+    });
+
+    test('while it saves the profile stays there (the page does not show a '
+        'spinner)', () async {
+      final answer = Completer<void>();
+      final backend = FakeAuthBackend();
+      final app = await loadedApp(backend: backend);
+      backend.patchAnswer = (options) async {
+        await answer.future;
+        return jsonAnswer('{"id": "u1", "email": "a@b.cc"}', 200);
+      };
+
+      final saving = app.container.read(myProfileProvider.notifier).save({
+        'public_bio': 'x',
+      });
+      await pumpEventQueue();
+
+      expect(app.profile.isLoading, isFalse);
+      expect(app.profile.value?.displayName, 'Maya Lin');
+
+      answer.complete();
+      await saving;
+      expect(app.profile.value?.email, 'a@b.cc');
+    });
+
+    test('a refusal of the backend is thrown, and the profile does not '
+        'change', () async {
+      final app = await loadedApp();
+      final before = app.profile.value;
+
+      await expectLater(
+        app.container.read(myProfileProvider.notifier).save({
+          'display_name': '',
+        }),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having((e) => e.fieldErrors, 'fieldErrors', {
+                'display_name': 'This field may not be blank.',
+              }),
+        ),
+      );
+
+      expect(app.profile.value, before);
+      expect(app.profile.hasError, isFalse);
+    });
+
+    test(
+      'a server that is off is thrown, and the profile does not change',
+      () async {
+        final app = await loadedApp();
+        final before = app.profile.value;
+        app.backend.patchAnswer = (options) async {
+          throw DioException.connectionError(
+            requestOptions: options,
+            reason: 'The server is off (a fake, for the test).',
+          );
+        };
+
+        await expectLater(
+          app.container.read(myProfileProvider.notifier).save({
+            'public_bio': 'x',
+          }),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.noNetwork,
+            ),
+          ),
+        );
+
+        expect(app.profile.value, before);
+        expect(app.profile.hasError, isFalse);
+      },
+    );
+
+    test('a user who logs out while it saves does not break anything, and the '
+        'old answer is lost', () async {
+      final answer = Completer<void>();
+      final backend = FakeAuthBackend();
+      final app = await loadedApp(backend: backend);
+      backend.patchAnswer = (options) async {
+        await answer.future;
+        return jsonAnswer(
+          '{"id": "u1", "email": "maya@studio.cc", '
+          '"display_name": "Late answer"}',
+          200,
+        );
+      };
+
+      final saving = app.container.read(myProfileProvider.notifier).save({
+        'display_name': 'Late answer',
+      });
+      await pumpEventQueue();
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      answer.complete();
+      await saving;
+      await pumpEventQueue();
+
+      // The test fails by itself if an error came out of nowhere. The profile of
+      // the user who left is not shown to anybody.
+      expect(app.profile.value?.displayName, isNot('Late answer'));
+    });
+  });
+
   group('who is logged in', () {
+    test('a reload that started for the first user does not put its answer in '
+        'the profile of the second user', () async {
+      final answer = Completer<void>();
+      final backend = FakeAuthBackend();
+      var calls = 0;
+      backend.profileAnswer = (options) async {
+        calls++;
+        // The 2nd call is the reload of the first user: it answers late.
+        if (calls == 2) await answer.future;
+        return jsonAnswer(jsonEncode(backend.profile), 200);
+      };
+      final app = await _start(backend: backend);
+      app.container.listen(myProfileProvider, (_, _) {});
+      await app.loaded();
+      expect(app.profile.value?.displayName, 'Maya Lin');
+
+      final reloading = app.container.read(myProfileProvider.notifier).reload();
+      await pumpEventQueue();
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      backend
+        ..profile = {...sampleProfile(), 'display_name': 'Bob'}
+        ..validAccess = 'access-9'
+        ..validRefresh = 'refresh-9';
+      await app.container.read(authControllerProvider.notifier).signIn(_bob);
+      await pumpEventQueue();
+      await app.loaded();
+      expect(app.profile.value?.displayName, 'Bob');
+
+      // The answer of the first user comes now (it is the profile of Bob in this
+      // fake, so we change it to be sure that it is not shown).
+      backend.profile = {...sampleProfile(), 'display_name': 'First user'};
+      answer.complete();
+      await reloading;
+      await pumpEventQueue();
+
+      expect(app.profile.value?.displayName, 'Bob');
+    });
+
     test('a log out and a log in as another user load the profile again '
         '(the first profile is never shown to the second user)', () async {
       final app = await _start();

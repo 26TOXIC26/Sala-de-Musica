@@ -21,8 +21,8 @@ import '../../helpers/load_fonts.dart';
 // The look of the Edit profile page (mini phase 2.9). The numbers come from the
 // Figma frame "Music Room — Edit profile" (`17:48887`), 390 wide. The profile
 // below has the texts and the 3 genres of that frame, so the page has the heights
-// of Figma (the cards are 536, 262 and 262 high). What the buttons do is in
-// `edit_profile_live_test.dart` (2.10); here they only look active.
+// of Figma (the cards are 536, 262 and 262 high). What the buttons do (2.10) is
+// in `edit_profile_save_test.dart`.
 
 const _bio =
     'Sound designer & selector based in Brooklyn. Curating late night vinyl & '
@@ -47,7 +47,8 @@ MyProfile _profile({
   );
 }
 
-/// Opens the form in a tall window (so that everything is on the screen).
+/// Opens the form in a tall window (so that everything is on the screen). A save
+/// is a call that finishes at once (the look does not need more).
 Future<void> _open(
   WidgetTester tester, {
   MyProfile? profile,
@@ -60,7 +61,12 @@ Future<void> _open(
     MaterialApp(
       theme: AppTheme.dark,
       home: Scaffold(
-        body: SafeArea(child: EditProfileForm(profile: profile ?? _profile())),
+        body: SafeArea(
+          child: EditProfileForm(
+            profile: profile ?? _profile(),
+            onSave: (changes) async {},
+          ),
+        ),
       ),
     ),
   );
@@ -234,9 +240,7 @@ void main() {
       expect(field.autocorrect, isFalse);
     });
 
-    testWidgets('the name can be typed (the look: nothing is sent yet)', (
-      tester,
-    ) async {
+    testWidgets('the name can be typed', (tester) async {
       await _open(tester);
 
       await tester.enterText(
@@ -615,13 +619,14 @@ void main() {
     });
 
     testWidgets(
-      'the genres do nothing yet (the look): a chip is not a button',
+      'a screen reader finds a button for each chip: Remove Soul, Add House',
       (tester) async {
         await _open(tester);
 
         final handle = tester.ensureSemantics();
-        expect(find.bySemanticsLabel('Remove Soul'), findsNothing);
-        expect(find.bySemanticsLabel('Add House'), findsNothing);
+        expect(find.bySemanticsLabel('Remove Soul'), findsOneWidget);
+        expect(find.bySemanticsLabel('Remove Neo-Psychedelia'), findsOneWidget);
+        expect(find.bySemanticsLabel('Add House'), findsOneWidget);
         handle.dispose();
       },
     );
@@ -744,8 +749,9 @@ void main() {
       );
     });
 
-    testWidgets('both Save buttons and + Add genre look active (the look: they '
-        'do nothing yet)', (tester) async {
+    testWidgets('both Save buttons and + Add genre look active', (
+      tester,
+    ) async {
       await _open(tester);
 
       expect(

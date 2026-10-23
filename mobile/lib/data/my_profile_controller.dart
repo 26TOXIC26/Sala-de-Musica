@@ -13,8 +13,15 @@ import 'profile_repository.dart';
 /// It loads the first time that somebody asks for it (the Profile tab), and it
 /// stays in memory, so changing tabs does not call the backend again.
 class MyProfileController extends AsyncNotifier<MyProfile> {
+  /// How many times [build] ran. `ref.mounted` is still true after a new build,
+  /// so a call that started for the first user (or for the first server) could
+  /// put its answer in the state of the second one. A call keeps the number of
+  /// the build that it started in and drops its answer when the number moved.
+  int _builds = 0;
+
   @override
   Future<MyProfile> build() {
+    _builds++;
     // Only *who is logged in* matters here, so a renewed token (which changes
     // the session every hour) does not load the profile again. A log out and a
     // new log in do: the profile of the first user must never be shown to the
@@ -29,11 +36,26 @@ class MyProfileController extends AsyncNotifier<MyProfile> {
   /// Loads the profile again (the button *Try again*).
   Future<void> reload() async {
     final repository = ref.read(profileRepositoryProvider);
+    final build = _builds;
     state = const AsyncLoading();
     final result = await AsyncValue.guard(repository.fetchMine);
-    // The user may have logged out while we waited: the notifier is gone.
-    if (!ref.mounted) return;
+    // The user may have logged out while we waited (the notifier is gone, or it
+    // was built again for the next user): the answer is not for this profile.
+    if (!ref.mounted || build != _builds) return;
     state = result;
+  }
+
+  /// Saves [changes] (see [ProfileRepository.updateMine]) and keeps the profile
+  /// that the backend answers, so every page shows it at once, with no second
+  /// call. A problem is thrown to the caller (the Edit profile page shows it) and
+  /// the profile that we have does not change.
+  Future<void> save(Map<String, Object?> changes) async {
+    final build = _builds;
+    final saved = await ref.read(profileRepositoryProvider).updateMine(changes);
+    // The user may have logged out while we waited: the profile of the first
+    // user must never be shown to the second one.
+    if (!ref.mounted || build != _builds) return;
+    state = AsyncData(saved);
   }
 }
 
