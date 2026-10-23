@@ -395,4 +395,139 @@ void main() {
       await finger.up();
     });
   });
+
+  group('the text action (Save)', () {
+    testWidgets('a word in cyan, Inter Semi Bold 14, in a place of 44 x 44 at '
+        'the right edge (20 from it)', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarTextAction(label: 'Save', onPressed: () {}),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getRect(find.byType(TopBarTextAction)),
+        const Rect.fromLTWH(326, 10, 44, 44),
+      );
+      final text = tester.widget<Text>(find.text('Save'));
+      expect(text.maxLines, 1);
+      final style = DefaultTextStyle.of(tester.element(find.text('Save')))
+          .style;
+      expect(style.fontSize, 14);
+      expect(style.fontWeight, FontWeight.w600);
+      expect(style.color, AppColors.accentCyan);
+      // The word is in the middle of its place (Figma: 5.5 from the left).
+      final word = tester.getRect(find.text('Save'));
+      expect(word.center.dx, closeTo(326 + 22, 0.6));
+      expect(word.center.dy, closeTo(10 + 22, 0.6));
+    });
+
+    testWidgets('the whole word shows, 5.5 from the left of its place (the '
+        'button has no padding of its own)', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarTextAction(label: 'Save', onPressed: () {}),
+          ),
+        ),
+      );
+
+      final word = tester.getRect(find.text('Save'));
+      expect(word.left - 326, closeTo(5.5, 1));
+      expect(word.width, closeTo(33, 1.5));
+    });
+
+    testWidgets('the line of the word is 17 high (Figma: an "Auto" line for a '
+        'text of 14)', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarTextAction(label: 'Save', onPressed: () {}),
+          ),
+        ),
+      );
+
+      expect(tester.getRect(find.text('Save')).height, closeTo(17, 0.01));
+    });
+
+    testWidgets('the shape of the button (the press and the focus) has round '
+        'corners of 12, like the back button', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarTextAction(label: 'Save', onPressed: () {}),
+          ),
+        ),
+      );
+
+      final shape = tester
+          .widget<TextButton>(find.byType(TextButton))
+          .style!
+          .shape!
+          .resolve(<WidgetState>{});
+      expect(
+        shape,
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      );
+    });
+
+    testWidgets('a tap calls onPressed', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarTextAction(label: 'Save', onPressed: () => taps++),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Save'));
+      expect(taps, 1);
+      // Anywhere in the 44 x 44 place.
+      await tester.tapAt(const Offset(328, 12));
+      expect(taps, 2);
+    });
+
+    testWidgets('without onPressed it is pale and does nothing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: const TopBarTextAction(label: 'Save', onPressed: null),
+          ),
+        ),
+      );
+
+      final style = DefaultTextStyle.of(tester.element(find.text('Save')))
+          .style;
+      expect(style.color!.a, closeTo(0.4, 0.01));
+      expect(
+        tester.widget<TextButton>(find.byType(TextButton)).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('the title stays in the middle of the screen', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            title: 'Edit profile',
+            onBack: () {},
+            trailing: TopBarTextAction(label: 'Save', onPressed: () {}),
+          ),
+        ),
+      );
+
+      expect(tester.getRect(find.text('Edit profile')).center.dx, 195);
+    });
+  });
 }

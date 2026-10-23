@@ -11,6 +11,7 @@ import 'package:app/features/dev/style_guide_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
 import 'package:app/features/playlists/playlists_page.dart';
+import 'package:app/features/profile/edit_profile_page.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/settings/settings_page.dart';
 import 'package:app/features/welcome/welcome_page.dart';
@@ -130,6 +131,25 @@ void main() {
 
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(_address(router), AppRoutes.settings);
+  });
+
+  testWidgets('Edit profile has its own address, without the bottom bar, and '
+      'its arrow goes to the Profile tab', (tester) async {
+    final router = await pumpApp(tester, location: AppRoutes.editProfile);
+
+    expect(AppRoutes.editProfile, '/profile/edit');
+    // (The fake server is off, so the page shows its error: the page and its
+    // top bar are there all the same.)
+    expect(find.byType(EditProfilePage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+    expect(_address(router), AppRoutes.editProfile);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfilePage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsOneWidget);
+    expect(_address(router), AppRoutes.profile);
   });
 
   testWidgets('Register has its own address, without the bottom bar', (

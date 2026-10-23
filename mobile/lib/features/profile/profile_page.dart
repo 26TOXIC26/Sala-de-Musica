@@ -87,7 +87,7 @@ class ProfilePage extends ConsumerWidget {
                             ref.read(myProfileProvider.notifier).reload(),
                       ),
                     ],
-                    data: _layers,
+                    data: (profile) => _layers(context, profile),
                   ),
                 ],
               ),
@@ -105,15 +105,14 @@ class ProfilePage extends ConsumerWidget {
   }
 
   /// The card of the person and the 3 layers, for a profile that is loaded.
-  List<Widget> _layers(MyProfile profile) {
+  List<Widget> _layers(BuildContext context, MyProfile profile) {
     return [
       ProfilePersonaCard(
         name: profile.displayName,
         image: _pictureOf(profile),
-        // The Edit page comes in 2.9. Until then the buttons look active and do
-        // nothing.
-        onEdit: () {},
-        onPrivacy: () {},
+        // Both buttons open the Edit page: the 3 privacy layers are on it.
+        onEdit: () => context.go(AppRoutes.editProfile),
+        onPrivacy: () => context.go(AppRoutes.editProfile),
       ),
       const SizedBox(height: 16),
       const _SectionTitle(),

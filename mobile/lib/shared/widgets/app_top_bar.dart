@@ -151,6 +151,52 @@ class TopBarProfileButton extends StatelessWidget {
   }
 }
 
+/// A text action for the right of the [AppTopBar], like *Save* (Figma: the Top
+/// bar, variant *Edit profile*): the word in cyan, Inter Semi Bold 14, in a place
+/// of 44 x 44 pixels.
+///
+/// `onPressed: null` makes it pale (40%).
+class TopBarTextAction extends StatelessWidget {
+  const TopBarTextAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  /// The word, for example `Save`. It must be short: the place is 44 wide.
+  final String label;
+
+  /// What happens on a tap. `null` means: the action is disabled.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          fixedSize: const Size(44, 44),
+          minimumSize: const Size(44, 44),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: AppColors.accentCyan,
+          disabledForegroundColor: AppColors.accentCyan.withValues(alpha: 0.4),
+          // The same veil as the other buttons, as a light ring of the color.
+          overlayColor: AppColors.accentCyan,
+          // Figma: Body/14/Semi Bold with an "Auto" line (17 for a text of 14).
+          textStyle: AppText.body14SemiBold.copyWith(height: 17 / 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Text(label, maxLines: 1),
+      ),
+    );
+  }
+}
+
 /// The square back button (44 x 44, round corners of 12, dark grey).
 class _BackButton extends StatelessWidget {
   const _BackButton({

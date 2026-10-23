@@ -725,4 +725,253 @@ void main() {
       expect(_textField(tester).obscureText, isTrue);
     });
   });
+
+  group('a text area (Figma: the variant Public bio)', () {
+    Widget area({
+      TextEditingController? controller,
+      int minLines = 3,
+      int maxLines = 6,
+      int? maxLength,
+    }) {
+      return _page(
+        AppTextField(
+          controller: controller,
+          label: 'Public bio',
+          minLines: minLines,
+          maxLines: maxLines,
+          maxLength: maxLength,
+        ),
+      );
+    }
+
+    testWidgets('the box is 94 high at least: 18 of label, 6, then 94 (118 in '
+        'all)', (tester) async {
+      await tester.pumpWidget(area());
+
+      expect(tester.getSize(find.byType(AppTextField)), const Size(350, 118));
+      expect(tester.getRect(_box()), const Rect.fromLTWH(0, 24, 350, 94));
+    });
+
+    testWidgets('the text starts 16 from the left and 12 from the top, with 14 '
+        'on the right', (tester) async {
+      final controller = TextEditingController(text: 'Hello');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(area(controller: controller));
+
+      final text = tester.getRect(find.byType(EditableText));
+      final box = tester.getRect(_box());
+      expect(text.left, box.left + 16);
+      expect(text.top, box.top + 12);
+      expect(text.right, box.right - 14);
+    });
+
+    testWidgets('it is a text input of several lines (the Enter key makes a '
+        'new line)', (tester) async {
+      await tester.pumpWidget(area());
+
+      final field = _textField(tester);
+      expect(field.minLines, 3);
+      expect(field.maxLines, 6);
+      expect(field.keyboardType, TextInputType.multiline);
+      expect(field.textInputAction, TextInputAction.newline);
+    });
+
+    testWidgets('a text area keeps the multiline keyboard and the new line '
+        'key, whatever the page asks for', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Bio',
+            minLines: 3,
+            maxLines: 6,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+          ),
+        ),
+      );
+
+      final field = _textField(tester);
+      expect(field.keyboardType, TextInputType.multiline);
+      expect(field.textInputAction, TextInputAction.newline);
+    });
+
+    testWidgets('it grows with the text, up to the biggest number of lines, '
+        'then the text scrolls', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(area(controller: controller));
+      final start = tester.getSize(_box()).height;
+      expect(start, 94);
+
+      // 5 lines of 22: 12 + 110 + 12 = 134.
+      controller.text = List.filled(5, 'line').join('\n');
+      await tester.pump();
+      expect(tester.getSize(_box()).height, 134);
+
+      // 10 lines: it stops at 6 lines (12 + 132 + 12 = 156).
+      controller.text = List.filled(10, 'line').join('\n');
+      await tester.pump();
+      expect(tester.getSize(_box()).height, 156);
+    });
+
+    testWidgets('a field of one line is still the box of 48', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Name')));
+
+      expect(tester.getRect(_box()).height, 48);
+      expect(_textField(tester).maxLines, 1);
+    });
+
+    testWidgets('a limit of characters stops the typing, and shows no counter '
+        'of its own', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(area(controller: controller, maxLength: 10));
+
+      await tester.enterText(find.byType(TextField), '12345678901234');
+      await tester.pump();
+
+      expect(controller.text, '1234567890');
+      // The counter of Flutter ("10/10") is not drawn.
+      expect(find.text('10/10'), findsNothing);
+      expect(find.textContaining('/10'), findsNothing);
+    });
+
+    testWidgets('no limit by default', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(area(controller: controller));
+
+      await tester.enterText(find.byType(TextField), 'x' * 500);
+
+      expect(controller.text.length, 500);
+    });
+
+    testWidgets('the focus line, the error and the helper work like in the '
+        'other fields', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Public bio',
+            minLines: 3,
+            maxLines: 6,
+            errorText: 'Too long.',
+            autofocus: true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(_line(tester)!.top.color, AppColors.textError);
+      expect(find.text('Too long.'), findsOneWidget);
+    });
+  });
+
+  group('a locked field (Figma: the variant Email)', () {
+    Widget locked({String text = 'maya@studio.cc'}) {
+      return _page(
+        AppTextField(
+          controller: TextEditingController(text: text),
+          label: 'Email',
+          isLocked: true,
+          helperText: 'You cannot change your email.',
+        ),
+      );
+    }
+
+    testWidgets('shows the text, a lock of 16 on the right (8 from the text, '
+        '14 from the edge), and the helper', (tester) async {
+      await tester.pumpWidget(locked());
+
+      expect(find.text('maya@studio.cc'), findsOneWidget);
+      expect(find.text('You cannot change your email.'), findsOneWidget);
+      final lock = tester.getRect(find.byType(SvgPicture));
+      final box = tester.getRect(_box());
+      expect(lock.size, const Size(16, 16));
+      expect(lock.right, box.right - 14);
+      expect(lock.center.dy, box.center.dy);
+      final text = tester.getRect(find.byType(EditableText));
+      expect(lock.left - text.right, 8);
+      final picture = tester.widget<SvgPicture>(find.byType(SvgPicture));
+      expect(
+        picture.bytesLoader.toString(),
+        contains('assets/icons/lock_keyhole_16.svg'),
+      );
+      expect(
+        picture.colorFilter,
+        const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+      );
+    });
+
+    testWidgets('the text cannot be changed', (tester) async {
+      final controller = TextEditingController(text: 'maya@studio.cc');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _page(
+          AppTextField(controller: controller, label: 'Email', isLocked: true),
+        ),
+      );
+
+      expect(_textField(tester).readOnly, isTrue);
+      await tester.enterText(find.byType(TextField), 'other@studio.cc');
+      await tester.pump();
+
+      // `enterText` goes around the keyboard, so we check what the real keys
+      // would do: a read-only field does not take the typing.
+      expect(_textField(tester).readOnly, isTrue);
+    });
+
+    testWidgets('it looks normal (not pale), and is the box of 48', (
+      tester,
+    ) async {
+      await tester.pumpWidget(locked());
+
+      final opacity = tester.widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byType(Column).first,
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 1);
+      expect(tester.getRect(_box()).height, 48);
+    });
+
+    testWidgets('a screen reader hears that it is read only', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(locked());
+
+      expect(
+        tester.getSemantics(find.byType(TextField)),
+        isSemantics(isReadOnly: true, label: 'Email'),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a field that is not locked has no lock', (tester) async {
+      await tester.pumpWidget(_page(const AppTextField(label: 'Email')));
+
+      expect(find.byType(SvgPicture), findsNothing);
+      expect(_textField(tester).readOnly, isFalse);
+    });
+
+    testWidgets('a password field shows its eye, not the lock', (tester) async {
+      await tester.pumpWidget(
+        _page(
+          const AppTextField(
+            label: 'Password',
+            isPassword: true,
+            isLocked: true,
+          ),
+        ),
+      );
+
+      final icons = tester
+          .widgetList<SvgPicture>(find.byType(SvgPicture))
+          .map((picture) => picture.bytesLoader.toString())
+          .toList();
+      expect(icons, hasLength(1));
+      expect(icons.single, contains('eye'));
+    });
+  });
 }

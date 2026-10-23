@@ -18,6 +18,8 @@ const _tabs = [
   AppRoutes.events,
   AppRoutes.playlists,
   AppRoutes.profile,
+  // Not a tab, but a page for a user who is signed in (2.9).
+  AppRoutes.editProfile,
 ];
 
 /// The pages for a user who is not signed in.

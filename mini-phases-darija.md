@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.8)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.9)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -53,7 +53,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.5 | Link Google | **tfat daba** (l-backend ma-3ndouch Google sign-in mfa3el) | — |
 | 2.6 | Profile: l-jiha l-foqiya (look) | `ec03232` | 1085 |
 | 2.7 | Profile: Friends-Only w Private Vault (look) | `7bcc89f` | 1117 |
-| 2.8 | Profile live (`GET users/me/`) | «2.8 Profile live» (chof `git log`) | 1170 |
+| 2.8 | Profile live (`GET users/me/`) | `b3b29a0` | 1170 |
+| 2.9 | Edit profile (l-look) | «2.9 Profile: edit page» (chof `git log`) | 1290 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1695,6 +1696,43 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.9: Edit profile (l-look)
+
+**Chno bghina**: page jdida **Edit profile** (`/profile/edit`) li kat-t-fta7 mn l-bouton **Edit Profile** wla **Privacy Controls** dyal tab Profile. Kat-wri: tswira, **Avatar link**, **Display name**, **Email** (m9fol b cadenas: ma-kayt-bdl-ch), l-3 cards dyal l-privacy (**Public information**, **Friends-only circle**, **Private vault**) w l-genres (chips m3a "x", l-bouton **+ Add genre** w **Suggestions**). Hada **l-look bark**: l-boutonat **Save** (foq) w **Save changes** (te7t) kay-bano mfa3lin walakin **ma-kay-dirou walou** (7ta 2.10).
+
+**Achno tzad**
+- `edit_profile_page.dart` (l-page: kat-qra `myProfileProvider`, ya3ni l-profile li t-7ml f tab Profile, donc ma-kat-sift-ch call jdid l-backend; ila l-page t-fta7t b l-address (F5) w l-profile ma-kaynch, kat-7mlo hiya: spinner wla error m3a Try again), `edit_profile_form.dart` (l-form), `edit_layer_card.dart` (l-carte b l-icon w l-pill w l-titre) w `genre_editor.dart` (l-genres).
+- Shared widgets jdad: **`TopBarTextAction`** (kelma "Save" b cyan f l-top bar), **`DashedButton`** (bouton b khat mqt3: `+ Add genre`), w **`AppTextField`** daba kay-3rf **text area** (men 3 l 6 stoura, kay-kber m3a l-ktaba) w **`isLocked`** (cadenas: kay-wri l-text walakin ma-kayt-bdl-ch).
+- 7 icons jdad f `assets/icons/`.
+- Counter `103 / 300`: l-7add (300) **dyal t-telifoun**, l-backend ma-3ndouch 7add.
+- **Suggestions**: 6 genres tabtin (House, Jazz, Lo-Fi, Synthwave, Hip-Hop, Techno); li 3ndk deja ma-kay-bano-ch (kbira wla sghira ma-kay-hemmch).
+- Tests: **1290** (men 1170): 120 jdad.
+
+**Achno tsl7 (mochkil → 7all)**
+1. Genre b smiya twila bzaf kan-khrrej l-pill mn l-7dud (**overflow**): daba l-ktaba kat-sali b `…`.
+2. L-khat l-mqt3 dyal `+ Add genre` kan-3ndo **dash wa7ed 3la 9ddin** f l-blasa fin kay-tlaqa tarafin dyal l-khat: daba l-dashes kay-dkhlo b 3adad s7i7 (84 dash dyal 4 px).
+3. `+ Add genre` kan-ban **bahet (40%)** 7it ma-3ndouch action: daba l-form kat3tih action khawya (`() {}`) bach y-ban b7al Figma; f 2.10 kat-tji l-7a9i9iya.
+4. Test li kay-bda l-app joj mrrat f test wa7ed kay-bqa f l-address l-lowla: dert test l kol bouton.
+5. **16 kssra ma-tfshlch (mn 191)**: 3 mnhom **ma-kay-bddlo walou** (7aydt had s-stoura mn l-code: `readOnly` li l-text field kay-dirha b rasso, `opaque` li l-chip l-mdawr 3ndo deja, w l-"home line" li `SafeArea` kat-zidha deja), w 13 zdt lihom test. 3awdt 32 kssra (had 13 + jirankom): **kolhom tfshlo**.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` w kli9 3la **Profile**, mor-ha 3la **Edit Profile** (wla **Privacy Controls**, nfs l-page).
+2. Chouf: l-top bar b **Save** 3la limin, l-email m9fol ("You cannot change your email."), l-3 cards, l-genres (Electronic, Synthwave, French Touch) w **Suggestions** (bla Synthwave 7it 3ndha).
+3. Kteb f **Public bio**: l-counter kay-t-bddl (`N / 300`). Kteb f l-email: ma-kay-t-bddl walou.
+4. Dghet **Save** w **Save changes**: walou ma-kay-wqa3 (l-mazal 2.10). Dghet 3la s-sahm: kat-rje3 l Profile.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **73 mn 73**): 3titi l-compte dyal alice l-ma3loumat dyal Figma (b `PATCH`) w rje3tha l-7alha f l-lekher; l-boutonat f amakinhom dyal Figma, w t-tswira kamla (bla l-photo) kat-khtalf 3la Figma b **2.3 mn 255** (7aja ma-kat-tchoufhach); l-khat l-mqt3 3ndo nfs l-period (8), l-lon w l-ghlada dyal Figma; l-app ma-sift-ch ta `PATCH`.
+
+**Kelmat jdad**
+- **text area**: champ b bzaf d-stoura (Public bio) mashi stor wa7ed.
+- **locked field (`isLocked`)**: champ kay-wri l-9ima walakin ma-kayt-bdl-ch (l-email).
+- **dashed (khat mqt3)**: khat mkoun mn "dash" w "fra8" (4 px w 4 px).
+- **SafeArea**: widget li kay-khlli l-contenu b3id 3la l-notch w 3la l-khat dyal l-home dyal telifoun.
+- **mutant li ma-kay-bddl walou**: kssra f l-code li l-app kat-bqa kat-khdem b7al-ha; f hadchi l-code kan-7aydo s-stoura.
+- **stub (`() {}`)**: action khawya, bach l-bouton y-ban mfa3al 7ta l-khdma t-ji.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1746,7 +1784,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `e31c558` | 2.4 [BACKEND] linked_providers in auth/me |
 | `ec03232` | 2.6 Profile: top part (look) |
 | `7bcc89f` | 2.7 Profile: friends-only and private cards (look) |
-| (had l-commit) | 2.8 Profile: live |
+| `b3b29a0` | 2.8 Profile: live |
+| (had l-commit) | 2.9 Profile: edit page (look) |
 
 ---
 
@@ -1925,3 +1964,9 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **`PopScope`** | kay-9ol l-Flutter wach had l-page / sheet y9dr ytsed b sahm wla back dyal telifoun. |
 | **min height / hug** | l-sheet kaybqa b tool dyal l-contenu walakin ma-ykounch a9all mn 644 px. |
 | **best effort** | n-jerrbo, w ila ma-tsala7ch ma-n-wa9fo-ch l-khidma (b7al sign-out dyal Google f Log out). |
+| **text area** | champ b bzaf d-stoura (Public bio), kaykber m3a l-ktaba (3 → 6 stoura). |
+| **locked field (`isLocked`)** | champ kay-wri l-9ima walakin ma-kayt-bdl-ch (l-email f Edit profile). |
+| **dashed line** | khat mkoun mn dashes w fra8at (4 px w 4 px). |
+| **`SafeArea`** | kay-khlli l-contenu b3id 3la l-notch w 3la l-khat dyal l-home dyal telifoun. |
+| **mutant li ma-kay-bddl walou** | kssra f l-code li l-app kat-bqa kat-khdem b7al-ha: hadi 3alama bli s-stoura zayda w kan-7aydouha. |
+| **stub (`() {}`)** | action khawya, bach l-bouton y-ban mfa3al 7ta l-khdma t-ji. |

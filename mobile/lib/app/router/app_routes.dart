@@ -29,6 +29,10 @@ class AppRoutes {
   static const String playlists = '/playlists';
   static const String profile = '/profile';
 
+  /// The Edit profile page: change the name, the picture, the 3 texts and the
+  /// genres. Not a tab: it covers the whole screen (and the bottom bar).
+  static const String editProfile = '/profile/edit';
+
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 

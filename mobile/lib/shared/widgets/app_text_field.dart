@@ -50,6 +50,10 @@ class AppTextField extends StatefulWidget {
     this.onActionPressed,
     this.autofocus = false,
     this.enabled = true,
+    this.isLocked = false,
+    this.minLines = 1,
+    this.maxLines = 1,
+    this.maxLength,
     this.keyboardType,
     this.textInputAction,
     this.autocorrect = true,
@@ -106,6 +110,23 @@ class AppTextField extends StatefulWidget {
 
   /// `false`: the field is pale (40%) and cannot be used.
   final bool enabled;
+
+  /// `true`: the text shows but cannot be changed (the email of the Edit profile
+  /// page), and a small lock sits on the right. Unlike [enabled] `false` the
+  /// field looks normal: it is a fact, not a field that is off.
+  final bool isLocked;
+
+  /// The number of lines that a **text area** shows at least, and at most (it
+  /// grows with the text up to [maxLines], then scrolls). With the default 1 and
+  /// 1 the field is the usual one line of 48 pixels. With more, the box is at
+  /// least 94 pixels high and the text starts at its top (Figma: the variant
+  /// *Public bio*).
+  final int minLines;
+  final int maxLines;
+
+  /// The most characters that the user can type. `null` means: no limit. The
+  /// field shows no counter itself: a page that wants one writes it.
+  final int? maxLength;
 
   /// The kind of keyboard (email, web address, number...).
   final TextInputType? keyboardType;
@@ -267,55 +288,103 @@ class _AppTextFieldState extends State<AppTextField> {
                       strokeAlign: BorderSide.strokeAlignInside,
                     ),
             ),
-            child: SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Semantics(
-                      // What a screen reader says for the field.
-                      label: widget.label,
-                      child: TextField(
-                        controller: widget.controller,
-                        focusNode: _focusNode,
-                        autofocus: widget.autofocus,
-                        enabled: widget.enabled,
-                        obscureText: widget.isPassword && _hidden,
-                        keyboardType: widget.keyboardType,
-                        textInputAction: widget.textInputAction,
-                        // A password never gets spelling help.
-                        autocorrect: widget.autocorrect && !widget.isPassword,
-                        enableSuggestions:
-                            widget.autocorrect && !widget.isPassword,
-                        onChanged: widget.onChanged,
-                        onSubmitted: widget.onSubmitted,
-                        // Figma: Body/14/Regular — 22. The typed text is the
-                        // main text color, the hint is the soft one.
-                        style: AppText.body14,
-                        cursorColor: AppColors.actionPrimary,
-                        // "Collapsed": no padding and no line of its own. The
-                        // box above makes the look, so the numbers are Figma's.
-                        decoration: InputDecoration.collapsed(
-                          hintText: widget.hintText,
-                          hintStyle: AppText.body14.copyWith(
-                            color: AppColors.textSoft,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (widget.isPassword)
-                    _buildEye()
-                  else if (widget.actionLabel != null)
-                    _buildAction()
-                  else
-                    // Figma: 14 pixels on the right of the text.
-                    const SizedBox(width: 14),
-                ],
-              ),
-            ),
+            child: widget.maxLines == 1 ? _buildOneLine() : _buildTextArea(),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The usual box: one line, 48 pixels high, with the text, and then the eye,
+  /// the action, the lock, or only the space.
+  Widget _buildOneLine() {
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          const SizedBox(width: 16),
+          Expanded(child: _buildTextField()),
+          if (widget.isPassword)
+            _buildEye()
+          else if (widget.actionLabel != null)
+            _buildAction()
+          else if (widget.isLocked)
+            // Figma: 8 pixels from the text, a lock of 16, 14 to the edge.
+            Padding(
+              padding: const EdgeInsets.only(left: 8, right: 14),
+              child: SvgPicture.asset(
+                'assets/icons/lock_keyhole_16.svg',
+                colorFilter: const ColorFilter.mode(
+                  AppColors.textSoft,
+                  BlendMode.srcIn,
+                ),
+              ),
+            )
+          else
+            // Figma: 14 pixels on the right of the text.
+            const SizedBox(width: 14),
+        ],
+      ),
+    );
+  }
+
+  /// The box of a text area (Figma: the variant *Public bio*): at least 94
+  /// pixels high, 12 above and under the text, 16 on the left and 14 on the
+  /// right. The text starts at the top and the box grows with it.
+  Widget _buildTextArea() {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 94),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        child: _buildTextField(),
+      ),
+    );
+  }
+
+  /// The text itself, in the box.
+  Widget _buildTextField() {
+    final isTextArea = widget.maxLines != 1;
+    return Semantics(
+      // What a screen reader says for the field.
+      label: widget.label,
+      child: TextField(
+        controller: widget.controller,
+        focusNode: _focusNode,
+        autofocus: widget.autofocus,
+        enabled: widget.enabled,
+        readOnly: widget.isLocked,
+        obscureText: widget.isPassword && _hidden,
+        keyboardType: isTextArea
+            ? TextInputType.multiline
+            : widget.keyboardType,
+        textInputAction: isTextArea
+            ? TextInputAction.newline
+            : widget.textInputAction,
+        minLines: isTextArea ? widget.minLines : 1,
+        maxLines: widget.maxLines,
+        maxLength: widget.maxLength,
+        // The default counter (3 / 300) would show under the text: a page that
+        // wants a counter writes its own.
+        buildCounter: (
+          context, {
+          required currentLength,
+          required isFocused,
+          required maxLength,
+        }) => null,
+        // A password never gets spelling help.
+        autocorrect: widget.autocorrect && !widget.isPassword,
+        enableSuggestions: widget.autocorrect && !widget.isPassword,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        // Figma: Body/14/Regular — 22. The typed text is the main text color,
+        // the hint is the soft one.
+        style: AppText.body14,
+        cursorColor: AppColors.actionPrimary,
+        // "Collapsed": no padding and no line of its own. The box above makes
+        // the look, so the numbers are Figma's.
+        decoration: InputDecoration.collapsed(
+          hintText: widget.hintText,
+          hintStyle: AppText.body14.copyWith(color: AppColors.textSoft),
         ),
       ),
     );

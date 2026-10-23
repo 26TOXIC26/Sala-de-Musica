@@ -78,7 +78,16 @@ class StatusPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (leading != null) ...[leading!, const SizedBox(width: 5)],
-              Text(text, style: AppText.body12Medium.copyWith(color: color)),
+              // A text that is too long for the space ends with "…" (a genre
+              // that someone wrote with a very long name).
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body12Medium.copyWith(color: color),
+                ),
+              ),
             ],
           ),
         ),

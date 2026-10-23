@@ -1,6 +1,7 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/profile/edit_profile_page.dart';
 import 'package:app/features/profile/friends_only_card.dart';
 import 'package:app/features/profile/private_vault_card.dart';
 import 'package:app/features/profile/profile_avatar.dart';
@@ -28,7 +29,7 @@ import '../../helpers/pump_app.dart';
 
 /// A window of the size of the Figma frame, but tall enough for the whole top
 /// part.
-Future<void> _openProfile(
+Future<FakeAuthBackend> _openProfile(
   WidgetTester tester, {
   Size size = const Size(390, 1000),
 }) async {
@@ -40,6 +41,7 @@ Future<void> _openProfile(
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
   await pumpApp(tester, location: AppRoutes.profile, adapter: backend.adapter);
+  return backend;
 }
 
 /// A text of the sample profile.
@@ -293,20 +295,29 @@ void main() {
       expect(find.byType(ProfilePage), findsNothing);
     });
 
-    testWidgets('Edit Profile and Privacy Controls look active and do nothing '
-        'yet (the Edit page comes in 2.9)', (tester) async {
-      await _openProfile(tester);
+    // Both buttons open the same page, the Edit profile page (it has the 3
+    // layers on it). Each one has its own app: a second start inside one test
+    // would keep the address of the first.
+    for (final label in const ['Edit Profile', 'Privacy Controls']) {
+      testWidgets(
+        '$label opens the Edit page, with no new call to the backend',
+        (tester) async {
+          final backend = await _openProfile(tester);
+          final button = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, label),
+          );
+          expect(button.onPressed, isNotNull);
 
-      for (final label in const ['Edit Profile', 'Privacy Controls']) {
-        final button = tester.widget<FilledButton>(
-          find.widgetWithText(FilledButton, label),
-        );
-        expect(button.onPressed, isNotNull, reason: label);
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        expect(find.byType(ProfilePage), findsOneWidget, reason: label);
-      }
-    });
+          await tester.tap(find.text(label));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(EditProfilePage), findsOneWidget);
+          expect(find.byType(ProfilePage), findsNothing);
+          // The profile that the tab loaded is used.
+          expect(backend.profileCalls, 1);
+        },
+      );
+    }
   });
 
   group('the room around it', () {

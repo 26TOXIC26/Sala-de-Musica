@@ -114,6 +114,41 @@ void main() {
     expect(text.left - pill.left, 10);
   });
 
+  testWidgets('a text that is too long for the space ends with "…" (no '
+      'overflow), and a short one is not changed', (tester) async {
+    final long = 'A genre with a very long name ' * 4;
+    await tester.pumpWidget(
+      _page(
+        SizedBox(
+          width: 200,
+          child: StatusPill(
+            background: AppColors.surfaceChip,
+            color: AppColors.textSoft,
+            text: long,
+            leading: const StatusPillIcon(
+              'assets/icons/x.svg',
+              AppColors.textSoft,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    // The pill fills the 200 pixels it has, with the icon, 10 + 12 + 5 on the
+    // left, and 10 on the right.
+    final pill = tester.getRect(find.byType(StatusPill));
+    expect(pill.width, 200);
+    expect(pill.height, 26);
+    final text = tester.widget<Text>(find.text(long));
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(tester.getRect(find.text(long)).right, lessThanOrEqualTo(190));
+
+    await tester.pumpWidget(_page(StatusPill.success(text: 'Linked')));
+    expect(tester.getSize(find.byType(StatusPill)).width, closeTo(75, 1.5));
+  });
+
   testWidgets('liveRegion tells a screen reader about a new result', (
     tester,
   ) async {
