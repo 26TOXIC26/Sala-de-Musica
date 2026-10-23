@@ -49,6 +49,31 @@ class FriendsRepository {
       throw ApiException.fromDioException(error);
     }
   }
+
+  /// Asks a person to be a friend: `POST users/friendships/` with `{receiver:
+  /// id}`. The backend makes a `PENDING` request and answers it (a row, like the
+  /// ones of [fetchFriendships]); [myId] says which side is the other person.
+  /// Throws an [ApiException] when it fails: `invalid` (400) when a request to
+  /// this person already exists.
+  Future<Friendship> sendRequest(
+    String personId, {
+    required String myId,
+  }) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'users/friendships/',
+        data: {'receiver': personId},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final friendship = Friendship.fromAnswer(response.data, myId: myId);
+    if (friendship == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return friendship;
+  }
 }
 
 /// The friend calls, ready for a page to use (on the Dio client of the app, so on

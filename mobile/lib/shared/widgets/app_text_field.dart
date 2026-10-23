@@ -33,6 +33,9 @@ import '../../app/theme/app_text.dart';
 ///   in the error color when there is an [errorText],
 /// - a message below: the [errorText] (error color), or else the [helperText].
 ///
+/// A search box can have a small **x** on the right ([clearable]): it shows while
+/// there is some text, and a tap on it empties the box.
+///
 /// Figma has no *disabled* look. Ours: `enabled: false` makes the whole field
 /// 40% (like the buttons).
 class AppTextField extends StatefulWidget {
@@ -52,6 +55,7 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.isLocked = false,
     this.leadingIconAsset,
+    this.clearable = false,
     this.minLines = 1,
     this.maxLines = 1,
     this.maxLength,
@@ -64,6 +68,10 @@ class AppTextField extends StatefulWidget {
   }) : assert(
          actionLabel == null || onActionPressed != null,
          'An action needs onActionPressed.',
+       ),
+       assert(
+         !clearable || controller != null,
+         'A clearable field needs a controller: the x empties it.',
        );
 
   /// Holds the text. Give one when you need to read or change the text from
@@ -121,6 +129,11 @@ class AppTextField extends StatefulWidget {
   /// magnifier of a search box (Figma: the variant *Search friends*, 18 pixels, 16
   /// from the edge, 10 before the text). Only a field of one line has it.
   final String? leadingIconAsset;
+
+  /// `true`: a small x (Figma: 16 pixels, 16 from the edge) shows on the right
+  /// while the box has some text. A tap on it empties the box, calls [onChanged]
+  /// with an empty text, and keeps the cursor in the box. It needs a [controller].
+  final bool clearable;
 
   /// The number of lines that a **text area** shows at least, and at most (it
   /// grows with the text up to [maxLines], then scrolls). With the default 1 and
@@ -180,12 +193,17 @@ class _AppTextFieldState extends State<AppTextField> {
 
     _focusNode.addListener(_onFocusChanged);
     _states.update(WidgetState.disabled, !widget.enabled);
+    widget.controller?.addListener(_onTextChanged);
   }
 
   @override
   void didUpdateWidget(AppTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller?.removeListener(_onTextChanged);
+      widget.controller?.addListener(_onTextChanged);
+    }
     if (widget.focusNode != oldWidget.focusNode) {
       _focusNode.removeListener(_onFocusChanged);
       if (_ownsFocusNode) _focusNode.dispose();
@@ -203,6 +221,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   void dispose() {
+    widget.controller?.removeListener(_onTextChanged);
     _focusNode.removeListener(_onFocusChanged);
     if (_ownsFocusNode) _focusNode.dispose();
     if (_ownsStates) _states.dispose();
@@ -211,6 +230,17 @@ class _AppTextFieldState extends State<AppTextField> {
 
   void _onFocusChanged() {
     _states.update(WidgetState.focused, _focusNode.hasFocus);
+  }
+
+  /// The x shows and hides with the text: only a clearable field has to redraw.
+  void _onTextChanged() {
+    if (widget.clearable) setState(() {});
+  }
+
+  void _clear() {
+    widget.controller!.clear();
+    widget.onChanged?.call('');
+    _focusNode.requestFocus();
   }
 
   void _toggleHidden() {
@@ -338,6 +368,8 @@ class _AppTextFieldState extends State<AppTextField> {
                 ),
               ),
             )
+          else if (widget.clearable && widget.controller!.text.isNotEmpty)
+            _buildClear()
           else
             // Figma: 14 pixels on the right of the text.
             const SizedBox(width: 14),
@@ -442,6 +474,44 @@ class _AppTextFieldState extends State<AppTextField> {
                   style: AppText.body12Medium.copyWith(
                     color: AppColors.accentCyan,
                     height: 15 / 12,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The x of a clearable field: 8 pixels from the text, the icon of 16 pixels,
+  /// and 16 pixels to the edge. All of it is the button (40 x 48 pixels).
+  Widget _buildClear() {
+    final onPressed = widget.enabled ? _clear : null;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: widget.enabled,
+      label: 'Clear',
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: SizedBox(
+            width: 40,
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8, right: 16),
+              child: Center(
+                child: SvgPicture.asset(
+                  'assets/icons/x_16.svg',
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.textSoft,
+                    BlendMode.srcIn,
                   ),
                 ),
               ),

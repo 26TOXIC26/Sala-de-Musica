@@ -10,6 +10,7 @@ import 'package:app/data/friends_controller.dart';
 import 'package:app/data/friends_data.dart';
 import 'package:app/data/friendship.dart';
 import 'package:app/data/my_profile_controller.dart';
+import 'package:app/data/person.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -518,6 +519,128 @@ void main() {
       // The answer of the first user did not make Maya a friend of Bob.
       expect(app.friends.value!.friends, isEmpty);
       expect(app.friends.value!.sent.single.id, 'f-9');
+    });
+  });
+
+  group('asking a person to be a friend (mini phase 2.15)', () {
+    const finn = Person(id: 'u-finn', name: 'Finn Park');
+
+    test('the backend is asked, and the request is in the data at once (sent, '
+        'not a friend), with no new GET', () async {
+      final app = await _loaded();
+
+      await app.container.read(friendsProvider.notifier).sendRequest(finn);
+
+      expect(app.backend.requestsSent, ['u-finn']);
+      final data = app.friends.value!;
+      expect(data.relationTo('u-finn'), Relation.requested);
+      expect(data.sent.map((row) => row.person.name), ['Finn Park']);
+      expect(data.sent.single.status, FriendshipStatus.pending);
+      expect(data.friends.map((person) => person.name), [
+        'Bob Dylan',
+        'dina Lopez',
+      ]);
+      expect(data.received.map((row) => row.person.name), ['Cara Nel']);
+      expect(app.backend.friendshipsCalls, 1);
+    });
+
+    test('a person who already has a request: the crash of the backend (500) '
+        'is thrown, and nothing changes', () async {
+      final app = await _loaded();
+      final notifier = app.container.read(friendsProvider.notifier);
+      await notifier.sendRequest(finn);
+
+      await expectLater(
+        notifier.sendRequest(finn),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.server,
+          ),
+        ),
+      );
+
+      expect(app.friends.value!.sent, hasLength(1));
+    });
+
+    test('a person that the backend does not know (400) is thrown, and '
+        'nothing changes', () async {
+      final app = await _loaded();
+
+      await expectLater(
+        app.container
+            .read(friendsProvider.notifier)
+            .sendRequest(const Person(id: 'u-ghost', name: 'Ghost')),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.invalid,
+          ),
+        ),
+      );
+
+      expect(app.friends.value!.sent, isEmpty);
+      expect(app.friends.value!.rows, hasLength(4));
+    });
+
+    test('a server that is off is thrown, and nothing changes', () async {
+      final app = await _loaded();
+      app.backend.sendAnswer = _serverIsOff;
+
+      await expectLater(
+        app.container.read(friendsProvider.notifier).sendRequest(finn),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(app.friends.value!.sent, isEmpty);
+    });
+
+    test('an answer that comes late for the first user is not put in the data '
+        'of the second one', () async {
+      final answer = Completer<void>();
+      final app = await _loaded();
+      app.backend.sendAnswer = (options) async {
+        await answer.future;
+        return jsonAnswer(
+          jsonEncode(
+            friendshipRow(
+              id: 'f-late',
+              senderId: sampleUserId,
+              senderName: 'Maya Lin',
+              receiverId: 'u-finn',
+              receiverName: 'Finn Park',
+              status: 'PENDING',
+            ),
+          ),
+          201,
+        );
+      };
+
+      final asking = app.container
+          .read(friendsProvider.notifier)
+          .sendRequest(finn);
+      await pumpEventQueue();
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      app.backend
+        ..sendAnswer = null
+        ..profile = {...sampleProfile(), 'id': 'u-bob', 'display_name': 'Bob'}
+        ..validAccess = 'access-9'
+        ..validRefresh = 'refresh-9';
+      await app.container.read(authControllerProvider.notifier).signIn(_bob);
+      await pumpEventQueue();
+      await app.loaded();
+      expect(app.friends.value!.relationTo('u-finn'), Relation.none);
+
+      answer.complete();
+      await asking;
+      await pumpEventQueue();
+
+      // The request of the first user is not a request of the second one.
+      expect(app.friends.value!.relationTo('u-finn'), Relation.none);
+      expect(app.friends.value!.sent, isEmpty);
     });
   });
 }

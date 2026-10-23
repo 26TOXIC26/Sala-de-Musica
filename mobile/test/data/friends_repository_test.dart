@@ -226,4 +226,101 @@ void main() {
       },
     );
   });
+
+  group('sendRequest', () {
+    const created =
+        '{"id": "f-9", "sender": "me", "sender_name": "Me", "sender_avatar": null, '
+        '"receiver": "u-bob", "receiver_name": "Bob", "receiver_avatar": null, '
+        '"status": "PENDING", "created_at": "2026-10-24T09:00:00Z"}';
+
+    test('POST users/friendships/ with the receiver, and gives the new '
+        'request seen from me', () async {
+      final adapter = FakeHttpAdapter.answers(201, created);
+
+      final request = await _repositoryWith(adapter)
+          .sendRequest('u-bob', myId: 'me');
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(
+        sent.uri.toString(),
+        'http://localhost:8000/api/users/friendships/',
+      );
+      expect(sent.data, {'receiver': 'u-bob'});
+      expect(request.id, 'f-9');
+      expect(request.person.id, 'u-bob');
+      expect(request.person.name, 'Bob');
+      expect(request.status, FriendshipStatus.pending);
+      expect(request.iAmSender, isTrue);
+    });
+
+    test('an answer that is not a request is an unknown problem', () async {
+      for (final body in ['{}', '[]', '"ok"', '{"id": "x"}']) {
+        await expectLater(
+          _repositoryWith(FakeHttpAdapter.answers(201, body))
+              .sendRequest('u-bob', myId: 'me'),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.unknown,
+            ),
+          ),
+          reason: body,
+        );
+      }
+    });
+
+    test('a person that does not exist (400) is an invalid problem', () async {
+      final adapter = FakeHttpAdapter.answers(
+        400,
+        '{"receiver": ["Invalid pk \\"x\\" - object does not exist."]}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).sendRequest('x', myId: 'me'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.invalid,
+          ),
+        ),
+      );
+    });
+
+    test('a second request to the same person (the backend crashes: 500 '
+        'with a page of HTML) is a server problem', () async {
+      final adapter = FakeHttpAdapter.answers(
+        500,
+        '<html>IntegrityError</html>',
+        'text/html',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).sendRequest('u-bob', myId: 'me'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.server,
+          ),
+        ),
+      );
+    });
+
+    test('no server: the exception says so', () async {
+      await expectLater(
+        _repositoryWith(FakeHttpAdapter.down())
+            .sendRequest('u-bob', myId: 'me'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }

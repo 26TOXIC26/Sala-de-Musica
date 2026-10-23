@@ -289,6 +289,23 @@ void main() {
       expect(names(tester), hasLength(5));
     });
 
+    testWidgets('the x of the box empties it and shows everybody again', (
+      tester,
+    ) async {
+      await _open(tester);
+      await type(tester, 'Marcus');
+      expect(names(tester), hasLength(1));
+
+      await tester.tap(find.bySemanticsLabel('Clear'));
+      await tester.pump();
+
+      expect(names(tester), hasLength(5));
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        '',
+      );
+    });
+
     testWidgets('nobody found: one muted line under the box, and the tabs and '
         'the box stay', (tester) async {
       await _open(tester);

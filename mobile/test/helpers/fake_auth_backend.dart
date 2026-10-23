@@ -109,6 +109,52 @@ List<Map<String, Object?>> sampleFriendships() => [
   ),
 ];
 
+/// One public profile as `GET users/search/` and `GET users/{id}/` answer it for a
+/// stranger (read on 2026-10-24): the name, the picture, the public bio and the
+/// genres. (A friend also gets `friends_only_bio`.)
+Map<String, Object?> publicProfileRow({
+  required String id,
+  required String name,
+  String? avatar,
+  String bio = '',
+  List<String> genres = const [],
+}) {
+  return {
+    'id': id,
+    'display_name': name,
+    'avatar_url': avatar,
+    'public_bio': bio,
+    'music_preferences': genres,
+  };
+}
+
+/// The other users of the fake backend: the 4 of [sampleFriendships], and 2
+/// strangers (Finn and Gus).
+List<Map<String, Object?>> samplePeople() => [
+  publicProfileRow(
+    id: 'u-bob',
+    name: 'Bob Dylan',
+    bio: 'Rock, Indie and Jazz enthusiast',
+    genres: ['Rock', 'Jazz', 'Blues'],
+  ),
+  publicProfileRow(
+    id: 'u-dina',
+    name: 'dina Lopez',
+    avatar: 'https://example.com/dina.png',
+    bio: 'Bass player',
+    genres: ['Funk'],
+  ),
+  publicProfileRow(id: 'u-cara', name: 'Cara Nel', genres: ['Pop', 'Indie']),
+  publicProfileRow(id: 'u-eve', name: 'Eve Hart', bio: 'Vinyl only'),
+  publicProfileRow(
+    id: 'u-finn',
+    name: 'Finn Park',
+    bio: 'Late night selector',
+    genres: ['Deep House', 'Techno', 'Ambient'],
+  ),
+  publicProfileRow(id: 'u-gus', name: 'Gus Hill'),
+];
+
 /// The problems that the real backend finds in a `PATCH users/me/`, by field
 /// (the same sentences).
 Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
@@ -202,6 +248,25 @@ class FakeAuthBackend {
   /// Changes how `GET users/friendships/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? friendshipsAnswer;
 
+  /// The other users that `GET users/search/` can find (by name; never the user
+  /// who is logged in). A test changes it.
+  List<Map<String, Object?>> people = samplePeople();
+
+  /// The texts that `GET users/search/?q=` received, in order.
+  final List<String> searches = [];
+
+  /// Changes how `GET users/search/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? searchAnswer;
+
+  /// The ids that the user asked to be friends, in order (`POST users/friendships/`).
+  final List<String> requestsSent = [];
+
+  /// Changes how `POST users/friendships/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? sendAnswer;
+
+  /// The number of the next request that the user sends: `f-new-1`...
+  int _nextRequest = 1;
+
   /// The answers that the user gave to requests, as `accept f-3` or `reject f-3`.
   final List<String> answers = [];
 
@@ -294,6 +359,78 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(friendships), 200);
+    }
+
+    // The search of people: the people whose name has the text (the real backend
+    // also looks at the email), at most 20, never the user, nobody for an empty
+    // text.
+    if (options.path == 'users/search/' && options.method == 'GET') {
+      final text = '${options.queryParameters['q'] ?? ''}';
+      searches.add(text);
+      if (searchAnswer != null) return searchAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final wanted = text.trim().toLowerCase();
+      final found = wanted.isEmpty
+          ? <Map<String, Object?>>[]
+          : [
+              for (final person in people)
+                if (person['id'] != sampleUserId &&
+                    '${person['display_name']}'.toLowerCase().contains(wanted))
+                  person,
+            ];
+      return jsonAnswer(jsonEncode(found.take(20).toList()), 200);
+    }
+
+    // The user asks a person to be a friend. Like the real backend: the status of
+    // the body is ignored (PENDING), a receiver that does not exist is a 400, and
+    // a second request to the same person is a crash of the backend (500 with a
+    // page of HTML: the gap G21 of plan.md).
+    if (options.path == 'users/friendships/' && options.method == 'POST') {
+      if (sendAnswer != null) return sendAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final receiver = (options.data as Map)['receiver'];
+      requestsSent.add('$receiver');
+      final person = people.where((p) => p['id'] == receiver).firstOrNull;
+      if (person == null) {
+        return jsonAnswer(
+          '{"receiver": ["Invalid pk \\"$receiver\\" - object does not exist."]}',
+          400,
+        );
+      }
+      if (friendships.any(
+        (row) => row['sender'] == sampleUserId && row['receiver'] == receiver,
+      )) {
+        return ResponseBody.fromString(
+          '<html>IntegrityError</html>',
+          500,
+          headers: {
+            Headers.contentTypeHeader: ['text/html'],
+          },
+        );
+      }
+      final row = friendshipRow(
+        id: 'f-new-${_nextRequest++}',
+        senderId: sampleUserId,
+        senderName: '${profile['display_name']}',
+        receiverId: '$receiver',
+        receiverName: '${person['display_name']}',
+        receiverAvatar: person['avatar_url'] as String?,
+        status: 'PENDING',
+      );
+      friendships.add(row);
+      return jsonAnswer(jsonEncode(row), 201);
     }
 
     // The user answers a request: `accept` or `reject`. Like the real backend, only

@@ -7,8 +7,10 @@ import '../../app/theme/app_colors.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/friends_controller.dart';
 import '../../data/friends_data.dart';
+import '../../data/people_repository.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import 'find_people_view.dart';
 import 'friends_view.dart';
 import 'requests_view.dart';
 import 'sent_view.dart';
@@ -19,7 +21,8 @@ import 'sent_view.dart';
 /// is outside of the tabs (no bottom bar). It loads the friends the first time
 /// that it opens ([friendsProvider]): a cyan spinner while the call runs, the error
 /// banner with *Try again* when it fails (the same look as the Profile tab), and
-/// [FriendsView] when the friends are there.
+/// the open tab when the friends are there: [FriendsView], [RequestsView],
+/// [SentView] or [FindPeopleView].
 class FriendsPage extends ConsumerStatefulWidget {
   const FriendsPage({super.key});
 
@@ -28,12 +31,11 @@ class FriendsPage extends ConsumerStatefulWidget {
 }
 
 class _FriendsPageState extends ConsumerState<FriendsPage> {
-  /// The tab that is open: 0 *Friends*, 1 *Requests*, 2 *Sent*.
+  /// The tab that is open: 0 *Friends*, 1 *Requests*, 2 *Sent*, 3 *Find people*.
   int _tab = 0;
 
-  /// The tab *Find people* (3) comes with 2.15: until then a tap does nothing.
   void _selectTab(int index) {
-    if (index <= 2) setState(() => _tab = index);
+    if (index >= 0 && index <= 3) setState(() => _tab = index);
   }
 
   @override
@@ -102,13 +104,20 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           requestsCount: received.length,
           onTabSelected: _selectTab,
         );
+      case 3:
+        return FindPeopleView(
+          friends: data,
+          search: (query) => ref.read(peopleRepositoryProvider).search(query),
+          onAdd: notifier.sendRequest,
+          onAccept: notifier.accept,
+          onTabSelected: _selectTab,
+        );
     }
     return FriendsView(
       friends: friends,
       friendsCount: friends.length,
       requestsCount: received.length,
-      // The button does nothing until Find people exists (2.15).
-      onFindPeople: () {},
+      onFindPeople: () => _selectTab(3),
       onTabSelected: _selectTab,
     );
   }

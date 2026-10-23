@@ -141,4 +141,81 @@ void main() {
     expect(data.withStatus('3', FriendshipStatus.accepted), isNot(same(data)));
     expect(data.received, hasLength(3));
   });
+
+  group('how the user stands with a person', () {
+    // The ids of the rows are 'u-<id>' (see _row).
+    test('an accepted row: friends, whoever sent it', () {
+      expect(data.relationTo('u-1'), Relation.friends);
+      expect(data.relationTo('u-2'), Relation.friends);
+    });
+
+    test('a request that the user sent and nobody answered: requested', () {
+      expect(data.relationTo('u-6'), Relation.requested);
+    });
+
+    test('a request that the person refused: still requested (the user is '
+        'not told)', () {
+      expect(data.relationTo('u-8'), Relation.requested);
+    });
+
+    test('a request of the person that waits: asked', () {
+      expect(data.relationTo('u-3'), Relation.asked);
+    });
+
+    test('a request of the person that the user refused: nothing (the user '
+        'can ask them)', () {
+      expect(data.relationTo('u-9'), Relation.none);
+    });
+
+    test('a row of an unknown status that the user sent still exists, so the '
+        'user cannot ask again; a person with no row: nothing', () {
+      expect(data.relationTo('u-10'), Relation.requested);
+      expect(data.relationTo('u-nobody'), Relation.none);
+      expect(const FriendsData([]).relationTo('u-1'), Relation.none);
+    });
+
+    test('two rows with the same person: friends wins over everything, then '
+        'requested over asked, in any order', () {
+      final sent = _row('s', 'X', FriendshipStatus.pending);
+      final asked = Friendship(
+        id: 'a',
+        person: const Person(id: 'u-s', name: 'X'),
+        status: FriendshipStatus.pending,
+        iAmSender: false,
+      );
+      final accepted = Friendship(
+        id: 'c',
+        person: const Person(id: 'u-s', name: 'X'),
+        status: FriendshipStatus.accepted,
+        iAmSender: false,
+      );
+      expect(FriendsData([sent, asked]).relationTo('u-s'), Relation.requested);
+      expect(FriendsData([asked, sent]).relationTo('u-s'), Relation.requested);
+      expect(
+        FriendsData([sent, asked, accepted]).relationTo('u-s'),
+        Relation.friends,
+      );
+      expect(FriendsData([accepted, sent]).relationTo('u-s'), Relation.friends);
+    });
+
+    test('requestFrom gives the waiting request of a person, or null', () {
+      expect(data.requestFrom('u-3')!.id, '3');
+      expect(data.requestFrom('u-9'), isNull);
+      expect(data.requestFrom('u-6'), isNull);
+      expect(data.requestFrom('u-1'), isNull);
+    });
+  });
+
+  test('withRow adds a row (a new request) and does not change the old '
+      'data', () {
+    final request = _row('n', 'Newbie', FriendshipStatus.pending);
+
+    final next = data.withRow(request);
+
+    // (Gus and Finn have a date; the new request has none, so it comes last.)
+    expect(next.sent.map((row) => row.id), ['7', '6', 'n']);
+    expect(next.relationTo('u-n'), Relation.requested);
+    expect(data.relationTo('u-n'), Relation.none);
+    expect(data.rows, hasLength(10));
+  });
 }

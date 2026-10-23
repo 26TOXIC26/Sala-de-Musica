@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.14)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.15)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -59,7 +59,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.11 | Friends (l-look) | `c854366` | 1451 |
 | 2.12 | Friends live (`GET users/friendships/`) | `a218136` | 1505 |
 | 2.13 | Friends: tabs Requests w Sent (look w live) | `e8d49a1` | 1581 |
-| 2.14 | [BACKEND] Friend request tampering (G2) | «2.14 [BACKEND] Friend requests: no PUT or PATCH» (chof `git log`) | 1581 (w 48 f backend) |
+| 2.14 | [BACKEND] Friend request tampering (G2) | `5f1e302` | 1581 (w 48 f backend) |
+| 2.15 | Friends: Find people (look w live) | «2.15 Friends: find people» (chof `git log`) | 1691 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1882,6 +1883,38 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.15: Find people (look w live)
+
+**Chno bghina**: tab **Find people** f page Friends. 3andk search box (b l-magnifier, w x sghir mli kayn chi 7arf). Kat-ktb smiya wla email, w kat-tl3 cartes dyal nas: tswira, smiya, bio qsira, awl 2 genres, w mn l-limn bouton wla pill: **Add friend**, **Request sent**, **Friends** (w **Accept** ila howa li sifet-lk talab).
+
+**Achno tzad**
+- `GET users/search/?q=...` (`PeopleRepository.search`). L-backend kay-qelleb 3la smiya **w l-email**, kay3ti 20 b l-aktar, w ma-kay-3tikch nta.
+- L-search kat-bda mli kat-wqqef 400 ms mn l-ktaba (wla dghet l-bouton search dyal l-clavier). Ila l-box khawya ma-kat-sifet walou. Jawab dyal search 9dima li wsl mor search jdida **kayt-m7a** (b 3addad, b7al rule 16).
+- L-bouton f kol carte kay-ji mn l-friendships li l-page 3ndha (`FriendsData.relationTo`), bla call zayd: ma-kayn walou → **Add friend**; nta sifti (mazal wla t-refuza) → **Request sent**; howa sifet-lk → **Accept**; sdaqa → **Friends** (khdar).
+- **Add friend** = `POST users/friendships/ {receiver}`. L-jawab howa row jdida: kat-d5ol f l-data nfs l-wa9t, donc l-carte kat-9ol **Request sent**, w tab **Sent** fih dak chakhs, bla `GET` jdid.
+- Jdid f code: `UserProfile` (model dyal chi user akhor), `FriendsController.sendRequest`, `Relation` (none, friends, requested, asked), `PersonCard`, `FindPeopleView`.
+- `AppTextField(clearable: true)`: x sghir li kay-mseh l-box (7ta box dyal tab Friends 3ndha).
+- Figma ma-fihch: l-box khawya, l-wait, "ma-l9ina 7ta wa7ed", l-error. L-app dar jomal sghar, spinner, w banner m3a **Try again**.
+- Tests: **1691** (men 1581): 110 jdad.
+
+**Achno tsl7 / l9ina**
+1. 103 kssra: 99 tfshlo mn l-lowl, 3 ma-tfshlosh: name 3la 2 stoura (zdt test), w 2 tests dyal "jawab mt2khkhar" kano kay-chofo l-ecran qbel ma-y3awd yrsm (sl7thom: kay-tsenno redraw). W wa7da ma-kat-bddl walou f l-ecran (3addad li l-ecran ma-kay9rach) → 7aydtha mn l-code.
+2. **G21 (jdid f backend)**: ila sifti talab 2 mrat l nfs l-chakhs, l-backend kay-dir **500** (page HTML, `IntegrityError`). W l-ittijah l-akhor ma-t-checkach: Bob sifet talab l Alice w homa sdaqa deja → **201** (l-row dyal t-tjriba tm7at). L-app ma-kat-siftha-ch (carte dyal chi wa7ed 3ndo row ma-fiha-ch Add friend). N-sle7ouha? (chof "L-7ajat").
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run`. Dkhl b alice → Profile → Friends → **Find people**. Ktb `bob`: kat-tban carte dyal Bob b **Friends** (sdi9ha).
+2. B user jdid: Register → Verify → Log in → Friends → Find people → `bob` → **Add friend** → **Request sent**. Dkhl b bob: Friends → **Requests 1**: kat-chouf talab dyalo.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Figma `17:49097`, **44 mn 44**): b 4 users dyal tjriba b7al 4 dyal Figma (Julian K., Sara Chen, Devon Vance, Elena Rostova) l-cartes f `y` 202, 334, 460, 586, 3rd 350 w tol 120/114/114/120, l-bouton Add friend 85×32, w l-page (bla avatars, tabs w ktaba dyal l-box) t-khtalf b **1.49 mn 255** 3la Figma. User jdid (Nina Newbie) ktb `bob` w dghet Add friend: l-carte 9alt **Request sent**; f DB `Nina Newbie -> Bob Dylan PENDING`; call wa7ed `POST` jawb 201; bob chaf **Requests 1**. Backend mtfi: banner m3a **Try again**, w Try again jab Julian. L-users dyal t-tjriba tm7aw; sdaqa alice↔bob b9at `ACCEPTED`.
+
+**Kelmat jdad**
+- **debounce**: tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search.
+- **stale answer (jawab 9dim)**: jawab dyal search 9dima li wsl mor search jdida; kan-m7iwh.
+- **IntegrityError (500)**: DB kat-refuza row mkarra; l-backend ma-9bdhach, jawb 500.
+- **equivalent mutant**: kssra li l-user ma-kay-chouf-ha; kan-7aydou l-code li kan-jarbo.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1939,7 +1972,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `c854366` | 2.11 Friends: page (look) |
 | `a218136` | 2.12 Friends: live list |
 | `e8d49a1` | 2.13 Friends: requests and sent |
-| (had l-commit) | 2.14 [BACKEND] Friend requests: no PUT or PATCH |
+| `5f1e302` | 2.14 [BACKEND] Friend requests: no PUT or PATCH |
+| (had l-commit) | 2.15 Friends: find people |
 
 ---
 
@@ -1969,6 +2003,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
 | G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
 | G20 | **[BACKEND]** `PATCH users/me/` ma-kaychecki-ch bzaf: `music_preferences` kay-9bel string, ar9am, objet wla 100 genre; `avatar_url` kay-9bel `ftp://`; l-3 ktaba kay-9blo 10 000 7arf. L-app kat-7mi rassha (kat-nddaf, kat-sift ghir s7i7, w kat-wqqef l-public bio f 300). N-sle7ou l-backend? | `plan.md` G20 |
+| G21 | **[BACKEND]** `POST users/friendships/` 2 mrat l nfs l-chakhs = **500** (`IntegrityError`), w l-ittijah l-akhor ma-t-checkach (Bob sifet talab l Alice w homa sdaqa → **201**). N-sle7ou (n-qelbo 3la row bin joj f ay ittijah, 400 m3a jomla, w test)? L-app daba ma-kat-siftha-ch. | `plan.md` 7 (G21) |
 | 2.10 | Mli kat-dghet s-sahm w 3ndk tbdilat ma-tsifthach, **kayt-m7aw bla so2al** (Figma ma-fihch "Discard changes?"). N-zido so2al? | `plan.md` 4.6 |
 | 2.5 | **Link Google** tfat: l-backend ma-3ndouch Google sign-in mfa3el. Mli y-khdem, n-rj3ou l 2.5 (l-bouton "Link" f Settings w l-carte "Linked"). | `plan.md` 2.5 |
 | C7 | **[BACKEND]** `requirements.txt` ma-3ndouch versions m7ddda (`>=`): mli l-image tbni mn jdid, kay-jib **a7dath** versions (wqe3 f 23/10/2026). N-thabbtou l-versions (`pip freeze`) 9bl l-demo? | `plan.md` 7 (C7) |
@@ -2129,3 +2164,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **`PATCH`** | request li kay-bddl ghir l-chamoup li 3titi (mashi l-profile kamel). |
 | **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
 | **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |
+| **debounce** | tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search. |
+| **stale answer** | jawab dyal call 9dim li wsl mor call jdid; kan-m7iwh bach ma-yt-ghllt-ch l-ecran. |
+| **`Relation`** | kifach nta m3a chakhs: ma-kayn walou, sdaqa, sifti-lo, wla howa sifet-lk. |
+| **`clearable`** | l-box 3ndha x sghir li kay-mseh l-ktaba. |
+| **`IntegrityError`** | DB kat-refuza row li kat-khalef 9ay3ida (b7al unique); mli l-backend ma-kay-9bdhach, kay-jib 500. |

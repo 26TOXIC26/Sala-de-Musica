@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
+import 'package:app/features/friends/find_people_view.dart';
 import 'package:app/features/friends/friends_page.dart';
+import 'package:app/features/friends/person_card.dart';
 import 'package:app/features/friends/friends_view.dart';
 import 'package:app/features/friends/requests_view.dart';
 import 'package:app/features/friends/sent_view.dart';
@@ -17,6 +19,7 @@ import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:app/shared/widgets/empty_state.dart';
 import 'package:app/shared/widgets/person_row.dart';
 import 'package:app/shared/widgets/small_pill_button.dart';
+import 'package:app/shared/widgets/status_pill.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -336,15 +339,211 @@ void main() {
       expect(backend.friendshipsCalls, 1);
     });
 
-    testWidgets('Find people does nothing yet (its page comes in 2.15)', (
-      tester,
-    ) async {
+    testWidgets('Find people opens the search (its look and its calls are '
+        'in the next group)', (tester) async {
       await _open(tester, _backend());
 
       await goTo(tester, 'Find people');
 
-      expect(find.text('Bob Dylan'), findsOneWidget);
-      expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).selectedIndex, 0);
+      expect(find.byType(FindPeopleView), findsOneWidget);
+      expect(find.text('Bob Dylan'), findsNothing);
+      expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).selectedIndex, 3);
+    });
+  });
+
+  group('Find people (mini phase 2.15)', () {
+    Future<void> openSearch(
+      WidgetTester tester,
+      FakeAuthBackend backend,
+    ) async {
+      await _open(tester, backend);
+      await tester.tap(find.text('Find people'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Types in the box and waits for the search and its answer.
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the box is empty and the backend is not asked', (
+      tester,
+    ) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Search for people by name or email.'), findsOneWidget);
+      expect(backend.searches, isEmpty);
+    });
+
+    testWidgets('a search asks GET users/search/?q= and shows the people', (
+      tester,
+    ) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+
+      await search(tester, 'finn');
+
+      expect(backend.searches, ['finn']);
+      expect(find.byType(PersonCard), findsOneWidget);
+      expect(find.text('Finn Park'), findsOneWidget);
+      expect(find.text('Late night selector'), findsOneWidget);
+      expect(find.text('Deep House'), findsOneWidget);
+      expect(find.text('Techno'), findsOneWidget);
+      expect(find.text('Ambient'), findsNothing);
+      expect(find.text('Add friend'), findsOneWidget);
+    });
+
+    testWidgets('Add friend: POST users/friendships/, the card says Request '
+        'sent, the tab Sent shows the person, and nothing is loaded again', (
+      tester,
+    ) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+      await search(tester, 'finn');
+
+      await tester.tap(find.text('Add friend'));
+      await tester.pumpAndSettle();
+
+      expect(backend.requestsSent, ['u-finn']);
+      expect(find.text('Request sent'), findsOneWidget);
+      expect(find.text('Add friend'), findsNothing);
+      await tester.tap(find.text('Sent'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 people have not answered yet.'), findsNothing);
+      expect(find.text('1 person has not answered yet.'), findsOneWidget);
+      expect(find.text('Finn Park'), findsOneWidget);
+      expect(backend.friendshipsCalls, 1);
+    });
+
+    testWidgets('each person shows how the user stands with them: Friends, '
+        'Accept, Request sent, Add friend', (tester) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+
+      // "a" is in the 5 names Bob Dylan, dina Lopez, Cara Nel, Eve Hart and
+      // Finn Park (Gus Hill has no "a").
+      await search(tester, 'a');
+
+      expect(find.byType(PersonCard), findsNWidgets(5));
+      expect(find.widgetWithText(StatusPill, 'Friends'), findsNWidgets(2));
+      expect(find.widgetWithText(SmallPillButton, 'Accept'), findsOneWidget);
+      // Eve refused the request of the user: the user only sees "Request sent".
+      expect(find.text('Request sent'), findsOneWidget);
+      expect(
+        find.widgetWithText(SmallPillButton, 'Add friend'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Accept on the card of a person who asked: POST accept, and '
+        'the tab Friends says 3', (tester) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+      await search(tester, 'cara');
+
+      await tester.tap(find.widgetWithText(SmallPillButton, 'Accept'));
+      await tester.pumpAndSettle();
+
+      expect(backend.answers, ['accept f-3']);
+      expect(find.widgetWithText(StatusPill, 'Friends'), findsOneWidget);
+      expect(tester.widget<AppTabBar>(find.byType(AppTabBar)).labels, [
+        'Friends 3',
+        'Requests',
+        'Sent',
+        'Find people',
+      ]);
+    });
+
+    testWidgets('the user is never in the results (the backend leaves them '
+        'out)', (tester) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+
+      await search(tester, 'maya');
+
+      expect(backend.searches, ['maya']);
+      expect(find.text('No people match your search.'), findsOneWidget);
+      expect(find.byType(PersonCard), findsNothing);
+    });
+
+    testWidgets('the server is off: the banner, and Try again searches '
+        'again', (tester) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+      backend.searchAnswer = _serverIsOff;
+
+      await search(tester, 'finn');
+
+      expect(find.byType(AppBanner), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.byType(PersonCard), findsNothing);
+      backend.searchAnswer = null;
+
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(backend.searches, ['finn', 'finn']);
+      expect(find.byType(AppBanner), findsNothing);
+      expect(find.text('Finn Park'), findsOneWidget);
+    });
+
+    testWidgets('the backend refuses the request: a snack bar, and the card '
+        'still says Add friend', (tester) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+      await search(tester, 'finn');
+      backend.sendAnswer = (options) async => ResponseBody.fromString(
+        '<html>IntegrityError</html>',
+        500,
+        headers: {
+          Headers.contentTypeHeader: ['text/html'],
+        },
+      );
+
+      await tester.tap(find.text('Add friend'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Add friend'), findsOneWidget);
+      expect(find.text('Request sent'), findsNothing);
+    });
+
+    testWidgets('the button of the empty state opens the search', (
+      tester,
+    ) async {
+      final backend = _backend()..friendships = [];
+      await _open(tester, backend);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(EmptyState),
+          matching: find.text('Find people'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FindPeopleView), findsOneWidget);
+      expect(find.text('No friends yet'), findsNothing);
+    });
+
+    testWidgets('leaving the tab and coming back gives an empty box', (
+      tester,
+    ) async {
+      final backend = _backend();
+      await openSearch(tester, backend);
+      await search(tester, 'finn');
+
+      await tester.tap(find.text('Friends 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Find people'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Finn Park'), findsNothing);
+      expect(find.text('Search for people by name or email.'), findsOneWidget);
     });
   });
 

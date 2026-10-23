@@ -15,8 +15,8 @@ import 'friends_tabs.dart';
 /// (`17:49185`), 350 wide. The parts are 20 apart (56 before the empty state, which
 /// has its own 44 above); the rows are 12 apart.
 ///
-/// The tab *Friends* is the open one. The other 3 tabs and the button of the empty
-/// state do nothing yet: their pages come in 2.13 and 2.15.
+/// The tab *Friends* is the open one. The other tabs and the button of the empty
+/// state send the user to the page of the tab ([onTabSelected], [onFindPeople]).
 ///
 /// The search box filters the friends by name as the user types (the case does not
 /// matter, and the spaces around the text do not count). Figma has no look for a
@@ -98,6 +98,7 @@ class _FriendsViewState extends State<FriendsView> {
             controller: _search,
             hintText: 'Search friends',
             leadingIconAsset: 'assets/icons/search.svg',
+            clearable: true,
             textInputAction: TextInputAction.search,
             autocorrect: false,
             onChanged: (_) => setState(() {}),

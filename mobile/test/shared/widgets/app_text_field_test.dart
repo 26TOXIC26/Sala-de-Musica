@@ -947,6 +947,198 @@ void main() {
     });
   });
 
+  group('the x of a clearable field (Figma: Search friends with a text)', () {
+    late TextEditingController controller;
+    late List<String> changes;
+
+    Future<void> open(
+      WidgetTester tester, {
+      String text = '',
+      bool enabled = true,
+    }) async {
+      controller = TextEditingController(text: text);
+      addTearDown(controller.dispose);
+      changes = [];
+      await tester.pumpWidget(
+        _page(
+          AppTextField(
+            controller: controller,
+            hintText: 'Search people',
+            leadingIconAsset: 'assets/icons/search.svg',
+            clearable: true,
+            enabled: enabled,
+            onChanged: changes.add,
+          ),
+        ),
+      );
+    }
+
+    Finder x() => find.bySemanticsLabel('Clear');
+
+    testWidgets('no text: no x, and the box ends with its usual 14 pixels', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(x(), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AppTextField),
+          matching: find.byType(SvgPicture),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getRect(find.byType(EditableText)).right, 350 - 14);
+    });
+
+    testWidgets('a text: the x is 16, soft, 16 from the right edge, in the '
+        'middle', (tester) async {
+      await open(tester, text: 'ale');
+
+      final icon = find.byWidgetPredicate(
+        (widget) =>
+            widget is SvgPicture &&
+            widget.bytesLoader.toString().contains('x_16.svg'),
+      );
+      expect(tester.getRect(icon), const Rect.fromLTWH(318, 16, 16, 16));
+      expect(
+        tester.widget<SvgPicture>(icon).colorFilter,
+        const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+      );
+      // 8 pixels between the text and the x (the button is 40 wide).
+      expect(tester.getRect(find.byType(EditableText)).right, 350 - 40);
+    });
+
+    testWidgets('the x shows while the user types and goes when the text '
+        'is gone', (tester) async {
+      await open(tester);
+
+      await tester.enterText(find.byType(TextField), 'a');
+      await tester.pump();
+      expect(x(), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump();
+      expect(x(), findsNothing);
+    });
+
+    testWidgets('a tap on the x empties the box, tells onChanged, and keeps '
+        'the cursor in the box', (tester) async {
+      await open(tester, text: 'ale');
+
+      await tester.tap(x());
+      await tester.pump();
+
+      expect(controller.text, '');
+      expect(changes, ['']);
+      expect(x(), findsNothing);
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('the x is a button for a screen reader', (tester) async {
+      await open(tester, text: 'ale');
+      final handle = tester.ensureSemantics();
+
+      expect(
+        tester.getSemantics(x()),
+        isSemantics(
+          label: 'Clear',
+          isButton: true,
+          hasTapAction: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a field that is not clearable never shows an x', (
+      tester,
+    ) async {
+      final plain = TextEditingController(text: 'ale');
+      addTearDown(plain.dispose);
+      await tester.pumpWidget(_page(AppTextField(controller: plain)));
+
+      expect(find.bySemanticsLabel('Clear'), findsNothing);
+    });
+
+    testWidgets('a clearable field needs a controller', (tester) async {
+      expect(
+        () => AppTextField(clearable: true),
+        throwsA(isA<AssertionError>()),
+      );
+    });
+
+    testWidgets('the text changed from the code shows or hides the x', (
+      tester,
+    ) async {
+      await open(tester);
+
+      controller.text = 'x';
+      await tester.pump();
+      expect(x(), findsOneWidget);
+
+      controller.clear();
+      await tester.pump();
+      expect(x(), findsNothing);
+    });
+
+    testWidgets('another controller is followed (the old one is let go)', (
+      tester,
+    ) async {
+      final first = TextEditingController();
+      final second = TextEditingController(text: 'b');
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      Widget field(TextEditingController c) =>
+          _page(AppTextField(controller: c, clearable: true));
+      await tester.pumpWidget(field(first));
+      expect(find.bySemanticsLabel('Clear'), findsNothing);
+
+      await tester.pumpWidget(field(second));
+      expect(find.bySemanticsLabel('Clear'), findsOneWidget);
+
+      first.text = 'zzz';
+      await tester.pump();
+      second.clear();
+      await tester.pump();
+      expect(find.bySemanticsLabel('Clear'), findsNothing);
+
+      // The old controller is let go: when the field is gone, it can change.
+      await tester.pumpWidget(const SizedBox());
+      first.text = 'again';
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('when the field is gone, its controller can change with no '
+        'error', (tester) async {
+      await open(tester, text: 'ale');
+
+      await tester.pumpWidget(const SizedBox());
+      controller.text = 'other';
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a field that is off cannot be emptied by the x', (
+      tester,
+    ) async {
+      await open(tester, text: 'ale', enabled: false);
+
+      await tester.tap(x(), warnIfMissed: false);
+      await tester.pump();
+
+      expect(controller.text, 'ale');
+      expect(changes, isEmpty);
+    });
+  });
+
   group('a locked field (Figma: the variant Email)', () {
     Widget locked({String text = 'maya@studio.cc'}) {
       return _page(

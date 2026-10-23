@@ -5,6 +5,7 @@ import 'friends_data.dart';
 import 'friends_repository.dart';
 import 'friendship.dart';
 import 'my_profile_controller.dart';
+import 'person.dart';
 
 /// The friendships of the user who is logged in, as [FriendsData]: the friends,
 /// the requests that wait for an answer, and the requests that the user sent.
@@ -44,6 +45,20 @@ class FriendsController extends AsyncNotifier<FriendsData> {
 
   Future<FriendsData> _load(FriendsRepository repository, String myId) async {
     return FriendsData(await repository.fetchFriendships(myId: myId));
+  }
+
+  /// The user asks [person] to be a friend: the new request is in the data (and in
+  /// the tab *Sent*) at once. Throws an [ApiException] when the backend refuses.
+  Future<void> sendRequest(Person person) async {
+    final build = _builds;
+    final repository = ref.read(friendsRepositoryProvider);
+    final myId = ref.read(myProfileProvider).requireValue.id;
+    final request = await repository.sendRequest(person.id, myId: myId);
+    // The user may have logged out while we waited (rule 16 of plan 4.4).
+    if (!ref.mounted || build != _builds) return;
+    final data = state.value;
+    if (data == null) return;
+    state = AsyncData(data.withRow(request));
   }
 
   /// The user accepts a request: the person becomes a friend at once.
