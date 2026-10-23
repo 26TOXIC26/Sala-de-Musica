@@ -866,6 +866,87 @@ void main() {
     });
   });
 
+  group('a field with an icon before the text (Figma: Search friends)', () {
+    Widget search({TextEditingController? controller}) {
+      return _page(
+        AppTextField(
+          controller: controller,
+          hintText: 'Search friends',
+          leadingIconAsset: 'assets/icons/search.svg',
+        ),
+      );
+    }
+
+    testWidgets('the box is 48 high, and has no label above it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(search());
+
+      expect(tester.getSize(find.byType(AppTextField)), const Size(350, 48));
+      expect(tester.getRect(_box()), const Rect.fromLTWH(0, 0, 350, 48));
+    });
+
+    testWidgets('the icon is 18, soft, 16 from the left, in the middle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(search());
+
+      final icon = find.descendant(
+        of: find.byType(AppTextField),
+        matching: find.byType(SvgPicture),
+      );
+      expect(tester.getRect(icon), const Rect.fromLTWH(16, 15, 18, 18));
+      final picture = tester.widget<SvgPicture>(icon);
+      expect(
+        picture.bytesLoader.toString(),
+        contains('assets/icons/search.svg'),
+      );
+      expect(
+        picture.colorFilter,
+        const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+      );
+    });
+
+    testWidgets('the text starts 10 after the icon (at 44)', (tester) async {
+      final controller = TextEditingController(text: 'Maya');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(search(controller: controller));
+
+      expect(tester.getRect(find.byType(EditableText)).left, 44);
+    });
+
+    testWidgets('the hint shows while the box is empty, and the user can '
+        'type', (tester) async {
+      await tester.pumpWidget(search());
+      expect(find.text('Search friends'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Ju');
+      await tester.pump();
+
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'Ju',
+      );
+    });
+
+    testWidgets('a field without an icon starts its text at 16', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(AppTextField(controller: TextEditingController(text: 'Maya'))),
+      );
+
+      expect(tester.getRect(find.byType(EditableText)).left, 16);
+      expect(
+        find.descendant(
+          of: find.byType(AppTextField),
+          matching: find.byType(SvgPicture),
+        ),
+        findsNothing,
+      );
+    });
+  });
+
   group('a locked field (Figma: the variant Email)', () {
     Widget locked({String text = 'maya@studio.cc'}) {
       return _page(

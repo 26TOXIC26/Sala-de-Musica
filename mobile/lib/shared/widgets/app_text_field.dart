@@ -51,6 +51,7 @@ class AppTextField extends StatefulWidget {
     this.autofocus = false,
     this.enabled = true,
     this.isLocked = false,
+    this.leadingIconAsset,
     this.minLines = 1,
     this.maxLines = 1,
     this.maxLength,
@@ -115,6 +116,11 @@ class AppTextField extends StatefulWidget {
   /// page), and a small lock sits on the right. Unlike [enabled] `false` the
   /// field looks normal: it is a fact, not a field that is off.
   final bool isLocked;
+
+  /// An SVG file of `assets/icons` shown inside the box, before the text: the
+  /// magnifier of a search box (Figma: the variant *Search friends*, 18 pixels, 16
+  /// from the edge, 10 before the text). Only a field of one line has it.
+  final String? leadingIconAsset;
 
   /// The number of lines that a **text area** shows at least, and at most (it
   /// grows with the text up to [maxLines], then scrolls). With the default 1 and
@@ -303,6 +309,18 @@ class _AppTextFieldState extends State<AppTextField> {
       child: Row(
         children: [
           const SizedBox(width: 16),
+          if (widget.leadingIconAsset != null) ...[
+            SvgPicture.asset(
+              widget.leadingIconAsset!,
+              width: 18,
+              height: 18,
+              colorFilter: const ColorFilter.mode(
+                AppColors.textSoft,
+                BlendMode.srcIn,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(child: _buildTextField()),
           if (widget.isPassword)
             _buildEye()

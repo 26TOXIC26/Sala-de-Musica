@@ -171,4 +171,119 @@ void main() {
       greaterThan(100),
     );
   });
+
+  group('the row Friends (the way to the Friends page)', () {
+    Widget withRow({VoidCallback? onOpen}) {
+      return MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 350,
+              child: FriendsOnlyCard(bio: _bio, onOpenFriends: onOpen),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Finder row() =>
+        find.ancestor(of: find.text('Friends'), matching: find.byType(InkWell));
+
+    testWidgets('there is no row without a way to open the page', (
+      tester,
+    ) async {
+      await tester.pumpWidget(withRow());
+
+      expect(find.text('Friends'), findsNothing);
+      expect(find.byType(InkWell), findsNothing);
+    });
+
+    testWidgets('the row has the name, a line that says what is behind it, '
+        'the icon and an arrow', (tester) async {
+      await tester.pumpWidget(withRow(onOpen: () {}));
+
+      expect(find.text('Friends'), findsOneWidget);
+      expect(
+        find.text('Your friends, requests and people to add'),
+        findsOneWidget,
+      );
+      final icons = tester
+          .widgetList<SvgPicture>(
+            find.descendant(of: row(), matching: find.byType(SvgPicture)),
+          )
+          .map((icon) => icon.bytesLoader.toString())
+          .toList();
+      expect(icons.first, contains('assets/icons/users_20.svg'));
+      expect(icons.last, contains('assets/icons/chevron_right.svg'));
+    });
+
+    testWidgets('the row is the dark box of the other rows, 16 under the text '
+        'box, with the same 8 inside', (tester) async {
+      await tester.pumpWidget(withRow(onOpen: () {}));
+
+      final text = tester.getRect(find.byType(ProfileTextBox));
+      final box = tester.getRect(
+        find.ancestor(of: row(), matching: find.byType(DecoratedBox)).first,
+      );
+      expect(box.left, 16);
+      expect(box.width, 318);
+      expect(box.top, text.bottom + 8);
+      // 8 + the two lines of 16 + 8.
+      expect(box.height, 48);
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: row(),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(decoration.color, AppColors.surfaceTextField);
+      expect(decoration.borderRadius, BorderRadius.circular(8));
+      // The card ends 16 under the row.
+      expect(tester.getSize(_card).height, closeTo(box.bottom + 16, 0.01));
+    });
+
+    testWidgets('a tap anywhere on the row opens the page', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(withRow(onOpen: () => taps++));
+
+      await tester.tap(find.text('Friends'));
+      await tester.tap(find.text('Your friends, requests and people to add'));
+      await tester.tapAt(
+        tester.getRect(row()).centerRight - const Offset(10, 0),
+      );
+
+      expect(taps, 3);
+    });
+
+    testWidgets('a screen reader finds one button that says what it opens', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(withRow(onOpen: () {}));
+
+      expect(
+        find.bySemanticsLabel(
+          'Friends. Your friends, requests and people to add.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(
+            'Friends. Your friends, requests and people to add.',
+          ),
+        ),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      handle.dispose();
+    });
+  });
 }

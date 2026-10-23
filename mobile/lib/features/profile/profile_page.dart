@@ -122,7 +122,10 @@ class ProfilePage extends ConsumerWidget {
         genres: profile.musicPreferences,
       ),
       const SizedBox(height: 16),
-      FriendsOnlyCard(bio: profile.friendsOnlyBio),
+      FriendsOnlyCard(
+        bio: profile.friendsOnlyBio,
+        onOpenFriends: () => context.go(AppRoutes.friends),
+      ),
       const SizedBox(height: 16),
       PrivateVaultCard(
         notes: profile.privateNotes,

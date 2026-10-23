@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+
+import '../../data/person.dart';
+import '../../shared/widgets/app_tab_bar.dart';
+import '../../shared/widgets/app_text_field.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/person_row.dart';
+
+/// The inside of the Friends page: the tabs, the search box, and the friends (or
+/// the empty state when there are none).
+///
+/// Figma: "Music Room — Friends" (`17:48989`) and "Music Room — Friends (empty)"
+/// (`17:49185`), 350 wide. The parts are 20 apart (56 before the empty state, which
+/// has its own 44 above); the rows are 12 apart.
+///
+/// The tab *Friends* is the open one. The other 3 tabs and the button of the empty
+/// state do nothing yet: their pages come in 2.13 and 2.15.
+class FriendsView extends StatefulWidget {
+  const FriendsView({
+    super.key,
+    required this.friends,
+    required this.friendsCount,
+    this.requestsCount,
+    required this.onFindPeople,
+  });
+
+  /// The friends to show, in this order.
+  final List<Person> friends;
+
+  /// The number in the tab *Friends 12*.
+  final int friendsCount;
+
+  /// The number in the tab *Requests 2*, or `null` when the app does not know it
+  /// (the tab then says only *Requests*).
+  final int? requestsCount;
+
+  /// The button *Find people* of the empty state.
+  final VoidCallback onFindPeople;
+
+  @override
+  State<FriendsView> createState() => _FriendsViewState();
+}
+
+class _FriendsViewState extends State<FriendsView> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final requests = widget.requestsCount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppTabBar(
+          labels: [
+            'Friends ${widget.friendsCount}',
+            requests == null ? 'Requests' : 'Requests $requests',
+            'Sent',
+            'Find people',
+          ],
+          selectedIndex: 0,
+        ),
+        if (widget.friends.isEmpty) ...[
+          const SizedBox(height: 56),
+          EmptyState(
+            iconAsset: 'assets/icons/users_40.svg',
+            title: 'No friends yet',
+            message: 'Find people who like the same music.',
+            actionLabel: 'Find people',
+            onAction: widget.onFindPeople,
+          ),
+        ] else ...[
+          const SizedBox(height: 20),
+          AppTextField(
+            controller: _search,
+            hintText: 'Search friends',
+            leadingIconAsset: 'assets/icons/search.svg',
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+          ),
+          const SizedBox(height: 20),
+          for (var index = 0; index < widget.friends.length; index++) ...[
+            if (index > 0) const SizedBox(height: 12),
+            PersonRow(
+              name: widget.friends[index].name,
+              image: _pictureOf(widget.friends[index]),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+ImageProvider? _pictureOf(Person person) {
+  final url = person.avatarUrl;
+  return url == null ? null : NetworkImage(url);
+}

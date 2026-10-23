@@ -1,6 +1,7 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/friends/friends_page.dart';
 import 'package:app/features/profile/edit_profile_page.dart';
 import 'package:app/features/profile/friends_only_card.dart';
 import 'package:app/features/profile/private_vault_card.dart';
@@ -283,6 +284,22 @@ void main() {
   });
 
   group('the buttons', () {
+    testWidgets('the row Friends of the Friends-Only card opens the Friends '
+        'page, and its arrow comes back here', (tester) async {
+      await _openProfile(tester, size: const Size(390, 1200));
+
+      await tester.tap(find.text('Friends'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FriendsPage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsNothing);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+    });
+
     testWidgets('the gear opens Settings, and Settings comes back here', (
       tester,
     ) async {

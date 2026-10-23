@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.10)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.11)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -55,7 +55,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.7 | Profile: Friends-Only w Private Vault (look) | `7bcc89f` | 1117 |
 | 2.8 | Profile live (`GET users/me/`) | `b3b29a0` | 1170 |
 | 2.9 | Edit profile (l-look) | `cf0942b` | 1290 |
-| 2.10 | Edit profile live (`PATCH users/me/`) | «2.10 Profile: edit page live» (chof `git log`) | 1383 |
+| 2.10 | Edit profile live (`PATCH users/me/`) | `54dbfc0` | 1383 |
+| 2.11 | Friends (l-look) | «2.11 Friends: page (look)» (chof `git log`) | 1451 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1770,6 +1771,34 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.11: Friends (l-look)
+
+**Chno bghina**: page jdida **Friends** (`/profile/friends`) kat-ban b7al Figma: l-**tabs** (Friends 12 / Requests 2 / Sent / Find people), **search box**, l-lista dyal s-sa7ab (kol wa7ed f row), w ila ma-kayn hta sa7eb: **empty state** ("No friends yet" m3a bouton "Find people"). Daba kat-wri 5 smiyat dyal Figma (sample); f 2.12 kay-jiw s-sa7ab l-7a9i9iyin.
+
+**Achno tzad**
+- Widgets jdad (shared): **`AppTabBar`** (tabs b khat 2px te7t l-mftoh), **`EmptyState`** (dayra kbira m3a icon, titre, jomla w bouton), **`PersonRow`** (row dyal chakhs: tswira 44, smiya, sahm), w **`AppTextField`** daba kay-9bel **icon qbl l-ktaba** (l-loupe dyal search).
+- `FriendsPage` w `FriendsView`, `Person` (id, smiya, tswira), 2 icons jdad (`search`, `users_40`).
+- **Tari9 l-page**: Figma ma-fihch tari9 l-Friends. Zedt **row "Friends"** f a5er l-carte "Friends-Only Circle" dyal Profile (blast l-switch li ma-kan-ch 3ndna). **Mn 3ndi**: ila bghiti blasa okhra, 9olha liya.
+- Tabs l-okhra (Requests, Sent, Find people) w bouton "Find people" w l-rows **ma-kay-dirou walou** daba (l-pages dyalhom f 2.13 → 2.16).
+- F build li machi release: `/profile/friends?empty=true` kat-wri l-empty state.
+- Tests: **1451** (men 1383): 68 jdad.
+
+**Achno tsl7 (mochkil → 7all)**
+1. Figma l-empty frame katdir "Friends 12" ghalat: l-app katkteb "Friends 0" (l-tabs l-okhra kay-tzzhzo 3 pixels).
+2. 6 kssrat mn 92 ma-tfshlo; 5 zdt lihom test; wa7da (`container` f `PersonRow`) **ma-kat-bddl walou** → 7aydt-ha.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run`. Dkhl b alice, Profile, nzzl l-te7t l-Friends-Only Circle: row **Friends**. Dghet 3lih: page Friends.
+2. 9arn m3a Figma: tabs, search, 5 rows. Dghet s-sahm: kat-rje3 l Profile. (`/profile/friends?empty=true` l-empty state.)
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **54 mn 54**): tabs, search w rows f amakinhom dyal Figma b pixel; l-page kamla bla l-avatars kat-khtalf b **0.77 mn 255**; l-empty state tab9 (l-titre b pixel o3la, 3adi: 4.6).
+
+**Kelmat jdad**
+- **empty state**: dakchi li kat-wri l-page mli ma-kayn walou (b icon w bouton).
+- **tabs**: kelmat sghar f ster, wa7da mftou7a.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1823,7 +1852,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `7bcc89f` | 2.7 Profile: friends-only and private cards (look) |
 | `b3b29a0` | 2.8 Profile: live |
 | `cf0942b` | 2.9 Profile: edit page (look) |
-| (had l-commit) | 2.10 Profile: edit page (live) |
+| `54dbfc0` | 2.10 Profile: edit page (live) |
+| (had l-commit) | 2.11 Friends: page (look) |
 
 ---
 

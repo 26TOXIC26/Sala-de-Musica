@@ -33,6 +33,10 @@ class AppRoutes {
   /// genres. Not a tab: it covers the whole screen (and the bottom bar).
   static const String editProfile = '/profile/edit';
 
+  /// The Friends page: the friends, the requests and the search for people. Not a
+  /// tab: it covers the whole screen (and the bottom bar).
+  static const String friends = '/profile/friends';
+
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 

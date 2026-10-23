@@ -1,0 +1,233 @@
+import 'package:app/app/theme/app_colors.dart';
+import 'package:app/app/theme/app_theme.dart';
+import 'package:app/data/person.dart';
+import 'package:app/features/friends/friends_sample.dart';
+import 'package:app/features/friends/friends_view.dart';
+import 'package:app/shared/widgets/app_avatar.dart';
+import 'package:app/shared/widgets/app_tab_bar.dart';
+import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:app/shared/widgets/empty_state.dart';
+import 'package:app/shared/widgets/person_row.dart';
+import 'package:app/shared/widgets/primary_button.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/load_fonts.dart';
+
+// The places of the Friends page (mini phase 2.11). The numbers come from the Figma
+// frames "Music Room — Friends" (`17:48989`) and "Music Room — Friends (empty)"
+// (`17:49185`), 390 wide. The view starts at (20, 84): 64 for the top bar and 20
+// above the tabs. (The top bar is tested with the page.)
+
+/// Shows the view where the page puts it: 20 from the edges, 84 from the top.
+Future<void> _open(
+  WidgetTester tester, {
+  List<Person> friends = sampleFriends,
+  int friendsCount = 12,
+  int? requestsCount = 2,
+  VoidCallback? onFindPeople,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.dark,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 84, 20, 32),
+          child: FriendsView(
+            friends: friends,
+            friendsCount: friendsCount,
+            requestsCount: requestsCount,
+            onFindPeople: onFindPeople ?? () {},
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  group('the list (Figma 17:48989)', () {
+    testWidgets('the tabs are 84 from the top, and the first one is open', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      final tabs = tester.getRect(find.byType(AppTabBar));
+      expect(tabs, const Rect.fromLTWH(20, 84, 350, 30));
+      final bar = tester.widget<AppTabBar>(find.byType(AppTabBar));
+      expect(bar.labels, ['Friends 12', 'Requests 2', 'Sent', 'Find people']);
+      expect(bar.selectedIndex, 0);
+      expect(
+        tester.widget<Text>(find.text('Friends 12')).style!.color,
+        AppColors.accentCyan,
+      );
+    });
+
+    testWidgets('the search box is 20 under the tabs: 350 x 48, with the '
+        'magnifier and "Search friends"', (tester) async {
+      await _open(tester);
+
+      expect(
+        tester.getRect(find.byType(AppTextField)),
+        const Rect.fromLTWH(20, 134, 350, 48),
+      );
+      final field = tester.widget<AppTextField>(find.byType(AppTextField));
+      expect(field.leadingIconAsset, 'assets/icons/search.svg');
+      expect(field.hintText, 'Search friends');
+      expect(field.label, isNull);
+      expect(field.textInputAction, TextInputAction.search);
+      expect(field.autocorrect, isFalse);
+      expect(find.text('Search friends'), findsOneWidget);
+    });
+
+    testWidgets('the rows are 350 x 76, 12 apart, the first one 20 under the '
+        'search box', (tester) async {
+      await _open(tester);
+
+      final rows = find.byType(PersonRow);
+      expect(rows, findsNWidgets(5));
+      for (var index = 0; index < 5; index++) {
+        expect(
+          tester.getRect(rows.at(index)),
+          Rect.fromLTWH(20, 202.0 + 88 * index, 350, 76),
+          reason: 'row $index',
+        );
+      }
+    });
+
+    testWidgets('the names are the ones of the friends, in order', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      final names = [
+        for (final row in tester.widgetList<PersonRow>(find.byType(PersonRow)))
+          row.name,
+      ];
+      expect(names, [
+        'Julian K.',
+        'Sara Chen',
+        'Devon Vance',
+        'Elena Rostova',
+        'Marcus',
+      ]);
+    });
+
+    testWidgets('a person with an address has the picture, a person without '
+        'one has the person icon', (tester) async {
+      await _open(
+        tester,
+        friends: const [
+          Person(id: 'a', name: 'Ann', avatarUrl: 'https://x.test/ann.png'),
+          Person(id: 'b', name: 'Ben'),
+        ],
+        friendsCount: 2,
+      );
+
+      final avatars = tester
+          .widgetList<AppAvatar>(find.byType(AppAvatar))
+          .toList();
+      expect((avatars[0].image! as NetworkImage).url, 'https://x.test/ann.png');
+      expect(avatars[1].image, isNull);
+    });
+
+    testWidgets('no number of requests: the tab says only "Requests"', (
+      tester,
+    ) async {
+      await _open(tester, requestsCount: null);
+
+      expect(
+        tester.widget<AppTabBar>(find.byType(AppTabBar)).labels[1],
+        'Requests',
+      );
+    });
+
+    testWidgets('the number of the tab Friends is the one that the page '
+        'gives (it can be more than the rows)', (tester) async {
+      await _open(tester, friendsCount: 3);
+
+      expect(
+        tester.widget<AppTabBar>(find.byType(AppTabBar)).labels.first,
+        'Friends 3',
+      );
+    });
+
+    testWidgets('the user can type in the search box', (tester) async {
+      await _open(tester);
+
+      await tester.enterText(find.byType(TextField), 'Sara');
+      await tester.pump();
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Sara',
+      );
+    });
+
+    testWidgets('one friend: one row, no gap under it', (tester) async {
+      await _open(
+        tester,
+        friends: const [Person(id: 'a', name: 'Ann')],
+        friendsCount: 1,
+      );
+
+      expect(find.byType(PersonRow), findsOneWidget);
+      expect(find.byType(EmptyState), findsNothing);
+    });
+  });
+
+  group('the empty state (Figma 17:49185)', () {
+    testWidgets('the tabs stay, there is no search box, and the empty state is '
+        '56 under the tabs', (tester) async {
+      await _open(tester, friends: const [], friendsCount: 0);
+
+      expect(find.byType(AppTabBar), findsOneWidget);
+      expect(find.byType(AppTextField), findsNothing);
+      expect(find.byType(PersonRow), findsNothing);
+      // 84 + 30 + 56 = 170, and it is 350 x 336.
+      expect(
+        tester.getRect(find.byType(EmptyState)),
+        const Rect.fromLTWH(20, 170, 350, 336),
+      );
+    });
+
+    testWidgets('it says No friends yet, with the sentence and the button '
+        'Find people', (tester) async {
+      await _open(tester, friends: const [], friendsCount: 0);
+
+      expect(find.text('No friends yet'), findsOneWidget);
+      expect(find.text('Find people who like the same music.'), findsOneWidget);
+      expect(find.widgetWithText(PrimaryButton, 'Find people'), findsOneWidget);
+      final state = tester.widget<EmptyState>(find.byType(EmptyState));
+      expect(state.iconAsset, 'assets/icons/users_40.svg');
+    });
+
+    testWidgets('the button is 52 high at (20, 410)', (tester) async {
+      await _open(tester, friends: const [], friendsCount: 0);
+
+      expect(
+        tester.getRect(find.byType(PrimaryButton)),
+        const Rect.fromLTWH(20, 410, 350, 52),
+      );
+    });
+
+    testWidgets('a tap on the button calls onFindPeople', (tester) async {
+      var taps = 0;
+      await _open(
+        tester,
+        friends: const [],
+        friendsCount: 0,
+        onFindPeople: () => taps++,
+      );
+
+      await tester.tap(find.byType(PrimaryButton));
+
+      expect(taps, 1);
+    });
+  });
+}
