@@ -8,6 +8,8 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_header.dart';
+import 'friends_only_card.dart';
+import 'private_vault_card.dart';
 import 'profile_persona_card.dart';
 import 'profile_sample.dart';
 import 'public_information_card.dart';
@@ -17,9 +19,10 @@ import 'public_information_card.dart';
 /// Figma: "Music Room — Listener Profile" (`1:1569`). Built in layers (see 8.1 of
 /// `plan.md`): this is the **top part** (mini phase 2.6): the header, the gear
 /// that opens Settings, the card with the picture and the name, the title
-/// *Information Access Layers* and the *Public Information* card. The two other
-/// layers come in 2.7, and the real data in 2.8: until then the page shows the
-/// sample of Figma ([ProfileSample]).
+/// *Information Access Layers* and the *Public Information* card; 2.7 adds the
+/// two other layers (*Friends-Only Circle* and *Private Vault*). The real data
+/// comes in 2.8: until then the page shows the sample of Figma
+/// ([ProfileSample]).
 ///
 /// What the Figma page has and the app does not draw (the backend has nothing
 /// for it): the button *Share*, the pill *Brooklyn Node Active*, the cast icon,
@@ -76,6 +79,13 @@ class ProfilePage extends StatelessWidget {
                   const PublicInformationCard(
                     bio: ProfileSample.bio,
                     genres: ProfileSample.genres,
+                  ),
+                  const SizedBox(height: 16),
+                  const FriendsOnlyCard(bio: ProfileSample.friendsOnlyBio),
+                  const SizedBox(height: 16),
+                  const PrivateVaultCard(
+                    notes: ProfileSample.privateNotes,
+                    maskedEmail: ProfileSample.maskedEmail,
                   ),
                 ],
               ),

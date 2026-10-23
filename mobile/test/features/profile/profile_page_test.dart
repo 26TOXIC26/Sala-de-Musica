@@ -1,6 +1,8 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/profile/friends_only_card.dart';
+import 'package:app/features/profile/private_vault_card.dart';
 import 'package:app/features/profile/profile_avatar.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/profile/profile_persona_card.dart';
@@ -201,6 +203,52 @@ void main() {
     });
   });
 
+  group('the two other layers (2.7)', () {
+    testWidgets('the friends-only card is 16 under the public card, and the '
+        'private card 16 under it, all 350 wide', (tester) async {
+      await _openProfile(tester, size: const Size(390, 1400));
+
+      final public = tester.getRect(find.byType(PublicInformationCard));
+      final friends = tester.getRect(find.byType(FriendsOnlyCard));
+      final private = tester.getRect(find.byType(PrivateVaultCard));
+      expect(friends.left, 20);
+      expect(friends.width, 350);
+      expect(friends.top, public.bottom + 16);
+      expect(private.left, 20);
+      expect(private.width, 350);
+      expect(private.top, friends.bottom + 16);
+      // The public card ends at 422 + 249.75.
+      expect(friends.top, closeTo(687.75, 0.01));
+    });
+
+    testWidgets('they show the sample text of each layer, and the masked '
+        'email', (tester) async {
+      await _openProfile(tester, size: const Size(390, 1400));
+
+      expect(find.text(ProfileSample.friendsOnlyBio), findsOneWidget);
+      expect(find.text(ProfileSample.privateNotes), findsOneWidget);
+      expect(find.text(ProfileSample.maskedEmail), findsOneWidget);
+      expect(find.text('Friends-Only Circle'), findsOneWidget);
+      expect(find.text('Private Vault'), findsOneWidget);
+    });
+
+    testWidgets('the parts of Figma that the backend has no data for are not '
+        'drawn: the rooms, the radar and the devices', (tester) async {
+      await _openProfile(tester, size: const Size(390, 1400));
+
+      for (final hidden in const [
+        'Recent Listening Rooms Attended',
+        'Nearby Proximity Radar',
+        'Connected Sound Systems',
+        'Manage Delegated Control',
+        'Curated Vinyl Crates',
+        'Queue Democracy',
+      ]) {
+        expect(find.textContaining(hidden), findsNothing, reason: hidden);
+      }
+    });
+  });
+
   group('what it shows', () {
     testWidgets('the sample of Figma (until the page is live, in 2.8)', (
       tester,
@@ -279,9 +327,9 @@ void main() {
       await _openProfile(tester, size: const Size(390, 600));
       final bar = tester.getRect(find.byType(AppBottomBar));
 
-      // Before the scroll the end of the card is under the screen.
+      // Before the scroll the end of the last card is under the screen.
       expect(
-        tester.getRect(find.byType(PublicInformationCard)).bottom,
+        tester.getRect(find.byType(PrivateVaultCard)).bottom,
         greaterThan(600),
       );
       await tester.drag(
@@ -290,7 +338,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final card = tester.getRect(find.byType(PublicInformationCard));
+      final card = tester.getRect(find.byType(PrivateVaultCard));
       expect(card.bottom + 32, closeTo(bar.top, 0.5));
       // The header did not move: only the page under it scrolls.
       expect(tester.getTopLeft(find.byType(AppHeader)).dy, 0);

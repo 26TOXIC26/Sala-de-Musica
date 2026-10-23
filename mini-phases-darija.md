@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4 w 2.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 w 2.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -51,7 +51,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.3 | Change password (sheet) | `5e2abb1` | 1013 |
 | 2.4 | [BACKEND] `linked_providers` f `auth/me/` | `e31c558` | 1013 (w 45 f backend) |
 | 2.5 | Link Google | **tfat daba** (l-backend ma-3ndouch Google sign-in mfa3el) | — |
-| 2.6 | Profile: l-jiha l-foqiya (look) | «2.6 Profile top part» (chof `git log`) | 1085 |
+| 2.6 | Profile: l-jiha l-foqiya (look) | `ec03232` | 1085 |
+| 2.7 | Profile: Friends-Only w Private Vault (look) | «2.7 Profile friends-only and private» (chof `git log`) | 1117 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1625,6 +1626,41 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.7: Profile, Friends-Only w Private Vault (look)
+
+**Chno bghina**: ntmmo l-page dyal **Profile** b l-carte tanya (**Friends-Only Circle**) w t-talta (**Private Vault**), 7ssb Figma `1:1569`. L-3 cartat homa l-3 tbaqat dyal l-subject: **Public** (kolchi), **Friends only** (ghir s-sa7ab l-m9bloin), **Private** (ghir nta). Hadchi **look** bark (l-ktaba dyal Figma/mithal), 7ta 2.8.
+
+**Achno tzad**
+- `profile_layer_card.dart`: **l-hayakel l-mchtarak** dyal l-3 cartat: l-carte (lon `surfaceChip`, zwaya 12, dil), s-satr l-foqani (icon f murabba3, titre, satr sghir, **pill**) w l-ajza2 te7tou (8 px binathom). Fih `LayerPill` (l-pill) w `ProfileTextBox` (l-sandou9 l-kha9i li fih l-ktaba). **Public Information** twelt 3la had l-hayakel.
+- `friends_only_card.dart` w `private_vault_card.dart` (l-carte l-khdra w l-carte l-cyan).
+- 4 icons jdad mn Figma (users, lock sghira, vault, mail sghira) w **2 alwan khodr jdad** f `AppColors` (`surfaceSuccessDeep` #284F2A w `textSuccessSoft` #94C091): f Figma homa 9iyam 3adiya, machi variables.
+- L-ma3loumat dyal Figma (mithal) hta 2.8.
+- Tests: **1117** (men 1085): 32 jdad.
+
+**Achno 7ayydna** (l-backend ma-3ndouch ma3loumat 3lihom): l-**salles dyal listening l-akhira** w "Live Synced", **radar** (switch), l-**devices** (Sonos...) w rabit "Manage Delegated Control", w bouton **Verify**.
+
+**Achno bddlna 3la Figma (3lach)**
+1. F l-sandou9 l-kha9i dyal **Friends-Only** 7ottina l-**ktaba dyal tbqa** (`friends_only_bio`) b 7al sandou9 dyal l-bio l-3am, 7it l-lista dyal l-salles ma-3ndouch l-backend.
+2. F **Private Vault** 7ottina l-**notes** (`private_notes`) f blast l-devices.
+3. S-satr s-sghir dyal Private Vault kan "Hardware routes & authenticated credentials" (kay-wa3ed b l-devices): bddlnah "**Private notes & account security**".
+4. Bouton **Verify** twel pill khder **Verified**: wa7ed b email ma-mverifiéch ma-ydkhl-ch, donc l-bouton ma-kayban-ch.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl, w kli9 3la **Profile**. Scroll l-te7t.
+2. Chouf **Friends-Only Circle** (pill khder "Friends Only") w **Private Vault** (pill cyan "Private · Only you") b l-ktaba w l-email `m***@studio.cc` m3a "Verified".
+3. Qarn m3a Figma `1:1569`.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma, **24 mn 24**): f kol carte l-titre, s-satr s-sghir, l-pill w l-labels f blasthom (< 1.5 px). L-fra9 dyal s-sora: header dyal Friends 5.9 / 255, Private 10 (7it s-satr s-sghir bddlnah), satr l-email 8.7 (l-ktaba tqila chwiya + pill blast l-bouton). **53 kssra 3la qasd**, wa7da ma-tfshlch f l-lowl (lon l-icon sghira dyal mail) w zedt lha test.
+
+**7aja jdida li l9it (C7)**: `make up` **3awd bna** l-image dyal l-backend (l-cache dyal Docker t7ayyd) w `requirements.txt` ma-3ndouch l-versions (`>=`), donc pip jib **l-jdid** (Django 5.1.15, DRF 3.17.2, redis 8.1.0...). L-45 test dyal l-backend ba9yin khdamin, walakin yawm okhor l-bina' y9dr y-kssr l-backend. Zedtha f `plan.md` (C7): n-thabbtou l-versions 9bl l-demo?
+
+**Kelmat jdad**
+- **layer (tbqa)**: wa7da mn l-3 tbaqat dyal l-profile (public, friends only, private).
+- **pill**: label sghir mdawr (b icon w ktaba).
+- **frame mchtarak**: widget wa7ed kat-st3mlou bzaf dyal cartat (hna `ProfileLayerCard`).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1674,7 +1710,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `0e32248` | 2.2 Settings: device info and log out |
 | `5e2abb1` | 2.3 Settings: change password (sheet) |
 | `e31c558` | 2.4 [BACKEND] linked_providers in auth/me |
-| (had l-commit) | 2.6 Profile: top part (look) |
+| `ec03232` | 2.6 Profile: top part (look) |
+| (had l-commit) | 2.7 Profile: friends-only and private cards (look) |
 
 ---
 
@@ -1704,6 +1741,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
 | G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
 | 2.5 | **Link Google** tfat: l-backend ma-3ndouch Google sign-in mfa3el. Mli y-khdem, n-rj3ou l 2.5 (l-bouton "Link" f Settings w l-carte "Linked"). | `plan.md` 2.5 |
+| C7 | **[BACKEND]** `requirements.txt` ma-3ndouch versions m7ddda (`>=`): mli l-image tbni mn jdid, kay-jib **a7dath** versions (wqe3 f 23/10/2026). N-thabbtou l-versions (`pip freeze`) 9bl l-demo? | `plan.md` 7 (C7) |
 | 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). Mor l-jarraba, dghet **Settings > Log out** w l-bouton dyal Google mra okhra: Google khassou ys2lk ina compte (sign-out dyal 2.2: ma-jarrebnahch). | `plan.md` 5.1 |
 | 1.21 | L-**emulator kay-t-crashi** mn wa9t l-wa9t (signal 11 f l-code dyal l-GPU). Ila kaytkarrar 3ndk, 9ol liya w njerrbou `Vulkan = off` (`plan.md` 2.5). Mn daba **`make mobile-run-phone`** howa l-amr bach t-chouf l-app f t-telifoun. | `plan.md` 2.5 |
 
@@ -1837,6 +1875,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
 | **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |
 | **black list (blacklist)** | lista dyal tokens li l-backend ma-ba9ich y9blhom: mor **Log out** l-refresh token kayt7ett fiha, w ma-ymkn l-7ad ysna3 bih access token jdid. |
+| **layer (tbqa)** | wa7da mn l-3 tbaqat dyal l-profile (public, friends only, private). |
+| **pill (l-pill)** | label sghir mdawr (b icon w ktaba), b7al "Friends Only". |
 | **placeholder / sample data** | ma3loumat mzywra (dyal Figma) li kat-t3awd mor-ha b l-7a9i9iya (hna: smiya "Maya Lin" f Profile hta 2.8). |
 | **hug (`shrinkWrap`)** | l-element kaybqa b 7jm dyal l-contenu bark. |
 | **tap target** | l-mnta9a li kat-tssta9bal l-sbe3; Material kay-7ettha 48 px 3la telifoun. |

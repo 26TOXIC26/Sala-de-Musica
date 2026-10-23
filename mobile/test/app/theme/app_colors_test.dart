@@ -72,6 +72,15 @@ void main() {
     }
   });
 
+  test('the two greens of the Profile frame are plain values, not variables', () {
+    // The Profile frame has them without a variable, so they are not in `all`.
+    expect(AppColors.surfaceSuccessDeep.toARGB32(), 0xFF284F2A);
+    expect(AppColors.textSuccessSoft.toARGB32(), 0xFF94C091);
+    final names = AppColors.all.map((c) => c.color.toARGB32()).toSet();
+    expect(names.contains(0xFF284F2A), isFalse);
+    expect(names.contains(0xFF94C091), isFalse);
+  });
+
   test(
     'a color that points to another color in Figma does the same in Dart',
     () {

@@ -16,6 +16,18 @@ class ProfileSample {
       '“Sound designer & selector based in Brooklyn. Curating late night '
       'vinyl & democratic listening sessions.”';
 
+  /// Figma has no text for this layer (its card shows the recent rooms, which
+  /// the backend does not have): a sample, like the bio.
+  static const String friendsOnlyBio =
+      'Crate-digging at my place on Sundays. Bring a record to swap.';
+
+  /// The same for the private notes (Figma shows the connected devices there).
+  static const String privateNotes =
+      'Set list ideas for the rooftop night. Backup playlist: late night soul.';
+
+  /// The email as the *Private Vault* shows it: the first letter, then stars.
+  static const String maskedEmail = 'm***@studio.cc';
+
   static const List<String> genres = [
     'Soul',
     'Neo-Psychedelia',

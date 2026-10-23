@@ -68,6 +68,16 @@ class AppColors {
   /// The black on the two sides of the phone-sized column (see `PhoneColumn`).
   static const Color computerSides = Color(0xFF000000);
 
+  // --- colors of the Profile frame that are not Figma variables ---
+  // The Profile frame (`1:1569`) is one of the original frames: it has these two
+  // greens as plain values, with no variable. They are not in [all] on purpose.
+
+  /// The deep green behind the icon and the pill *Friends Only*.
+  static const Color surfaceSuccessDeep = Color(0xFF284F2A);
+
+  /// The soft green of the icon and the text on [surfaceSuccessDeep].
+  static const Color textSuccessSoft = Color(0xFF94C091);
+
   // --- a color that is only a copy of another color ---
   // In Figma these two "point" to another color (an alias).
 
