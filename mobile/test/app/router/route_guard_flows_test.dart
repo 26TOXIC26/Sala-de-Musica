@@ -362,7 +362,7 @@ void main() {
       // The fake backend takes a moment to answer the refresh, so we move the
       // clock of the test forward before we wait for the result.
       final failed = expectLater(
-        _container(tester).read(dioProvider).get<void>('users/me/'),
+        _container(tester).read(dioProvider).get<void>('things/'),
         throwsA(isA<DioException>()),
       );
       await tester.pump(const Duration(milliseconds: 100));

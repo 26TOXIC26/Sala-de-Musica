@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'fake_http_adapter.dart';
@@ -17,6 +19,30 @@ ResponseBody jsonAnswer(String body, int status) {
     },
   );
 }
+
+/// A profile as `GET users/me/` of the real backend answers it (the shape was
+/// read on the real backend in 2.8). It is the person of the Figma frame of the
+/// Profile page: the tests of the Profile page use it.
+Map<String, Object?> sampleProfile() => {
+  'id': '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
+  'email': 'maya@studio.cc',
+  'display_name': 'Maya Lin',
+  'avatar_url': null,
+  'public_bio':
+      '“Sound designer & selector based in Brooklyn. Curating late night '
+      'vinyl & democratic listening sessions.”',
+  'friends_only_bio':
+      'Crate-digging at my place on Sundays. Bring a record to swap.',
+  'private_notes':
+      'Set list ideas for the rooftop night. Backup playlist: late night soul.',
+  'music_preferences': [
+    'Soul',
+    'Neo-Psychedelia',
+    'Japanese City Pop',
+    'Deep House',
+  ],
+  'date_joined': '2026-10-18T17:33:58.397506Z',
+};
 
 /// A fake backend with the rules of the real one.
 class FakeAuthBackend {
@@ -46,8 +72,17 @@ class FakeAuthBackend {
   /// What `auth/change-password/` received (the body), in order.
   final List<Map<Object?, Object?>> changePasswordBodies = [];
 
+  /// What `GET users/me/` answers. A test changes it.
+  Map<String, Object?> profile = sampleProfile();
+
+  /// How many times `GET users/me/` was called.
+  int profileCalls = 0;
+
+  /// Changes how `GET users/me/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? profileAnswer;
+
   /// Every call that arrived, as text, in order:
-  /// `GET users/me/ Bearer access-1`.
+  /// `GET things/ Bearer access-1`.
   final List<String> log = [];
 
   late final FakeHttpAdapter adapter = FakeHttpAdapter(_answer);
@@ -97,6 +132,20 @@ class FakeAuthBackend {
       }
       validRefresh = '(blocked by the log out)';
       return jsonAnswer('{"message": "Logged out successfully."}', 200);
+    }
+
+    // The profile of the user: it needs a good access token.
+    if (options.path == 'users/me/' && options.method == 'GET') {
+      profileCalls++;
+      if (profileAnswer != null) return profileAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      return jsonAnswer(jsonEncode(profile), 200);
     }
 
     // Change password: it needs a good access token. The new password needs 8

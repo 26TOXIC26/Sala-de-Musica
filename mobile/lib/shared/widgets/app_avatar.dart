@@ -11,7 +11,8 @@ import '../../app/theme/app_colors.dart';
 /// ```
 ///
 /// The picture fills the circle (a wide picture is cut at the sides, like
-/// Figma). A person who has no picture gets a small person on a dark disc.
+/// Figma). A person who has no picture, or whose picture cannot be loaded, gets a
+/// small person on a dark disc.
 class AppAvatar extends StatelessWidget {
   const AppAvatar({super.key, required this.size, this.image});
 
@@ -29,7 +30,14 @@ class AppAvatar extends StatelessWidget {
       child: ClipOval(
         child: image == null
             ? _NoPicture(size: size)
-            : Image(image: image!, fit: BoxFit.cover),
+            : Image(
+                image: image!,
+                fit: BoxFit.cover,
+                // A picture that cannot be loaded (a wrong address, no network)
+                // is the same as no picture.
+                errorBuilder: (context, error, stackTrace) =>
+                    _NoPicture(size: size),
+              ),
       ),
     );
   }

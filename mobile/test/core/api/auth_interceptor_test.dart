@@ -64,19 +64,19 @@ void main() {
     test('a call of a signed-in user carries the access token', () async {
       final dio = _clientFor(backend, _MemorySession(_first));
 
-      await dio.get<void>('users/me/');
+      await dio.get<void>('things/');
 
-      expect(backend.log, ['GET users/me/ Bearer access-1']);
+      expect(backend.log, ['GET things/ Bearer access-1']);
     });
 
     test('a signed-out user sends no token', () async {
       final dio = _clientFor(backend, _MemorySession(null));
 
       await dio
-          .get<void>('users/me/')
+          .get<void>('things/')
           .catchError((_) => Response<void>(requestOptions: RequestOptions()));
 
-      expect(backend.log, ['GET users/me/ -']);
+      expect(backend.log, ['GET things/ -']);
     });
 
     test('the public calls never carry a token, even when signed in', () async {
@@ -134,16 +134,16 @@ void main() {
         final session = _MemorySession(_first);
         final dio = _clientFor(backend, session);
 
-        final response = await dio.get<Map<String, dynamic>>('users/me/');
+        final response = await dio.get<Map<String, dynamic>>('things/');
 
         expect(response.statusCode, 200);
         expect(response.data, {'ok': true});
         // The call, the refresh with the OLD refresh token, the call again with
         // the NEW access token.
         expect(backend.log, [
-          'GET users/me/ Bearer access-1',
+          'GET things/ Bearer access-1',
           'POST auth/refresh/ -',
-          'GET users/me/ Bearer access-2',
+          'GET things/ Bearer access-2',
         ]);
         // The new refresh token is saved (the old one is blocked now).
         expect(
@@ -185,7 +185,7 @@ void main() {
 
       // `slow` goes out with the old token, and its 401 comes late.
       final results = await Future.wait([
-        dio.get<Map<String, dynamic>>('users/me/'),
+        dio.get<Map<String, dynamic>>('things/'),
         dio.get<Map<String, dynamic>>('users/slow/'),
       ]);
 
@@ -197,7 +197,7 @@ void main() {
       backend.validAccess = 'access-0';
       final session = _MemorySession(_first);
       final dio = _clientFor(backend, session);
-      await dio.get<void>('users/me/');
+      await dio.get<void>('things/');
       backend.log.clear();
 
       await dio.get<void>('users/other/');
@@ -215,7 +215,7 @@ void main() {
       final dio = _clientFor(backend, _MemorySession(_first));
 
       await expectLater(
-        dio.get<void>('users/me/'),
+        dio.get<void>('things/'),
         throwsA(
           isA<DioException>().having(
             (e) => e.response?.statusCode,
@@ -236,7 +236,7 @@ void main() {
         backend.validAccess = 'access-0';
         final dio = _clientFor(backend, _MemorySession(_first));
 
-        await dio.get<void>('users/me/');
+        await dio.get<void>('things/');
 
         final refresh = backend.adapter.requests.singleWhere(
           (r) => r.path == 'auth/refresh/',
@@ -260,7 +260,7 @@ void main() {
       final session = _MemorySession(_first);
       final dio = _clientFor(backend, session);
 
-      await dio.get<void>('users/me/');
+      await dio.get<void>('things/');
 
       expect(
         session.login,
@@ -277,7 +277,7 @@ void main() {
       final dio = _clientFor(backend, session);
 
       await expectLater(
-        dio.get<void>('users/me/'),
+        dio.get<void>('things/'),
         throwsA(
           isA<DioException>().having(
             (e) => e.response?.statusCode,
@@ -321,7 +321,7 @@ void main() {
       final dio = _clientFor(backend, _MemorySession(_first));
 
       try {
-        await dio.get<void>('users/me/');
+        await dio.get<void>('things/');
         fail('the call should fail');
       } catch (error) {
         expect(ApiException.from(error).kind, ApiErrorKind.unauthorized);
@@ -342,7 +342,7 @@ void main() {
       final dio = _clientFor(backend, session);
 
       try {
-        await dio.get<void>('users/me/');
+        await dio.get<void>('things/');
         fail('the call should fail');
       } catch (error) {
         // The user must read "can't reach the server", not "log in again".
@@ -373,12 +373,12 @@ void main() {
       final session = _MemorySession(_first);
       final dio = _clientFor(backend, session);
       await dio
-          .get<void>('users/me/')
+          .get<void>('things/')
           .catchError((_) => Response<void>(requestOptions: RequestOptions()));
       expect(backend.refreshCalls, 1);
 
       fail = false; // the network is back
-      final response = await dio.get<void>('users/me/');
+      final response = await dio.get<void>('things/');
 
       expect(response.statusCode, 200);
       expect(backend.refreshCalls, 2);
@@ -396,7 +396,7 @@ void main() {
           final dio = _clientFor(backend, session);
 
           await expectLater(
-            dio.get<void>('users/me/'),
+            dio.get<void>('things/'),
             throwsA(isA<DioException>()),
           );
 
@@ -416,7 +416,7 @@ void main() {
         final dio = _clientFor(backend, session);
 
         await expectLater(
-          dio.get<void>('users/me/'),
+          dio.get<void>('things/'),
           throwsA(isA<DioException>()),
         );
 
@@ -435,10 +435,7 @@ void main() {
       final session = _MemorySession(null);
       final dio = _clientFor(backend, session);
 
-      await expectLater(
-        dio.get<void>('users/me/'),
-        throwsA(isA<DioException>()),
-      );
+      await expectLater(dio.get<void>('things/'), throwsA(isA<DioException>()));
 
       expect(backend.refreshCalls, 0);
     });
@@ -525,7 +522,7 @@ void main() {
         'auth/logout/',
         'auth/change-password/',
         'auth/social/',
-        'users/me/',
+        'things/',
         'events/',
         'playlists/1/tracks/',
       ]) {

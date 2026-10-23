@@ -226,11 +226,18 @@ class LayerPill extends StatelessWidget {
 /// the private notes).
 ///
 /// Figma: Inter Regular 14 — 22.75; 8 at the sides and under, 6.75 above (the
-/// first line has some air).
+/// first line has some air). Figma has no look for an empty text: ours is a short
+/// sentence in the muted color.
 class ProfileTextBox extends StatelessWidget {
-  const ProfileTextBox(this.text, {super.key});
+  const ProfileTextBox(this.text, {super.key, this.emptyText});
 
   final String text;
+
+  /// What the box says when the text is empty (or only spaces), in the muted
+  /// color: *No bio yet.* `null` leaves the box empty.
+  final String? emptyText;
+
+  bool get isEmpty => text.trim().isEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +248,13 @@ class ProfileTextBox extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 6.75, 8, 8),
-        child: Text(text, style: AppText.body14.copyWith(height: 22.75 / 14)),
+        child: Text(
+          isEmpty ? (emptyText ?? '') : text,
+          style: AppText.body14.copyWith(
+            height: 22.75 / 14,
+            color: isEmpty ? AppColors.textMuted : null,
+          ),
+        ),
       ),
     );
   }

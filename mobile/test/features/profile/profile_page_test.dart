@@ -6,7 +6,6 @@ import 'package:app/features/profile/private_vault_card.dart';
 import 'package:app/features/profile/profile_avatar.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/profile/profile_persona_card.dart';
-import 'package:app/features/profile/profile_sample.dart';
 import 'package:app/features/profile/public_information_card.dart';
 import 'package:app/features/settings/settings_page.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
@@ -16,14 +15,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The top part of the Profile page (mini phase 2.6). The numbers come from the
-// Figma frame "Music Room — Listener Profile" (`1:1569`), 390 wide. The page of
-// Figma has more under the *Public Information* card (the two other layers come
-// in 2.7), and it has things that the app does not draw because the backend has
-// nothing for them (the handle, *Premium Member*, the numbers, Share...).
+// The places of the Profile page (mini phases 2.6 and 2.7). The numbers come from
+// the Figma frame "Music Room — Listener Profile" (`1:1569`), 390 wide. The page
+// of Figma has things that the app does not draw because the backend has nothing
+// for them (the handle, *Premium Member*, the numbers, Share...). The data comes
+// from a fake backend (`sampleProfile`); what the page does while it loads, when
+// it fails, and with other data is in `profile_live_test.dart`.
 
 /// A window of the size of the Figma frame, but tall enough for the whole top
 /// part.
@@ -34,8 +35,15 @@ Future<void> _openProfile(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await pumpApp(tester, location: AppRoutes.profile);
+  // The backend knows the login of the tests, and gives the sample profile.
+  final backend = FakeAuthBackend()
+    ..validAccess = fakeLogin.accessToken
+    ..validRefresh = fakeLogin.refreshToken;
+  await pumpApp(tester, location: AppRoutes.profile, adapter: backend.adapter);
 }
+
+/// A text of the sample profile.
+String _sample(String key) => sampleProfile()[key]! as String;
 
 void main() {
   setUpAll(loadAppFonts);
@@ -66,7 +74,8 @@ void main() {
           ),
         );
         expect(photo.size, 32);
-        expect(photo.image, ProfileSample.smallPhoto);
+        // The sample user has no address of a picture.
+        expect(photo.image, isNull);
         expect(
           tester.getRect(
             find.descendant(
@@ -172,20 +181,6 @@ void main() {
       expect(tester.getSize(find.byType(PublicInformationCard)).width, 350);
     });
 
-    testWidgets('the card shows the big photo, the header the small one', (
-      tester,
-    ) async {
-      await _openProfile(tester);
-
-      expect(
-        tester
-            .widget<ProfilePersonaCard>(find.byType(ProfilePersonaCard))
-            .image,
-        ProfileSample.photo,
-      );
-      expect(ProfileSample.photo, isNot(ProfileSample.smallPhoto));
-    });
-
     testWidgets('the public card is 16 under the title, with the 3 parts', (
       tester,
     ) async {
@@ -198,7 +193,7 @@ void main() {
       expect(card.width, 350);
       expect(card.height, closeTo(249.75, 0.01));
       expect(find.text('Public Information'), findsOneWidget);
-      expect(find.text(ProfileSample.bio), findsOneWidget);
+      expect(find.text(_sample('public_bio')), findsOneWidget);
       expect(find.text('Signature Genre Palette'), findsOneWidget);
     });
   });
@@ -225,9 +220,9 @@ void main() {
         'email', (tester) async {
       await _openProfile(tester, size: const Size(390, 1400));
 
-      expect(find.text(ProfileSample.friendsOnlyBio), findsOneWidget);
-      expect(find.text(ProfileSample.privateNotes), findsOneWidget);
-      expect(find.text(ProfileSample.maskedEmail), findsOneWidget);
+      expect(find.text(_sample('friends_only_bio')), findsOneWidget);
+      expect(find.text(_sample('private_notes')), findsOneWidget);
+      expect(find.text('m***@studio.cc'), findsOneWidget);
       expect(find.text('Friends-Only Circle'), findsOneWidget);
       expect(find.text('Private Vault'), findsOneWidget);
     });
@@ -256,8 +251,9 @@ void main() {
       await _openProfile(tester);
 
       expect(find.text('Maya Lin'), findsOneWidget);
-      for (final genre in ProfileSample.genres) {
-        expect(find.text(genre), findsOneWidget);
+      for (final genre
+          in sampleProfile()['music_preferences']! as List<Object?>) {
+        expect(find.text(genre! as String), findsOneWidget);
       }
       expect(find.text('Edit Profile'), findsOneWidget);
       expect(find.text('Privacy Controls'), findsOneWidget);

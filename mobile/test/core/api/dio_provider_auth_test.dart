@@ -39,9 +39,9 @@ void main() {
     final backend = FakeAuthBackend();
     final container = await _container(backend, MemoryTokenStore(_first));
 
-    await container.read(dioProvider).get<void>('users/me/');
+    await container.read(dioProvider).get<void>('things/');
 
-    expect(backend.log, ['GET users/me/ Bearer access-1']);
+    expect(backend.log, ['GET things/ Bearer access-1']);
   });
 
   test('a user who is signed out sends no token', () async {
@@ -50,10 +50,10 @@ void main() {
 
     await container
         .read(dioProvider)
-        .get<void>('users/me/')
+        .get<void>('things/')
         .catchError((_) => Response<void>(requestOptions: RequestOptions()));
 
-    expect(backend.log, ['GET users/me/ -']);
+    expect(backend.log, ['GET things/ -']);
   });
 
   test('a refresh saves the new tokens in the controller and in the store', () async {
@@ -61,7 +61,7 @@ void main() {
     final store = MemoryTokenStore(_first);
     final container = await _container(backend, store);
 
-    final response = await container.read(dioProvider).get<void>('users/me/');
+    final response = await container.read(dioProvider).get<void>('things/');
 
     expect(response.statusCode, 200);
     const renewed = AuthSession(
@@ -98,7 +98,7 @@ void main() {
 
     await container
         .read(dioProvider)
-        .get<void>('users/me/')
+        .get<void>('things/')
         .catchError((_) => Response<void>(requestOptions: RequestOptions()));
 
     expect(container.read(authControllerProvider).value, isNull);

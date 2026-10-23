@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,42 +7,52 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/format/mask_email.dart';
+import '../../data/my_profile.dart';
+import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import 'friends_only_card.dart';
 import 'private_vault_card.dart';
 import 'profile_persona_card.dart';
-import 'profile_sample.dart';
 import 'public_information_card.dart';
 
 /// The Profile tab.
 ///
-/// Figma: "Music Room — Listener Profile" (`1:1569`). Built in layers (see 8.1 of
-/// `plan.md`): this is the **top part** (mini phase 2.6): the header, the gear
-/// that opens Settings, the card with the picture and the name, the title
-/// *Information Access Layers* and the *Public Information* card; 2.7 adds the
-/// two other layers (*Friends-Only Circle* and *Private Vault*). The real data
-/// comes in 2.8: until then the page shows the sample of Figma
-/// ([ProfileSample]).
+/// Figma: "Music Room — Listener Profile" (`1:1569`). It shows the profile of the
+/// user who is logged in, loaded with `GET users/me/` ([myProfileProvider]):
+///
+/// - while the call runs: a spinner;
+/// - when it fails: an error banner with *Try again*;
+/// - when it works: the header, the card with the picture and the name, the title
+///   *Information Access Layers*, and the 3 layers of information (*Public
+///   Information*, *Friends-Only Circle* and *Private Vault*).
+///
+/// The round button with the gear (it opens Settings) is there in the 3 cases: a
+/// user whose server address is wrong needs it to fix the address.
 ///
 /// What the Figma page has and the app does not draw (the backend has nothing
 /// for it): the button *Share*, the pill *Brooklyn Node Active*, the cast icon,
-/// the handle and the date of joining, *Premium Member*, and the 3 numbers
-/// (rooms, crates, followers).
-class ProfilePage extends StatelessWidget {
+/// the handle and the date of joining, *Premium Member*, the 3 numbers (rooms,
+/// crates, followers), the recent rooms, the radar and the devices.
+class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(myProfileProvider);
+
     return SafeArea(
       // The bottom bar (see `MainShell`) is under the page: the page scrolls
       // behind it, and keeps its own space at the end of the list.
       bottom: false,
       child: Column(
         children: [
-          const AppHeader(
+          AppHeader(
             title: 'Profile',
-            trailing: AppAvatar(size: 32, image: ProfileSample.smallPhoto),
+            trailing: AppAvatar(size: 32, image: _pictureOf(profile.value)),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -65,33 +76,77 @@ class ProfilePage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  ProfilePersonaCard(
-                    name: ProfileSample.name,
-                    image: ProfileSample.photo,
-                    // The Edit page comes in 2.9. Until then the buttons look
-                    // active and do nothing.
-                    onEdit: () {},
-                    onPrivacy: () {},
-                  ),
-                  const SizedBox(height: 16),
-                  const _SectionTitle(),
-                  const SizedBox(height: 16),
-                  const PublicInformationCard(
-                    bio: ProfileSample.bio,
-                    genres: ProfileSample.genres,
-                  ),
-                  const SizedBox(height: 16),
-                  const FriendsOnlyCard(bio: ProfileSample.friendsOnlyBio),
-                  const SizedBox(height: 16),
-                  const PrivateVaultCard(
-                    notes: ProfileSample.privateNotes,
-                    maskedEmail: ProfileSample.maskedEmail,
+                  ...profile.when(
+                    loading: () => [const _Loading()],
+                    error: (error, stackTrace) => [
+                      AppBanner(
+                        kind: AppBannerKind.error,
+                        message: ApiException.from(error).message,
+                        linkLabel: 'Try again',
+                        onLinkPressed: () =>
+                            ref.read(myProfileProvider.notifier).reload(),
+                      ),
+                    ],
+                    data: _layers,
                   ),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// The picture of the user: the address that the backend has, or `null`.
+  static ImageProvider? _pictureOf(MyProfile? profile) {
+    final url = profile?.avatarUrl;
+    return url == null ? null : NetworkImage(url);
+  }
+
+  /// The card of the person and the 3 layers, for a profile that is loaded.
+  List<Widget> _layers(MyProfile profile) {
+    return [
+      ProfilePersonaCard(
+        name: profile.displayName,
+        image: _pictureOf(profile),
+        // The Edit page comes in 2.9. Until then the buttons look active and do
+        // nothing.
+        onEdit: () {},
+        onPrivacy: () {},
+      ),
+      const SizedBox(height: 16),
+      const _SectionTitle(),
+      const SizedBox(height: 16),
+      PublicInformationCard(
+        bio: profile.publicBio,
+        genres: profile.musicPreferences,
+      ),
+      const SizedBox(height: 16),
+      FriendsOnlyCard(bio: profile.friendsOnlyBio),
+      const SizedBox(height: 16),
+      PrivateVaultCard(
+        notes: profile.privateNotes,
+        maskedEmail: maskEmail(profile.email),
+      ),
+    ];
+  }
+}
+
+/// The spinner of a page that waits for its data. A screen reader says what
+/// is loading.
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(top: 80),
+      child: Center(
+        child: CircularProgressIndicator(
+          color: AppColors.accentCyan,
+          semanticsLabel: 'Loading your profile',
+        ),
       ),
     );
   }

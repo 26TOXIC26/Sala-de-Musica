@@ -69,6 +69,30 @@ void main() {
     },
   );
 
+  testWidgets('a picture that cannot be loaded shows the person, and no error '
+      'goes out', (tester) async {
+    // A picture of the network: in the tests every one of them fails.
+    await tester.pumpWidget(
+      _page(
+        const AppAvatar(
+          size: 32,
+          image: NetworkImage('https://example.com/not-there.png'),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SvgPicture &&
+            widget.bytesLoader.toString().contains('user_round.svg'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('with a picture: it fills the circle (wide pictures are cut)', (
     tester,
   ) async {

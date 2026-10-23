@@ -49,7 +49,10 @@ class PrivateVaultCard extends StatelessWidget {
         foreground: AppColors.textOnPrimary,
         shadow: true,
       ),
-      children: [ProfileTextBox(notes), _SecurityEmailRow(maskedEmail)],
+      children: [
+        ProfileTextBox(notes, emptyText: 'No private notes yet.'),
+        _SecurityEmailRow(maskedEmail),
+      ],
     );
   }
 }

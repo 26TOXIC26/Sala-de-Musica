@@ -43,7 +43,10 @@ class PublicInformationCard extends StatelessWidget {
         background: AppColors.surfaceRaised,
         foreground: AppColors.textSoft,
       ),
-      children: [ProfileTextBox(bio), _GenrePalette(genres)],
+      children: [
+        ProfileTextBox(bio, emptyText: 'No bio yet.'),
+        _GenrePalette(genres),
+      ],
     );
   }
 }
@@ -72,7 +75,14 @@ class _GenrePalette extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          GenreChips(genres),
+          if (genres.isEmpty)
+            // Figma has no look for it: a short sentence, muted.
+            Text(
+              'No genres yet.',
+              style: AppText.body12.copyWith(color: AppColors.textMuted),
+            )
+          else
+            GenreChips(genres),
         ],
       ),
     );

@@ -1,0 +1,302 @@
+import 'dart:async';
+
+import 'package:app/core/api/api_client.dart';
+import 'package:app/core/api/api_exception.dart';
+import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/data/auth_controller.dart';
+import 'package:app/data/auth_session.dart';
+import 'package:app/data/my_profile.dart';
+import 'package:app/data/my_profile_controller.dart';
+import 'package:app/data/token_store.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_auth_backend.dart';
+import '../helpers/memory_token_store.dart';
+import '../helpers/pump_app.dart';
+
+// The profile of the user who is logged in (mini phase 2.8): it loads when the
+// first page asks for it, it stays in memory, *Try again* loads it again, and a
+// new login starts again from nothing.
+
+const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
+const _bob = AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9');
+
+/// The app with a user who is signed in: a container and the fake backend.
+class _App {
+  _App(this.container, this.backend);
+
+  final ProviderContainer container;
+  final FakeAuthBackend backend;
+
+  AsyncValue<MyProfile> get profile => container.read(myProfileProvider);
+
+  /// Waits until the profile is not loading any more.
+  Future<void> loaded() async {
+    final giveUp = DateTime.now().add(const Duration(seconds: 3));
+    while (profile.isLoading && DateTime.now().isBefore(giveUp)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await pumpEventQueue();
+  }
+}
+
+Future<_App> _start({
+  AuthSession? saved = _alice,
+  FakeAuthBackend? backend,
+}) async {
+  final fake = backend ?? FakeAuthBackend();
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
+      clientInfoProvider.overrideWithValue(fakeClientInfo),
+      httpClientAdapterProvider.overrideWithValue(fake.adapter),
+      tokenStoreProvider.overrideWithValue(MemoryTokenStore(saved)),
+    ],
+  );
+  addTearDown(container.dispose);
+  // The login is read before the app starts, like in `main()`.
+  await container.read(authControllerProvider.future);
+  return _App(container, fake);
+}
+
+void main() {
+  group('loading', () {
+    test('the first read starts the call, and the profile comes', () async {
+      final app = await _start();
+
+      expect(app.backend.profileCalls, 0, reason: 'nothing asked yet');
+      expect(app.profile.isLoading, isTrue);
+      await app.loaded();
+
+      expect(app.backend.profileCalls, 1);
+      expect(app.profile.value?.displayName, 'Maya Lin');
+      expect(app.profile.value?.email, 'maya@studio.cc');
+    });
+
+    test('the call carries the token of the login', () async {
+      final app = await _start();
+
+      await app.loaded();
+
+      expect(app.backend.log, contains('GET users/me/ Bearer access-1'));
+    });
+
+    test('the profile stays in memory: reading it again does not call the '
+        'backend again', () async {
+      final app = await _start();
+      await app.loaded();
+
+      app.container.read(myProfileProvider);
+      app.container.read(myProfileProvider);
+      await pumpEventQueue();
+
+      expect(app.backend.profileCalls, 1);
+    });
+  });
+
+  group('a problem', () {
+    test(
+      'the server is down: an ApiException (no network) is the state',
+      () async {
+        final backend = FakeAuthBackend()
+          ..profileAnswer = (options) async {
+            throw DioException.connectionError(
+              requestOptions: options,
+              reason: 'The server is off (a fake, for the test).',
+            );
+          };
+        final app = await _start(backend: backend);
+
+        app.container.read(myProfileProvider);
+        await app.loaded();
+
+        expect(app.profile.hasError, isTrue);
+        expect(
+          app.profile.error,
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        );
+      },
+    );
+
+    test(
+      'a login that is dead (401 and no renewal): the 401 is the state',
+      () async {
+        // The backend does not know these tokens, and refuses the renewal too.
+        final app = await _start();
+        app.backend
+          ..validAccess = 'other-access'
+          ..validRefresh = 'other-refresh';
+
+        app.container.read(myProfileProvider);
+        await app.loaded();
+
+        expect(
+          app.profile.error,
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unauthorized,
+          ),
+        );
+      },
+    );
+  });
+
+  group('reload (Try again)', () {
+    test(
+      'after a problem, the same call is made again and the profile comes',
+      () async {
+        var serverIsBack = false;
+        final backend = FakeAuthBackend()
+          ..profileAnswer = (options) async {
+            if (!serverIsBack) {
+              throw DioException.connectionError(
+                requestOptions: options,
+                reason: 'The server is off (a fake, for the test).',
+              );
+            }
+            return jsonAnswer(
+              '{"id": "u1", "email": "a@b.cc", "display_name": "Back"}',
+              200,
+            );
+          };
+        final app = await _start(backend: backend);
+        app.container.read(myProfileProvider);
+        await app.loaded();
+        expect(app.profile.hasError, isTrue);
+
+        serverIsBack = true;
+        final reloading = app.container
+            .read(myProfileProvider.notifier)
+            .reload();
+        // While it works the state is `loading` (the page shows the spinner).
+        expect(app.profile.isLoading, isTrue);
+        await reloading;
+
+        expect(app.profile.value?.displayName, 'Back');
+        expect(app.backend.profileCalls, 2);
+      },
+    );
+
+    test('a second problem is a problem again', () async {
+      final backend = FakeAuthBackend()
+        ..profileAnswer = (options) async =>
+            jsonAnswer('<html>Server Error</html>', 500);
+      final app = await _start(backend: backend);
+      app.container.read(myProfileProvider);
+      await app.loaded();
+
+      await app.container.read(myProfileProvider.notifier).reload();
+
+      expect(app.profile.hasError, isTrue);
+      expect(app.backend.profileCalls, 2);
+    });
+
+    test(
+      'a user who logs out while it works does not break anything',
+      () async {
+        final answer = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..profileAnswer = (options) async {
+            await answer.future;
+            return jsonAnswer('{"id": "u1", "email": "a@b.cc"}', 200);
+          };
+        final app = await _start(backend: backend);
+        app.container.listen(myProfileProvider, (_, _) {});
+        final reloading = app.container
+            .read(myProfileProvider.notifier)
+            .reload();
+
+        await app.container.read(authControllerProvider.notifier).signOut();
+        await pumpEventQueue();
+        answer.complete();
+        await reloading;
+        await pumpEventQueue();
+
+        // The test fails by itself if an error came out of nowhere.
+        expect(app.profile.isLoading, isFalse);
+      },
+    );
+  });
+
+  group('who is logged in', () {
+    test('a log out and a log in as another user load the profile again '
+        '(the first profile is never shown to the second user)', () async {
+      final app = await _start();
+      app.container.listen(myProfileProvider, (_, _) {}); // keep it alive
+      await app.loaded();
+      expect(app.profile.value?.displayName, 'Maya Lin');
+
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      app.backend
+        ..profile = {
+          ...sampleProfile(),
+          'display_name': 'Bob',
+          'email': 'bob@42.fr',
+        }
+        ..validAccess = 'access-9'
+        ..validRefresh = 'refresh-9';
+      await app.container.read(authControllerProvider.notifier).signIn(_bob);
+      await pumpEventQueue();
+      await app.loaded();
+
+      expect(app.profile.value?.displayName, 'Bob');
+      expect(app.profile.value?.email, 'bob@42.fr');
+      expect(app.backend.log.last, 'GET users/me/ Bearer access-9');
+    });
+
+    test(
+      'a renewed token (the same user) does not load the profile again',
+      () async {
+        final app = await _start();
+        app.container.listen(myProfileProvider, (_, _) {});
+        await app.loaded();
+        expect(app.backend.profileCalls, 1);
+
+        // The interceptor renews the login: new tokens, the same user.
+        await app.container
+            .read(authControllerProvider.notifier)
+            .signIn(
+              const AuthSession(
+                accessToken: 'access-2',
+                refreshToken: 'refresh-2',
+              ),
+            );
+        await pumpEventQueue();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(app.backend.profileCalls, 1);
+        expect(app.profile.value?.displayName, 'Maya Lin');
+      },
+    );
+
+    test(
+      'a new server address loads the profile again, from the new server',
+      () async {
+        final app = await _start();
+        app.container.listen(myProfileProvider, (_, _) {});
+        await app.loaded();
+        expect(app.backend.profileCalls, 1);
+
+        await app.container
+            .read(serverAddressProvider.notifier)
+            .save('http://192.168.1.20:8000');
+        await pumpEventQueue();
+        await app.loaded();
+
+        expect(app.backend.profileCalls, 2);
+        expect(
+          app.backend.adapter.requests.last.uri.toString(),
+          startsWith('http://192.168.1.20:8000/api/'),
+        );
+      },
+    );
+  });
+}

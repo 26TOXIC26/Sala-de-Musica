@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 w 2.7)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.8)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -52,7 +52,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.4 | [BACKEND] `linked_providers` f `auth/me/` | `e31c558` | 1013 (w 45 f backend) |
 | 2.5 | Link Google | **tfat daba** (l-backend ma-3ndouch Google sign-in mfa3el) | — |
 | 2.6 | Profile: l-jiha l-foqiya (look) | `ec03232` | 1085 |
-| 2.7 | Profile: Friends-Only w Private Vault (look) | «2.7 Profile friends-only and private» (chof `git log`) | 1117 |
+| 2.7 | Profile: Friends-Only w Private Vault (look) | `7bcc89f` | 1117 |
+| 2.8 | Profile live (`GET users/me/`) | «2.8 Profile live» (chof `git log`) | 1170 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1661,6 +1662,39 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.8: Profile live (`GET users/me/`)
+
+**Chno bghina**: l-tab **Profile** daba kay-wri l-profile **l-7a9i9i** dyal l-user mn l-backend (mashi "Maya Lin" dyal Figma). Mli kay-t-7ml: **spinner**. Ila l-backend mtfi: **error** m3a **Try again**. Alice twri l-bio w l-genres dyalha l-7a9i9iyin.
+
+**Achno tzad**
+- `lib/data/my_profile.dart`: **`MyProfile`** (id, email, smiya, tswira, l-3 ktaba w l-genres). `MyProfile.fromAnswer` **7dr**: ktaba `null` = ktaba khawya, 9ima b no3 ghalat kat-tt-jahal, genres ghir smiyat s7a7, w jawab bla `id` wla `email` machi profile.
+- `profile_repository.dart` (`GET users/me/`), `my_profile_controller.dart` (**`myProfileProvider`**: loading / data / error, w `reload()` l "Try again") w `core/format/mask_email.dart` (`alice@42.fr` → `a***@42.fr`).
+- L-page: l-**gear** kay-b9a f l-7alat l-3 (7it ila l-address dyal l-server ghalat, kay-t-s77 f Settings).
+- L-profile kay-t-7ml mra wa7da w kay-b9a f l-memoire (ila bddlti tab ma-kay3awdch). Kay-t-7ml mn jdid ila **tbddl chkoun dakhel** (log out + log in b wa7ed akhor: profile dyal l-lowl **ma-kayban-ch** l t-tani) wla ila tbddl **address dyal l-server**. Token jdid (nfs l-user) ma-kay3awdch.
+- Tswira: `NetworkImage(avatar_url)`; ila ma-kaynch wla ma-t7mlch → chakhs sghir (`errorBuilder`).
+- Msa7t l-ma3loumat l-mzywra (`ProfileSample` w tswirtin).
+- Tests: **1170** (men 1117): 53 jdad. L-`FakeAuthBackend` daba kay-jawb `GET users/me/`.
+
+**Achno tsl7 (mochkil → 7all)**
+1. **Riverpod 3 kay-3awd bidou** (10 mrrat, b wa9t kay-zid: 200ms, 400ms...) ila fshl provider. Hna ma-bghinach: ila l-backend mtfi, l-user kaychouf spinner nsf d-d9i9a! 7ayydt dakchi b `retry: (retryCount, error) => null` (9a3ida jdida 15 f `plan.md` 4.4). L-test li kay-chouf "wa7da" kchf-ha (kan-3a9 5 calls).
+2. 3 tests dyal token kano kay-st3mlou `users/me/` ka path 3adi: bddlt-hom l `things/` 7it daba l-fake kay-jawb l-profile.
+3. Wa7da mn 46 kssra ma-tfshlch (lon cyan dyal l-spinner) → zedt test.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr`, w kli9 3la **Profile**: "Alice Wonder", l-bio dyalha, l-genres (Electronic, Synthwave, French Touch), l-email `a***@42.fr`.
+2. Tfi l-backend (`docker stop musicroom_backend`), w 3awd t-7ml l-page (F5): **error** + "Try again". Dghet **Try again** (mazal mtfi): error mra okhra.
+3. Chghl l-backend (`docker start musicroom_backend`), w dghet **Try again**: l-profile jat.
+4. Log out, w dkhl b `bob@42.fr`: l-profile dyalo bohdo.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **30 mn 30**): alice, error b l-backend mtfi (b l-jomla dyal l-app: "Can't reach the server..."), Try again b l-backend mtfi → error, Try again b l-backend m3awd → profile, bob → profile dyalo w walou dyal alice. L-audit log: `GET /api/users/me/ 200`.
+
+**Kelmat jdad**
+- **`AsyncNotifier` w `AsyncValue`**: l-9ima li kay-7mlha provider mn l-backend: `loading` / `data` / `error`.
+- **retry automatique (Riverpod 3)**: provider li fshl kayt-3awd bidou; hna mtfi.
+- **masked email**: email b walou f l-west (`a***@42.fr`).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1711,7 +1745,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `5e2abb1` | 2.3 Settings: change password (sheet) |
 | `e31c558` | 2.4 [BACKEND] linked_providers in auth/me |
 | `ec03232` | 2.6 Profile: top part (look) |
-| (had l-commit) | 2.7 Profile: friends-only and private cards (look) |
+| `7bcc89f` | 2.7 Profile: friends-only and private cards (look) |
+| (had l-commit) | 2.8 Profile: live |
 
 ---
 
@@ -1875,6 +1910,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **blend mode (overlay)** | tari9a bach 2 alwan yt7ddo; overlay kat-khelli l-tswira dakna. |
 | **zjaj (frosted glass / blur)** | khalfia mdababa mn wra l-pill. |
 | **black list (blacklist)** | lista dyal tokens li l-backend ma-ba9ich y9blhom: mor **Log out** l-refresh token kayt7ett fiha, w ma-ymkn l-7ad ysna3 bih access token jdid. |
+| **retry automatique (Riverpod 3)** | provider li fshl kayt-3awd bidou (10 mrrat, b wa9t kay-zid). Hna mtfi, bach l-user ychouf l-mochkil f l7ina. |
+| **masked email** | email b wast mkhbba (`a***@42.fr`). |
 | **layer (tbqa)** | wa7da mn l-3 tbaqat dyal l-profile (public, friends only, private). |
 | **pill (l-pill)** | label sghir mdawr (b icon w ktaba), b7al "Friends Only". |
 | **placeholder / sample data** | ma3loumat mzywra (dyal Figma) li kat-t3awd mor-ha b l-7a9i9iya (hna: smiya "Maya Lin" f Profile hta 2.8). |

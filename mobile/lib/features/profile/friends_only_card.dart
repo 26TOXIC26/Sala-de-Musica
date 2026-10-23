@@ -36,7 +36,9 @@ class FriendsOnlyCard extends StatelessWidget {
         foreground: AppColors.textSuccessSoft,
         shadow: true,
       ),
-      children: [ProfileTextBox(bio)],
+      children: [
+        ProfileTextBox(bio, emptyText: 'Nothing shared with friends yet.'),
+      ],
     );
   }
 }

@@ -360,5 +360,52 @@ void main() {
       expect(style.height, closeTo(22.75 / 14, 0.001));
       expect(style.color, AppColors.textPrimary);
     });
+
+    testWidgets('an empty text (or only spaces) shows the sentence that it is '
+        'given, in the muted color', (tester) async {
+      for (final text in ['', '   ', '\n']) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 318,
+                  child: ProfileTextBox(text, emptyText: 'No note yet.'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('No note yet.'), findsOneWidget, reason: '"$text"');
+        expect(
+          tester.widget<Text>(find.text('No note yet.')).style!.color,
+          AppColors.textMuted,
+        );
+      }
+    });
+
+    testWidgets('an empty text with no sentence leaves the box empty (one line '
+        'high)', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: const Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 318, child: ProfileTextBox('')),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(ProfileTextBox)).height,
+        closeTo(6.75 + 23 + 8, 0.01),
+      );
+    });
   });
 }
