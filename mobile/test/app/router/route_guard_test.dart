@@ -22,6 +22,8 @@ final _tabs = [
   AppRoutes.editProfile,
   AppRoutes.friends,
   AppRoutes.otherProfileOf('f6b3ed2d-f61d-49e6-876f-12e40ce11556'),
+  // Now Playing (3.6): only for a user who is signed in.
+  AppRoutes.player,
 ];
 
 /// The pages for a user who is not signed in.

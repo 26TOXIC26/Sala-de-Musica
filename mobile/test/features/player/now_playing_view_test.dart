@@ -55,6 +55,7 @@ Future<void> _open(
   VoidCallback? onShare,
   VoidCallback? onViewQueue,
   VoidCallback? onSuggest,
+  ValueChanged<Duration>? onSeek,
   Size window = const Size(390, 980),
   EdgeInsets inset = EdgeInsets.zero,
 }) async {
@@ -80,6 +81,7 @@ Future<void> _open(
           onClose: onClose,
           onProfile: onProfile,
           onPlayPause: onPlayPause,
+          onSeek: onSeek,
           room: full ? _room : null,
           onVote: full ? (onVote ?? _nothing) : onVote,
           onShuffle: full ? _nothing : null,
@@ -527,6 +529,33 @@ void main() {
 
       expect(find.text('1:42'), findsOneWidget);
       expect(find.text('3:35'), findsOneWidget);
+    });
+
+    testWidgets(
+      'onSeek reaches the line: a tap on the middle gives the middle',
+      (tester) async {
+        final places = <Duration>[];
+        await _open(tester, onSeek: places.add);
+
+        final line = tester.getRect(find.byType(PlaybackTimeline));
+        await tester.tapAt(Offset(line.center.dx, line.top + 12));
+
+        // The middle of 3:35 (215 seconds) is 107.5.
+        expect(places, [const Duration(milliseconds: 107500)]);
+      },
+    );
+
+    testWidgets('without onSeek the line only shows', (tester) async {
+      await _open(tester);
+
+      final line = tester.getRect(find.byType(PlaybackTimeline));
+      // Nothing throws, nothing reacts.
+      await tester.tapAt(Offset(line.center.dx, line.top + 12));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.widget<PlaybackTimeline>(find.byType(PlaybackTimeline)).onSeek,
+        isNull,
+      );
     });
 
     testWidgets('every button calls its own callback', (tester) async {

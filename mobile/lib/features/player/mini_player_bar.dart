@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router/app_routes.dart';
 import '../../data/player_controller.dart';
 import '../../shared/widgets/mini_player.dart';
 
@@ -12,8 +14,8 @@ import '../../shared/widgets/mini_player.dart';
 /// It grows in from nothing, and the pages under it get the room through the bottom
 /// padding of the shell.
 ///
-/// A tap on the card will open Now Playing (mini phase 3.6); for now it does
-/// nothing.
+/// A tap on the card opens Now Playing ([AppRoutes.player]); the round button plays and
+/// pauses.
 class MiniPlayerBar extends ConsumerWidget {
   const MiniPlayerBar({super.key});
 
@@ -40,6 +42,8 @@ class MiniPlayerBar extends ConsumerWidget {
                 isPreparing: player.status == PlayStatus.loading,
                 onPlayPause: () =>
                     ref.read(playerControllerProvider.notifier).toggle(track),
+                // The card opens Now Playing, on top of the tabs.
+                onTap: () => context.push(AppRoutes.player),
               ),
             ),
     );

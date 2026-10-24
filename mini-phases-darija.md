@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.5)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.6)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -67,7 +67,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.2 | Track search live (`music/search/`) | `6fce488` | 1968 |
 | 3.3 | Play one preview (just_audio) | `be186fe` | 2046 |
 | 3.4 | Mini player bar (foq t-tabs) | `bd44c33` | 2095 |
-| 3.5 | Now Playing (look) | «3.5 Now Playing (look)» (chof `git log`) | 2180 |
+| 3.5 | Now Playing (look) | `431c4d5` | 2180 |
+| 3.6 | Now Playing (live) | «3.6 Now Playing (live)» (chof `git log`) | 2237 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2142,6 +2143,43 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.6: Now Playing (live)
+
+**Chno bghina**: dghet 3la **l-card dyal l-mini player** (f ayi tab) → kat-t7ll l-page l-kbira `/player` b **nfs l-ghnya w nfs l-wa9t**. F l-page: l-bouton l-kbir (play/pause), **l-khat** (dghet 3lih wla jerrou bach t-tqddem wla t-rj3), w **Share Session**.
+
+**Achno tzad**
+- `NowPlayingPage` (`lib/features/player/now_playing_page.dart`) + route `/player` (kat-tla3 mn t7t b slide). Kat-9ra `playerControllerProvider`: nfs player dyal l-mini player w dyal l-search.
+- `MiniPlayer(onTap:)`: l-card kamla bouton (l-bouton mdawwar mazal 3ndo tap dyalo). `MiniPlayerBar` kay-7ll `AppRoutes.player` b `context.push`.
+- **Seek** (`PlaybackTimeline(onSeek:)`): tap 3la l-khat → kay-mchi l-dak l-blasa; jerr → l-mi9bad w l-wa9t lowl kay-tab3o s-sba3, w **mra wa7da** mli kat-7ayyed s-sba3. L-blasa li kat-tjawb: 3rd l-khat w 24 tol. L-9ari2 d s-chacha kay-chouf **slider** (+5 s / -5 s).
+- `PlayerController.seek`: kat-bayyen l-blasa jdida **f l-7in**, kat-khdem w l-ghnya mpausiya (kat-bqa mpausiya), w mor n-nihaya (kat-nsa n-nihaya 7al `resume`).
+- **Share**: package jdid `share_plus` (13.3.1) 7ala `shareTextProvider`. L-text: `Listening to “Get Lucky” by Daft Punk on Music Room.` Ila ma-t7llch l-share sheet: snack bar "The share sheet could not be opened.".
+- Bla ghnya (mthal reload 3la `/player`): "Nothing is playing" (m3a l-jomla dyal l-mochkil ila kayn).
+- L-parts li kay7tajo room/playlist (room bar, queue, heart, Save, Suggest, shuffle...) ma-kaybanouch (ma-tse7noch) hta Phase 4 w 5.
+- Tests: **2237** (men 2180). Kssra: **67**, kolhom tfshlo f n-nihaya.
+
+**Achno tsl7 / l9ina**
+1. **L-modda kant katban 0:29** (Deezer preview = 29.99 s). Daba l-modda katt-9arreb (0:30) w l-wa9t li douz kayt9ta3 (29.5 s = 0:29).
+2. 3 kssra ma-tfshlouch mn l-lowl (test na9s): l-jerr b barcha d l-harakat, s-sahm li ma-kayrjja3ch, w l-text dyal s-share. Zdt tests.
+3. L-test dyal drag: ila 7rrkti s-sba3 b 7arka wa7da kbira, Flutter kay-3iyyet ghir l-`start` (machi `update`): daba l-test kay-7rrk 3 mrat.
+4. **Reboot dyal l-laptop** (ma-dernahch ana) mssa7 `/tmp` (l-scripts dyal Chrome w mutation): rj3thom mn l-transcript dyal l-session.
+5. Mra wa7da l-script dyal Chrome tweqqef f n-nos (`window.__media` khawi); l-mra lli mor-ha **37 mn 37**. Ma-9dertch n3awd l-mochkil.
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), dkhl b alice → `/dev` → "Track search sheet" → ktb `daft punk` → play.
+2. Sed l-sheet, dghet s-sahm "Back to the app" (**ma-t3awdch F5**). Dghet 3la l-card → t-7ll l-page. Chof: nfs l-ghnya, nfs l-wa9t.
+3. Dghet 3la l-khat f 75%: l-ghnya kat-mchi l 0:22. Jerr mn 50% l 20%: kat-rj3 l 0:06. Pause, w jerr: kat-bqa mpausiya. Sir l n-nihaya, w dghet play: kat-bda mn l-blasa li khtariti.
+4. Dghet **Share Session**: f Chrome 3la Linux kayt-7ll mail (7it l-browser ma-3ndouch share sheet); f t-telifoun kayt-7ll share sheet dyal n-nidam.
+5. Dghet s-sahm: kat-rj3 l tab li kunti fih w l-card mazal tamma.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Deezer 7a9i9i, **37 mn 37**; `<audio>` 7a9i9i): nfs l-`<audio>` (wa7ed), l-khat kay-tab3 s-sout, tap 75% → 23 s, drag 50%→20% → 6.7 s, mor n-nihaya: seek → 15 s w play kat-bda mn 17 s (machi mn 0), Share kay-3ti text wa7ed, s-sahm kay-rj3 l Home/Events/Playlists, `/player` bla ghnya → "Nothing is playing". **L-apk release** (m3a l-plugin jdid): bnaa (65.3 MB); ma-jerrebtouch f l-emulator.
+
+**Kelmat jdad**
+- **seek**: t-9eddem wla t-rja3 f l-ghnya.
+- **slider**: l-khat li kayt-7rrk (l-9ari2 dyal s-chacha kay-3rfo b had l-ism).
+- **share sheet**: l-9aima dyal n-nidam li kat-wrik l-apps li kat9der tbe3t lihom text.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2207,7 +2245,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `6fce488` | 3.2 Track search (live) |
 | `be186fe` | 3.3 Play one preview |
 | `bd44c33` | 3.4 Mini player bar |
-| (had l-commit) | 3.5 Now Playing (look) |
+| `431c4d5` | 3.5 Now Playing (look) |
+| (had l-commit) | 3.6 Now Playing (live) |
 
 ---
 
@@ -2400,6 +2439,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
 | **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |
 | **debounce** | tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search. |
+| **`NowPlayingPage`** | l-page `/player`: kat-9ra l-player w kat-3ti l-`NowPlayingView` l-arqam w ach kay-dir kol bouton. |
 | **`NowPlayingView`** | l-page kbira dyal l-player: kat-rsem ghir, w l-page li t-3emmr-ha t3ti-ha l-arqam. Joz' bla callback ma-kayban-ch. |
 | **`MiniPlayerBar`** | l-widget li kayrsem l-card sghir foq l-tabs mli kayn track f l-player. |
 | **`PlayStatus`** | l-7ala dyal player: `idle` (walou), `loading`, `playing`, `paused`. |

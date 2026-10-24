@@ -23,6 +23,10 @@ void main() {
       expect(AppRoutes.otherProfile, '/profile/:userId');
     });
 
+    test('Now Playing has its own address, /player', () {
+      expect(AppRoutes.player, '/player');
+    });
+
     test('the fixed addresses of /profile are not the pattern', () {
       expect(AppRoutes.editProfile, '/profile/edit');
       expect(AppRoutes.friends, '/profile/friends');

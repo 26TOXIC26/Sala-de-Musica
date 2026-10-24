@@ -552,6 +552,70 @@ void main() {
       await app.controller.seek(const Duration(seconds: 5));
 
       expect(app.engine.seeks, isEmpty);
+      expect(app.player.position, Duration.zero);
+    });
+
+    test(
+      'seek shows the new place at once (the engine tells it later)',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        await app.controller.seek(const Duration(seconds: 12));
+
+        expect(app.player.position, const Duration(seconds: 12));
+        // A cut seek shows the cut place.
+        await app.controller.seek(const Duration(seconds: 99));
+        expect(app.player.position, const Duration(seconds: 30));
+        await app.controller.seek(const Duration(seconds: -5));
+        expect(app.player.position, Duration.zero);
+      },
+    );
+
+    test('seek while it waits works too: the song stays paused', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      await app.controller.pause();
+      await app.settle();
+
+      await app.controller.seek(const Duration(seconds: 8));
+      await app.settle();
+
+      expect(app.player.status, PlayStatus.paused);
+      expect(app.player.position, const Duration(seconds: 8));
+      expect(app.engine.plays, 1);
+    });
+
+    test('seek after the end is a new start: a tap on play goes on from the '
+        'new place, not from 0, and the old end is not heard again', () async {
+      final app = _start();
+      app.engine.staysCompletedUntilReady = true;
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      app.engine.finish();
+      await app.settle();
+      expect(app.player.position, Duration.zero);
+
+      await app.controller.seek(const Duration(seconds: 10));
+      await app.settle();
+      expect(app.player.position, const Duration(seconds: 10));
+
+      await app.controller.resume();
+      await app.settle();
+
+      // No seek to 0: the end was forgotten by the seek.
+      expect(app.engine.seeks, [const Duration(seconds: 10)]);
+      expect(app.engine.plays, 2);
+      // The engine still says "completed" for a moment: it is not a new end.
+      expect(app.engine.pauses, 1);
+      app.engine.ready();
+      await app.settle();
+      expect(app.player.status, PlayStatus.playing);
+      app.engine.emitPosition(const Duration(seconds: 11));
+      await app.settle();
+      expect(app.player.position, const Duration(seconds: 11));
     });
   });
 

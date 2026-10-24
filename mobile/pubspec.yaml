@@ -39,6 +39,7 @@ dependencies:
   # Plays the 30 second previews of the songs (mini phase 3.3). It works on Android,
   # iOS and the web.
   just_audio: ^0.10.6
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -50,6 +51,7 @@ dev_dependencies:
   # The tests put a fake platform under `just_audio` (no sound, no phone), and for that
   # they need the base classes of its plugins.
   just_audio_platform_interface: ^4.6.0
+  share_plus_platform_interface: ^7.2.0
 
 flutter:
   uses-material-design: true

@@ -47,6 +47,10 @@ class AppRoutes {
     return '/profile/${Uri.encodeComponent(userId)}';
   }
 
+  /// The Now Playing page: the song that plays, full screen. Not a tab: it covers the
+  /// whole screen (and the bottom bar). The mini player opens it.
+  static const String player = '/player';
+
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 

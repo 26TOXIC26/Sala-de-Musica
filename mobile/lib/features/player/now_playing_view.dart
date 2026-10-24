@@ -37,6 +37,7 @@ class NowPlayingView extends StatelessWidget {
     required this.onClose,
     this.onProfile,
     required this.onPlayPause,
+    this.onSeek,
     this.room,
     this.onVote,
     this.onShuffle,
@@ -70,6 +71,10 @@ class NowPlayingView extends StatelessWidget {
   final VoidCallback? onProfile;
 
   final VoidCallback onPlayPause;
+
+  /// What a tap or a drag on the progress line does, with the place that the user
+  /// chose. `null` makes the line only show.
+  final ValueChanged<Duration>? onSeek;
 
   /// The room that plays, or `null`: no bar under the header.
   final NowPlayingRoom? room;
@@ -138,7 +143,11 @@ class NowPlayingView extends StatelessWidget {
                   const SizedBox(height: 16),
                   _TitleRow(title: title, artist: artist, onVote: onVote),
                   const SizedBox(height: 16),
-                  PlaybackTimeline(position: position, duration: duration),
+                  PlaybackTimeline(
+                    position: position,
+                    duration: duration,
+                    onSeek: onSeek,
+                  ),
                   const SizedBox(height: 16),
                   PlaybackControls(
                     isPlaying: isPlaying,

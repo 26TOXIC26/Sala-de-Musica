@@ -26,6 +26,7 @@ Future<void> _open(
   bool isPlaying = false,
   bool isPreparing = false,
   VoidCallback? onPlayPause,
+  VoidCallback? onTap,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -48,6 +49,7 @@ Future<void> _open(
                 isPlaying: isPlaying,
                 isPreparing: isPreparing,
                 onPlayPause: onPlayPause ?? () {},
+                onTap: onTap,
               ),
             ),
           ),
@@ -181,7 +183,7 @@ void main() {
       (tester) async {
         await _open(tester);
 
-        final button = find.byType(InkWell);
+        final button = find.byType(InkWell).last;
         expect(tester.getRect(button), const Rect.fromLTWH(318, 30, 44, 44));
         final decoration =
             tester
@@ -293,10 +295,10 @@ void main() {
       var taps = 0;
       await _open(tester, onPlayPause: () => taps++);
 
-      await tester.tap(find.byType(InkWell));
+      await tester.tap(find.byType(InkWell).last);
       expect(taps, 1);
 
-      // A tap on the card itself does nothing (Now Playing opens from it in 3.6).
+      // A tap on the card itself does nothing when there is no onTap.
       await tester.tapAt(const Offset(150, 52));
       expect(taps, 1);
     });
@@ -337,5 +339,90 @@ void main() {
       expect(find.bySemanticsLabel('Loading preview'), findsOneWidget);
       handle.dispose();
     });
+  });
+
+  group('a tap on the card (3.6)', () {
+    testWidgets(
+      'onTap is called by a tap on the cover, on the texts and on the '
+      'line, and not by the round button',
+      (tester) async {
+        var cardTaps = 0;
+        var buttonTaps = 0;
+        await _open(
+          tester,
+          onTap: () => cardTaps++,
+          onPlayPause: () => buttonTaps++,
+        );
+
+        await tester.tapAt(const Offset(50, 52));
+        await tester.tapAt(const Offset(150, 40));
+        await tester.tapAt(const Offset(150, 74));
+        expect(cardTaps, 3);
+        expect(buttonTaps, 0);
+
+        await tester.tap(find.byType(InkWell).last);
+        expect(buttonTaps, 1);
+        expect(cardTaps, 3);
+      },
+    );
+
+    testWidgets('the whole card reacts, to its corners of 12', (tester) async {
+      var taps = 0;
+      await _open(tester, onTap: () => taps++);
+
+      // Just inside the 4 corners.
+      for (final point in const [
+        Offset(24, 24),
+        Offset(366, 24),
+        Offset(24, 80),
+        Offset(366, 80),
+      ]) {
+        await tester.tapAt(point);
+      }
+
+      expect(taps, 4);
+      final ink = tester.widget<InkWell>(find.byType(InkWell).first);
+      expect(ink.borderRadius, BorderRadius.circular(12));
+    });
+
+    testWidgets('a screen reader: the card is a button that opens Now Playing; '
+        'the round button is still a stop of its own', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, onTap: () {});
+
+      final card = tester.getSemantics(
+        find.bySemanticsLabel('Now playing: Sunset Flight, Arlo Parks & Ezra'),
+      );
+      final data = card.getSemanticsData();
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      // The reader tells what a tap does.
+      expect(card.hintOverrides?.onTapHint, 'Open Now Playing');
+      expect(card.rect.size, const Size(350, 64));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Play preview')).rect.size,
+        const Size(44, 44),
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+      'without onTap the card is not a button and has no tap action',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _open(tester);
+
+        final card = tester.getSemantics(
+          find.bySemanticsLabel(
+            'Now playing: Sunset Flight, Arlo Parks & Ezra',
+          ),
+        );
+        final data = card.getSemanticsData();
+        expect(data.flagsCollection.isButton, isFalse);
+        expect(data.hasAction(SemanticsAction.tap), isFalse);
+        expect(card.hintOverrides?.onTapHint, isNull);
+        handle.dispose();
+      },
+    );
   });
 }

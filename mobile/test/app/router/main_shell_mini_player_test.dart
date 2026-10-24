@@ -4,6 +4,7 @@ import 'package:app/data/player_controller.dart';
 import 'package:app/data/track.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
+import 'package:app/features/player/now_playing_page.dart';
 import 'package:app/features/playlists/playlists_page.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/settings/settings_page.dart';
@@ -182,11 +183,14 @@ void main() {
     await app.startSong();
     await app.openTab('Playlists');
 
+    // The card is an InkWell too (it opens Now Playing); the round button is the last.
     await tester.tap(
-      find.descendant(
-        of: find.byType(MiniPlayer),
-        matching: find.byType(InkWell),
-      ),
+      find
+          .descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.byType(InkWell),
+          )
+          .last,
     );
     await app.settle();
 
@@ -237,5 +241,71 @@ void main() {
       app.router.routeInformationProvider.value.uri.path,
       AppRoutes.events,
     );
+  });
+
+  group('a tap on the card opens Now Playing (3.6)', () {
+    testWidgets(
+      'on any tab: the page of the same song; the arrow comes back to '
+      'that tab with the card',
+      (tester) async {
+        final app = await _open(tester);
+        await app.startSong();
+
+        for (final (label, page) in [
+          ('Home', HomePage),
+          ('Events', EventsPage),
+          ('Playlists', PlaylistsPage),
+        ]) {
+          await app.openTab(label);
+          await tester.tap(app.card);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(NowPlayingPage), findsOneWidget, reason: label);
+          expect(find.text('Get Lucky'), findsOneWidget, reason: label);
+          expect(find.byType(AppBottomBar), findsNothing, reason: label);
+
+          await tester.tap(find.byTooltip('Close'));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(NowPlayingPage), findsNothing, reason: label);
+          expect(find.byType(page), findsOneWidget, reason: label);
+          expect(app.card, findsOneWidget, reason: label);
+        }
+        // The song was never started again.
+        expect(app.engine.loads, hasLength(1));
+      },
+    );
+
+    testWidgets('the page has the same time as the card', (tester) async {
+      final app = await _open(tester);
+      await app.startSong();
+      app.engine.emitPosition(const Duration(seconds: 12));
+      await app.settle();
+
+      await tester.tap(app.card);
+      await tester.pumpAndSettle();
+
+      expect(find.text('0:12'), findsOneWidget);
+    });
+
+    testWidgets('the round button of the card does not open the page', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      await app.startSong();
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MiniPlayer),
+              matching: find.byType(InkWell),
+            )
+            .last,
+      );
+      await app.settle();
+
+      expect(find.byType(NowPlayingPage), findsNothing);
+      expect(app.engine.pauses, 1);
+    });
   });
 }

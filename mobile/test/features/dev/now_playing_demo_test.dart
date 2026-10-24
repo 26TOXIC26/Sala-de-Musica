@@ -3,6 +3,7 @@ import 'package:app/features/dev/now_playing_demo.dart';
 import 'package:app/features/dev/style_guide_page.dart';
 import 'package:app/features/player/now_playing_view.dart';
 import 'package:app/features/player/playback_controls.dart';
+import 'package:app/features/player/playback_timeline.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -101,6 +102,22 @@ void main() {
     await tester.pump();
     expect(_icon('pause_20.svg'), findsOneWidget);
   });
+
+  testWidgets(
+    'a tap on the progress line moves it (the page keeps the place)',
+    (tester) async {
+      await _openFromStyleGuide(tester);
+      expect(find.text('1:42'), findsOneWidget);
+
+      final line = tester.getRect(find.byType(PlaybackTimeline));
+      // A quarter of the line: a quarter of 3:35 is 53.75 seconds (shown as 0:53).
+      await tester.tapAt(Offset(line.left + 87.5, line.top + 12));
+      await tester.pump();
+
+      expect(find.text('0:53'), findsOneWidget);
+      expect(find.text('1:42'), findsNothing);
+    },
+  );
 
   testWidgets('the other buttons do nothing (and do not break the page)', (
     tester,

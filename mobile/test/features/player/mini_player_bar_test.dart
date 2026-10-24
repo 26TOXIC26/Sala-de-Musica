@@ -68,7 +68,8 @@ class _Bar {
   }
 
   Finder get miniPlayer => find.byType(MiniPlayer);
-  Finder get button => find.byType(InkWell);
+  // The card is an InkWell too (it opens Now Playing); the round button is the last.
+  Finder get button => find.byType(InkWell).last;
 
   Finder icon(String file) => find.byWidgetPredicate(
     (widget) =>

@@ -20,7 +20,8 @@ import 'track_artwork.dart';
 /// Figma also has a *Vote* thumb on the right. It is not drawn: a vote needs an
 /// event, and a preview that plays has none.
 ///
-/// This widget only draws. The player ([MiniPlayerBar]) gives it the numbers.
+/// This widget only draws. The player ([MiniPlayerBar]) gives it the numbers and what
+/// the taps do.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
     super.key,
@@ -31,6 +32,7 @@ class MiniPlayer extends StatelessWidget {
     this.isPlaying = false,
     this.isPreparing = false,
     required this.onPlayPause,
+    this.onTap,
   });
 
   final String title;
@@ -52,6 +54,10 @@ class MiniPlayer extends StatelessWidget {
   /// What the round button does.
   final VoidCallback onPlayPause;
 
+  /// What a tap on the card (not on the round button) does: it opens Now Playing.
+  /// `null` makes the card only show.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -59,38 +65,49 @@ class MiniPlayer extends StatelessWidget {
       // Parks"). The round button is its own stop, so it is not read as a part of
       // the card.
       label: 'Now playing: $title, $artist',
+      // With [onTap] the whole card is a button that opens the player.
+      button: onTap != null,
+      onTapHint: onTap == null ? null : 'Open Now Playing',
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surfaceCard,
           borderRadius: BorderRadius.circular(12),
           boxShadow: AppShadows.miniPlayer,
         ),
-        child: SizedBox(
-          height: 64,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: TrackArtwork(url: artworkUrl, size: 44),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: _Texts(
-                      title: title,
-                      artist: artist,
-                      progress: progress,
+        // `Material` is here so the card can show a touch effect on its color.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              height: 64,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: TrackArtwork(url: artworkUrl, size: 44),
                     ),
-                  ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: _Texts(
+                          title: title,
+                          artist: artist,
+                          progress: progress,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    _PlayPauseButton(
+                      isPlaying: isPlaying,
+                      isPreparing: isPreparing,
+                      onPressed: onPlayPause,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                _PlayPauseButton(
-                  isPlaying: isPlaying,
-                  isPreparing: isPreparing,
-                  onPressed: onPlayPause,
-                ),
-              ],
+              ),
             ),
           ),
         ),

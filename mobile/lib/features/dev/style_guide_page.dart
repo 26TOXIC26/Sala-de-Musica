@@ -172,7 +172,8 @@ class StyleGuidePage extends StatelessWidget {
       const SizedBox(height: 16),
       Text(
         'Now Playing (Figma 1:1906): the whole page with the Figma numbers. '
-        'The play button flips; the other buttons do nothing.',
+        'The play button flips and the progress line can be moved; the other buttons do '
+        'nothing.',
         style: AppText.body12.copyWith(color: AppColors.textSoft),
       ),
       const SizedBox(height: 12),
