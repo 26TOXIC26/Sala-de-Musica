@@ -9,6 +9,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/labeled_divider.dart';
+import '../../shared/widgets/mini_player.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/social_button.dart';
@@ -90,11 +91,64 @@ class StyleGuidePage extends StatelessWidget {
             ..._buildTextFields(),
             ..._buildTopBarAndBanners(),
             ..._buildSettingsParts(),
+            ..._buildMiniPlayer(),
             ..._buildSheets(context),
           ],
         ),
       ),
     );
+  }
+
+  /// The card of the mini player in its looks (it needs no player: the numbers
+  /// are written here).
+  List<Widget> _buildMiniPlayer() {
+    return [
+      const SizedBox(height: 32),
+      Text('Mini player', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'The card above the tab bar (Figma 1:1058). The real bar is on the '
+        '4 tabs while a preview is loaded.',
+        style: AppText.body12.copyWith(color: AppColors.textSoft),
+      ),
+      _TitledSample(
+        title: 'MiniPlayer · playing, 42% played (the Figma numbers)',
+        child: MiniPlayer(
+          title: 'Sunset Flight',
+          artist: 'Arlo Parks & Ezra',
+          progress: 0.42,
+          isPlaying: true,
+          onPlayPause: () {},
+        ),
+      ),
+      _TitledSample(
+        title: 'MiniPlayer · paused at the start',
+        child: MiniPlayer(
+          title: 'Sunset Flight',
+          artist: 'Arlo Parks & Ezra',
+          onPlayPause: () {},
+        ),
+      ),
+      _TitledSample(
+        title: 'MiniPlayer · the preview is being fetched',
+        child: MiniPlayer(
+          title: 'Sunset Flight',
+          artist: 'Arlo Parks & Ezra',
+          isPreparing: true,
+          onPlayPause: () {},
+        ),
+      ),
+      _TitledSample(
+        title: 'MiniPlayer · a long title and a long artist',
+        child: MiniPlayer(
+          title: 'Harder, Better, Faster, Stronger (Alive 2007 Remastered)',
+          artist: 'Daft Punk, Pharrell Williams and a very long list of names',
+          progress: 0.9,
+          isPlaying: true,
+          onPlayPause: () {},
+        ),
+      ),
+    ];
   }
 
   /// The sheets that need a page behind them to be seen: one button each, with

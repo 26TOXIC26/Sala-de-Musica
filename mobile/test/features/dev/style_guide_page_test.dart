@@ -6,6 +6,7 @@ import 'package:app/features/settings/linked_accounts_card.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
+import 'package:app/shared/widgets/mini_player.dart';
 import 'package:app/shared/widgets/status_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -134,8 +135,9 @@ void main() {
     for (final state in ['normal', 'pressed', 'disabled', 'loading']) {
       expect(find.text(state), findsNWidgets(5), reason: state);
     }
-    // Each of them has a loading sample with a spinner.
-    expect(find.byType(CircularProgressIndicator), findsNWidgets(5));
+    // Each of them has a loading sample with a spinner. (The mini player that is
+    // being fetched, lower on the page, has one more.)
+    expect(find.byType(CircularProgressIndicator), findsNWidgets(5 + 1));
 
     expect(tester.takeException(), isNull);
   });
@@ -249,6 +251,44 @@ void main() {
     );
     expect(paragraph.didExceedMaxLines, isTrue);
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the page shows the mini player card in 4 looks', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    );
+
+    expect(find.text('Mini player'), findsOneWidget);
+    final cards = tester
+        .widgetList<MiniPlayer>(find.byType(MiniPlayer))
+        .toList();
+    expect(cards, hasLength(4));
+    // Playing (the Figma numbers), paused, being fetched, and a long title.
+    expect(
+      [for (final card in cards) card.isPlaying],
+      [true, false, false, true],
+    );
+    expect(
+      [for (final card in cards) card.isPreparing],
+      [false, false, true, false],
+    );
+    expect(cards.first.progress, 0.42);
+    expect(cards.first.title, 'Sunset Flight');
+    expect(cards.first.artist, 'Arlo Parks & Ezra');
+    for (final card in tester.widgetList(find.byType(MiniPlayer))) {
+      expect(tester.getSize(find.byWidget(card)), const Size(350, 64));
+    }
+
+    // A long title and a long artist end with "…" and do not break the card.
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.text('Harder, Better, Faster, Stronger (Alive 2007 Remastered)'),
+    );
+    expect(paragraph.didExceedMaxLines, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

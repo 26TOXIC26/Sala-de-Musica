@@ -39,6 +39,11 @@ class FakeAudioEngine implements AudioEngine {
   /// How long the sound is, once it is loaded (`null`: not known).
   Duration? soundLength = const Duration(seconds: 30);
 
+  /// Like the web engine: after the end it keeps saying *completed*, even after a
+  /// seek and a play, until the test calls [ready] (the late word of the platform).
+  bool staysCompletedUntilReady = false;
+  bool _finished = false;
+
   bool _playing = false;
   bool disposed = false;
   Completer<void>? _playEnd;
@@ -61,10 +66,16 @@ class FakeAudioEngine implements AudioEngine {
   void buffer() => _emit(EngineProcessing.loading);
 
   /// Says that the sound is ready again after [buffer].
-  void ready() => _emit(EngineProcessing.ready);
+  void ready() {
+    _finished = false;
+    _emit(EngineProcessing.ready);
+  }
 
   /// The sound reaches its end (a real engine keeps *playing* true until a pause).
-  void finish() => _emit(EngineProcessing.completed);
+  void finish() {
+    _finished = true;
+    _emit(EngineProcessing.completed);
+  }
 
   @override
   Stream<EngineState> get state => _state.stream;
@@ -99,7 +110,11 @@ class FakeAudioEngine implements AudioEngine {
     final gate = playGate;
     // The engine says that it plays, and then the call may fail (the web does that).
     _playing = true;
-    _emit(EngineProcessing.ready);
+    _emit(
+      staysCompletedUntilReady && _finished
+          ? EngineProcessing.completed
+          : EngineProcessing.ready,
+    );
     if (gate != null) await gate.future;
     if (error != null) throw error;
     _playEnd = Completer<void>();

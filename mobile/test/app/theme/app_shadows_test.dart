@@ -93,5 +93,38 @@ void main() {
       expect(shadow.color.a, closeTo(0.40, 0.005));
       expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
     });
+
+    test(
+      'miniPlayer is Figma 0 4 6 (spread -4) and 0 10 15 (spread -3), 10%',
+      () {
+        final shadows = AppShadows.miniPlayer;
+
+        expect(shadows, hasLength(2));
+        expect(shadows[0].offset, const Offset(0, 4));
+        expect(shadows[0].blurSigma, closeTo(6 / 2, 0.01));
+        expect(shadows[0].spreadRadius, -4);
+        expect(shadows[1].offset, const Offset(0, 10));
+        expect(shadows[1].blurSigma, closeTo(15 / 2, 0.01));
+        expect(shadows[1].spreadRadius, -3);
+        for (final shadow in shadows) {
+          expect(shadow.color.a, closeTo(0.10, 0.005));
+          expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+        }
+      },
+    );
+
+    test('playButtonGlow is Figma 0 2 8 in the main cyan at 25%', () {
+      final shadow = AppShadows.playButtonGlow.single;
+
+      expect(shadow.offset, const Offset(0, 2));
+      expect(shadow.blurSigma, closeTo(8 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.25, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
+    });
   });
 }

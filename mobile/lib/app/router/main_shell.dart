@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/player/mini_player_bar.dart';
 import '../../shared/widgets/app_bottom_bar.dart';
 
-/// The frame around the 4 tabs: the page of the open tab, and the bottom bar.
+/// The frame around the 4 tabs: the page of the open tab, and the bottom bar
+/// (with the mini player above the tabs).
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.navigationShell});
 
@@ -19,6 +21,8 @@ class MainShell extends StatelessWidget {
       extendBody: true,
       body: navigationShell,
       bottomNavigationBar: AppBottomBar(
+        // The song that plays, above the tabs (only while there is one).
+        miniPlayer: const MiniPlayerBar(),
         currentIndex: navigationShell.currentIndex,
         onTap: (index) {
           navigationShell.goBranch(

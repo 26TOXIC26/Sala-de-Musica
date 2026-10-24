@@ -61,6 +61,8 @@ Future<SharedPreferences> fakePreferences([
 ///   when you give it.
 /// - [clientInfo]: what the app says about itself (platform, device, version).
 ///   By default [fakeClientInfo].
+/// - [audioEngine]: the fake sound of the app. By default a new one that nobody
+///   looks at; give your own to see what the player asked it to do.
 /// - [overrides]: more providers to replace, for example the source of the
 ///   social tokens.
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
@@ -78,6 +80,7 @@ Future<GoRouter> pumpApp(
   HttpClientAdapter? adapter,
   TokenStore? tokenStore,
   ClientInfo clientInfo = fakeClientInfo,
+  FakeAudioEngine? audioEngine,
   List<Override> overrides = const [],
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
@@ -103,7 +106,7 @@ Future<GoRouter> pumpApp(
           adapter ?? FakeHttpAdapter.down(),
         ),
         // No test makes a sound or touches the audio of the computer.
-        audioEngineProvider.overrideWithValue(FakeAudioEngine()),
+        audioEngineProvider.overrideWithValue(audioEngine ?? FakeAudioEngine()),
         // The same router as the real app, but it starts on [location].
         routerProvider.overrideWith(
           (ref) => createRouter(ref, initialLocation: location),

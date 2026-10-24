@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/player_controller.dart';
+import '../../shared/widgets/mini_player.dart';
+
+/// The mini player above the tab bar. It reads the one player of the app
+/// ([playerControllerProvider]), so it shows the song that the track search
+/// started, and the other way round.
+///
+/// It is on screen only while a song is loaded (playing, paused or being fetched).
+/// It grows in from nothing, and the pages under it get the room through the bottom
+/// padding of the shell.
+///
+/// A tap on the card will open Now Playing (mini phase 3.6); for now it does
+/// nothing.
+class MiniPlayerBar extends ConsumerWidget {
+  const MiniPlayerBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final player = ref.watch(playerControllerProvider);
+    final track = player.track;
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: Alignment.bottomCenter,
+      child: track == null
+          ? const SizedBox.shrink()
+          : Padding(
+              // The 4 pixels between the card and the tabs.
+              padding: const EdgeInsets.only(bottom: 4),
+              child: MiniPlayer(
+                title: track.title,
+                artist: track.artist,
+                artworkUrl: track.artworkUrl,
+                progress: player.progress,
+                isPlaying: player.status == PlayStatus.playing,
+                isPreparing: player.status == PlayStatus.loading,
+                onPlayPause: () =>
+                    ref.read(playerControllerProvider.notifier).toggle(track),
+              ),
+            ),
+    );
+  }
+}

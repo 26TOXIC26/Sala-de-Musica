@@ -388,6 +388,43 @@ void main() {
     );
 
     test(
+      'an engine that keeps saying "completed" for a moment after the new '
+      'play (the web) does not pause the sound again (found in Chrome)',
+      () async {
+        final app = _start();
+        app.engine.staysCompletedUntilReady = true;
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        app.engine.finish();
+        await app.settle();
+        expect(app.engine.pauses, 1);
+
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        // The old end is heard again, and it is not a new end: no second pause.
+        expect(app.engine.pauses, 1);
+        expect(app.engine.plays, 2);
+        expect(app.engine.isPlaying, isTrue);
+
+        // The platform says that the sound is ready: now it plays.
+        app.engine.ready();
+        await app.settle();
+        expect(app.player.status, PlayStatus.playing);
+        app.engine.emitPosition(const Duration(seconds: 3));
+        await app.settle();
+        expect(app.player.position, const Duration(seconds: 3));
+
+        // A real second end counts again.
+        app.engine.finish();
+        await app.settle();
+        expect(app.player.status, PlayStatus.paused);
+        expect(app.player.position, Duration.zero);
+        expect(app.engine.pauses, 2);
+      },
+    );
+
+    test(
       'a song that is started after an end is not "ended": pause then resume '
       'goes on from where it was',
       () async {
@@ -697,6 +734,44 @@ void main() {
           ),
         ),
       );
+    });
+
+    group('progress (how much of the preview was played, 0 to 1)', () {
+      PlayerState at(int seconds, {int length = 30}) => PlayerState(
+        track: _getLucky,
+        position: Duration(seconds: seconds),
+        duration: Duration(seconds: length),
+      );
+
+      test('is the position divided by the length', () {
+        expect(at(0).progress, 0);
+        expect(at(15).progress, 0.5);
+        expect(at(6).progress, closeTo(0.2, 0.0001));
+        expect(at(30).progress, 1);
+        expect(at(10, length: 20).progress, 0.5);
+        // Milliseconds count too.
+        expect(
+          const PlayerState(position: Duration(milliseconds: 7500)).progress,
+          0.25,
+        );
+      });
+
+      test('is never under 0 or over 1', () {
+        expect(at(45).progress, 1);
+        expect(at(-3).progress, 0);
+      });
+
+      test('is 0 when the length is not known (never a division by 0)', () {
+        expect(at(5, length: 0).progress, 0);
+        expect(at(0, length: 0).progress, 0);
+        expect(
+          const PlayerState(
+            position: Duration(seconds: 5),
+            duration: Duration(seconds: -1),
+          ).progress,
+          0,
+        );
+      });
     });
 
     test('toString says the song, the status and the position', () {

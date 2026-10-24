@@ -8,13 +8,18 @@ import 'package:flutter_test/flutter_test.dart';
 const _labels = ['Home', 'Events', 'Playlists', 'Profile'];
 
 /// Puts the bar at the bottom of a page, like the app does.
-Widget _page({int currentIndex = 0, ValueChanged<int>? onTap}) {
+Widget _page({
+  int currentIndex = 0,
+  ValueChanged<int>? onTap,
+  Widget? miniPlayer,
+}) {
   return MaterialApp(
     theme: AppTheme.dark,
     home: Scaffold(
       bottomNavigationBar: AppBottomBar(
         currentIndex: currentIndex,
         onTap: onTap ?? (_) {},
+        miniPlayer: miniPlayer,
       ),
     ),
   );
@@ -132,5 +137,73 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  group('with a mini player above the tabs (3.4)', () {
+    // A card of 64 with 4 of room under it, as `MiniPlayerBar` makes it.
+    const player = Padding(
+      padding: EdgeInsets.only(bottom: 4),
+      child: SizedBox(key: Key('player'), height: 64),
+    );
+
+    testWidgets('the bar is 136 high: 4, the card of 64, 4, the row of 64', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_page(miniPlayer: player));
+
+      expect(tester.getSize(find.byType(AppBottomBar)).height, 136);
+      final card = tester.getRect(find.byKey(const Key('player')));
+      expect(card.top, tester.getRect(find.byType(AppBottomBar)).top + 4);
+      // The card is as wide as the bar inside its 20 pixels of room.
+      expect(card.left, 20);
+      expect(card.width, 350);
+    });
+
+    testWidgets('the tabs are where they were without it (at the bottom)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page());
+      final before = [
+        for (final label in _labels) tester.getRect(find.text(label)),
+      ];
+
+      await tester.pumpWidget(_page(miniPlayer: player));
+      final after = [
+        for (final label in _labels) tester.getRect(find.text(label)),
+      ];
+
+      expect(after, before);
+      // The card is above the first line of the tabs.
+      expect(
+        tester.getRect(find.byKey(const Key('player'))).bottom,
+        lessThan(tester.getRect(find.byType(InkWell).first).top),
+      );
+    });
+
+    testWidgets('it is inside the blur, so the page shows blurred under it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(miniPlayer: player));
+
+      expect(
+        find.descendant(
+          of: find.byType(BackdropFilter),
+          matching: find.byKey(const Key('player')),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the tabs still work', (tester) async {
+      final taps = <int>[];
+      await tester.pumpWidget(_page(miniPlayer: player, onTap: taps.add));
+
+      await tester.tap(find.text('Playlists'));
+
+      expect(taps, [2]);
+    });
   });
 }

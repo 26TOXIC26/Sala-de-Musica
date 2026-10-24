@@ -112,4 +112,31 @@ class AppShadows {
       blurRadius: _radius(20),
     ),
   ];
+
+  /// The card of the mini player. Figma: two shadows, `0 4 6` with a spread of -4
+  /// and `0 10 15` with a spread of -3, both at 10% black.
+  static List<BoxShadow> get miniPlayer => [
+    BoxShadow(
+      color: _black10,
+      offset: const Offset(0, 4),
+      blurRadius: _radius(6),
+      spreadRadius: -4,
+    ),
+    BoxShadow(
+      color: _black10,
+      offset: const Offset(0, 10),
+      blurRadius: _radius(15),
+      spreadRadius: -3,
+    ),
+  ];
+
+  /// The glow under the round play button of the mini player. Figma: `0 2 8` in
+  /// the main cyan at 25%.
+  static List<BoxShadow> get playButtonGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.25),
+      offset: const Offset(0, 2),
+      blurRadius: _radius(8),
+    ),
+  ];
 }

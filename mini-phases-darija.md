@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.3)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -65,7 +65,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.17 | Phase 2 check (fta7 sarim) | `c0dbb7e` | 1785 (w 48 f backend) |
 | 3.1 | Track search sheet (l-look) | `e6072e0` | 1881 |
 | 3.2 | Track search live (`music/search/`) | `6fce488` | 1968 |
-| 3.3 | Play one preview (just_audio) | «3.3 Play one preview» (chof `git log`) | 2046 |
+| 3.3 | Play one preview (just_audio) | `be186fe` | 2046 |
+| 3.4 | Mini player bar (foq t-tabs) | «3.4 Mini player bar» (chof `git log`) | 2095 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2074,6 +2075,40 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.4: Mini player bar (foq t-tabs)
+
+**Chno bghina**: mli ghnya kat-khdem (preview dyal 30 tanya), kayban **card sghir foq l-tabs** (Home, Events, Playlists, Profile): l-cover, smiya dyal l-ghnya w l-fnnan, **khat rqiq** kaybin 9ddach t-sm3at, w **bouton mdawwar** (play / pause). Kayban f **kol tab**, w mli tbdl tab **s-sout kaykml**.
+
+**Achno tzad**
+- `MiniPlayer` (`lib/shared/widgets/mini_player.dart`): l-card nafso, kayrsem ghir (350 x 64, loun l-card, zwaya 12, 8 mn dakhl, 16 bin l-7wayj, joj dyal l-dell). Kay-akhod l-arqam mn Figma `1:1058`.
+- `MiniPlayerBar` (`lib/features/player/mini_player_bar.dart`): kay-9ra **nfs l-player** (`playerControllerProvider`) li kay-khdem l-search sheet. Mli kayn track: kayban (kay-kber mn 0 f 200 ms b `AnimatedSize`); mli ma-kaynch (walou, mochkil, stop, log out): ma-kayban-ch.
+- `AppBottomBar(miniPlayer:)`: kay-7ot l-card **foq l-tabs, dakhl nfs l-blur**. L-bar kat-wlli **136** (b ghnya) wla **68** (bla ghnya). L-pages ma-t-tbdlch: kat-akhod l-blasa mn `MediaQuery.paddingOf(context).bottom`.
+- L-bouton kay-dir `toggle(track)` dyal nfs l-player: pause, play mn blasa, wla (mli kayt-jib) kay-cancel. L-khat kayt-7sab b `PlayerState.progress` (position / modda, mn 0 l 1).
+- `AppShadows.miniPlayer` w `AppShadows.playButtonGlow`, joj icons jdad (`pause_14.svg` mn Figma, `play_14.svg` mrsoum b7alha), w section jdida "Mini player" f `/dev` (4 shkal).
+- **L-bouton "Vote" (l-ibhaam) ma-rsamnahch**: l-vote kay-7taj event, w preview ma-3ndha-ch. L-text kay-akhod l-blasa.
+- Dghet 3la l-card nafso: **ma-kay-dir walou** (f 3.6 ghadi t-7ll Now Playing).
+- Tests: **2095** (men 2046): 49 jdad.
+
+**Achno tsl7 / l9ina** (b Chrome 7a9i9i; l-tests m3a fake engine ma-chafouhch)
+1. **Mli t-sali l-preview, l-bouton ma-kayddir walou** (!). L-engine dyal l-web kay-7ll y-9ol "completed" (l-nihaya l-9dima) l-moddat chwiya mor `seek(0)` w `play()`, w l-player kan-7sbha nihaya jdida w kay-wqef s-sout f l-7in. *7all*: `_replaying` (mli kandir resume mor nihaya, kan-ignori "completed" l-9dim hta l-engine y-9ol chi 7aja okhra), w nihaya 7a9i9iya tanya kat-t7sb. Zedt l-`FakeAudioEngine` option `staysCompletedUntilReady` bach l-test y-chouf had l-mochkil.
+2. 75 kssra: 72 tfshlo mn l-lowl; wa7da ma-kat-bddl walou (`container: true` f l-card) wla t-7yydat mn code; wa7da kant test ktsr (l-cover kay-t9ra b7al sora) w zdt lha test; wa7da ma-t-compilat. Mor l-7all zdt 4 kssra, w 2 ma-kat-bddlou walou (reset dyal l-flag) t-7yydo.
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), dkhl b alice. F **Home** ma-kayn-ch l-card.
+2. Mchi l `/dev` → "Track search sheet" → ktb `daft punk` → dghet **play** 3la ghnya → sed l-sheet w dghet s-sahm "Back to the app" (**ma-t-3awd-ch l-page b F5**: l-player kay-mshi).
+3. Foq l-tabs kayban l-card: s-sout kay-khdem, l-khat cyan kay-kber. Mchi l Events, Playlists, Profile: l-card **mazal tamm**, nfs l-ghnya, nfs s-sout.
+4. Dghet 3la l-bouton mdawwar: kay-pausi w l-khat kay-wqef; dghet mra tanya: kaykml mn blasa.
+5. **Ma-jerrebtch f t-telifoun**: l-ghnya kat-bda ghir mn `/dev` (ma-kaynch f l-app dyal release).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Deezer 7a9i9i, **35 mn 35**): l-card f x 20, 4 t7t foq l-bar (136), 350 x 64, l-bouton 44 x 44; l-alwan mn l-screenshot (#292A2D, #5FA8B3, #343538); l-khat kay-tab3 `<audio>` (21 px f 3 s mn 30, 44 px f 6 s); nfs `<audio>` f l-4 tabs; pause → walou ma-kaykhdem w l-khat kay-wqef; play → mn blasa; f Settings ma-kayn-ch bar w s-sout kaykhdem; Log out kay-wqef s-sout w mor login jdid ma-kayn-ch card. Sora b Figma: `scratchpad/p304/side-by-side.png`.
+
+**Kelmat jdad**
+- **mini player**: l-card sghir li kaybyn l-ghnya li kat-khdem, foq l-tabs.
+- **progress**: nssba mn 0 l 1 dyal li t-sm3 mn l-preview.
+- **AnimatedSize**: widget li kay-kber wla kay-sghr b t-tadrij mli kay-tbddl l-7ajm dyal l-wlid dyalo.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2137,7 +2172,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `c0dbb7e` | 2.17 Phase 2 check |
 | `e6072e0` | 3.1 Track search sheet (look) |
 | `6fce488` | 3.2 Track search (live) |
-| (had l-commit) | 3.3 Play one preview |
+| `be186fe` | 3.3 Play one preview |
+| (had l-commit) | 3.4 Mini player bar |
 
 ---
 
@@ -2330,6 +2366,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
 | **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |
 | **debounce** | tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search. |
+| **`MiniPlayerBar`** | l-widget li kayrsem l-card sghir foq l-tabs mli kayn track f l-player. |
 | **`PlayStatus`** | l-7ala dyal player: `idle` (walou), `loading`, `playing`, `paused`. |
 | **`AddOutcome`** | jawab dyal "zid ghnya": `added` (tzadat) wla `alreadyQueued` (kant deja). |
 | **stale answer** | jawab dyal call 9dim li wsl mor call jdid; kan-m7iwh bach ma-yt-ghllt-ch l-ecran. |

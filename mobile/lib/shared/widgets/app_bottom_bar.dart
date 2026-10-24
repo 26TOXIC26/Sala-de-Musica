@@ -29,12 +29,14 @@ class _BarTab {
 /// The bottom bar with the 4 tabs: Home, Events, Playlists, Profile.
 ///
 /// Figma: the `Nav` of the frame "Music Room — Home & Discovery" (`1:1077`).
-/// The mini player that sits above the tabs in Figma comes later (Phase 3).
+/// [miniPlayer] sits above the tabs inside the same blur, like the card of
+/// `1:1058` in Figma.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.miniPlayer,
   });
 
   /// Which tab is open: 0 is Home, 1 is Events, 2 is Playlists, 3 is Profile.
@@ -42,6 +44,10 @@ class AppBottomBar extends StatelessWidget {
 
   /// Called with the number of the tab that the user taps.
   final ValueChanged<int> onTap;
+
+  /// What is drawn above the tabs, or `null` for nothing. It brings its own 4
+  /// pixels of room under it.
+  final Widget? miniPlayer;
 
   static const List<_BarTab> _tabs = [
     _BarTab(
@@ -95,20 +101,28 @@ class AppBottomBar extends StatelessWidget {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                  child: SizedBox(
-                    height: 64,
-                    child: Row(
-                      // The free space is shared evenly around the 4 tabs.
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        for (var i = 0; i < _tabs.length; i++)
-                          _BarItem(
-                            tab: _tabs[i],
-                            selected: i == currentIndex,
-                            onTap: () => onTap(i),
-                          ),
-                      ],
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // (`?x` adds x to the list only when it is not null.)
+                      ?miniPlayer,
+                      SizedBox(
+                        height: 64,
+                        child: Row(
+                          // The free space is shared evenly around the 4 tabs.
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            for (var i = 0; i < _tabs.length; i++)
+                              _BarItem(
+                                tab: _tabs[i],
+                                selected: i == currentIndex,
+                                onTap: () => onTap(i),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
