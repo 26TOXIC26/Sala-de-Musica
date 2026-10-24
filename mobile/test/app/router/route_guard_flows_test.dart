@@ -11,8 +11,8 @@ import 'package:app/features/auth/password_updated_page.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/auth/reset_password_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
-import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/home_page.dart';
+import 'package:app/features/playlists/playlists_page.dart';
 import 'package:app/features/settings/settings_page.dart';
 import 'package:app/features/splash/splash_page.dart';
 import 'package:app/features/welcome/welcome_page.dart';
@@ -210,14 +210,15 @@ void main() {
       final adapter = FakeHttpAdapter.answers(200, '{"id": "a3b3"}');
       final router = await pumpApp(
         tester,
-        location: AppRoutes.events,
+        location: AppRoutes.playlists,
         signedIn: true,
         adapter: adapter,
       );
 
-      expect(find.byType(EventsPage), findsOneWidget);
-      expect(_address(router), AppRoutes.events);
-      // The login was checked first, here too.
+      expect(find.byType(PlaylistsPage), findsOneWidget);
+      expect(_address(router), AppRoutes.playlists);
+      // The login was checked first, here too. (Playlists makes no call of its own: the
+      // page of Events loads the picture of the user.)
       expect(adapter.requests.single.path, 'auth/me/');
     });
 
@@ -228,7 +229,7 @@ void main() {
       final adapter = FakeHttpAdapter((options) => answer.future);
       final router = await pumpApp(
         tester,
-        location: AppRoutes.events,
+        location: AppRoutes.playlists,
         signedIn: true,
         adapter: adapter,
         settle: false,
@@ -237,17 +238,17 @@ void main() {
 
       // The page that the user asked for is not shown, and not forgotten.
       expect(find.byType(SplashPage), findsOneWidget);
-      expect(find.byType(EventsPage), findsNothing);
+      expect(find.byType(PlaylistsPage), findsNothing);
       expect(find.byType(AppBottomBar), findsNothing);
-      expect(_address(router), '/?from=%2Fevents');
+      expect(_address(router), '/?from=%2Fplaylists');
 
       answer.complete(jsonAnswer('{"id": "a3b3"}', 200));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(SplashPage), findsNothing);
-      expect(find.byType(EventsPage), findsOneWidget);
-      expect(_address(router), AppRoutes.events);
+      expect(find.byType(PlaylistsPage), findsOneWidget);
+      expect(_address(router), AppRoutes.playlists);
     });
 
     testWidgets('a phone with no network keeps the login and opens Home', (

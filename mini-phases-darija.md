@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.3)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -72,7 +72,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.7 | Phase 3 check | `b772af9` | 2237 (w 48 f backend) |
 | 4.1 | [BACKEND] WebSocket login w visibility (G3) | `f726247` | 2237 (w 79 f backend) |
 | 4.2 | [BACKEND] Suggest-track check (G5) | `3e762ff` | 2237 (w 89 f backend) |
-| 4.3 | Location helper (geolocator) | «4.3 Location helper» (chof `git log`) | 2288 (w 89 f backend) |
+| 4.3 | Location helper (geolocator) | `72627cb` | 2288 (w 89 f backend) |
+| 4.4 | Events look (top) | «4.4 Events look (top)» (chof `git log`) | 2326 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2275,6 +2276,31 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.4: Events, l-look dyal foq (title, radar, search, chips)
+
+**Chno bghina**: l-page dyal tab **Events** tban b l-foq kif f Figma (`1:502`): l-header, l-3enwan, bouton l-radar, sandoq l-bahth w l-chips. **L-cards (Live Near You...) ghadi ydkhlo f 4.5.**
+
+**Achno tzad**
+- `EventsPage` (`events_page.dart`): `AppHeader` b smiya **Events** w tswira dyalek (`MyAvatar`), w t7tha l-page kat-scrolli (24 pixel f l-ekhir, w blasa l bottom bar).
+- `EventsIntro`: l-3enwan **Discover Events** (Plus Jakarta 22), jomla sghira tht-ha 3la 2 s-tour (l-kelma `queues` wa7dha f tani s-tr kif f Figma), w **bouton l-radar** (40 x 40, zrq 7ader, radar cyan). L-bouton ma-kayt3ml walou db: **Nearby** ghadi y-st3mlo f 4.6.
+- `EventFilterBar`: s-satr dyal **5 chips** (Live now, Nearby, Starting soon, Public, Invite-only): 36 3la l-3ali, kol chip 32, 6 binathom, kat-bda 20 mn l-isar w **kat-scrolli 3la l-janb**. Chip mcha3l (on) cyan b kelma k7la; li ma-mcha3linch b loun l-card. **Live now** mcha3l mn l-bidaya (kif f Figma), w t9der tcha3l bzaf d chips m3a b3d. **Daba l-chips kat-bdel ghir l-loun** — l-lista li kat-filtrer kat-ji f 4.6.
+- sandoq l-bahth howa nfs `AppTextField` dyal l-app (loupe, w x mli kayn text); daba kay-9bel text w safi.
+- `MyAvatar`: tswira sghira dyal l-user (32), katqra mn `myProfileProvider`: **Profile w Events** kay-wriw nfs tswira.
+- **Ma-rsmnahach** (4.6 ghadi y-9arrer): icon dyal cast w n-no9ta l-khdra 3la tswira (ma-3ndhom walo f l-backend); f Figma chip smito *Nearby (IoT)*, hna *Nearby*; chips d style (*Vinyl Session*, *Lo-Fi*) la7ed l-event ma-3ndo style f l-API; l-loupe f Figma 15 w f l-app 18.
+- Tests: **2326** (men 2288): 38 jdad. Kssra: **76**, kolhom tfshlo (wa7da kant b7al b7al: l-3ard dyal radar 20 ma-kay-bddl walou 7it l-3ali howa li kay-7ded).
+
+**Kifach tchecki**
+1. `make mobile-run` (Chrome) → login b alice → tab **Events**.
+2. Qarn b Figma `1:502` (l-foq): l-3enwan, l-jomla 3la 2 s-tour, bouton l-radar, l-bahth, l-chips. Dghet 3la chip: kat-wlli cyan; 3awd: kat-rj3. Scrolli l-chips b l-fa2ra l janb: kat-tl3 **Invite-only** kamla.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **30 mn 30**, 3la janb l-tswira dyal Figma): l-blayes dyal l-header, l-3enwan, l-jomla (36 3la l-3ali = s-tran), bouton l-radar, l-bahth w l-chips (b l-pixel); l-lwan (chip mcha3l, chip ma-mcha3lch, l-bahth, l-page) b nfs l-arqam dyal Figma; dghet 3la chip, kitaba w x, w scroll l janb ta l-chip l-akhira kamla. Farq sghir: l-jomla 280 3rd 3wad 268 (7it l-7oroof dyal l-telifoun kbar chwiya, w kan khassha tqta3 mn ba3d `shared`).
+
+**Kelmat jdad**
+- **chip**: zorr sghir b chakl 7ab (pill) kay-khtar bih l-user filter.
+- **scroll sideways**: scroll l janb (machi foq w t7t).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2345,7 +2371,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `b772af9` | 3.7 Phase 3 check |
 | `f726247` | 4.1 [BACKEND] WebSocket login (G3) |
 | `3e762ff` | 4.2 [BACKEND] Suggest-track check (G5) |
-| (had l-commit) | 4.3 Location helper |
+| `72627cb` | 4.3 Location helper |
+| (had l-commit) | 4.4 Events look (top) |
 
 ---
 

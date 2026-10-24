@@ -11,10 +11,10 @@ import '../../core/api/api_exception.dart';
 import '../../core/format/mask_email.dart';
 import '../../data/my_profile.dart';
 import '../../data/my_profile_controller.dart';
-import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import 'friends_only_card.dart';
+import 'my_avatar.dart';
 import 'private_vault_card.dart';
 import 'profile_persona_card.dart';
 import 'public_information_card.dart';
@@ -50,10 +50,7 @@ class ProfilePage extends ConsumerWidget {
       bottom: false,
       child: Column(
         children: [
-          AppHeader(
-            title: 'Profile',
-            trailing: AppAvatar(size: 32, image: _pictureOf(profile.value)),
-          ),
+          const AppHeader(title: 'Profile', trailing: MyAvatar()),
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
