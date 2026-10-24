@@ -6,6 +6,7 @@ import 'package:app/app/theme/app_theme.dart';
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/data/player_controller.dart';
 import 'package:app/data/recent_searches.dart';
 import 'package:app/data/token_store.dart';
 import 'package:app/data/track.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
@@ -28,10 +30,13 @@ import '../../helpers/pump_app.dart';
 // 4 answers (the songs, no song, a problem, the wait), the recent searches and *Add*.
 
 class _Page {
-  _Page(this.backend, this.preferences, this.added);
+  _Page(this.backend, this.preferences, this.added, this.engine);
 
   final FakeAuthBackend backend;
   final SharedPreferences preferences;
+
+  /// The fake audio engine (no sound).
+  final FakeAudioEngine engine;
 
   /// The songs that `onAdd` received, in order.
   final List<Track> added;
@@ -55,6 +60,7 @@ Future<_Page> _open(
         ..validRefresh = fakeLogin.refreshToken);
   final preferences = await fakePreferences(saved);
   final added = <Track>[];
+  final engine = FakeAudioEngine();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -62,6 +68,7 @@ Future<_Page> _open(
         clientInfoProvider.overrideWithValue(fakeClientInfo),
         httpClientAdapterProvider.overrideWithValue(fake.adapter),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(fakeLogin)),
+        audioEngineProvider.overrideWithValue(engine),
       ],
       child: MaterialApp(
         theme: AppTheme.dark,
@@ -87,7 +94,7 @@ Future<_Page> _open(
   // The saved login is read at the start: wait for it.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
-  return _Page(fake, preferences, added);
+  return _Page(fake, preferences, added, engine);
 }
 
 /// Types in the box, then waits for the 400 ms and for the answer.
@@ -241,6 +248,7 @@ void main() {
             clientInfoProvider.overrideWithValue(fakeClientInfo),
             httpClientAdapterProvider.overrideWithValue(backend.adapter),
             tokenStoreProvider.overrideWithValue(MemoryTokenStore(fakeLogin)),
+            audioEngineProvider.overrideWithValue(FakeAudioEngine()),
           ],
           child: MaterialApp(
             theme: AppTheme.dark,
@@ -824,8 +832,9 @@ void main() {
       expect(find.byType(AppBanner), findsNothing);
     });
 
-    testWidgets('a problem of the backend: a snack bar with its sentence, and '
-        'the button is back', (tester) async {
+    testWidgets('a problem of the backend: a red banner in the sheet with its '
+        'sentence (not a snack bar: it would be hidden), and the button is '
+        'back', (tester) async {
       await _open(
         tester,
         onAdd: (track) async => throw const ApiException(
@@ -838,16 +847,63 @@ void main() {
       await tester.tap(find.text('Add').first);
       await _later(tester);
 
-      expect(
-        find.descendant(
-          of: find.byType(SnackBar),
-          matching: find.text('You are outside the event perimeter.'),
-        ),
-        findsOneWidget,
-      );
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.kind, AppBannerKind.error);
+      expect(banner.message, 'You are outside the event perimeter.');
+      expect(find.byType(SnackBar), findsNothing);
       expect(find.text('Add'), findsNWidgets(3));
       expect(find.text('Added'), findsNothing);
       expect(tester.widget<TrackRow>(_rows.first).isAdding, isFalse);
+    });
+
+    testWidgets('the banner of a problem goes when the user types again', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        onAdd: (track) async => throw const ApiException(
+          kind: ApiErrorKind.server,
+          message: 'The server had a problem.',
+        ),
+      );
+      await _type(tester, 'daft punk');
+      await tester.tap(find.text('Add').first);
+      await _later(tester);
+      expect(find.byType(AppBanner), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'daft pun');
+      await tester.pump();
+
+      expect(find.byType(AppBanner), findsNothing);
+    });
+
+    testWidgets('the banner of a problem goes when the user tries Add again', (
+      tester,
+    ) async {
+      var fail = true;
+      await _open(
+        tester,
+        onAdd: (track) async {
+          if (fail) {
+            throw const ApiException(
+              kind: ApiErrorKind.server,
+              message: 'The server had a problem.',
+            );
+          }
+          return AddOutcome.added;
+        },
+      );
+      await _type(tester, 'daft punk');
+      await tester.tap(find.text('Add').first);
+      await _later(tester);
+      expect(find.byType(AppBanner), findsOneWidget);
+      fail = false;
+
+      await tester.tap(find.text('Add').first);
+      await _later(tester);
+
+      expect(find.byType(AppBanner), findsNothing);
+      expect(find.text('Added'), findsOneWidget);
     });
 
     testWidgets('an answer that comes after the sheet is closed: no error', (
@@ -867,14 +923,180 @@ void main() {
     });
   });
 
-  group('the play button (the player comes in 3.3)', () {
-    testWidgets('every play button is pale for now', (tester) async {
-      await _open(tester);
+  group('the play button (3.3)', () {
+    testWidgets('a tap loads the preview of the song, and the button says it '
+        'plays: a pause icon', (tester) async {
+      final handle = tester.ensureSemantics();
+      final page = await _open(tester);
       await _type(tester, 'daft punk');
 
-      for (final row in tester.widgetList<TrackRow>(_rows)) {
-        expect(row.onPlay, isNull);
-      }
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+
+      expect(page.engine.loads, [
+        'https://cdnt-preview.example.com/preview.mp3',
+      ]);
+      expect(page.engine.isPlaying, isTrue);
+      final row = tester.widget<TrackRow>(_rows.first);
+      expect(row.isPlaying, isTrue);
+      expect(row.isPreparing, isFalse);
+      expect(
+        find.bySemanticsLabel('Pause preview of Get Lucky'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('while the preview is fetched the button is a small spinner', (
+      tester,
+    ) async {
+      final page = await _open(tester);
+      page.engine.loadGate = Completer<void>();
+      await _type(tester, 'daft punk');
+
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await tester.pump();
+
+      final row = tester.widget<TrackRow>(_rows.first);
+      expect(row.isPreparing, isTrue);
+      expect(row.isPlaying, isFalse);
+      page.engine.loadGate!.complete();
+      await _later(tester);
+      expect(tester.widget<TrackRow>(_rows.first).isPlaying, isTrue);
+    });
+
+    testWidgets('a tap on the same song pauses it, and the icon is a '
+        'triangle again', (tester) async {
+      final page = await _open(tester);
+      await _type(tester, 'daft punk');
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+
+      await tester.tap(find.bySemanticsLabel('Pause preview of Get Lucky'));
+      await _later(tester);
+
+      expect(page.engine.pauses, 1);
+      expect(tester.widget<TrackRow>(_rows.first).isPlaying, isFalse);
+      expect(
+        find.bySemanticsLabel('Play preview of Get Lucky'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a tap on another song switches: only one row plays', (
+      tester,
+    ) async {
+      final page = await _open(tester);
+      await _type(tester, 'daft punk');
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+
+      await tester.tap(find.bySemanticsLabel('Play preview of One More Time'));
+      await _later(tester);
+
+      expect(page.engine.loads, hasLength(2));
+      final playing = [
+        for (final row in tester.widgetList<TrackRow>(_rows))
+          if (row.isPlaying) row.track.title,
+      ];
+      expect(playing, ['One More Time']);
+    });
+
+    testWidgets('a song with no preview has a pale play button that does '
+        'nothing', (tester) async {
+      final page = await _open(tester);
+      await _type(tester, 'daft punk');
+
+      final row = tester
+          .widgetList<TrackRow>(_rows)
+          .firstWhere((row) => row.track.title == 'Digital Love');
+      expect(row.onPlay, isNull);
+      await tester.tap(
+        find.bySemanticsLabel('Play preview of Digital Love'),
+        warnIfMissed: false,
+      );
+      await _later(tester);
+
+      expect(page.engine.loads, isEmpty);
+    });
+
+    testWidgets(
+      'a preview that cannot be played: a red banner in the sheet with '
+      'the sentence, and the button is a triangle again',
+      (tester) async {
+        final page = await _open(tester);
+        page.engine.loadError = Exception('404');
+        await _type(tester, 'daft punk');
+
+        await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+        await _later(tester);
+
+        final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+        expect(banner.kind, AppBannerKind.error);
+        expect(banner.message, 'This preview cannot be played right now.');
+        expect(find.byType(SnackBar), findsNothing);
+        expect(tester.widget<TrackRow>(_rows.first).isPlaying, isFalse);
+        expect(tester.widget<TrackRow>(_rows.first).isPreparing, isFalse);
+      },
+    );
+
+    testWidgets('the banner of a preview goes when the next preview starts', (
+      tester,
+    ) async {
+      final page = await _open(tester);
+      page.engine.loadError = Exception('404');
+      await _type(tester, 'daft punk');
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+      expect(find.byType(AppBanner), findsOneWidget);
+      page.engine.loadError = null;
+
+      await tester.tap(find.bySemanticsLabel('Play preview of One More Time'));
+      await _later(tester);
+
+      expect(find.byType(AppBanner), findsNothing);
+      expect(tester.widget<TrackRow>(_rows.at(1)).isPlaying, isTrue);
+    });
+
+    testWidgets('the same problem twice is told twice', (tester) async {
+      final page = await _open(tester);
+      page.engine.loadError = Exception('404');
+      await _type(tester, 'daft punk');
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+      await tester.enterText(find.byType(TextField), 'daft punk ');
+      await tester.pump();
+      expect(find.byType(AppBanner), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+
+      expect(find.byType(AppBanner), findsOneWidget);
+    });
+
+    testWidgets('the preview goes on when the sheet is closed', (tester) async {
+      final page = await _open(tester);
+      await _type(tester, 'daft punk');
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+
+      await tester.pumpWidget(const SizedBox());
+
+      expect(page.engine.isPlaying, isTrue);
+      expect(page.engine.stops, 0);
+    });
+
+    testWidgets('Add keeps working while a preview plays', (tester) async {
+      final page = await _open(tester);
+      await _type(tester, 'daft punk');
+      await tester.tap(find.bySemanticsLabel('Play preview of Get Lucky'));
+      await _later(tester);
+
+      await tester.tap(find.text('Add').at(1));
+      await _later(tester);
+
+      expect(page.added.map((track) => track.title), ['One More Time']);
+      expect(page.engine.isPlaying, isTrue);
     });
   });
 }

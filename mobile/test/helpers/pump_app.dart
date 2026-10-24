@@ -7,6 +7,7 @@ import 'package:app/core/api/client_info.dart';
 import 'package:app/core/config/server_address_provider.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/login_status.dart';
+import 'package:app/data/player_controller.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_audio_engine.dart';
 import 'fake_http_adapter.dart';
 import 'memory_token_store.dart';
 
@@ -100,6 +102,8 @@ Future<GoRouter> pumpApp(
         httpClientAdapterProvider.overrideWithValue(
           adapter ?? FakeHttpAdapter.down(),
         ),
+        // No test makes a sound or touches the audio of the computer.
+        audioEngineProvider.overrideWithValue(FakeAudioEngine()),
         // The same router as the real app, but it starts on [location].
         routerProvider.overrideWith(
           (ref) => createRouter(ref, initialLocation: location),

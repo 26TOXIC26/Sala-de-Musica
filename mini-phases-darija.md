@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.2)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -64,7 +64,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.16 | Profile dyal chi wa7ed akhor (look w live) | `1ff8adf` | 1785 |
 | 2.17 | Phase 2 check (fta7 sarim) | `c0dbb7e` | 1785 (w 48 f backend) |
 | 3.1 | Track search sheet (l-look) | `e6072e0` | 1881 |
-| 3.2 | Track search live (`music/search/`) | «3.2 Track search (live)» (chof `git log`) | 1968 |
+| 3.2 | Track search live (`music/search/`) | `6fce488` | 1968 |
+| 3.3 | Play one preview (just_audio) | «3.3 Play one preview» (chof `git log`) | 2046 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2040,6 +2041,39 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.3: Play one preview (`just_audio`)
+
+**Chno bghina**: l-bouton **play** f kol ghnya kay-khdem: kay-sm3ek **30 tanya** (preview dyal Deezer). **Ghnya wa7da f l-wa9t**: ila dghet 3la ghnya okhra, l-lowla kat-wqef. Dghet 3la l-ghnya li kat-khdem: kat-pausi. Dghet mra tanya: kat-kml mn 7ayt wqfti.
+
+**Achno tzad**
+- Package jdid `just_audio` f `pubspec.yaml` (kay-khdem f Android, iOS w web).
+- `AudioEngine` (`lib/core/audio/`): wra9a sghira li kat-khbbi `just_audio`, bach f t-tests nst3mlo `FakeAudioEngine` (bla sout, bla internet).
+- `PlayerController` (`lib/data/player_controller.dart`): **player wa7ed l-app kamla**. Kay-7ffed: ina ghnya, l-7ala (`idle`, `loading`, `playing`, `paused`), l-position, l-modda (30 s), w `problem`. Kay-wqef mli kat-sir b log out. Mli kat-sed l-sheet l-ghnya **katkml** (ghadi t-bqa f l-mini player dyal 3.4).
+- L-bouton f `TrackRow`: **muthallath** (play) → **joj khtout** (pause, icon jdida `pause_16.svg`) mli kat-khdem → **spinner sghir** cyan mli kat-t-jib. Ghnya bla preview: bouton bahit (40%).
+- Ila l-preview ma-t-khdemch: **banner 7mer** foq l-sheet "This preview cannot be played right now." (machi snack bar: chof l-mochkil 2).
+- Tests: **2046** (men 1968): 78 jdad.
+
+**Achno tsl7 / l9ina** (b Chrome 7a9i9i; l-tests m3a fake engine ma-chafouhomch)
+1. **Awl play**: l-web kay-9ol `AbortError` ("l-media t-7yyed mn l-document") w s-sout **kaykml**. L-app kant kat-nsa l-ghnya w s-sout kaykhdem! 7alla: ndir log w nkml (w ila kan ghalat 7a9i9i, kan-wqef l-engine).
+2. **Ghnya tanya kat-khdem l-ghnya lowla** (!): `just_audio` f l-web kay-7ffed l-source f cache b id dyal playlist (ma-kaytbddelch), donc `setUrl` tani kay-3awd nfs source. L-page kat-9ol "Get Lucky" w l-browser kay-sm3 "Instant Crush". *7all*: `stop()` qbel kol `setUrl`. L-3alama: f network log kan **mp3 wa7ed** bark.
+3. **Snack bar ma-kaybanch f l-sheet**: kaytrsem 3la page li t7t l-sheet (mdlma). L-widget test kan-chouf l-widget w y-nja7. Daba kol mochkil dyal l-sheet (Add wla preview) kayban f **banner foq l-sheet**.
+4. 91 kssra: 90 tfshlo mn l-lowl, wa7da (play ytkssr mtkhr 3la ghnya btlat) zdt lha test. 2 ma-compilaw, 1 ma-kat-bddl walou.
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), dkhl b alice, `/dev` → "Track search sheet" → ktb `daft punk`.
+2. Dghet 3la **play** dyal ghnya lowla: kat-sm3 (7ta Chrome kay-wri icon d s-sout) w l-bouton kay-wlli "joj khtout". Dghet 3la ghnya tanya: lowla kat-wqef. Dghet 3la ghnya li kat-khdem: pause. Dghet play: kat-kml mn blasa. Sed l-sheet (s-sahm): s-sout kaykml.
+3. **Ma-jerrebtch f t-telifoun**: l-sheet ma-kayn-ch f l-app dyal release (l-bouton ghir f `/dev`). Bniit l-`apk --release` (64.6 MB): nja7 m3a l-plugin.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + Deezer 7a9i9i, **21 mn 21**): script kayt-3ref kol `<audio>` li kayt-khdem: s-sout 7a9i9i mn `cdnt-preview.dzcdn.net`, `currentTime` kay-kber (1 → 15 s); ghnya wa7da b "Pause"; f ghnya tanya **sout wa7ed**, ghnya okhra, mn 0 (2 requests mp3 f network); pause → walou ma-kaykhdem; play → mn blasa dyalo; mor sed l-sheet kaykml; l-adresse dyal Deezer mblokya → banner 7mer w walou ma-kaykhdem.
+
+**Kelmat jdad**
+- **engine**: l-9itaa li kat-khdem s-sout (`just_audio`), mkhbya wra `AudioEngine`.
+- **preview**: 30 tanya mn l-ghnya, mn Deezer.
+- **AbortError**: l-browser kay-9ol "kant tbda w tqtta3at": s-sout mazal kaykhdem.
+- **fake (FakeAudioEngine)**: engine mzywr f t-tests.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2102,7 +2136,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `1ff8adf` | 2.16 Profile of another user |
 | `c0dbb7e` | 2.17 Phase 2 check |
 | `e6072e0` | 3.1 Track search sheet (look) |
-| (had l-commit) | 3.2 Track search (live) |
+| `6fce488` | 3.2 Track search (live) |
+| (had l-commit) | 3.3 Play one preview |
 
 ---
 
@@ -2295,6 +2330,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
 | **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |
 | **debounce** | tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search. |
+| **`PlayStatus`** | l-7ala dyal player: `idle` (walou), `loading`, `playing`, `paused`. |
 | **`AddOutcome`** | jawab dyal "zid ghnya": `added` (tzadat) wla `alreadyQueued` (kant deja). |
 | **stale answer** | jawab dyal call 9dim li wsl mor call jdid; kan-m7iwh bach ma-yt-ghllt-ch l-ecran. |
 | **`Relation`** | kifach nta m3a chakhs: ma-kayn walou, sdaqa, sifti-lo, wla howa sifet-lk. |

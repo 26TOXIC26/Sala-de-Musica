@@ -1,6 +1,7 @@
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/data/player_controller.dart';
 import 'package:app/data/token_store.dart';
 import 'package:app/data/track.dart';
 import 'package:app/features/search/track_row.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
@@ -68,6 +70,7 @@ Future<FakeAuthBackend> _open(
         clientInfoProvider.overrideWithValue(fakeClientInfo),
         httpClientAdapterProvider.overrideWithValue(backend.adapter),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(fakeLogin)),
+        audioEngineProvider.overrideWithValue(FakeAudioEngine()),
       ],
       child: MaterialApp.router(theme: AppTheme.dark, routerConfig: router),
     ),

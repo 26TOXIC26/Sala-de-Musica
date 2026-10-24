@@ -44,6 +44,8 @@ Future<void> _open(
   Track track, {
   bool isAdded = false,
   bool isAdding = false,
+  bool isPlaying = false,
+  bool isPreparing = false,
   VoidCallback? onPlay,
   VoidCallback? onAdd,
 }) async {
@@ -64,6 +66,8 @@ Future<void> _open(
                 track: track,
                 isAdded: isAdded,
                 isAdding: isAdding,
+                isPlaying: isPlaying,
+                isPreparing: isPreparing,
                 onPlay: onPlay,
                 onAdd: onAdd,
               ),
@@ -353,6 +357,112 @@ void main() {
         tester.widget<SmallPillButton>(find.byType(SmallPillButton)).onPressed,
         isNull,
       );
+    });
+  });
+
+  group('the play button while a preview plays (3.3)', () {
+    Finder icon(String file) => find.byWidgetPredicate(
+      (widget) =>
+          widget is SvgPicture && widget.bytesLoader.toString().contains(file),
+    );
+
+    testWidgets('at rest: the triangle, "Play preview of ..."', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _getLucky, onPlay: () {});
+
+      expect(icon('play_16.svg'), findsOneWidget);
+      expect(icon('pause_16.svg'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Play preview of Get Lucky'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('playing: two bars (a pause icon of 16, cyan), "Pause preview '
+        'of ..."', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _getLucky, isPlaying: true, onPlay: () {});
+
+      expect(icon('pause_16.svg'), findsOneWidget);
+      expect(icon('play_16.svg'), findsNothing);
+      expect(tester.getSize(icon('pause_16.svg')), const Size(16, 16));
+      expect(
+        tester.widget<SvgPicture>(icon('pause_16.svg')).colorFilter,
+        const ColorFilter.mode(AppColors.accentCyan, BlendMode.srcIn),
+      );
+      expect(
+        find.bySemanticsLabel('Pause preview of Get Lucky'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Play preview of Get Lucky'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('being fetched: a small cyan spinner of 16 in place of the '
+        'icon, "Loading preview of ..."', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _getLucky, isPreparing: true, onPlay: () {});
+
+      final spinner = tester.widget<CircularProgressIndicator>(
+        find.byType(CircularProgressIndicator),
+      );
+      expect(spinner.color, AppColors.accentCyan);
+      expect(
+        tester.getSize(
+          find
+              .ancestor(
+                of: find.byType(CircularProgressIndicator),
+                matching: find.byType(SizedBox),
+              )
+              .first,
+        ),
+        const Size(16, 16),
+      );
+      expect(icon('play_16.svg'), findsNothing);
+      expect(icon('pause_16.svg'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Loading preview of Get Lucky'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the button is 36 whatever it shows', (tester) async {
+      for (final (playing, preparing) in [
+        (false, false),
+        (true, false),
+        (false, true),
+      ]) {
+        await _open(
+          tester,
+          _getLucky,
+          isPlaying: playing,
+          isPreparing: preparing,
+          onPlay: () {},
+        );
+        expect(tester.getSize(find.byType(TrackRow)).height, 108);
+        final circle = find.descendant(
+          of: find.byType(TrackRow),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is SizedBox && widget.width == 36 && widget.height == 36,
+          ),
+        );
+        expect(tester.getSize(circle), const Size(36, 36));
+      }
+    });
+
+    testWidgets('a tap while it plays calls onPlay (the controller pauses)', (
+      tester,
+    ) async {
+      var taps = 0;
+      await _open(tester, _getLucky, isPlaying: true, onPlay: () => taps++);
+
+      await tester.tap(find.bySemanticsLabel('Pause preview of Get Lucky'));
+      await tester.pump();
+
+      expect(taps, 1);
     });
   });
 

@@ -36,6 +36,9 @@ dependencies:
   # The web part of it. The web cannot use our own button: Google draws its own
   # sign-in button, and this package gives it to us.
   google_sign_in_web: ^1.1.3
+  # Plays the 30 second previews of the songs (mini phase 3.3). It works on Android,
+  # iOS and the web.
+  just_audio: ^0.10.6
 
 dev_dependencies:
   flutter_test:
@@ -44,6 +47,9 @@ dev_dependencies:
   # The tests put a fake plugin under `google_sign_in` (a fake window of Google),
   # and for that they need the base class of the plugins.
   google_sign_in_platform_interface: ^3.1.0
+  # The tests put a fake platform under `just_audio` (no sound, no phone), and for that
+  # they need the base classes of its plugins.
+  just_audio_platform_interface: ^4.6.0
 
 flutter:
   uses-material-design: true

@@ -1,5 +1,6 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_theme.dart';
+import 'package:app/data/player_controller.dart';
 import 'package:app/data/track.dart';
 import 'package:app/features/dev/track_search_demo.dart' show sampleTracks;
 import 'package:app/features/search/adding_to_pill.dart';
@@ -30,7 +31,10 @@ Future<TextEditingController> _open(
   Set<String> addedIds = const {'one-more-time'},
   bool showQueuedBanner = false,
   Set<String> addingIds = const {},
+  String? playingId,
+  PlayStatus playStatus = PlayStatus.idle,
   String? errorMessage,
+  String? problemMessage,
   VoidCallback? onRetry,
   ValueChanged<String>? onChanged,
   ValueChanged<String>? onSubmitted,
@@ -60,7 +64,10 @@ Future<TextEditingController> _open(
             addedIds: addedIds,
             showQueuedBanner: showQueuedBanner,
             addingIds: addingIds,
+            playingId: playingId,
+            playStatus: playStatus,
             errorMessage: errorMessage,
+            problemMessage: problemMessage,
             onRetry: onRetry,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
@@ -625,6 +632,139 @@ void main() {
           .toList();
       expect(buttons.first.onPressed, isNull);
       expect(buttons[1].onPressed, isNotNull);
+    });
+  });
+
+  group('the previews (3.3)', () {
+    testWidgets('only the row of playingId shows the pause icon', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        text: 'daft',
+        playingId: 'one-more-time',
+        playStatus: PlayStatus.playing,
+        onPlay: (_) {},
+      );
+
+      final rows = tester.widgetList<TrackRow>(find.byType(TrackRow)).toList();
+      expect(
+        [for (final row in rows) row.isPlaying],
+        [false, true, false, false, false, false, false],
+      );
+      expect(rows.any((row) => row.isPreparing), isFalse);
+    });
+
+    testWidgets('only the row of playingId shows the spinner while it loads', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        text: 'daft',
+        playingId: 'get-lucky',
+        playStatus: PlayStatus.loading,
+        onPlay: (_) {},
+      );
+
+      final rows = tester.widgetList<TrackRow>(find.byType(TrackRow)).toList();
+      expect(
+        [for (final row in rows) row.isPreparing],
+        [true, false, false, false, false, false, false],
+      );
+      expect(rows.any((row) => row.isPlaying), isFalse);
+    });
+
+    testWidgets('a song that waits (paused) shows the triangle', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        text: 'daft',
+        playingId: 'get-lucky',
+        playStatus: PlayStatus.paused,
+        onPlay: (_) {},
+      );
+
+      final rows = tester.widgetList<TrackRow>(find.byType(TrackRow));
+      expect(rows.any((row) => row.isPlaying || row.isPreparing), isFalse);
+    });
+
+    testWidgets('no song loaded: nobody plays', (tester) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        text: 'daft',
+        onPlay: (_) {},
+      );
+
+      final rows = tester.widgetList<TrackRow>(find.byType(TrackRow));
+      expect(rows.any((row) => row.isPlaying || row.isPreparing), isFalse);
+    });
+
+    testWidgets('a song with no preview has a pale play button, the others '
+        'have an action', (tester) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        text: 'daft',
+        tracks: [
+          sampleTracks.first,
+          const Track(id: 'x', title: 'No preview', artist: 'A'),
+        ],
+        onPlay: (_) {},
+      );
+
+      final rows = tester.widgetList<TrackRow>(find.byType(TrackRow)).toList();
+      expect(rows[0].onPlay, isNotNull);
+      expect(rows[1].onPlay, isNull);
+    });
+  });
+
+  group('a problem of Add or of a preview (3.3)', () {
+    testWidgets('a red banner on top, 84 high at most, and everything moves '
+        'down (60 high: one line, then 20)', (tester) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        problemMessage: 'This preview cannot be played right now.',
+      );
+
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.kind, AppBannerKind.error);
+      expect(banner.message, 'This preview cannot be played right now.');
+      expect(banner.linkLabel, isNull);
+      final box = _rect(tester, find.byType(AppBanner));
+      expect(box.top, 0);
+      expect(_rect(tester, find.byType(AddingToPill)).top, box.height + 20);
+    });
+
+    testWidgets('no problem: no banner', (tester) async {
+      await _open(tester, phase: TrackSearchPhase.results);
+
+      expect(find.byType(AppBanner), findsNothing);
+    });
+
+    testWidgets('the banner of a song that is in the queue comes first, there '
+        'is only one banner', (tester) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        showQueuedBanner: true,
+        problemMessage: 'x',
+      );
+
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.kind, AppBannerKind.warning);
+    });
+
+    testWidgets('at the start the banner has the gaps of 24', (tester) async {
+      await _open(tester, problemMessage: 'This song has no preview.');
+
+      final box = _rect(tester, find.byType(AppBanner));
+      expect(_rect(tester, find.byType(AddingToPill)).top, box.height + 24);
     });
   });
 }

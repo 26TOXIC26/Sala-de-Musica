@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../data/player_controller.dart';
 import '../../data/track.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -54,7 +55,10 @@ class TrackSearchView extends StatelessWidget {
     this.tracks = const [],
     this.addedIds = const {},
     this.addingIds = const {},
+    this.playingId,
+    this.playStatus = PlayStatus.idle,
     this.errorMessage,
+    this.problemMessage,
     this.showQueuedBanner = false,
     this.onChanged,
     this.onSubmitted,
@@ -89,8 +93,20 @@ class TrackSearchView extends StatelessWidget {
   /// pale).
   final Set<String> addingIds;
 
+  /// The id of the song whose preview is loaded (it plays, loads or waits), or
+  /// `null`. Only this row shows a pause icon or a spinner.
+  final String? playingId;
+
+  /// What the preview of [playingId] does.
+  final PlayStatus playStatus;
+
   /// The sentence of the problem, for the phase [TrackSearchPhase.error].
   final String? errorMessage;
+
+  /// A problem of *Add* or of a preview, told in a red banner at the top (a snack bar
+  /// would be hidden: it belongs to the page under the sheet). `null`: no banner.
+  /// The banner of a song that is in the queue already comes first.
+  final String? problemMessage;
 
   /// `true`: a banner at the top says that a song is in the queue already.
   final bool showQueuedBanner;
@@ -125,6 +141,8 @@ class TrackSearchView extends StatelessWidget {
           linkLabel: 'Go to the queue',
           onLinkPressed: onGoToQueue,
         ),
+      if (!showQueuedBanner && problemMessage != null)
+        AppBanner(kind: AppBannerKind.error, message: problemMessage!),
       AddingToPill(name: targetName),
       AppTextField(
         controller: controller,
@@ -207,7 +225,17 @@ class TrackSearchView extends StatelessWidget {
                   track: tracks[index],
                   isAdded: addedIds.contains(tracks[index].id),
                   isAdding: addingIds.contains(tracks[index].id),
-                  onPlay: onPlay == null ? null : () => onPlay!(tracks[index]),
+                  isPlaying:
+                      playingId == tracks[index].id &&
+                      playStatus == PlayStatus.playing,
+                  isPreparing:
+                      playingId == tracks[index].id &&
+                      playStatus == PlayStatus.loading,
+                  // A song with no preview (Deezer has none for some) has a pale
+                  // play button.
+                  onPlay: onPlay == null || tracks[index].previewUrl == null
+                      ? null
+                      : () => onPlay!(tracks[index]),
                   onAdd: onAdd == null ? null : () => onAdd!(tracks[index]),
                 ),
               ],

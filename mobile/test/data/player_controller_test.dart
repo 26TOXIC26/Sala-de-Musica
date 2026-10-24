@@ -1,0 +1,712 @@
+import 'dart:async';
+
+import 'package:app/data/login_status.dart';
+import 'package:app/data/player_controller.dart';
+import 'package:app/data/track.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_audio_engine.dart';
+
+// The one player of the app (mini phase 3.3): one preview at a time, play, pause and
+// play again, the position, a preview that cannot be played, and the log out.
+
+const _getLucky = Track(
+  id: '1',
+  title: 'Get Lucky',
+  artist: 'Daft Punk',
+  previewUrl: 'https://example.com/get-lucky.mp3',
+);
+const _oneMoreTime = Track(
+  id: '2',
+  title: 'One More Time',
+  artist: 'Daft Punk',
+  previewUrl: 'https://example.com/one-more-time.mp3',
+);
+const _noPreview = Track(id: '3', title: 'Digital Love', artist: 'Daft Punk');
+
+/// The login status of the tests: a test changes it to log out.
+class _Status extends Notifier<LoginStatus> {
+  @override
+  LoginStatus build() => LoginStatus.signedIn;
+
+  void set(LoginStatus status) => state = status;
+}
+
+final _statusProvider = NotifierProvider<_Status, LoginStatus>(_Status.new);
+
+class _App {
+  _App(this.container, this.engine);
+
+  final ProviderContainer container;
+  final FakeAudioEngine engine;
+
+  PlayerState get player => container.read(playerControllerProvider);
+  PlayerController get controller =>
+      container.read(playerControllerProvider.notifier);
+
+  /// The statuses that the player went through, in order.
+  final List<PlayStatus> seen = [];
+
+  /// Lets the events of the engine arrive.
+  Future<void> settle() => pumpEventQueue();
+}
+
+_App _start({FakeAudioEngine? engine}) {
+  final fake = engine ?? FakeAudioEngine();
+  final container = ProviderContainer(
+    overrides: [
+      audioEngineProvider.overrideWithValue(fake),
+      loginStatusProvider.overrideWith((ref) => ref.watch(_statusProvider)),
+    ],
+  );
+  addTearDown(container.dispose);
+  final app = _App(container, fake);
+  container.listen(playerControllerProvider, (previous, next) {
+    if (app.seen.isEmpty || app.seen.last != next.status) {
+      app.seen.add(next.status);
+    }
+  }, fireImmediately: true);
+  return app;
+}
+
+void main() {
+  group('the start', () {
+    test('no song, nothing plays, the preview is 30 seconds', () {
+      final app = _start();
+
+      expect(app.player.track, isNull);
+      expect(app.player.status, PlayStatus.idle);
+      expect(app.player.position, Duration.zero);
+      expect(app.player.duration, const Duration(seconds: 30));
+      expect(app.player.problem, isNull);
+      expect(app.engine.loads, isEmpty);
+    });
+  });
+
+  group('a tap on a song that is not loaded', () {
+    test(
+      'it starts at once as loading, loads the preview, then plays',
+      () async {
+        final app = _start();
+
+        final started = app.controller.toggle(_getLucky);
+        expect(app.player.track, _getLucky);
+        expect(app.player.status, PlayStatus.loading);
+        await started;
+        await app.settle();
+
+        expect(app.engine.loads, ['https://example.com/get-lucky.mp3']);
+        expect(app.engine.plays, 1);
+        expect(app.engine.isPlaying, isTrue);
+        expect(app.player.status, PlayStatus.playing);
+        expect(app.player.track, _getLucky);
+      },
+    );
+
+    test('it goes loading, then playing: never paused in between', () async {
+      final app = _start();
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.seen, [
+        PlayStatus.idle,
+        PlayStatus.loading,
+        PlayStatus.playing,
+      ]);
+    });
+
+    test('while the sound is fetched the status stays loading', () async {
+      final app = _start();
+      app.engine.loadGate = Completer<void>();
+
+      final started = app.controller.toggle(_getLucky);
+      await app.settle();
+      expect(app.player.status, PlayStatus.loading);
+      expect(app.engine.plays, 0);
+
+      app.engine.loadGate!.complete();
+      await started;
+      await app.settle();
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test('a song with no preview: a sentence, and nothing is loaded', () async {
+      final app = _start();
+
+      await app.controller.toggle(_noPreview);
+
+      expect(app.player.problem, 'This song has no preview.');
+      expect(app.player.track, isNull);
+      expect(app.player.status, PlayStatus.idle);
+      expect(app.engine.loads, isEmpty);
+    });
+
+    test('a preview that cannot be loaded (an old address, no network): a '
+        'sentence, and nothing plays', () async {
+      final app = _start();
+      app.engine.loadError = Exception('404');
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.player.problem, 'This preview cannot be played right now.');
+      expect(app.player.track, isNull);
+      expect(app.player.status, PlayStatus.idle);
+      expect(app.engine.plays, 0);
+    });
+
+    test('a preview that loads but cannot start: the same sentence, and the '
+        'engine is stopped (nothing plays for a forgotten song)', () async {
+      final app = _start();
+      app.engine.playError = Exception('NotAllowedError: blocked');
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.player.problem, 'This preview cannot be played right now.');
+      expect(app.player.status, PlayStatus.idle);
+      expect(app.player.track, isNull);
+      expect(app.engine.stops, 1);
+      expect(app.engine.isPlaying, isFalse);
+    });
+
+    test('the web says AbortError for the first play() (the audio element is '
+        'put in the page again) and the sound goes on: not a problem', () async {
+      final app = _start();
+      app.engine.playError = Exception(
+        'AbortError: The play() request was interrupted because the media was '
+        'removed from the document.',
+      );
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.player.problem, isNull);
+      expect(app.player.track, _getLucky);
+      expect(app.player.status, PlayStatus.playing);
+      expect(app.engine.stops, 0);
+    });
+
+    test(
+      'a play() that fails late for a song that was replaced is dropped: the '
+      'new song goes on',
+      () async {
+        final app = _start();
+        final gate = Completer<void>();
+        app.engine.playError = Exception('NotAllowedError: blocked');
+        app.engine.playGate = gate;
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        app.engine.playError = null;
+        app.engine.playGate = null;
+
+        await app.controller.toggle(_oneMoreTime);
+        await app.settle();
+        expect(app.player.track, _oneMoreTime);
+        expect(app.player.status, PlayStatus.playing);
+
+        gate.complete();
+        await app.settle();
+
+        expect(app.player.problem, isNull);
+        expect(app.player.track, _oneMoreTime);
+        expect(app.player.status, PlayStatus.playing);
+        expect(app.engine.isPlaying, isTrue);
+      },
+    );
+
+    test('the sentence of a problem goes when the next song starts', () async {
+      final app = _start();
+      app.engine.loadError = Exception('404');
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      expect(app.player.problem, isNotNull);
+      app.engine.loadError = null;
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.player.problem, isNull);
+      expect(app.player.status, PlayStatus.playing);
+    });
+  });
+
+  group('the same song again', () {
+    test('a tap while it plays pauses it, in the same place', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      app.engine.emitPosition(const Duration(seconds: 7));
+      await app.settle();
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.engine.pauses, 1);
+      expect(app.engine.isPlaying, isFalse);
+      expect(app.player.status, PlayStatus.paused);
+      expect(app.player.position, const Duration(seconds: 7));
+      expect(app.player.track, _getLucky);
+    });
+
+    test(
+      'a tap while it waits plays it again (it is not loaded again)',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        expect(app.engine.loads, hasLength(1));
+        expect(app.engine.plays, 2);
+        expect(app.player.status, PlayStatus.playing);
+      },
+    );
+
+    test('a tap while it loads cancels it', () async {
+      final app = _start();
+      app.engine.loadGate = Completer<void>();
+      final started = app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.toggle(_getLucky);
+      app.engine.loadGate!.complete();
+      await started;
+      await app.settle();
+
+      expect(app.player.status, PlayStatus.idle);
+      expect(app.player.track, isNull);
+      expect(app.engine.stops, 1);
+      expect(app.engine.plays, 0);
+    });
+  });
+
+  group('only one preview at a time', () {
+    test('another song replaces the first: loaded, then played', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.toggle(_oneMoreTime);
+      await app.settle();
+
+      expect(app.engine.loads, [
+        'https://example.com/get-lucky.mp3',
+        'https://example.com/one-more-time.mp3',
+      ]);
+      expect(app.player.track, _oneMoreTime);
+      expect(app.player.status, PlayStatus.playing);
+      expect(app.player.position, Duration.zero);
+    });
+
+    test('the position of the first song is not kept for the second', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      app.engine.emitPosition(const Duration(seconds: 20));
+      await app.settle();
+
+      await app.controller.toggle(_oneMoreTime);
+
+      expect(app.player.position, Duration.zero);
+    });
+
+    test('a first song that was still loading never plays when a second one '
+        'was started', () async {
+      final app = _start();
+      final firstGate = Completer<void>();
+      app.engine.loadGate = firstGate;
+      final first = app.controller.toggle(_getLucky);
+      await app.settle();
+      app.engine.loadGate = null;
+
+      await app.controller.toggle(_oneMoreTime);
+      await app.settle();
+      expect(app.engine.plays, 1);
+
+      firstGate.complete();
+      await first;
+      await app.settle();
+
+      expect(app.engine.plays, 1);
+      expect(app.player.track, _oneMoreTime);
+    });
+
+    test('a first song that failed late does not say a problem for the '
+        'second', () async {
+      final app = _start();
+      final firstGate = Completer<void>();
+      app.engine.loadGate = firstGate;
+      app.engine.loadError = Exception('404');
+      final first = app.controller.toggle(_getLucky);
+      await app.settle();
+      app.engine.loadGate = null;
+      app.engine.loadError = null;
+      await app.controller.toggle(_oneMoreTime);
+      await app.settle();
+
+      firstGate.complete();
+      await first;
+      await app.settle();
+
+      expect(app.player.problem, isNull);
+      expect(app.player.status, PlayStatus.playing);
+    });
+  });
+
+  group('the end of the preview', () {
+    test(
+      'it pauses at the start, and a tap plays it again from the start',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        app.engine.emitPosition(const Duration(seconds: 29));
+        await app.settle();
+
+        app.engine.finish();
+        await app.settle();
+
+        expect(app.player.status, PlayStatus.paused);
+        expect(app.player.position, Duration.zero);
+        expect(app.player.track, _getLucky);
+        expect(app.engine.pauses, 1);
+
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        expect(app.engine.seeks, [Duration.zero]);
+        expect(app.engine.plays, 2);
+        expect(app.player.status, PlayStatus.playing);
+      },
+    );
+
+    test(
+      'a song that is started after an end is not "ended": pause then resume '
+      'goes on from where it was',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        app.engine.finish();
+        await app.settle();
+
+        await app.controller.toggle(_oneMoreTime);
+        await app.settle();
+        app.engine.emitPosition(const Duration(seconds: 10));
+        await app.settle();
+        await app.controller.pause();
+        await app.settle();
+        await app.controller.resume();
+        await app.settle();
+
+        expect(app.engine.seeks, isEmpty);
+        expect(app.player.position, const Duration(seconds: 10));
+        expect(app.player.status, PlayStatus.playing);
+      },
+    );
+
+    test(
+      'a position that comes after the end does not move the player',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        app.engine.finish();
+        await app.settle();
+
+        app.engine.emitPosition(const Duration(seconds: 30));
+        await app.settle();
+
+        expect(app.player.position, Duration.zero);
+      },
+    );
+  });
+
+  group('the position and the length', () {
+    test('the position follows the engine', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      app.engine.emitPosition(const Duration(seconds: 3));
+      await app.settle();
+      expect(app.player.position, const Duration(seconds: 3));
+      app.engine.emitPosition(const Duration(seconds: 4));
+      await app.settle();
+      expect(app.player.position, const Duration(seconds: 4));
+    });
+
+    test('a position when there is no song is ignored', () async {
+      final app = _start();
+
+      app.engine.emitPosition(const Duration(seconds: 3));
+      await app.settle();
+
+      expect(app.player.position, Duration.zero);
+    });
+
+    test('the length that the engine says replaces the 30 seconds', () async {
+      final app = _start();
+      app.engine.soundLength = const Duration(seconds: 29, milliseconds: 500);
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(
+        app.player.duration,
+        const Duration(seconds: 29, milliseconds: 500),
+      );
+    });
+
+    test('an unknown or empty length keeps the 30 seconds', () async {
+      final app = _start();
+      app.engine.soundLength = null;
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      app.engine.emitDuration(null);
+      app.engine.emitDuration(Duration.zero);
+      await app.settle();
+
+      expect(app.player.duration, const Duration(seconds: 30));
+    });
+
+    test('a length when there is no song is ignored', () async {
+      final app = _start();
+
+      app.engine.emitDuration(const Duration(seconds: 12));
+      await app.settle();
+
+      expect(app.player.duration, const Duration(seconds: 30));
+    });
+
+    test('seek moves inside the preview', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.seek(const Duration(seconds: 12));
+
+      expect(app.engine.seeks, [const Duration(seconds: 12)]);
+    });
+
+    test(
+      'seek stays inside: before 0 is 0, after the end is the end',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        await app.controller.seek(const Duration(seconds: -5));
+        await app.controller.seek(const Duration(seconds: 99));
+
+        expect(app.engine.seeks, [Duration.zero, const Duration(seconds: 30)]);
+      },
+    );
+
+    test('seek with no song does nothing', () async {
+      final app = _start();
+
+      await app.controller.seek(const Duration(seconds: 5));
+
+      expect(app.engine.seeks, isEmpty);
+    });
+  });
+
+  group('waiting for more sound', () {
+    test('the sound stops to fetch more: loading, then playing again by '
+        'itself', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      app.engine.buffer();
+      await app.settle();
+      expect(app.player.status, PlayStatus.loading);
+
+      app.engine.ready();
+      await app.settle();
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test(
+      'the engine that is only loading (not asked to play) changes nothing',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        expect(app.player.status, PlayStatus.paused);
+
+        app.engine.buffer();
+        await app.settle();
+
+        expect(app.player.status, PlayStatus.paused);
+      },
+    );
+
+    test(
+      'a message of the engine when there is no song changes nothing',
+      () async {
+        final app = _start();
+
+        app.engine.ready();
+        app.engine.buffer();
+        app.engine.finish();
+        await app.settle();
+
+        expect(app.player, const PlayerState());
+      },
+    );
+  });
+
+  group('pause, resume and stop', () {
+    test('pause and resume with no song do nothing', () async {
+      final app = _start();
+
+      await app.controller.pause();
+      await app.controller.resume();
+
+      expect(app.engine.pauses, 0);
+      expect(app.engine.plays, 0);
+    });
+
+    test('pause then resume', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.pause();
+      await app.settle();
+      expect(app.player.status, PlayStatus.paused);
+
+      await app.controller.resume();
+      await app.settle();
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test('stop forgets the song', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.stop();
+      await app.settle();
+
+      expect(app.player, const PlayerState());
+      expect(app.engine.stops, 1);
+    });
+  });
+
+  group('the log out', () {
+    test('a user who logs out stops the preview', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      app.container.read(_statusProvider.notifier).set(LoginStatus.signedOut);
+      await app.settle();
+
+      expect(app.player, const PlayerState());
+      expect(app.engine.stops, 1);
+    });
+
+    test('another change of the login status keeps the preview', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      app.container.read(_statusProvider.notifier).set(LoginStatus.checking);
+      await app.settle();
+
+      expect(app.player.status, PlayStatus.playing);
+    });
+  });
+
+  group('the end of the app', () {
+    test(
+      'a message of the engine after the player was let go does nothing',
+      () async {
+        final app = _start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        app.container.dispose();
+        app.engine.emitPosition(const Duration(seconds: 3));
+        app.engine.ready();
+        await app.settle();
+
+        expect(app.engine.loads, hasLength(1));
+      },
+    );
+  });
+
+  group('PlayerState', () {
+    test('copyWith changes only what it is given', () {
+      const state = PlayerState(
+        track: _getLucky,
+        status: PlayStatus.playing,
+        position: Duration(seconds: 3),
+        problem: 'x',
+      );
+
+      final next = state.copyWith(position: const Duration(seconds: 4));
+
+      expect(next.track, _getLucky);
+      expect(next.status, PlayStatus.playing);
+      expect(next.position, const Duration(seconds: 4));
+      expect(next.duration, const Duration(seconds: 30));
+      expect(next.problem, 'x');
+    });
+
+    test('equal when everything is equal, and each part counts', () {
+      const base = PlayerState(track: _getLucky, status: PlayStatus.paused);
+      expect(
+        base,
+        const PlayerState(track: _getLucky, status: PlayStatus.paused),
+      );
+      expect(
+        base.hashCode,
+        const PlayerState(track: _getLucky, status: PlayStatus.paused).hashCode,
+      );
+      expect(
+        base,
+        isNot(
+          const PlayerState(track: _oneMoreTime, status: PlayStatus.paused),
+        ),
+      );
+      expect(
+        base,
+        isNot(const PlayerState(track: _getLucky, status: PlayStatus.playing)),
+      );
+      expect(base, isNot(base.copyWith(position: const Duration(seconds: 1))));
+      expect(base, isNot(base.copyWith(duration: const Duration(seconds: 20))));
+      expect(
+        base,
+        isNot(
+          const PlayerState(
+            track: _getLucky,
+            status: PlayStatus.paused,
+            problem: 'x',
+          ),
+        ),
+      );
+    });
+
+    test('toString says the song, the status and the position', () {
+      expect(
+        const PlayerState(
+          track: _getLucky,
+          status: PlayStatus.playing,
+        ).toString(),
+        'PlayerState(Get Lucky, PlayStatus.playing, 0:00:00.000000)',
+      );
+    });
+  });
+}

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../data/music_repository.dart';
+import '../../data/player_controller.dart';
 import '../../data/recent_searches.dart';
 import '../../data/track.dart';
 import 'track_search_view.dart';
@@ -34,7 +35,8 @@ enum AddOutcome {
 ///   saved on the device).
 /// - *Add* calls [onAdd] (the page that opened the sheet knows where the song goes:
 ///   an event or a playlist). While it waits the button is pale; a problem is told
-///   in a snack bar; [AddOutcome.alreadyQueued] shows the banner.
+///   in a red banner at the top of the sheet (a snack bar would be hidden under it);
+///   [AddOutcome.alreadyQueued] shows the warning banner.
 class TrackSearchHost extends ConsumerStatefulWidget {
   const TrackSearchHost({
     super.key,
@@ -81,6 +83,9 @@ class _TrackSearchHostState extends ConsumerState<TrackSearchHost> {
   List<Track> _tracks = const [];
   String? _problem;
   bool _banner = false;
+
+  /// A problem of *Add* or of a preview, for the red banner at the top.
+  String? _notice;
   late final Set<String> _added = {...widget.addedIds};
   final Set<String> _adding = {};
 
@@ -93,7 +98,12 @@ class _TrackSearchHostState extends ConsumerState<TrackSearchHost> {
 
   void _typed(String text) {
     _timer?.cancel();
-    if (_banner) setState(() => _banner = false);
+    if (_banner || _notice != null) {
+      setState(() {
+        _banner = false;
+        _notice = null;
+      });
+    }
     if (text.trim().isEmpty) {
       // The box is empty: the start again. An answer that is on its way is no longer
       // wanted.
@@ -156,6 +166,7 @@ class _TrackSearchHostState extends ConsumerState<TrackSearchHost> {
     setState(() {
       _adding.add(track.id);
       _banner = false;
+      _notice = null;
     });
     try {
       final outcome = await widget.onAdd(track);
@@ -165,10 +176,9 @@ class _TrackSearchHostState extends ConsumerState<TrackSearchHost> {
         _banner = outcome == AddOutcome.alreadyQueued;
       });
     } catch (error) {
+      // Not a snack bar: it would be drawn by the page under the sheet, hidden.
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ApiException.from(error).message)),
-        );
+        setState(() => _notice = ApiException.from(error).message);
       }
     }
     if (mounted) setState(() => _adding.remove(track.id));
@@ -176,6 +186,18 @@ class _TrackSearchHostState extends ConsumerState<TrackSearchHost> {
 
   @override
   Widget build(BuildContext context) {
+    // A preview that cannot be played is told in the red banner of the sheet.
+    ref.listen(playerControllerProvider.select((player) => player.problem), (
+      previous,
+      problem,
+    ) {
+      if (problem != null && mounted) setState(() => _notice = problem);
+    });
+    final player = ref.watch(
+      playerControllerProvider.select(
+        (player) => (player.track?.id, player.status),
+      ),
+    );
     return TrackSearchView(
       targetName: widget.targetName,
       controller: _box,
@@ -187,11 +209,16 @@ class _TrackSearchHostState extends ConsumerState<TrackSearchHost> {
       addingIds: _adding,
       errorMessage: _problem,
       showQueuedBanner: _banner,
+      problemMessage: _notice,
       onChanged: _typed,
       onSubmitted: _searchNow,
       onRecentTap: _useRecent,
-      // The preview player comes with 3.3: until then the button is pale.
-      onPlay: null,
+      playingId: player.$1,
+      playStatus: player.$2,
+      onPlay: (track) {
+        setState(() => _notice = null);
+        ref.read(playerControllerProvider.notifier).toggle(track);
+      },
       onAdd: _add,
       onGoToQueue: widget.onGoToQueue == null
           ? null

@@ -26,6 +26,8 @@ class TrackRow extends StatelessWidget {
     required this.track,
     this.isAdded = false,
     this.isAdding = false,
+    this.isPlaying = false,
+    this.isPreparing = false,
     this.onPlay,
     this.onAdd,
   });
@@ -40,7 +42,15 @@ class TrackRow extends StatelessWidget {
   /// answers (a second tap would add the song twice).
   final bool isAdding;
 
-  /// What the play button does. `null` makes it pale (the song has no preview).
+  /// `true`: the preview of this song plays. The button shows a pause icon.
+  final bool isPlaying;
+
+  /// `true`: the preview of this song is being fetched. The button shows a small
+  /// spinner.
+  final bool isPreparing;
+
+  /// What the play button does (play, or pause when [isPlaying]). `null` makes it
+  /// pale (the song has no preview).
   final VoidCallback? onPlay;
 
   /// What *Add* does.
@@ -104,7 +114,12 @@ class TrackRow extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _PlayButton(title: track.title, onPressed: onPlay),
+                    _PlayButton(
+                      title: track.title,
+                      isPlaying: isPlaying,
+                      isPreparing: isPreparing,
+                      onPressed: onPlay,
+                    ),
                     const SizedBox(height: 8),
                     if (isAdded)
                       // The row says it (see its label): the pill is for the eyes.
@@ -133,9 +148,16 @@ class TrackRow extends StatelessWidget {
 /// The round button that plays the preview: 36 pixels, the chip color, a cyan
 /// triangle of 16.
 class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.title, required this.onPressed});
+  const _PlayButton({
+    required this.title,
+    required this.isPlaying,
+    required this.isPreparing,
+    required this.onPressed,
+  });
 
   final String title;
+  final bool isPlaying;
+  final bool isPreparing;
   final VoidCallback? onPressed;
 
   @override
@@ -145,7 +167,9 @@ class _PlayButton extends StatelessWidget {
       container: true,
       button: true,
       enabled: onPressed != null,
-      label: 'Play preview of $title',
+      label: isPreparing
+          ? 'Loading preview of $title'
+          : (isPlaying ? 'Pause preview of $title' : 'Play preview of $title'),
       child: Opacity(
         opacity: onPressed == null ? 0.4 : 1,
         child: Material(
@@ -158,15 +182,28 @@ class _PlayButton extends StatelessWidget {
               width: 36,
               height: 36,
               child: Center(
-                child: SvgPicture.asset(
-                  'assets/icons/play_16.svg',
-                  width: 16,
-                  height: 16,
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.accentCyan,
-                    BlendMode.srcIn,
-                  ),
-                ),
+                child: isPreparing
+                    // Figma has no look for the wait: a small cyan spinner where
+                    // the triangle is.
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.accentCyan,
+                        ),
+                      )
+                    : SvgPicture.asset(
+                        isPlaying
+                            ? 'assets/icons/pause_16.svg'
+                            : 'assets/icons/play_16.svg',
+                        width: 16,
+                        height: 16,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.accentCyan,
+                          BlendMode.srcIn,
+                        ),
+                      ),
               ),
             ),
           ),
