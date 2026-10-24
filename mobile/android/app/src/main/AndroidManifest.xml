@@ -4,6 +4,13 @@
          builds already have it.)
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The position of the user, for the rooms that use the location rule and for
+         the events near them (mini phase 4.3). The app asks for it only when a
+         screen needs it. Coarse is the approximate position; fine is the exact one
+         (GPS).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <!-- Android can save the data of an app on Google Drive and give it back on
          a new phone. The login is locked with a key that stays on the old phone,
          so on the new phone it could not be opened and the storage would fail

@@ -40,6 +40,7 @@ dependencies:
   # iOS and the web.
   just_audio: ^0.10.6
   share_plus: ^13.3.1
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:
@@ -52,6 +53,7 @@ dev_dependencies:
   # they need the base classes of its plugins.
   just_audio_platform_interface: ^4.6.0
   share_plus_platform_interface: ^7.2.0
+  geolocator_platform_interface: ^4.4.1
 
 flutter:
   uses-material-design: true

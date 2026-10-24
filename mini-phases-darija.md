@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.2)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -71,7 +71,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.6 | Now Playing (live) | `e0d891a` | 2237 |
 | 3.7 | Phase 3 check | `b772af9` | 2237 (w 48 f backend) |
 | 4.1 | [BACKEND] WebSocket login w visibility (G3) | `f726247` | 2237 (w 79 f backend) |
-| 4.2 | [BACKEND] Suggest-track check (G5) | «4.2 Suggest-track check» (chof `git log`) | 2237 (w 89 f backend) |
+| 4.2 | [BACKEND] Suggest-track check (G5) | `3e762ff` | 2237 (w 89 f backend) |
+| 4.3 | Location helper (geolocator) | «4.3 Location helper» (chof `git log`) | 2288 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2249,6 +2250,31 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.3: Location helper (`geolocator`)
+
+**Chno bghina**: 7aja wa7da li kol ma-ghadi n-7tajo l-position (l-qa3ida dyal "Location and time" f room, "Nearby"...) ghadi t-st3mlha. Dir 3la chi ma-t-7tajch l-position f l-bidaya dyal l-app: **kat-sowl l-user 7ta ykoun l-7ajat 7a9i9i**.
+
+**Achno tzad**
+- `distanceInMeters(...)` (`lib/core/location/distance.dart`): l-mosafa b l-metr, **nfs l-formule (haversine) w nfs n-nisf l-9otr (6371000 m) dyal l-backend**, bach t-telifoun y9der y-9ol "nta b3id" 9bel ma-ygoulha s-serveur. `GeoPoint(latitude, longitude)` b `distanceTo`. L-tests kay-9arno 8 mosafat b l-arqam li 3tahom l-backend (Paris→London 343556.06 m, Eiffel→Louvre 3162.5 m, pole→pole, 3bra l-antimeridian...): nfs r-raqm l-9ota mn miliyoun d l-metr.
+- `distanceText(m)`: `85 m`, `999 m`, `1.2 km`, `12 km`.
+- `LocationService.currentPosition()` (`location_service.dart`): kat-3ti `GeoPoint` wla kat-rmi `LocationException` b jomla l-user: l-location mtfiya, rfd (9ader y-3awd), rfd l-abad (khass setting dyal telifoun/browser), wla ma-t9rach l-position. `GeolocatorLocationService`: kat-chof wach l-location khdama, **kat-sowl l-user ghir ila l-permission `denied`** (machi ila mwafiq wla mblokyi), kat-9ra b a3la d9a w 15 tanya max, w kol khata2 mn l-plugin kat-wlli wa7da mn l-4 problemes.
+- `locationServiceProvider` (f t-tests: fake).
+- **Platforms**: Android `ACCESS_COARSE_LOCATION` w `ACCESS_FINE_LOCATION` (bla background); iOS `NSLocationWhenInUseUsageDescription` b jomla; test f `test/android/manifest_test.dart` kay-7afed 3lihom.
+- F `/dev`: section **Location** b bouton **My position**: kay-wri latitude, longitude w l-mosafa l Eiffel Tower.
+- Tests: **2288** (men 2237): 51 jdad. Kssra: **56**, kolhom tfshlo (jouj ma-kano ka-ybddlo walou: `hashCode` dyal point w `onPressed: null` w l-bouton kay-ignori taps; w test wa7ed na9s: l-modda 15 tanya dyal l-provider).
+
+**Kifach tchecki**
+1. `make mobile-run` (Chrome) → `/dev` → t7t "Location" → **My position** → Chrome kay-sowlk (Allow) → kayban latitude/longitude w `Eiffel Tower: ... km`.
+2. Block l-location f Chrome (l-9ofl 9dam l-adresse) w 3awd dghet: l-banner "Location is blocked...". **Ma-jerrebtch f t-telifoun**.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **10 mn 10**; l-permission w l-position b DevTools): bla sowal mli kat-7ll l-page; Paris → `Latitude 48.85660, longitude 2.35220` w `Eiffel Tower: 4.2 km`; **5 blayes (Paris, l-borj nafso, zanqa b3ida b 100 m, Marseille, New York) kay-3tiw nfs t-text dyal l-mosafa li kay7sbha l-backend** (`0 m`, `100 m`, `662 km`, `5833 km`); mli kayn rfd: banner b jomla w bla position; mli t-3awd t-jarreb w kayn mwafiq: l-banner kay-mchi w l-position kat-ji. **L-apk release** (m3a l-plugin w l-permissions) bnaa: 65.4 MB, w `aapt2` kay-wri l-jouj permissions.
+
+**Kelmat jdad**
+- **haversine**: l-formule li kat-7seb l-mosafa 3la l-kora l-ardiya.
+- **permission**: l-ijaza li kat-3tiha l-system l-app (hna: l-position).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2318,7 +2344,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `e0d891a` | 3.6 Now Playing (live) |
 | `b772af9` | 3.7 Phase 3 check |
 | `f726247` | 4.1 [BACKEND] WebSocket login (G3) |
-| (had l-commit) | 4.2 [BACKEND] Suggest-track check (G5) |
+| `3e762ff` | 4.2 [BACKEND] Suggest-track check (G5) |
+| (had l-commit) | 4.3 Location helper |
 
 ---
 

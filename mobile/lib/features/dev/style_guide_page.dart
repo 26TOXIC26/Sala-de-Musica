@@ -15,6 +15,7 @@ import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../settings/linked_accounts_card.dart';
+import 'location_demo.dart';
 import 'now_playing_demo.dart';
 import 'track_search_demo.dart';
 
@@ -93,6 +94,7 @@ class StyleGuidePage extends StatelessWidget {
             ..._buildTopBarAndBanners(),
             ..._buildSettingsParts(),
             ..._buildMiniPlayer(),
+            ..._buildLocation(),
             ..._buildSheets(context),
           ],
         ),
@@ -149,6 +151,23 @@ class StyleGuidePage extends StatelessWidget {
           onPlayPause: () {},
         ),
       ),
+    ];
+  }
+
+  /// The helper of the location (mini phase 4.3): it reads the position, after the
+  /// system or the browser asked the user.
+  List<Widget> _buildLocation() {
+    return [
+      const SizedBox(height: 32),
+      Text('Location', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'The button asks for the position (the browser or the phone asks you to '
+        'allow it) and shows it, with the distance to the Eiffel Tower.',
+        style: AppText.body12.copyWith(color: AppColors.textSoft),
+      ),
+      const SizedBox(height: 12),
+      const LocationDemo(),
     ];
   }
 
