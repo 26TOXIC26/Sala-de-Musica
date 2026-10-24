@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -68,7 +68,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.3 | Play one preview (just_audio) | `be186fe` | 2046 |
 | 3.4 | Mini player bar (foq t-tabs) | `bd44c33` | 2095 |
 | 3.5 | Now Playing (look) | `431c4d5` | 2180 |
-| 3.6 | Now Playing (live) | «3.6 Now Playing (live)» (chof `git log`) | 2237 |
+| 3.6 | Now Playing (live) | `e0d891a` | 2237 |
+| 3.7 | Phase 3 check | «3.7 Phase 3 check» (chof `git log`) | 2237 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2180,6 +2181,30 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.7: Phase 3 check
+
+**Chno dernah**: 3awdt **Phase 3 kamla** b Chrome 7a9i9i + backend 7a9i9i + Deezer 7a9i9i, b `<audio>` 7a9i9i. L-9a3ida dyal l-phase: **"Search Daft Punk w play preview mn ayi page."** Script jdid (`check307`, **31 mn 31**) kay-dir kolchi f flow wa7ed:
+
+1. alice kat-7ll l-track search w kat-ktb `daft punk`: **20 ghnya**, kol wa7da b play, w "Previews are 30 seconds long.", w cover 7a9i9i.
+2. Play 3la l-ghnya lowla: **`<audio>` wa7ed** mn `dzcdn.net`, l-wa9t kay-kber. Play 3la tanya: **mazal sout wa7ed**, mp3 okhra (l-path ktbddl), mn l-lowl.
+3. Mn Home, Events, Playlists, Profile: l-card kayna, nfs l-ghnya w nfs s-sout. F Settings (7ar9 t-tabs): ma-kaynch l-card, s-sout kaykml.
+4. Mn Profile: dghet 3la l-card → Now Playing: nfs l-ghnya, l-khat kay-tab3, dghet f l-nos → 15.8 s, pause, play mn blasa, **Share** kay-3ti text, s-sahm kay-rja3 l Profile m3a l-card.
+5. Log out → s-sout kay-wqef; **bob** kay-dkhl f nfs l-browser: **ma-kayn card w ma-kay-sm3 walou**.
+
+**Scripts l-9dam, b3d-ma 3awdt-hom 3la l-build l-akhir**: 3.2 **26/26**, 3.3 **21/21**, 3.4 **35/35**, 3.5 **56/56** (b Figma), 3.6 **37/37**. Script dyal 3.1 ma-kaymkench y-3awd (l-sheet daba live w sowar Figma tmssa7o); l-tests dyal l-look mazal kaykhdmo. Zdt l-script dyal 3.2 w 3.5 chwiya (3.2: jouj skhoutat tbddlo b l-yd; 3.5: l-khat slider mn 3.6).
+
+**Arqam**: **2237 tests** f l-app w **48 tests** f l-backend, `flutter analyze` w `dart format` nqiyyin; l-apk release (m3a `just_audio` w `share_plus`) **65.3 MB**; ma-kayn-ch `.env` wla secret f git; alice w bob rjjo3 l data dyalhom (seed), l-friendship `ACCEPTED`.
+
+**Ma-jerrebtch**: f t-telifoun (emulator): ma-sma3tch s-sout w ma-chftch share sheet 3la Android/iOS. Preview li tbqa mpausiya akther mn 3 sa3at (l-adresse kat-sali).
+
+**Nta2ij**: **Phase 3 salat**; l-check ma-l9a ta bug jdid f l-app. L-mochkil l-7a9i9iya l-ali l9ahom Chrome (f 3.3, 3.4, 3.6) tsl7at f l-merhala dyalha.
+
+**Mochkil mn berra**: l-laptop 3awd tbda (reboot) f 3.6 w `/tmp` tmssa7: rj3t l-scripts mn l-transcript dyal l-session.
+
+**L-9adiya li jaya**: Phase 4 (Events). L-merhala **4.1** hiya backend (WebSocket login, gap G3).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2246,7 +2271,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `be186fe` | 3.3 Play one preview |
 | `bd44c33` | 3.4 Mini player bar |
 | `431c4d5` | 3.5 Now Playing (look) |
-| (had l-commit) | 3.6 Now Playing (live) |
+| `e0d891a` | 3.6 Now Playing (live) |
+| (had l-commit) | 3.7 Phase 3 check |
 
 ---
 
