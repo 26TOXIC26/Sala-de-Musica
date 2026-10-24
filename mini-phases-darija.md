@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -69,7 +69,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.4 | Mini player bar (foq t-tabs) | `bd44c33` | 2095 |
 | 3.5 | Now Playing (look) | `431c4d5` | 2180 |
 | 3.6 | Now Playing (live) | `e0d891a` | 2237 |
-| 3.7 | Phase 3 check | «3.7 Phase 3 check» (chof `git log`) | 2237 |
+| 3.7 | Phase 3 check | `b772af9` | 2237 (w 48 f backend) |
+| 4.1 | [BACKEND] WebSocket login w visibility (G3) | «4.1 WebSocket login» (chof `git log`) | 2237 (w 79 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2205,6 +2206,34 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 4.1: [BACKEND] WebSocket login w visibility (G3)
+
+**Chno bghina**: l-WebSockets (`/ws/events/<id>/` w `/ws/playlists/<id>/`) kanu **maftou7in l-kolchi**: ayi wa7ed 3ndo l-id y9der y-sm3 7ta l-events l-private. Daba kol socket kay-7taj **token** f l-adresse: `ws://localhost:8000/ws/events/<id>/?token=<access>`.
+
+**Achno tbddel (f `backend/`)**
+- `core/ws_auth.py` → `JwtQueryAuthMiddleware`: kay-9ra `?token=` mn l-adresse w kay-9ellb 3la l-user b nfs t-tchkik dyal REST (signature, l-wa9t, **access** machi refresh, w l-user active). Hiya li t-7allat blasst `AuthMiddlewareStack` f `core/asgi.py`.
+- L-consumers (event w playlist) **kay-rfdo qbel `accept()`**: bla token wla token ghalat → code **4401**; event/playlist ma-kaynch, id machi UUID, wla private w nta ma-t9drch tchoufo → code **4404** (nfs l-jawab f l-7altin, kif REST).
+- Qa3ida wa7da l-visibility: `events_visible_to(user)` w `playlists_visible_to(user)`; kay-st3mlhom **REST (l-list) w socket**. (Bla ma-nkherbo l-voting: `user_can_see_event` kay-st3mlha `validate_voting_eligibility`.)
+- **Tests**: **79** f l-backend (men 48): 31 jdad (client dyal Channels): bla token, token ghalat/mafsi5/refresh/mzwwar b mfta7 akhor, user mashi active wla mamsou7, event public/private (host, mdawwa3 bl-invite, ghrib), id machi UUID, ping/pong, w suggestion kat-wsl l-messsage l-event wa7ed bark.
+
+**L-bug l-7a9i9i li l9ito f Chrome 7a9i9i (gap jdid G23)**
+Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vote** kan-dir **500** (!). L-sabab: `added_by` f l-queue kan UUID (object), w Redis (msgpack) ma-kay-9drch y-sift UUID. Mli ma-kayn ta wa7ed kay-sm3 kan-khdem, donc l-tests ma-chafoush. **7allitha**: `get_serialized_queue` w `get_serialized_playlist_tracks` daba kay-douzo mn JSON (text w arqam ghir). Zdt test li kay-khdem 3la Redis l-7a9i9i (suggest w vote w socket sam3), w kay-tfshl bla l-7all.
+
+**Kssra (deliberate breaks)**: **26** f l-backend, kolhom tfshlo f n-nihaya (wa7da kant mkhtlfa walou: `or not tokens[0]` 7ydtha mn l-code).
+
+**Kifach tchecki**
+1. `make up`, `make test` (**79 OK**).
+2. Mn Chrome: f consola dyal `http://localhost:8000/admin/login/` jrrb `new WebSocket("ws://localhost:8000/ws/events/<id>/")` bla token → kay-fashal; m3a `?token=<access>` mn login → kay-7ll.
+3. **Ma-t3wlch 3la `about:blank`**: Chrome kay-7ber l-websocket mn `about:blank` l-localhost; mn page dyal `localhost` kay-khdem (l-app f 5003 → ws 8000 kayt-jrrb f 4.x).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **19 mn 19**): bla token wla token ghalat wla refresh → ma-kay-7llch; bob kay-7ll event public w kay-3ti `pong`; bob mrfoud 3la event private 7ta y-dir lih alice invite; id machi UUID mrfoud; playlist b nfs l-qa3ida; w bob (li kan-sm3) **kay-tl9a QUEUE_UPDATED** mn suggestion dyal alice.
+
+**Kelmat jdad**
+- **middleware**: wra9a li kat-douz 3liha kol connexion qbel l-consumer (hna: kat-9ra l-token).
+- **close code**: raqm li kay-3ti sabab l-fermeture dyal socket (4401 / 4404).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2272,7 +2301,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `bd44c33` | 3.4 Mini player bar |
 | `431c4d5` | 3.5 Now Playing (look) |
 | `e0d891a` | 3.6 Now Playing (live) |
-| (had l-commit) | 3.7 Phase 3 check |
+| `b772af9` | 3.7 Phase 3 check |
+| (had l-commit) | 4.1 [BACKEND] WebSocket login (G3) |
 
 ---
 

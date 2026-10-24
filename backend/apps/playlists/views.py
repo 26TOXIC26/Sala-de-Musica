@@ -13,7 +13,7 @@ from .serializers import (
 )
 from .services import (
     validate_playlist_access, reorder_playlist_track_atomic,
-    broadcast_playlist_update, ConcurrentConflictError
+    broadcast_playlist_update, ConcurrentConflictError, playlists_visible_to
 )
 
 User = get_user_model()
@@ -24,12 +24,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        user = self.request.user
-        return Playlist.objects.filter(
-            Q(is_public=True) |
-            Q(creator=user) |
-            Q(members__user=user)
-        ).distinct()
+        return playlists_visible_to(self.request.user)
 
     def perform_create(self, serializer):
         playlist = serializer.save(creator=self.request.user)

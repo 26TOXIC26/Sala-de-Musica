@@ -13,7 +13,7 @@ from .serializers import (
 )
 from .services import (
     validate_voting_eligibility, cast_track_vote_atomic,
-    broadcast_queue_update
+    broadcast_queue_update, events_visible_to
 )
 
 User = get_user_model()
@@ -24,13 +24,8 @@ class EventRoomViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        user = self.request.user
-        # Return public events OR events created by user OR events user is invited to
-        return EventRoom.objects.filter(
-            Q(is_public=True) |
-            Q(creator=user) |
-            Q(invitations__user=user)
-        ).distinct()
+        # Public events, events created by the user, and events they are invited to
+        return events_visible_to(self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(creator=self.request.user)
