@@ -81,7 +81,7 @@ void main() {
       final dio = container.read(dioProvider);
 
       final answers = await Future.wait([
-        for (var i = 0; i < 5; i++) dio.get<void>('users/$i/'),
+        for (var i = 0; i < 5; i++) dio.get<void>('things/$i/'),
       ]);
 
       expect(answers.map((r) => r.statusCode), everyElement(200));

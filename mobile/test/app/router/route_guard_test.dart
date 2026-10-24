@@ -13,14 +13,15 @@ String? _guard(LoginStatus status, String address) {
 }
 
 /// The 4 tabs, and the pages that only exist for a user who is signed in.
-const _tabs = [
+final _tabs = [
   AppRoutes.home,
   AppRoutes.events,
   AppRoutes.playlists,
   AppRoutes.profile,
-  // Not tabs, but pages for a user who is signed in (2.9 and 2.11).
+  // Not tabs, but pages for a user who is signed in (2.9, 2.11 and 2.16).
   AppRoutes.editProfile,
   AppRoutes.friends,
+  AppRoutes.otherProfileOf('f6b3ed2d-f61d-49e6-876f-12e40ce11556'),
 ];
 
 /// The pages for a user who is not signed in.

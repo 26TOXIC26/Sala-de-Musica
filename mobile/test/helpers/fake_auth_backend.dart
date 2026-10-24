@@ -252,6 +252,19 @@ class FakeAuthBackend {
   /// who is logged in). A test changes it.
   List<Map<String, Object?>> people = samplePeople();
 
+  /// The friends-only text of each person, by id: only a friend gets it.
+  Map<String, String> friendsOnlyBios = {
+    'u-bob': 'Playing bass at weekend jams',
+    'u-dina': 'Call me anytime',
+    'u-cara': 'Crate-digging on Sundays',
+  };
+
+  /// The ids that `GET users/{id}/` received, in order.
+  final List<String> profilesRead = [];
+
+  /// Changes how `GET users/{id}/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? userAnswer;
+
   /// The texts that `GET users/search/?q=` received, in order.
   final List<String> searches = [];
 
@@ -385,6 +398,50 @@ class FakeAuthBackend {
                   person,
             ];
       return jsonAnswer(jsonEncode(found.take(20).toList()), 200);
+    }
+
+    // The profile of another user (read on 2026-10-24): the public part for
+    // everybody, plus `friends_only_bio` for a friend (an ACCEPTED row between the
+    // two, whoever sent it). An id that does not exist is a 404.
+    final profileMatch = RegExp(r'^users/([^/]+)/$').firstMatch(options.path);
+    if (profileMatch != null &&
+        options.method == 'GET' &&
+        !const [
+          'me',
+          'search',
+          'friendships',
+        ].contains(profileMatch.group(1))) {
+      // (A server reads the address back: `a%20b` is `a b`.)
+      final id = Uri.decodeComponent(profileMatch.group(1)!);
+      profilesRead.add(id);
+      if (userAnswer != null) return userAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final person = people.where((p) => p['id'] == id).firstOrNull;
+      if (person == null) {
+        return jsonAnswer(
+          '{"detail": "No User matches the given query."}',
+          404,
+        );
+      }
+      final isFriend = friendships.any(
+        (row) =>
+            row['status'] == 'ACCEPTED' &&
+            ((row['sender'] == sampleUserId && row['receiver'] == id) ||
+                (row['receiver'] == sampleUserId && row['sender'] == id)),
+      );
+      return jsonAnswer(
+        jsonEncode({
+          ...person,
+          if (isFriend) 'friends_only_bio': friendsOnlyBios[id] ?? '',
+        }),
+        200,
+      );
     }
 
     // The user asks a person to be a friend. Like the real backend: the status of
@@ -541,8 +598,10 @@ class FakeAuthBackend {
       );
     }
 
-    // A slow call: its answer comes late, after a refresh could have ended.
-    if (options.path == 'users/slow/') {
+    // A slow call: its answer comes late, after a refresh could have ended. (Any
+    // other address that is not one of the above is a call with no meaning of its
+    // own: it only needs a good token. `users/<id>/` is not one of them since 2.16.)
+    if (options.path == 'things/slow/') {
       await Future<void>.delayed(const Duration(milliseconds: 90));
     }
 

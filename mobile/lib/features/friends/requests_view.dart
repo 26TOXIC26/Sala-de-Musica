@@ -5,6 +5,7 @@ import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/format/time_ago.dart';
 import '../../data/friendship.dart';
+import '../../data/person.dart';
 import '../../shared/widgets/small_pill_button.dart';
 import 'friends_tabs.dart';
 import 'request_card.dart';
@@ -25,6 +26,7 @@ class RequestsView extends StatefulWidget {
     required this.onAccept,
     required this.onReject,
     this.onTabSelected,
+    this.onOpenPerson,
     this.now,
   });
 
@@ -38,6 +40,9 @@ class RequestsView extends StatefulWidget {
   final Future<void> Function(Friendship request) onReject;
 
   final ValueChanged<int>? onTabSelected;
+
+  /// What happens when the user taps a card (it opens the profile of the person).
+  final ValueChanged<Person>? onOpenPerson;
 
   /// The time to count from for *2h ago* (the time of now when it is `null`).
   final DateTime? now;
@@ -102,6 +107,9 @@ class _RequestsViewState extends State<RequestsView> {
     return RequestCard(
       person: request.person,
       subtitle: timeAgo(request.createdAt, now: now),
+      onTap: widget.onOpenPerson == null
+          ? null
+          : () => widget.onOpenPerson!(request.person),
       actions: Row(
         children: [
           SmallPillButton(

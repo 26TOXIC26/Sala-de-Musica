@@ -38,6 +38,7 @@ Future<void> _open(
   UserProfile profile = _bob,
   Widget? action,
   double width = 350,
+  VoidCallback? onTap,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -52,7 +53,11 @@ Future<void> _open(
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: width,
-              child: PersonCard(profile: profile, action: action ?? _add()),
+              child: PersonCard(
+                profile: profile,
+                action: action ?? _add(),
+                onTap: onTap,
+              ),
             ),
           ),
         ),
@@ -316,6 +321,77 @@ void main() {
       );
 
       expect(find.bySemanticsLabel('Gus Hill'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('a tap on the card (it opens the profile of the person)', () {
+    testWidgets('calls onTap, not the action', (tester) async {
+      var cardTaps = 0;
+      await _open(tester, onTap: () => cardTaps++);
+
+      await tester.tap(find.text('Bob Dylan'));
+      await tester.pump();
+
+      expect(cardTaps, 1);
+    });
+
+    testWidgets('the action keeps its own tap', (tester) async {
+      var cardTaps = 0;
+      var actionTaps = 0;
+      await _open(
+        tester,
+        onTap: () => cardTaps++,
+        action: SmallPillButton(
+          label: 'Add friend',
+          kind: SmallPillKind.outline,
+          onPressed: () => actionTaps++,
+        ),
+      );
+
+      await tester.tap(find.text('Add friend'));
+      await tester.pump();
+
+      expect(actionTaps, 1);
+      expect(cardTaps, 0);
+    });
+
+    testWidgets('with onTap the card is a button for a screen reader, and the '
+        'action stays its own stop', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, onTap: () {});
+
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel('Bob Dylan, Rock, Indie and Jazz enthusiast'),
+        ),
+        isSemantics(
+          label: 'Bob Dylan, Rock, Indie and Jazz enthusiast',
+          isButton: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+        ),
+      );
+      expect(find.bySemanticsLabel('Add friend'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('without onTap nothing happens and the card is not a button', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester);
+
+      await tester.tap(find.text('Bob Dylan'));
+      await tester.pump();
+
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel('Bob Dylan, Rock, Indie and Jazz enthusiast'),
+        ),
+        isNot(isSemantics(isButton: true)),
+      );
       handle.dispose();
     });
   });

@@ -161,7 +161,7 @@ void main() {
       final dio = _clientFor(backend, session);
 
       final answers = await Future.wait([
-        for (var i = 0; i < 5; i++) dio.get<Map<String, dynamic>>('users/$i/'),
+        for (var i = 0; i < 5; i++) dio.get<Map<String, dynamic>>('things/$i/'),
       ]);
 
       // All 5 worked in the end.
@@ -186,7 +186,7 @@ void main() {
       // `slow` goes out with the old token, and its 401 comes late.
       final results = await Future.wait([
         dio.get<Map<String, dynamic>>('things/'),
-        dio.get<Map<String, dynamic>>('users/slow/'),
+        dio.get<Map<String, dynamic>>('things/slow/'),
       ]);
 
       expect(results.map((r) => r.statusCode), everyElement(200));
@@ -200,9 +200,9 @@ void main() {
       await dio.get<void>('things/');
       backend.log.clear();
 
-      await dio.get<void>('users/other/');
+      await dio.get<void>('things/other/');
 
-      expect(backend.log, ['GET users/other/ Bearer access-2']);
+      expect(backend.log, ['GET things/other/ Bearer access-2']);
       expect(backend.refreshCalls, 1);
     });
 
@@ -303,7 +303,7 @@ void main() {
       final results = await Future.wait([
         for (var i = 0; i < 5; i++)
           dio
-              .get<void>('users/$i/')
+              .get<void>('things/$i/')
               .then<Object>((_) => 'ok')
               .catchError(
                 (Object e) => (e as DioException).response!.statusCode!,
@@ -488,7 +488,7 @@ void main() {
         final session = _MemorySession(_first);
         final dio = _clientFor(backend, session);
 
-        final call = dio.get<void>('users/slow/');
+        final call = dio.get<void>('things/slow/');
         await Future<void>.delayed(const Duration(milliseconds: 10));
         session.login = null; // the user logs out now
 

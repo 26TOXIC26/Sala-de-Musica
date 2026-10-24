@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.15)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.16)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -60,7 +60,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.12 | Friends live (`GET users/friendships/`) | `a218136` | 1505 |
 | 2.13 | Friends: tabs Requests w Sent (look w live) | `e8d49a1` | 1581 |
 | 2.14 | [BACKEND] Friend request tampering (G2) | `5f1e302` | 1581 (w 48 f backend) |
-| 2.15 | Friends: Find people (look w live) | «2.15 Friends: find people» (chof `git log`) | 1691 |
+| 2.15 | Friends: Find people (look w live) | `050711d` | 1691 |
+| 2.16 | Profile dyal chi wa7ed akhor (look w live) | «2.16 Profile of another user» (chof `git log`) | 1785 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1915,6 +1916,40 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.16: Profile dyal chi wa7ed akhor (look w live)
+
+**Chno bghina**: page jdida `/profile/<id>` li katban mli kat-dghet 3la chi wa7ed (sdi9 f **Friends**, talab f **Requests** wla **Sent**, wla carte f **Find people**). Kat-chouf: tswira, smiya, **Public information** (bio w genres) li kolchi y9dr ychoufha, w **Friends-only circle**. Ila **ma-nti-ch sdi9** dyalo: kat-chouf **lock** w "Become friends to see this." Ila **nta sdi9**: kat9ra l-ktaba dyal sdi9an.
+
+**Achno tzad**
+- `GET users/{id}/` (`PeopleRepository.fetchProfile`, w `otherProfileProvider`): **l-backend howa li kay-9rrer**. L-gharib kay-akhod ghir l-public; **sdi9 (ACCEPTED)** kay-akhod ktaba dyal `friends_only_bio` zyada. L-private notes w l-email **ma-kayjiw 3mrhom**. Donc l-app ma-katdir-ch hesab: **ila kayn `friends_only_bio` → sdi9**, ila ma-kaynch → lock.
+- L-bouton ta7t smiya kay-ji mn l-friendships li kayn (b7al 2.15): ma-kayn walou → **Add friend** (kbir, m3a icon); sifti → pill **Request sent**; howa sifet-lk → **Accept** (kbir); sdi9 → pill khdar **Friends**. Mli kat-dghet **Accept** l-profile **kay-t9ra mn jdid** bach tban l-ktaba.
+- L-page kat-t9ra **kol mra kat-t7ell** (7it kat-tbddl mli kat-wlliw sdi9an).
+- Mli kat-dghet 3la carte (f Friends, Requests, Sent wla Find people) kandiro `context.push`: l-arrow kat-rj3ek l nfs l-tab. L-bouton dyal l-carte (Add friend / Accept) kay-b9a b tap dyalo.
+- Ila fte7ti l-page b l-adresse (link), l-arrow katmchi l **Friends**. Ila l-id howa **dyalk**: kat-mchi l tab **Profile**.
+- Widgets jdad: `OtherProfilePage`, `OtherProfileView`, `AccessLayerCard`, `PersonAction`; `RequestCard` w `PersonCard` 3ndhom `onTap`.
+- Icon jdida `lock_keyhole_24.svg`.
+- Tests: **1785** (men 1691): 94 jdad.
+
+**Achno tsl7 / l9ina**
+1. 87 kssra: 82 tfshlo mn l-lowl. L-5 li b9aw: 2 zdt lihom test (l-arrow mn page ma-hich Friends; lon dyal carte dyal chakhs), wa7da kant ghalta f l-kssra nit-ha (ma-ktmpilach), w 2 ma-kay-bddlo walou f l-ecran (wrapper zayd 3la bouton li deja 3rid, w parametre li howa deja default) → 7aydthom mn l-code.
+2. Tests 9dam (interceptor w refresh) tfshlo 7it kano kay-st3mlo l-adresse `users/0/` w `users/slow/` ka "ay appel": daba `users/<id>/` howa vrai endpoint f l-fake. Beddelthom l `things/...` (ma-tbddl walou f l-app).
+3. **L-adresse f l-browser ma-katbddlch** mli kat-dghet (push): go_router kay-khlli l-adresse dyal l-page li mn te7t (w howa nsa7 b ma-ybddelhach). Donc ila 3awdti t-charger f l-page dyal chi wa7ed, kat-tl3 3la **Friends**. L-page katt7ell b l-adresse `/profile/<id>` 3adi.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run`. Dkhl b alice → Profile → Friends → dghet 3la **Bob Dylan**: kat-chouf "Playing bass at weekend jams" (hiya friends-only dyal Bob) w pill **Friends**.
+2. Dkhl b user jdid (Register) → Friends → Find people → `bob` → dghet 3la carte: kat-chouf **ghir** l-public w **lock**; dghet **Add friend** → **Request sent**; l-lock mazal.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Figma `17:49214` w `17:49266`, **65 mn 65**): b user `Julian K.` (b l-ktaba dyal Figma) w `Nina Newbie`: Nina (gharib) tchouf l-page b **1.9 mn 255** farq 3la Figma (bla l-ring dyal tswira); l-API ma-3tathach `friends_only_bio` w la `private_notes`; dghet Add friend → `Nina Newbie -> Julian K. PENDING`. Julian chaf **Requests 1**, dagh 3la carte dyal Nina (page dyalha: Accept w lock), rj3 l nfs l-tab, dagh **Accept** → ban l-ktaba dyalha w pill Friends, f DB `ACCEPTED`. Nina daba (sdi9a) chafat Julian b **1.8 mn 255**: "Playing bass at weekend jams.", bla lock, w l-private notes dyalo ma-ban ta fin. L-id dyalha hiya katmchi l Profile; id ma-kaynch w id ghalat kat-9ol "Not found." m3a Try again; l-backend mtfi → banner w Try again kay-rja3 l-page; w user ma-dakhelch kay-wsl l Welcome. L-users dyal t-tjriba tm7aw.
+
+**Kelmat jdad**
+- **stranger / friend**: gharib (ma-3ndouch sdaqa m3ak) / sdi9 (ACCEPTED).
+- **`push` vs `go`**: `push` kay-zid page foq l-9dima (l-arrow kat-rj3 lha); `go` kay-bdl l-page.
+- **`autoDispose`**: provider kay-tm7a mli l-page kat-tsed, w kay-t9ra mn jdid mli kat-7ell.
+- **ring**: l-mdawr li 7ewl tswira.
+- **lock card**: l-carte li kat-ban b lock l-gharib.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -1973,7 +2008,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `a218136` | 2.12 Friends: live list |
 | `e8d49a1` | 2.13 Friends: requests and sent |
 | `5f1e302` | 2.14 [BACKEND] Friend requests: no PUT or PATCH |
-| (had l-commit) | 2.15 Friends: find people |
+| `050711d` | 2.15 Friends: find people |
+| (had l-commit) | 2.16 Profile of another user |
 
 ---
 
@@ -2168,4 +2204,6 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **stale answer** | jawab dyal call 9dim li wsl mor call jdid; kan-m7iwh bach ma-yt-ghllt-ch l-ecran. |
 | **`Relation`** | kifach nta m3a chakhs: ma-kayn walou, sdaqa, sifti-lo, wla howa sifet-lk. |
 | **`clearable`** | l-box 3ndha x sghir li kay-mseh l-ktaba. |
+| **`push` / `pop`** | `push` kay-zid page foq l-9dima, `pop` (l-arrow) kay-rja3 l-9dima b nfs l-7ala dyalha. |
+| **`autoDispose`** | provider kay-tm7a mli ma-b9a hta wa7ed kay-chouf-o (l-page tsddat), w kay-t9ra mn jdid mli kat-t7ell. |
 | **`IntegrityError`** | DB kat-refuza row li kat-khalef 9ay3ida (b7al unique); mli l-backend ma-kay-9bdhach, kay-jib 500. |

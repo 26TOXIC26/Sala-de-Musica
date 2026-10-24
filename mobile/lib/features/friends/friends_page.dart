@@ -8,6 +8,7 @@ import '../../core/api/api_exception.dart';
 import '../../data/friends_controller.dart';
 import '../../data/friends_data.dart';
 import '../../data/people_repository.dart';
+import '../../data/person.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import 'find_people_view.dart';
@@ -36,6 +37,12 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
 
   void _selectTab(int index) {
     if (index >= 0 && index <= 3) setState(() => _tab = index);
+  }
+
+  /// Opens the page of a person. `push` keeps this page under it, so *back* comes
+  /// to the same tab (and the same search).
+  void _openPerson(Person person) {
+    context.push(AppRoutes.otherProfileOf(person.id));
   }
 
   @override
@@ -96,6 +103,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           onAccept: notifier.accept,
           onReject: notifier.reject,
           onTabSelected: _selectTab,
+          onOpenPerson: _openPerson,
         );
       case 2:
         return SentView(
@@ -103,6 +111,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           friendsCount: friends.length,
           requestsCount: received.length,
           onTabSelected: _selectTab,
+          onOpenPerson: _openPerson,
         );
       case 3:
         return FindPeopleView(
@@ -111,6 +120,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           onAdd: notifier.sendRequest,
           onAccept: notifier.accept,
           onTabSelected: _selectTab,
+          onOpenPerson: _openPerson,
         );
     }
     return FriendsView(
@@ -119,6 +129,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
       requestsCount: received.length,
       onFindPeople: () => _selectTab(3),
       onTabSelected: _selectTab,
+      onOpenPerson: _openPerson,
     );
   }
 }

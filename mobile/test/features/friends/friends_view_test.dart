@@ -34,6 +34,7 @@ Future<void> _open(
   int friendsCount = 12,
   int? requestsCount = 2,
   VoidCallback? onFindPeople,
+  ValueChanged<Person>? onOpenPerson,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -49,6 +50,7 @@ Future<void> _open(
             friendsCount: friendsCount,
             requestsCount: requestsCount,
             onFindPeople: onFindPeople ?? () {},
+            onOpenPerson: onOpenPerson,
           ),
         ),
       ),
@@ -340,6 +342,42 @@ void main() {
       await _open(tester);
 
       expect(find.text('No friends match your search.'), findsNothing);
+    });
+  });
+
+  group('a tap on a friend (it opens the profile of the friend)', () {
+    testWidgets('calls onOpenPerson with that friend', (tester) async {
+      final opened = <Person>[];
+      await _open(tester, onOpenPerson: opened.add);
+
+      await tester.tap(find.text('Sara Chen'));
+      await tester.pump();
+
+      expect(opened, [sampleFriends[1]]);
+    });
+
+    testWidgets('after a search the row that stays is the one that opens', (
+      tester,
+    ) async {
+      final opened = <Person>[];
+      await _open(tester, onOpenPerson: opened.add);
+      await tester.enterText(find.byType(TextField), 'Marcus');
+      await tester.pump();
+
+      // (The text is also in the box: tap the one in the row.)
+      await tester.tap(find.byType(PersonRow));
+      await tester.pump();
+
+      expect(opened, [sampleFriends[4]]);
+    });
+
+    testWidgets('without onOpenPerson a row does nothing', (tester) async {
+      await _open(tester);
+
+      await tester.tap(find.text('Sara Chen'));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

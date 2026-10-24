@@ -4,6 +4,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/format/time_ago.dart';
 import '../../data/friendship.dart';
+import '../../data/person.dart';
 import 'friends_tabs.dart';
 import 'request_card.dart';
 
@@ -17,6 +18,7 @@ class SentView extends StatelessWidget {
     required this.friendsCount,
     this.requestsCount,
     this.onTabSelected,
+    this.onOpenPerson,
     this.now,
   });
 
@@ -30,6 +32,9 @@ class SentView extends StatelessWidget {
   final int? requestsCount;
 
   final ValueChanged<int>? onTabSelected;
+
+  /// What happens when the user taps a card (it opens the profile of the person).
+  final ValueChanged<Person>? onOpenPerson;
 
   /// The time to count from for *2h ago* (the time of now when it is `null`).
   final DateTime? now;
@@ -59,6 +64,9 @@ class SentView extends StatelessWidget {
           RequestCard(
             person: sent[index].person,
             subtitle: _subtitle(sent[index], time),
+            onTap: onOpenPerson == null
+                ? null
+                : () => onOpenPerson!(sent[index].person),
           ),
         ],
       ],

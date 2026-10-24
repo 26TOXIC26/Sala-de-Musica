@@ -38,6 +38,7 @@ Future<void> _open(
   Future<void> Function(Friendship)? onAccept,
   Future<void> Function(Friendship)? onReject,
   ValueChanged<int>? onTabSelected,
+  ValueChanged<Person>? onOpenPerson,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -56,6 +57,7 @@ Future<void> _open(
             onAccept: onAccept ?? (_) async {},
             onReject: onReject ?? (_) async {},
             onTabSelected: onTabSelected,
+            onOpenPerson: onOpenPerson,
             now: _now,
           ),
         ),
@@ -291,5 +293,27 @@ void main() {
 
     expect(find.text('2h ago'), findsNothing);
     expect(find.text('Marcus'), findsOneWidget);
+  });
+
+  group('a tap on a card (it opens the profile of the person)', () {
+    testWidgets('calls onOpenPerson with that person, and the buttons keep '
+        'their own taps', (tester) async {
+      final opened = <Person>[];
+      var accepted = 0;
+      await _open(
+        tester,
+        onOpenPerson: opened.add,
+        onAccept: (_) async => accepted++,
+      );
+
+      await tester.tap(find.text('Marcus'));
+      await tester.pump();
+      expect(opened.map((person) => person.name), ['Marcus']);
+
+      await tester.tap(find.text('Accept').first);
+      await tester.pump();
+      expect(accepted, 1);
+      expect(opened, hasLength(1));
+    });
   });
 }

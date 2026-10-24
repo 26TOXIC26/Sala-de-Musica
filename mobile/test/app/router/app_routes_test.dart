@@ -1,0 +1,31 @@
+import 'package:app/app/router/app_routes.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('the page of another user (2.16)', () {
+    test('the address of a user is /profile/<id>', () {
+      expect(
+        AppRoutes.otherProfileOf('f6b3ed2d-f61d-49e6-876f-12e40ce11556'),
+        '/profile/f6b3ed2d-f61d-49e6-876f-12e40ce11556',
+      );
+    });
+
+    test('a space, a slash or a question mark in an id is written safely, so '
+        'it stays one part of the address', () {
+      expect(AppRoutes.otherProfileOf('a b/c?d'), '/profile/a%20b%2Fc%3Fd');
+      expect(Uri.parse(AppRoutes.otherProfileOf('a b/c?d')).pathSegments, [
+        'profile',
+        'a b/c?d',
+      ]);
+    });
+
+    test('the pattern of the route has the name of the part: userId', () {
+      expect(AppRoutes.otherProfile, '/profile/:userId');
+    });
+
+    test('the fixed addresses of /profile are not the pattern', () {
+      expect(AppRoutes.editProfile, '/profile/edit');
+      expect(AppRoutes.friends, '/profile/friends');
+    });
+  });
+}

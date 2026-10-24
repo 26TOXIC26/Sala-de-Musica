@@ -29,6 +29,7 @@ class FriendsView extends StatefulWidget {
     this.requestsCount,
     required this.onFindPeople,
     this.onTabSelected,
+    this.onOpenPerson,
   });
 
   /// The friends to show, in this order.
@@ -46,6 +47,9 @@ class FriendsView extends StatefulWidget {
 
   /// What happens when the user taps another tab (it gets the number of the tab).
   final ValueChanged<int>? onTabSelected;
+
+  /// What happens when the user taps a friend (it opens the profile of the friend).
+  final ValueChanged<Person>? onOpenPerson;
 
   @override
   State<FriendsView> createState() => _FriendsViewState();
@@ -115,7 +119,13 @@ class _FriendsViewState extends State<FriendsView> {
             ),
           for (var index = 0; index < shown.length; index++) ...[
             if (index > 0) const SizedBox(height: 12),
-            PersonRow(name: shown[index].name, image: _pictureOf(shown[index])),
+            PersonRow(
+              name: shown[index].name,
+              image: _pictureOf(shown[index]),
+              onTap: widget.onOpenPerson == null
+                  ? null
+                  : () => widget.onOpenPerson!(shown[index]),
+            ),
           ],
         ],
       ],

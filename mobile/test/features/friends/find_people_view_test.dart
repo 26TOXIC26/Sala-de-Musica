@@ -69,6 +69,7 @@ class _Harness {
   final List<Person> added = [];
   final List<Friendship> accepted = [];
   final List<int> tabs = [];
+  final List<Person> opened = [];
 
   Future<List<UserProfile>> Function(String query)? search;
   Future<void> Function(Person person)? onAdd;
@@ -116,6 +117,7 @@ Future<void> _open(WidgetTester tester, _Harness harness) async {
               onAdd: harness._add,
               onAccept: harness._accept,
               onTabSelected: harness.tabs.add,
+              onOpenPerson: harness.opened.add,
             ),
           ),
         ),
@@ -739,5 +741,31 @@ void main() {
         handle.dispose();
       },
     );
+  });
+
+  group('a tap on a card (it opens the profile of the person)', () {
+    testWidgets('calls onOpenPerson with that person', (tester) async {
+      final harness = _Harness();
+      await _open(tester, harness);
+      await _type(tester, 'a');
+
+      await tester.tap(find.text('Sara Chen'));
+      await tester.pump();
+
+      expect(harness.opened.map((p) => p.id), ['u-sara']);
+      expect(harness.added, isEmpty);
+    });
+
+    testWidgets('Add friend does not open the profile', (tester) async {
+      final harness = _Harness();
+      await _open(tester, harness);
+      await _type(tester, 'a');
+
+      await tester.tap(find.text('Add friend').first);
+      await tester.pump();
+
+      expect(harness.added, hasLength(1));
+      expect(harness.opened, isEmpty);
+    });
   });
 }

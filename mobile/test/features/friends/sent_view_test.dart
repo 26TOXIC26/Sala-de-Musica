@@ -30,6 +30,7 @@ Future<void> _open(
   List<Friendship>? sent,
   int? requestsCount = 2,
   ValueChanged<int>? onTabSelected,
+  ValueChanged<Person>? onOpenPerson,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -58,6 +59,7 @@ Future<void> _open(
             friendsCount: 5,
             requestsCount: requestsCount,
             onTabSelected: onTabSelected,
+            onOpenPerson: onOpenPerson,
             now: _now,
           ),
         ),
@@ -132,5 +134,17 @@ void main() {
     await tester.tap(find.text('Requests 2'));
 
     expect(taps, [1]);
+  });
+
+  testWidgets('a tap on a card opens the profile of that person', (
+    tester,
+  ) async {
+    final opened = <Person>[];
+    await _open(tester, onOpenPerson: opened.add);
+
+    await tester.tap(find.text('Finn'));
+    await tester.pump();
+
+    expect(opened.map((person) => person.name), ['Finn']);
   });
 }

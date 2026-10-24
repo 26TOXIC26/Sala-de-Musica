@@ -44,6 +44,7 @@ class FindPeopleView extends StatefulWidget {
     required this.onAdd,
     required this.onAccept,
     this.onTabSelected,
+    this.onOpenPerson,
     this.debounce = const Duration(milliseconds: 400),
   });
 
@@ -61,6 +62,9 @@ class FindPeopleView extends StatefulWidget {
   final Future<void> Function(Friendship request) onAccept;
 
   final ValueChanged<int>? onTabSelected;
+
+  /// What happens when the user taps a card (it opens the profile of the person).
+  final ValueChanged<Person>? onOpenPerson;
 
   /// How long the user must stop typing before the search runs.
   final Duration debounce;
@@ -214,7 +218,13 @@ class _FindPeopleViewState extends State<FindPeopleView> {
     return [
       for (var index = 0; index < found.length; index++) ...[
         if (index > 0) const SizedBox(height: 12),
-        PersonCard(profile: found[index], action: _action(found[index])),
+        PersonCard(
+          profile: found[index],
+          action: _action(found[index]),
+          onTap: widget.onOpenPerson == null
+              ? null
+              : () => widget.onOpenPerson!(found[index].person),
+        ),
       ],
     ];
   }
