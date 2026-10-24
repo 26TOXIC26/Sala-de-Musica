@@ -17,9 +17,13 @@ import 'app_top_bar.dart';
 ///   builder: (context) => const ChangePasswordSheet(),
 /// );
 /// ```
+///
+/// [topGap] keeps that many pixels of the page visible above a tall sheet (Figma:
+/// the track search sheet starts 100 pixels from the top).
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  double? topGap,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -27,6 +31,11 @@ Future<T?> showAppBottomSheet<T>({
     isScrollControlled: true,
     // The sheet stops under the status bar of the phone.
     useSafeArea: true,
+    // With [topGap] the sheet is never higher than the screen minus that gap (the
+    // track search: 100 pixels of the page stay visible above it).
+    constraints: topGap == null
+        ? null
+        : BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - topGap),
     builder: builder,
   );
 }
@@ -57,6 +66,7 @@ class AppBottomSheet extends StatelessWidget {
     required this.child,
     this.onClose,
     this.trailing,
+    this.contentPadding = const EdgeInsets.fromLTRB(20, 24, 20, 32),
   });
 
   /// The name of the sheet, in the top bar.
@@ -66,8 +76,12 @@ class AppBottomSheet extends StatelessWidget {
   final double minHeight;
 
   /// What is under the top bar. It already has the space of Figma around it: 24
-  /// above, 20 at the sides and 32 under.
+  /// above, 20 at the sides and 32 under (see [contentPadding]).
   final Widget child;
+
+  /// The space around the [child]. Most sheets have 24 above it; the track search
+  /// has 12 (Figma: the Content of `17:49452`).
+  final EdgeInsets contentPadding;
 
   /// What the arrow on the left does. `null` closes the sheet (`maybePop`, so a
   /// sheet that must not close for now, with a `PopScope`, stays).
@@ -107,7 +121,7 @@ class AppBottomSheet extends StatelessWidget {
               const SizedBox(height: 6),
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                  padding: contentPadding,
                   child: child,
                 ),
               ),

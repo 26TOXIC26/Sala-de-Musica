@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -62,7 +62,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.14 | [BACKEND] Friend request tampering (G2) | `5f1e302` | 1581 (w 48 f backend) |
 | 2.15 | Friends: Find people (look w live) | `050711d` | 1691 |
 | 2.16 | Profile dyal chi wa7ed akhor (look w live) | `1ff8adf` | 1785 |
-| 2.17 | Phase 2 check (fta7 sarim) | «2.17 Phase 2 check» (chof `git log`) | 1785 (w 48 f backend) |
+| 2.17 | Phase 2 check (fta7 sarim) | `c0dbb7e` | 1785 (w 48 f backend) |
+| 3.1 | Track search sheet (l-look) | «3.1 Track search sheet (look)» (chof `git log`) | 1881 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1975,6 +1976,36 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.1: Track search sheet (l-look)
+
+**Chno bghina**: l-"sheet" li kat-tl3 mn te7t bach tzid ghnya l-event wla l-playlist: **Add a track**. Fiha: "Adding to: ..." (l-event li ghadi t-zid fih), search box, w mor-ha **4 7alat** (b7al Figma): **start** (l-box khawya: "RECENT" m3a chips w jomla "Try an artist or a song name."), **results** (kol ghnya f carte: cover, smiya, artist · album, l-modda, bouton **play** w **Add** wla **Added**), **no results** ("No songs found for “zzzxq”."), w **already queued** (banner sfer "This track is already in the queue" m3a "Go to the queue").
+
+**Achno tzad**
+- Widgets jdad: `TrackSearchSheet` (l-frame), `TrackSearchView` (li fih), `TrackRow` (l-carte dyal ghnya), `AddingToPill`, `TrackArtwork` (cover b 48 px; ila ma-kaynch cover: nota dyal musiqa), `durationText` (369 → `6:09`) w model `Track`.
+- `AppBottomSheet` zdna lih joj khyarat: `contentPadding` (12 foq b3d 24) w `showAppBottomSheet(topGap: 100)` (l-sheet kay-wqef 100 px men foq, b7al Figma).
+- **L-view kat-rsem ghir li 3titha**: l-9ima dyal l-box, l-7ala (start / results / none), l-ghnaniyat, `addedIds`... L-page li 3ndha l-view hiya li kat-bddel. F 3.2 ghadi n-khdmo l-search l-7a9i9i.
+- Hit mazal ma-kayn 7ta page katft7o (l-Live Room f Phase 4/5), zdna f page `/dev` (style guide) **bouton "Track search sheet"** li kay-fta7o b 7 ghnyat dyal Figma: ktb `daft` → l-ghnyat, ay 7aja okhra → "No songs found", w dghet **Add** 3la **Get Lucky** → kayban l-banner.
+- Accessibilité: kol carte = **7ta wa7da** l-qari3 dyal l-chacha ("Get Lucky, Daft Punk · ..., 6:09", w ", Added" ila kaynt f l-queue); **play** w **Add** kol wa7ed b rassou.
+- Tests: **1881** (men 1785): 96 jdad.
+
+**Achno tsl7 / l9ina**
+1. 123 kssra: 115 tfshlo mn l-lowl. L-8 li b9aw: 2 ma-kay-bddlo walou (hash dyal `Track` b l-id bark, w l-link dyal banner li AppBanner ka-y-tlb handler) → 7aydthom mn l-code; 5 zdt lihom test (lon w chakl dyal bouton play, centrage dyal l-jomla, `topGap`, w l-play ma-ykounch bahit); w wa7da kant 7a9i9iya: **l-bouton w l-carte kay-t-zaglo f wa7ed** l l-qari3 (chof rule 18 f `plan.md` 4.4).
+2. Mor ma-9arant Figma: l-jomla "Try an artist or a song name." f Figma **f l-wast**, w kant 3ndi 3la l-isar.
+3. Rows kant tkbbar 3la kol l-chacha (Column bla `mainAxisSize.min`): l-test dyal Figma (90 / 108 / 112) kchafha.
+
+**Kifach tchecki**
+1. `make mobile-run`, ftah `http://localhost:5000/dev`, nzel l-lekhr w dghet "Track search sheet".
+2. Ktb `daft punk`: 7 ghnyat; **One More Time** kat-9ol Added; dghet 3la chip "Daft Punk" f l-start; dghet 3la x; dghet Add 3la Get Lucky: banner; "Go to the queue" kay-mse7ha.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + 4 frames dyal Figma, **76 mn 76**, b la backend): l-7 rows f `y` 326, 446, 548, 668, 792, 904, 1016 b l-toul 108/90/108/112/100/100/108 (nfs Figma), w l-sheet kamla (bla covers) kat-khtalf b **9all mn 3.5 mn 255** f kol 7ala.
+
+**Kelmat jdad**
+- **bottom sheet / topGap**: l-sheet kat-wqef 100 px men foq.
+- **debounce**: tssna chwiya mor akhir 7arf (400 ms) — f 3.2.
+- **screen reader node**: kol "stop" dyal l-qari3 dyal l-chacha; bouton khassou ykoun b rassou (`container: true`).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2035,7 +2066,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `5f1e302` | 2.14 [BACKEND] Friend requests: no PUT or PATCH |
 | `050711d` | 2.15 Friends: find people |
 | `1ff8adf` | 2.16 Profile of another user |
-| (had l-commit) | 2.17 Phase 2 check |
+| `c0dbb7e` | 2.17 Phase 2 check |
+| (had l-commit) | 3.1 Track search sheet (look) |
 
 ---
 
@@ -2230,6 +2262,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **stale answer** | jawab dyal call 9dim li wsl mor call jdid; kan-m7iwh bach ma-yt-ghllt-ch l-ecran. |
 | **`Relation`** | kifach nta m3a chakhs: ma-kayn walou, sdaqa, sifti-lo, wla howa sifet-lk. |
 | **`clearable`** | l-box 3ndha x sghir li kay-mseh l-ktaba. |
+| **`topGap`** | kayn f `showAppBottomSheet`: l-sheet ma-kay-tl3ch 3la men l-chacha - 100 px. |
 | **`push` / `pop`** | `push` kay-zid page foq l-9dima, `pop` (l-arrow) kay-rja3 l-9dima b nfs l-7ala dyalha. |
 | **`autoDispose`** | provider kay-tm7a mli ma-b9a hta wa7ed kay-chouf-o (l-page tsddat), w kay-t9ra mn jdid mli kat-t7ell. |
 | **`IntegrityError`** | DB kat-refuza row li kat-khalef 9ay3ida (b7al unique); mli l-backend ma-kay-9bdhach, kay-jib 500. |

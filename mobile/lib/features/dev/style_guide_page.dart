@@ -14,6 +14,7 @@ import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../settings/linked_accounts_card.dart';
+import 'track_search_demo.dart';
 
 /// Writes a color as text: `#5FA8B3`, or `#5FA8B3 at 10%` when it is see-through.
 String describeColor(Color color) {
@@ -89,10 +90,31 @@ class StyleGuidePage extends StatelessWidget {
             ..._buildTextFields(),
             ..._buildTopBarAndBanners(),
             ..._buildSettingsParts(),
+            ..._buildSheets(context),
           ],
         ),
       ),
     );
+  }
+
+  /// The sheets that need a page behind them to be seen: one button each, with
+  /// sample data and no backend.
+  List<Widget> _buildSheets(BuildContext context) {
+    return [
+      const SizedBox(height: 32),
+      Text('Sheets', style: AppText.title22),
+      const SizedBox(height: 8),
+      Text(
+        'Track search (Figma 17:49452): type "daft" for the songs, anything else '
+        'for no result, and tap Add on Get Lucky for the banner.',
+        style: AppText.body12.copyWith(color: AppColors.textSoft),
+      ),
+      const SizedBox(height: 12),
+      SecondaryButton(
+        label: 'Track search sheet',
+        onPressed: () => showTrackSearchDemo(context),
+      ),
+    ];
   }
 
   /// The title, a short help, and one block for each text style.

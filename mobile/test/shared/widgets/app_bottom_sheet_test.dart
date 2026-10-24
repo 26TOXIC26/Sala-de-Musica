@@ -413,4 +413,90 @@ void main() {
       expect(find.byType(AppBottomSheet), findsOneWidget);
     });
   });
+
+  group('the two options of the track search (3.1)', () {
+    testWidgets('contentPadding changes the space around the child: 12 above '
+        'it', (tester) async {
+      _window(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAppBottomSheet<void>(
+                  context: context,
+                  builder: (context) => const AppBottomSheet(
+                    title: 'Sheet title',
+                    minHeight: 744,
+                    contentPadding: EdgeInsets.fromLTRB(20, 12, 20, 32),
+                    child: SizedBox(key: _contentKey, height: 100),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _open(tester);
+
+      // 100 + 12 + 4 + 6 + 64 + 6 + 12.
+      expect(tester.getTopLeft(find.byKey(_contentKey)), const Offset(20, 204));
+    });
+
+    testWidgets('without contentPadding it is still 24 above (the other '
+        'sheets)', (tester) async {
+      _window(tester);
+      await tester.pumpWidget(_host(minHeight: 744));
+      await _open(tester);
+
+      expect(
+        tester.getTopLeft(find.byKey(_contentKey)).dy,
+        100 + 12 + 4 + 6 + 64 + 6 + 24,
+      );
+    });
+
+    testWidgets('topGap keeps that much of the page above a tall sheet', (
+      tester,
+    ) async {
+      _window(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAppBottomSheet<void>(
+                  context: context,
+                  topGap: 100,
+                  builder: (context) => const AppBottomSheet(
+                    title: 'Sheet title',
+                    minHeight: 744,
+                    child: SizedBox(height: 3000),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _open(tester);
+
+      expect(
+        tester.getRect(find.byType(AppBottomSheet)),
+        const Rect.fromLTWH(0, 100, 390, 744),
+      );
+    });
+
+    testWidgets('without topGap a tall sheet takes the screen under the status '
+        'bar (as before)', (tester) async {
+      _window(tester);
+      await tester.pumpWidget(_host(child: const SizedBox(height: 3000)));
+      await _open(tester);
+
+      expect(tester.getRect(find.byType(AppBottomSheet)).top, 0);
+    });
+  });
 }
