@@ -2,7 +2,7 @@ from django.test import TestCase, TransactionTestCase
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
-from apps.events.models import EventRoom, EventTrack, TrackVote
+from apps.events.models import EventInvite, EventRoom, EventTrack, TrackVote
 from apps.events.services import calculate_haversine_distance, cast_track_vote_atomic
 
 User = get_user_model()
@@ -246,3 +246,86 @@ class ConcurrentVotingTests(TransactionTestCase):
         concurrent_track.refresh_from_db()
         # Assert exact algebraic sum without lost updates: 10 voters = score 10
         self.assertEqual(concurrent_track.score, 10)
+
+
+class SuggestTrackVisibilityTests(TestCase):
+    """Gap G5 (mini phase 4.2): a song can be suggested only into an event that the user
+    can see, with the same rule (and the same sentence) as voting."""
+
+    def setUp(self):
+        self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
+        self.guest = User.objects.create_user(email='guest@42.fr', password='Password123!', display_name='Guest', is_email_verified=True)
+        self.stranger = User.objects.create_user(email='stranger@42.fr', password='Password123!', display_name='Stranger', is_email_verified=True)
+        self.private = EventRoom.objects.create(title='Private VIP Room', creator=self.host, is_public=False)
+        EventInvite.objects.create(event=self.private, user=self.guest)
+        self.public = EventRoom.objects.create(title='Open Jukebox', creator=self.host, is_public=True)
+
+    def client_of(self, user=None):
+        client = APIClient()
+        if user is not None:
+            client.force_authenticate(user=user)
+        return client
+
+    def suggest(self, user, event, track_id='song-1'):
+        return self.client_of(user).post(f'/api/events/{event.id}/tracks/', {
+            'track_id': track_id, 'title': 'Around the World', 'artist': 'Daft Punk', 'duration_sec': 240,
+        })
+
+    def test_a_stranger_cannot_suggest_into_a_private_event(self):
+        res = self.suggest(self.stranger, self.private)
+
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.data['error'], 'This event is private and you are not invited.')
+        # Nothing was written.
+        self.assertEqual(EventTrack.objects.filter(event=self.private).count(), 0)
+
+    def test_nothing_is_sent_to_the_listeners_when_it_is_refused(self):
+        from unittest import mock
+        with mock.patch('apps.events.views.broadcast_queue_update') as broadcast:
+            self.suggest(self.stranger, self.private)
+        broadcast.assert_not_called()
+
+    def test_the_host_and_an_invited_user_can_suggest_into_a_private_event(self):
+        for user, track_id in ((self.host, 'song-1'), (self.guest, 'song-2')):
+            res = self.suggest(user, self.private, track_id)
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED, user.email)
+        self.assertEqual(EventTrack.objects.filter(event=self.private).count(), 2)
+
+    def test_an_invitation_is_what_opens_it(self):
+        self.assertEqual(self.suggest(self.stranger, self.private).status_code, status.HTTP_403_FORBIDDEN)
+        EventInvite.objects.create(event=self.private, user=self.stranger)
+        self.assertEqual(self.suggest(self.stranger, self.private).status_code, status.HTTP_201_CREATED)
+
+    def test_anybody_can_suggest_into_a_public_event(self):
+        res = self.suggest(self.stranger, self.public)
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+    def test_the_licence_is_for_votes_a_public_event_with_it_still_takes_suggestions(self):
+        licensed = EventRoom.objects.create(title='Invite licence', creator=self.host, is_public=True, requires_invite_license=True)
+        self.assertEqual(self.suggest(self.stranger, licensed).status_code, status.HTTP_201_CREATED)
+
+    def test_suggesting_and_voting_say_the_same_thing_to_a_stranger(self):
+        track = EventTrack.objects.create(event=self.private, track_id='song-9', title='Secret', artist='Nobody', added_by=self.host)
+        vote = self.client_of(self.stranger).post(f'/api/events/{self.private.id}/tracks/{track.id}/vote/', {'value': 1})
+        suggestion = self.suggest(self.stranger, self.private)
+
+        self.assertEqual(vote.status_code, suggestion.status_code)
+        self.assertEqual(vote.data['error'], suggestion.data['error'])
+
+    def test_an_event_that_does_not_exist_is_404(self):
+        res = self.client_of(self.stranger).post('/api/events/6a2f41a3-c0f3-4e8f-9d3a-1f4f2f8f2a11/tracks/', {
+            'track_id': 'song-1', 'title': 'A', 'artist': 'B',
+        })
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_no_login_is_401(self):
+        res = self.client_of().post(f'/api/events/{self.public.id}/tracks/', {'track_id': 'song-1', 'title': 'A', 'artist': 'B'})
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_the_visibility_rule_is_the_same_for_the_list_and_the_suggestion(self):
+        from apps.events.services import events_visible_to
+        for user in (self.host, self.guest, self.stranger):
+            seen_in_list = set(events_visible_to(user).values_list('id', flat=True))
+            for event in (self.private, self.public):
+                allowed = self.suggest(user, event, f'song-{user.id}-{event.id}').status_code == status.HTTP_201_CREATED
+                self.assertEqual(allowed, event.id in seen_in_list, (user.email, event.title))

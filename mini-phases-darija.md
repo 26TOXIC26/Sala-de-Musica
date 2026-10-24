@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -70,7 +70,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.5 | Now Playing (look) | `431c4d5` | 2180 |
 | 3.6 | Now Playing (live) | `e0d891a` | 2237 |
 | 3.7 | Phase 3 check | `b772af9` | 2237 (w 48 f backend) |
-| 4.1 | [BACKEND] WebSocket login w visibility (G3) | «4.1 WebSocket login» (chof `git log`) | 2237 (w 79 f backend) |
+| 4.1 | [BACKEND] WebSocket login w visibility (G3) | `f726247` | 2237 (w 79 f backend) |
+| 4.2 | [BACKEND] Suggest-track check (G5) | «4.2 Suggest-track check» (chof `git log`) | 2237 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2234,6 +2235,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.2: [BACKEND] Suggest-track check (G5)
+
+**Chno bghina**: 9bel, ayi wa7ed login y9der y-9tr7 ghnya l-event **private** (7ta ila ma-kaychoufo ch). Daba kat-7ttl nfs l-qa3ida dyal l-vote: ila ma-t9drch tchouf l-event → **403** b nfs l-jomla: `This event is private and you are not invited.`
+
+**Achno tbddel**
+- `SuggestTrackView` (`backend/apps/events/views.py`): f l-bidaya kat-st3ml `user_can_see_event(event, user)` (nfs l-fonction li kat-st3mlha `validate_voting_eligibility`); ila la → 403 w **walou ma-kaytktb** w **walou ma-kaytb3t** l-listeners.
+- Li y9der y-9tr7: host, l-mdawwa3 (invite), w ayi wa7ed f event public. L-licence dyal invite hiya ghir l-votes (event public b licence kay-9bl l-suggestions: test kay-9ol hadchi).
+- **Tests**: **89** f l-backend (men 79): 10 jdad. **Kssra**: 8 jdad, kolhom tfshlo (**34** f l-kol).
+- Jrrabtha 3la backend 7a9i9i (**12 mn 12**): bob (ma-mdawwa3ch) → 403 w l-queue khawya; b3d-ma alice dawwa3to → 201; l-vote kay-3ti nfs l-jomla; event public b nfs l-7ala l-9dima; l-ghnya mra tanya → 400; bla login → 401; event ma-kaynch → 404.
+
+**Kifach tchecki**: `make test` (89 OK); f Swagger (`/api/docs/`) b token dyal bob: `POST /api/events/<id private dyal alice>/tracks/` → 403.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2302,7 +2317,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `431c4d5` | 3.5 Now Playing (look) |
 | `e0d891a` | 3.6 Now Playing (live) |
 | `b772af9` | 3.7 Phase 3 check |
-| (had l-commit) | 4.1 [BACKEND] WebSocket login (G3) |
+| `f726247` | 4.1 [BACKEND] WebSocket login (G3) |
+| (had l-commit) | 4.2 [BACKEND] Suggest-track check (G5) |
 
 ---
 

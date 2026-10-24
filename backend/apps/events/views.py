@@ -13,7 +13,8 @@ from .serializers import (
 )
 from .services import (
     validate_voting_eligibility, cast_track_vote_atomic,
-    broadcast_queue_update, events_visible_to
+    broadcast_queue_update, events_visible_to, user_can_see_event,
+    PRIVATE_EVENT_MESSAGE
 )
 
 User = get_user_model()
@@ -70,6 +71,11 @@ class SuggestTrackView(views.APIView):
     @extend_schema(request=SuggestTrackSerializer, responses={201: EventTrackSerializer})
     def post(self, request, event_id):
         event = get_object_or_404(EventRoom, id=event_id)
+
+        # Only somebody who can see the event may suggest a song for it (the same
+        # rule as voting, gap G5).
+        if not user_can_see_event(event, request.user):
+            return Response({'error': PRIVATE_EVENT_MESSAGE}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = SuggestTrackSerializer(data=request.data)
         if not serializer.is_valid():
