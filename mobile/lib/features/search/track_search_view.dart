@@ -15,11 +15,17 @@ enum TrackSearchPhase {
   /// The box is empty: the recent searches and a hint.
   start,
 
+  /// The search is running: a spinner.
+  loading,
+
   /// There are songs to show.
   results,
 
   /// The search found nothing.
   none,
+
+  /// The search failed: the error banner with *Try again*.
+  error,
 }
 
 /// The inside of the track search sheet: where the song will go, the search box,
@@ -31,8 +37,12 @@ enum TrackSearchPhase {
 /// are 12 apart.
 ///
 /// The view only draws what it is given: the text of the box is in [controller],
-/// and the page that holds the view changes [phase], [tracks] and the others when
-/// the user types. (Mini phase 3.2 makes the search live.)
+/// and the page that holds the view (`TrackSearchHost`) changes [phase], [tracks]
+/// and the others when the user types.
+///
+/// Figma has no look for the wait and for a problem (see plan.md 4.6): the wait is
+/// the cyan spinner of the other lists and a problem is the error banner with *Try
+/// again*, like the Friends page.
 class TrackSearchView extends StatelessWidget {
   const TrackSearchView({
     super.key,
@@ -43,6 +53,8 @@ class TrackSearchView extends StatelessWidget {
     this.recent = const [],
     this.tracks = const [],
     this.addedIds = const {},
+    this.addingIds = const {},
+    this.errorMessage,
     this.showQueuedBanner = false,
     this.onChanged,
     this.onSubmitted,
@@ -50,6 +62,7 @@ class TrackSearchView extends StatelessWidget {
     this.onPlay,
     this.onAdd,
     this.onGoToQueue,
+    this.onRetry,
   });
 
   /// The name of the event or of the playlist that gets the song.
@@ -72,6 +85,13 @@ class TrackSearchView extends StatelessWidget {
   /// The ids of the songs that are in the queue already.
   final Set<String> addedIds;
 
+  /// The ids of the songs that the backend is adding right now (their *Add* is
+  /// pale).
+  final Set<String> addingIds;
+
+  /// The sentence of the problem, for the phase [TrackSearchPhase.error].
+  final String? errorMessage;
+
   /// `true`: a banner at the top says that a song is in the queue already.
   final bool showQueuedBanner;
 
@@ -89,6 +109,9 @@ class TrackSearchView extends StatelessWidget {
 
   /// The link of the banner (*Go to the queue*).
   final VoidCallback? onGoToQueue;
+
+  /// What *Try again* does, for the phase [TrackSearchPhase.error].
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +175,27 @@ class TrackSearchView extends StatelessWidget {
             style: AppText.body12.copyWith(color: AppColors.textSoft),
           ),
         ];
+      case TrackSearchPhase.loading:
+        return const [
+          Padding(
+            padding: EdgeInsets.only(top: 36),
+            child: Center(
+              child: CircularProgressIndicator(
+                color: AppColors.accentCyan,
+                semanticsLabel: 'Searching',
+              ),
+            ),
+          ),
+        ];
+      case TrackSearchPhase.error:
+        return [
+          AppBanner(
+            kind: AppBannerKind.error,
+            message: errorMessage ?? 'Something went wrong.',
+            linkLabel: 'Try again',
+            onLinkPressed: onRetry,
+          ),
+        ];
       case TrackSearchPhase.results:
         return [
           Column(
@@ -162,6 +206,7 @@ class TrackSearchView extends StatelessWidget {
                 TrackRow(
                   track: tracks[index],
                   isAdded: addedIds.contains(tracks[index].id),
+                  isAdding: addingIds.contains(tracks[index].id),
                   onPlay: onPlay == null ? null : () => onPlay!(tracks[index]),
                   onAdd: onAdd == null ? null : () => onAdd!(tracks[index]),
                 ),

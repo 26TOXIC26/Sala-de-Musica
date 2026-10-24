@@ -1,0 +1,50 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api/api_client.dart';
+import '../core/api/api_exception.dart';
+import 'track.dart';
+
+/// The calls about songs. A call that fails throws an [ApiException].
+class MusicRepository {
+  MusicRepository(this._dio);
+
+  final Dio _dio;
+
+  /// How many songs a search asks for.
+  static const searchLimit = 20;
+
+  /// Looks for songs: `GET music/search/?q=...&limit=20`. The backend asks Deezer
+  /// and gives the songs with a cover and a link to a 30 second preview. A text
+  /// with nothing in it gives no call and an empty list (the backend does the same).
+  ///
+  /// Throws an [ApiException] when it fails. An answer that is not a list is an
+  /// `unknown` problem; a row that is not a song is left out.
+  ///
+  /// **Careful:** when Deezer itself cannot be reached the backend still answers
+  /// `200` with an empty list (gap G22), so *no songs* may also mean *Deezer is
+  /// down*.
+  Future<List<Track>> search(String query, {int limit = searchLimit}) async {
+    final text = query.trim();
+    if (text.isEmpty) return const [];
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>(
+        'music/search/',
+        queryParameters: {'q': text, 'limit': limit},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final body = response.data;
+    if (body is! List) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return [for (final row in body) ?Track.fromAnswer(row)];
+  }
+}
+
+/// The music calls, ready for a page to use.
+final musicRepositoryProvider = Provider<MusicRepository>((ref) {
+  return MusicRepository(ref.watch(dioProvider));
+});

@@ -105,8 +105,8 @@ class StyleGuidePage extends StatelessWidget {
       Text('Sheets', style: AppText.title22),
       const SizedBox(height: 8),
       Text(
-        'Track search (Figma 17:49452): type "daft" for the songs, anything else '
-        'for no result, and tap Add on Get Lucky for the banner.',
+        'Track search (Figma 17:49452): the live search (the backend must run). '
+        'Add only pretends: no event or playlist exists yet.',
         style: AppText.body12.copyWith(color: AppColors.textSoft),
       ),
       const SizedBox(height: 12),

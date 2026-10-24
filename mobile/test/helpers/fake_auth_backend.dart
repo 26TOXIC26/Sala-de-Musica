@@ -155,6 +155,49 @@ List<Map<String, Object?>> samplePeople() => [
   publicProfileRow(id: 'u-gus', name: 'Gus Hill'),
 ];
 
+/// One song as `GET music/search/` of the real backend answers it (read on
+/// 2026-10-24): the id as a text, the cover and the preview as addresses (a song
+/// that Deezer has no preview for has an empty text), the length in seconds.
+Map<String, Object?> trackRow({
+  required String id,
+  required String title,
+  String artist = 'Daft Punk',
+  String album = 'Discovery',
+  String cover = 'https://cdn-images.example.com/cover.jpg',
+  int seconds = 300,
+  String preview = 'https://cdnt-preview.example.com/preview.mp3',
+}) {
+  return {
+    'track_id': id,
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'album_art_url': cover,
+    'duration_sec': seconds,
+    'preview_audio_url': preview,
+  };
+}
+
+/// The songs that the fake search knows: 3 of Daft Punk (one with no preview) and
+/// one of Tame Impala.
+List<Map<String, Object?>> sampleTrackRows() => [
+  trackRow(
+    id: '1',
+    title: 'Get Lucky',
+    album: 'Random Access Memories',
+    seconds: 369,
+  ),
+  trackRow(id: '2', title: 'One More Time', seconds: 320),
+  trackRow(id: '3', title: 'Digital Love', seconds: 301, preview: ''),
+  trackRow(
+    id: '4',
+    title: 'Let It Happen',
+    artist: 'Tame Impala',
+    album: 'Currents',
+    seconds: 467,
+  ),
+];
+
 /// The problems that the real backend finds in a `PATCH users/me/`, by field
 /// (the same sentences).
 Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
@@ -265,6 +308,16 @@ class FakeAuthBackend {
   /// Changes how `GET users/{id}/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? userAnswer;
 
+  /// The songs that `GET music/search/` can find (by a part of the title or of the
+  /// artist, whatever the case). A test changes it.
+  List<Map<String, Object?>> tracks = sampleTrackRows();
+
+  /// What `GET music/search/` received, in order, as `q=daft punk limit=20`.
+  final List<String> musicSearches = [];
+
+  /// Changes how `GET music/search/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? musicAnswer;
+
   /// The texts that `GET users/search/?q=` received, in order.
   final List<String> searches = [];
 
@@ -372,6 +425,34 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(friendships), 200);
+    }
+
+    // The search of songs: like the real backend, an empty text gives an empty list,
+    // the songs have the text in the title or in the artist, and `limit` cuts the
+    // list. A good access token is needed.
+    if (options.path == 'music/search/' && options.method == 'GET') {
+      final text = '${options.queryParameters['q'] ?? ''}';
+      final limit = options.queryParameters['limit'] ?? 20;
+      musicSearches.add('q=$text limit=$limit');
+      if (musicAnswer != null) return musicAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final wanted = text.trim().toLowerCase();
+      final found = wanted.isEmpty
+          ? <Map<String, Object?>>[]
+          : [
+              for (final track in tracks)
+                if ('${track['title']} ${track['artist']}'
+                    .toLowerCase()
+                    .contains(wanted))
+                  track,
+            ];
+      return jsonAnswer(jsonEncode(found.take(limit as int).toList()), 200);
     }
 
     // The search of people: the people whose name has the text (the real backend

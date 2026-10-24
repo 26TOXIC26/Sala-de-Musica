@@ -43,6 +43,7 @@ Future<void> _open(
   WidgetTester tester,
   Track track, {
   bool isAdded = false,
+  bool isAdding = false,
   VoidCallback? onPlay,
   VoidCallback? onAdd,
 }) async {
@@ -62,6 +63,7 @@ Future<void> _open(
               child: TrackRow(
                 track: track,
                 isAdded: isAdded,
+                isAdding: isAdding,
                 onPlay: onPlay,
                 onAdd: onAdd,
               ),
@@ -318,6 +320,30 @@ void main() {
       await _open(tester, _getLucky, onPlay: () {});
 
       expect(tester.widget<Opacity>(playOpacity()).opacity, 1);
+    });
+
+    testWidgets('isAdding: Add is pale and does nothing (the backend is adding '
+        'the song)', (tester) async {
+      var added = 0;
+      await _open(tester, _getLucky, isAdding: true, onAdd: () => added++);
+
+      expect(
+        tester.widget<SmallPillButton>(find.byType(SmallPillButton)).onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Add'), warnIfMissed: false);
+      await tester.pump();
+      expect(added, 0);
+    });
+
+    testWidgets('not isAdding: Add works', (tester) async {
+      var added = 0;
+      await _open(tester, _getLucky, onAdd: () => added++);
+
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+
+      expect(added, 1);
     });
 
     testWidgets('no onAdd: the Add button is disabled (pale)', (tester) async {

@@ -25,6 +25,7 @@ class TrackRow extends StatelessWidget {
     super.key,
     required this.track,
     this.isAdded = false,
+    this.isAdding = false,
     this.onPlay,
     this.onAdd,
   });
@@ -34,6 +35,10 @@ class TrackRow extends StatelessWidget {
   /// `true`: the song is in the queue already. The row says *Added* and has no
   /// *Add* button.
   final bool isAdded;
+
+  /// `true`: the backend is adding the song right now, so *Add* is pale until it
+  /// answers (a second tap would add the song twice).
+  final bool isAdding;
 
   /// What the play button does. `null` makes it pale (the song has no preview).
   final VoidCallback? onPlay;
@@ -111,7 +116,7 @@ class TrackRow extends StatelessWidget {
                         child: SmallPillButton(
                           label: 'Add',
                           kind: SmallPillKind.outline,
-                          onPressed: onAdd,
+                          onPressed: isAdding ? null : onAdd,
                         ),
                       ),
                   ],

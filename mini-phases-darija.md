@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -63,7 +63,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.15 | Friends: Find people (look w live) | `050711d` | 1691 |
 | 2.16 | Profile dyal chi wa7ed akhor (look w live) | `1ff8adf` | 1785 |
 | 2.17 | Phase 2 check (fta7 sarim) | `c0dbb7e` | 1785 (w 48 f backend) |
-| 3.1 | Track search sheet (l-look) | «3.1 Track search sheet (look)» (chof `git log`) | 1881 |
+| 3.1 | Track search sheet (l-look) | `e6072e0` | 1881 |
+| 3.2 | Track search live (`music/search/`) | «3.2 Track search (live)» (chof `git log`) | 1968 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2006,6 +2007,39 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.2: Track search live (`GET music/search/`)
+
+**Chno bghina**: l-sheet "Add a track" kat-qelleb 7a9i9i. Kat-ktb f l-box → mor **400 ms** mn akhir 7arf kat-sift `GET music/search/?q=...&limit=20` → l-backend kay-ssl Deezer w kay-3ti l-ghnyat b cover w lien dyal preview (30 s).
+
+**Achno tzad**
+- `MusicRepository.search` + `Track.fromAnswer` (kay-9ra ga3 l-7a9ol: id, title, artist, album, cover, modda, preview; l-7a9l li ma-kaynch kay-wlli "Untitled" / "Unknown artist" / null).
+- `TrackSearchHost`: howa li kay-3ref: l-box, l-400 ms, l-search, l-jawab. **Jawab 9dim** dyal search l-9dima **kayt-m7a** (b 3addad, b7al rule 16): ila ktabti `da` w mor-ha `tame`, ma-kay-ban-ch jawab dyal `da`.
+- 7alat: **spinner** cyan ("Searching") mli kayn call; **banner** m3a **Try again** ila tkssr (Try again kay-3awd l-text li tkssr, machi li f l-box); **"No songs found for “...”"** ila ma-l9ina walou.
+- **Recent searches**: search li l9at ghnyat kay-t-7ffed f t-telifoun (`SharedPreferences`, 5 b l-aktar, jdid lowel, nfs l-kelma mra wa7da). Ila 3awdti ftah l-app, mazalin. Machi l-user: l-log out ma-kay-mse7hom-ch.
+- **Add**: l-page li fta7at l-sheet hiya li kat-9ol achno kat-dir (`onAdd`) w kat-rje3 `added` wla `alreadyQueued` (b7al l-banner dyal Figma). L-bouton kay-wlli bahit mli kayn call, w ila tkssr kayban **snack bar**.
+- `showTrackSearchSheet(context, targetName:, addedIds:, onAdd:, onGoToQueue:)`: hiya li ghadi t-st3mlha Phase 4 w 5. Daba l-bouton dyal `/dev` kay-fta7ha (Add kay-tkhayyal bark).
+- Tests: **1968** (men 1881): 87 jdad.
+
+**Achno tsl7 / l9ina**
+1. 101 kssra: 89 tfshlo mn l-lowl. L-12: wa7da ma-kat-compilich, wa7da ma-kat-bddl walou (7aydt mn l-code), wa7da equivalent (khallitha 3la qasd), w **9 zdt lihom test** (smiya dyal l-7ffed, Try again, joj taps 3la Add, Add 3la ghnya Added, banner ghir l `alreadyQueued`, 100 px foq, w l-ghnyat li l-page 9alt lihom kaynin).
+2. **L-check dyal plan ma-ymchich b `zzzxq`**: Deezer kay-9lleb b tasamo7 → kay-3ti ghnyat ("Sampai akhir zzzx"). Jarrabt `qzxwvjkqzxwvj1234567890`: ma-kayn walou.
+3. **G22 (jdid f backend)**: ila Deezer tfa wla kharej, l-backend kay-jawb `200` b lista khawya → l-app katgol "No songs found" w Deezer tfa. W `limit=3.5` wla `abc` = **500**. W l-links dyal preview kay-mchiw mor ~3 sa3at (khass 3.3 y3awd y-qelleb). N-sle7ouh? (chof "L-7ajat").
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run`, dkhl b alice, ftah `/dev`, nzel l-lekhr w dghet "Track search sheet".
+2. Ktb `daft punk`: 20 ghnya b cover. Dghet **Add** → "Added". Dghet x → kayban chip "daft punk" (RECENT). 3awd t-charger l-page w ftah l-sheet: l-chip mazal.
+3. Ktb `qzxwvjkqzxwvj1234567890` → "No songs found". Tfi l-backend (`make down`) w ktb: banner "Can't reach the server" m3a Try again.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Deezer 7a9i9i, **26 mn 26**): 9 7oruf bin kol wa7ed w wa7ed 120 ms = **search wa7da** (`GET /api/music/search/ 200`); 20 ghnya b cover 7a9i9i (mashi l-nota); Add → Added; chip `daft punk` t-7ffed w b9a mor reload; tap 3la chip kay-qelleb f l-7in; backend mtfi → banner + Try again kay-rje3 ghnyat `tame impala`.
+
+**Kelmat jdad**
+- **debounce (400 ms)**: tssna 400 ms mor akhir 7arf qbel ma-t-bda l-search.
+- **stale answer**: jawab 9dim kayt-m7a b 3addad.
+- **recent searches**: akhir searches, mhfoudin f t-telifoun.
+- **AddOutcome**: `added` wla `alreadyQueued`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2067,7 +2101,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `050711d` | 2.15 Friends: find people |
 | `1ff8adf` | 2.16 Profile of another user |
 | `c0dbb7e` | 2.17 Phase 2 check |
-| (had l-commit) | 3.1 Track search sheet (look) |
+| `e6072e0` | 3.1 Track search sheet (look) |
+| (had l-commit) | 3.2 Track search (live) |
 
 ---
 
@@ -2098,6 +2133,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
 | G20 | **[BACKEND]** `PATCH users/me/` ma-kaychecki-ch bzaf: `music_preferences` kay-9bel string, ar9am, objet wla 100 genre; `avatar_url` kay-9bel `ftp://`; l-3 ktaba kay-9blo 10 000 7arf. L-app kat-7mi rassha (kat-nddaf, kat-sift ghir s7i7, w kat-wqqef l-public bio f 300). N-sle7ou l-backend? | `plan.md` G20 |
 | G21 | **[BACKEND]** `POST users/friendships/` 2 mrat l nfs l-chakhs = **500** (`IntegrityError`), w l-ittijah l-akhor ma-t-checkach (Bob sifet talab l Alice w homa sdaqa → **201**). N-sle7ou (n-qelbo 3la row bin joj f ay ittijah, 400 m3a jomla, w test)? L-app daba ma-kat-siftha-ch. | `plan.md` 7 (G21) |
+| G22 | **[BACKEND]** `GET music/search/`: ila Deezer tfa/kharej kay-jawb `200` b lista khawya (l-app katgol "No songs found"); `limit=3.5` wla `abc` = **500**; w l-links dyal preview kay-mchiw mor ~3 sa3at. N-sle7ou (502 m3a jomla, `limit` 1 → 50, w 400)? | `plan.md` 7 (G22) |
 | 2.10 | Mli kat-dghet s-sahm w 3ndk tbdilat ma-tsifthach, **kayt-m7aw bla so2al** (Figma ma-fihch "Discard changes?"). N-zido so2al? | `plan.md` 4.6 |
 | 2.5 | **Link Google** tfat: l-backend ma-3ndouch Google sign-in mfa3el. Mli y-khdem, n-rj3ou l 2.5 (l-bouton "Link" f Settings w l-carte "Linked"). | `plan.md` 2.5 |
 | C7 | **[BACKEND]** `requirements.txt` ma-3ndouch versions m7ddda (`>=`): mli l-image tbni mn jdid, kay-jib **a7dath** versions (wqe3 f 23/10/2026). N-thabbtou l-versions (`pip freeze`) 9bl l-demo? | `plan.md` 7 (C7) |
@@ -2259,6 +2295,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
 | **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |
 | **debounce** | tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search. |
+| **`AddOutcome`** | jawab dyal "zid ghnya": `added` (tzadat) wla `alreadyQueued` (kant deja). |
 | **stale answer** | jawab dyal call 9dim li wsl mor call jdid; kan-m7iwh bach ma-yt-ghllt-ch l-ecran. |
 | **`Relation`** | kifach nta m3a chakhs: ma-kayn walou, sdaqa, sifti-lo, wla howa sifet-lk. |
 | **`clearable`** | l-box 3ndha x sghir li kay-mseh l-ktaba. |

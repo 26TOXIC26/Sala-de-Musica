@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router/app_routes.dart';
 import '../../data/track.dart';
-import '../../shared/widgets/app_bottom_sheet.dart';
+import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
-import '../search/track_search_view.dart';
 
 /// The songs of the Figma frames (the covers are not drawn: the app shows a music
-/// note). For us (the developers) only: the style guide opens the track search
-/// with them, so we can compare the sheet with Figma. The live search (3.2) uses
-/// the real songs.
+/// note). For us (the developers) only: the tests of the track search look use
+/// them to compare the rows with Figma. (Since 3.2 the style guide opens the live
+/// search, with the real songs.)
 const sampleTracks = [
   Track(
     id: 'get-lucky',
@@ -70,80 +67,16 @@ const sampleTracks = [
   ),
 ];
 
-/// Opens the track search with the sample songs (no backend).
+/// Opens the live track search from the style guide (the real backend and Deezer).
+/// *Add* only pretends: it waits a moment and says that the song was added (no
+/// event or playlist exists yet).
 Future<void> showTrackSearchDemo(BuildContext context) {
-  return showAppBottomSheet<void>(
-    context: context,
-    topGap: 100,
-    builder: (context) => TrackSearchSheet(
-      onProfile: () => context.go(AppRoutes.profile),
-      child: const _TrackSearchDemo(),
-    ),
+  return showTrackSearchSheet(
+    context,
+    targetName: 'Sunday Rooftop Session',
+    onAdd: (track) async {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      return AddOutcome.added;
+    },
   );
-}
-
-/// Holds what the user typed and what the sample search answers: *daft* shows the
-/// 7 songs, any other text shows *No songs found*, an empty box shows the start.
-/// *Add* on a song puts it in the queue; *Add* on *Get Lucky* pretends that the
-/// backend says *already in the queue*, so the banner shows and the row stays.
-class _TrackSearchDemo extends StatefulWidget {
-  const _TrackSearchDemo();
-
-  @override
-  State<_TrackSearchDemo> createState() => _TrackSearchDemoState();
-}
-
-class _TrackSearchDemoState extends State<_TrackSearchDemo> {
-  final _box = TextEditingController();
-  final Set<String> _added = {'one-more-time'};
-  bool _banner = false;
-
-  @override
-  void dispose() {
-    _box.dispose();
-    super.dispose();
-  }
-
-  String get _query => _box.text.trim();
-
-  TrackSearchPhase get _phase {
-    if (_query.isEmpty) return TrackSearchPhase.start;
-    return _query.toLowerCase().contains('daft')
-        ? TrackSearchPhase.results
-        : TrackSearchPhase.none;
-  }
-
-  void _setText(String text) {
-    _box.text = text;
-    _box.selection = TextSelection.collapsed(offset: text.length);
-    setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TrackSearchView(
-      targetName: 'Sunday Rooftop Session',
-      controller: _box,
-      phase: _phase,
-      query: _query,
-      recent: const ['Daft Punk', 'Tame Impala', 'M83'],
-      tracks: sampleTracks,
-      addedIds: _added,
-      showQueuedBanner: _banner,
-      onChanged: (_) => setState(() => _banner = false),
-      onRecentTap: _setText,
-      onPlay: (_) {},
-      onAdd: (track) => setState(() {
-        // *Get Lucky* is the song that the backend "already has": the banner shows
-        // and the row stays as it is (the frame `17:49663`).
-        if (track.id == 'get-lucky') {
-          _banner = true;
-        } else {
-          _added.add(track.id);
-          _banner = false;
-        }
-      }),
-      onGoToQueue: () => setState(() => _banner = false),
-    );
-  }
 }

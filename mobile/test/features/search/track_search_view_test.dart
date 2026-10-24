@@ -8,6 +8,7 @@ import 'package:app/features/search/track_search_view.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/empty_state.dart';
+import 'package:app/shared/widgets/small_pill_button.dart';
 import 'package:app/shared/widgets/status_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,9 @@ Future<TextEditingController> _open(
   List<Track> tracks = sampleTracks,
   Set<String> addedIds = const {'one-more-time'},
   bool showQueuedBanner = false,
+  Set<String> addingIds = const {},
+  String? errorMessage,
+  VoidCallback? onRetry,
   ValueChanged<String>? onChanged,
   ValueChanged<String>? onSubmitted,
   ValueChanged<String>? onRecentTap,
@@ -55,6 +59,9 @@ Future<TextEditingController> _open(
             tracks: tracks,
             addedIds: addedIds,
             showQueuedBanner: showQueuedBanner,
+            addingIds: addingIds,
+            errorMessage: errorMessage,
+            onRetry: onRetry,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
             onRecentTap: onRecentTap,
@@ -531,6 +538,93 @@ void main() {
       // (No link here: the banner is 12 + 36 + 12 = 60 high, then 24.)
       expect(_rect(tester, find.byType(AppBanner)).height, 60);
       expect(_rect(tester, find.byType(AddingToPill)).top, 84);
+    });
+  });
+
+  group('the wait and the problem (3.2: Figma has no look, plan.md 4.6)', () {
+    testWidgets('the wait: a cyan spinner of 36, 36 under the box, in the '
+        'middle, and nothing else under the box', (tester) async {
+      await _open(tester, phase: TrackSearchPhase.loading, text: 'daft');
+
+      final spinner = tester.widget<CircularProgressIndicator>(
+        find.byType(CircularProgressIndicator),
+      );
+      expect(spinner.color, AppColors.accentCyan);
+      expect(spinner.semanticsLabel, 'Searching');
+      final rect = _rect(tester, find.byType(CircularProgressIndicator));
+      expect(rect.center.dx, 195);
+      // The box ends at 102 (54 + 48), then 20, then 36.
+      expect(rect.top, 158);
+      expect(find.byType(TrackRow), findsNothing);
+      expect(find.text('RECENT'), findsNothing);
+      expect(find.byType(EmptyState), findsNothing);
+    });
+
+    testWidgets('the parts are 20 apart while it waits', (tester) async {
+      await _open(tester, phase: TrackSearchPhase.loading);
+
+      expect(_rect(tester, find.byType(AppTextField)).top, 54);
+    });
+
+    testWidgets('a problem: the error banner with the sentence, 20 under the '
+        'box, and the link Try again', (tester) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.error,
+        errorMessage: 'Too many tries. Wait a minute.',
+        onRetry: () {},
+      );
+
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.kind, AppBannerKind.error);
+      expect(banner.message, 'Too many tries. Wait a minute.');
+      expect(banner.linkLabel, 'Try again');
+      expect(_rect(tester, find.byType(AppBanner)).top, 122);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(TrackRow), findsNothing);
+    });
+
+    testWidgets('a problem with no sentence says Something went wrong.', (
+      tester,
+    ) async {
+      await _open(tester, phase: TrackSearchPhase.error);
+
+      expect(find.text('Something went wrong.'), findsOneWidget);
+    });
+
+    testWidgets('Try again calls onRetry', (tester) async {
+      var retries = 0;
+      await _open(
+        tester,
+        phase: TrackSearchPhase.error,
+        errorMessage: 'x',
+        onRetry: () => retries++,
+      );
+
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+
+      expect(retries, 1);
+    });
+
+    testWidgets('a song that the backend is adding has a pale Add (the others '
+        'do not)', (tester) async {
+      await _open(
+        tester,
+        phase: TrackSearchPhase.results,
+        text: 'daft',
+        addingIds: {'get-lucky'},
+        onAdd: (_) {},
+      );
+
+      final rows = tester.widgetList<TrackRow>(find.byType(TrackRow)).toList();
+      expect(rows.first.isAdding, isTrue);
+      expect(rows.skip(1).any((row) => row.isAdding), isFalse);
+      final buttons = tester
+          .widgetList<SmallPillButton>(find.byType(SmallPillButton))
+          .toList();
+      expect(buttons.first.onPressed, isNull);
+      expect(buttons[1].onPressed, isNotNull);
     });
   });
 }
