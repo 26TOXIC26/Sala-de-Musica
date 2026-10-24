@@ -1,4 +1,5 @@
 import 'package:app/app/theme/app_colors.dart';
+import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:flutter/material.dart';
@@ -148,6 +149,23 @@ void main() {
       expect(titleRect.height, 28);
       expect(titleRect.top, brandRect.bottom);
       expect(brandRect.top, 10);
+    });
+
+    testWidgets('a titleStyle replaces the title style (the Now Playing '
+        'header: 18 with a line of 24)', (tester) async {
+      final style = AppText.title18.copyWith(
+        height: 24 / 18,
+        letterSpacing: -0.09,
+      );
+      await tester.pumpWidget(
+        _page(AppTopBar(title: 'Now Playing', titleStyle: style)),
+      );
+
+      final text = tester.widget<Text>(find.text('Now Playing'));
+      expect(text.style, style);
+      expect(tester.getSize(find.text('Now Playing')).height, 24);
+      // The others are not touched.
+      expect(tester.widget<Text>(find.text('MUSIC ROOM')).style!.fontSize, 12);
     });
 
     testWidgets('the title is Plus Jakarta Sans SemiBold 22, centered', (

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.4)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.5)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -66,7 +66,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 3.1 | Track search sheet (l-look) | `e6072e0` | 1881 |
 | 3.2 | Track search live (`music/search/`) | `6fce488` | 1968 |
 | 3.3 | Play one preview (just_audio) | `be186fe` | 2046 |
-| 3.4 | Mini player bar (foq t-tabs) | «3.4 Mini player bar» (chof `git log`) | 2095 |
+| 3.4 | Mini player bar (foq t-tabs) | `bd44c33` | 2095 |
+| 3.5 | Now Playing (look) | «3.5 Now Playing (look)» (chof `git log`) | 2180 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2109,6 +2110,38 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 3.5: Now Playing (l-look)
+
+**Chno bghina**: l-page kbira dyal "Now Playing" (Figma `1:1906`): l-header, l-cover l-kbir, smiya dyal l-ghnya, l-khat dyal l-wa9t, l-boutonat dyal l-player, w l-baqi. **Kolchi li ma-3ndhach l-API ma-kayt-rsemch**: pill dyal skip votes (*2/5*), l-tags *Lossless* w *Proximity Rig*, l-chip *Vinyl Groove* foq l-cover, kelma *SYNCHRONIZED*, w l-output device (Sonos, AirPlay).
+
+**Achno tzad**
+- `NowPlayingView` (`lib/features/player/now_playing_view.dart`): l-page nafsha, **kat-rsem ghir**; l-page li ghadi t-3emmr-ha (f 3.6) hiya li t3ti-ha l-arqam w ach kay-dir kol bouton.
+- **Kol joz' kay-banch ghir ila t3ta**: ma-kayn-ch `room`? ma-kayn-ch l-bar dyal l-room. Bouton bla `onXxx`? ma-kayban-ch w l-baqi kay-tla3. Hakda f 3.6 (preview wa7da) ghadi n3tiw ghir: l-ghnya, l-khat, l-bouton l-kbir w *Share*; w f Phase 4 w 5 ghadi nzidou l-baqi (room, queue, heart ka-vote, Save to Crate).
+- L-ajza2: l-header (`AppTopBar` m3a option jdida `titleStyle`; kat-blur w l-page kat-douz t7to), `RoomContextBar` (l-9ota l-khdra, smiya dyal room, *Live Sync • 8 listeners*, jouj w jhat dyal l-wjouh), l-cover (frame 310, zwaya 16, dell 3amiq), smiya + l-fnnan + l-9alb, `PlaybackTimeline` (l-khat + l-mi9bad dyal 12 + joj dyal l-wa9t; **ghir kay-ban**, t-7rik l-mi9bad f 3.6), `PlaybackControls` (shuffle 40, previous 44, l-bouton l-kbir 64, next 44, repeat 40), *Save to Crate* w *Share Session*, `UpNextCard` (l-ghnya li jaya m3a l-votes), *Suggest a Track for Room*.
+- Jdid f theme: 5 dell (`coverCard`, `largePlayGlow`, `scrubberGlow`, `playerHeader`, `faceRing`), 2 text styles (`body16`, `body10`), w `durationShare(part, whole)` (mn 0 l 1) li kay-st3mlo `PlayerState.progress` w l-khat. 12 icon jdad mn Figma.
+- F `/dev`, section "Sheets": bouton **Now Playing page** kay-7ll l-page b l-arqam dyal Figma (1:42 mn 3:35, "Sunset Flight", ...). Bouton play kay-bddl play/pause; l-baqi ma-kay-dir walou.
+- Tests: **2180** (men 2095): 85 jdad.
+
+**Achno tsl7 / l9ina**
+1. L-API ma-3ndhach tags w skip votes... donc l-page **26 pixel afwa9 mn Figma mn l-khat l-ta7t** (7it l-tags tmsa7at). Had l-far9 mktoub f plan 4.6.
+2. 260 kssra: 247 tfshlo mn l-lowl. L-baqi (13): wa7da ma-compilat; **3 kano ma-kay-bddlo walou** (l-flag `container: true` 3la boutonat li ma-fihomch parent b label, w option `expand`) w t-7yydo mn l-code; **9 kano test na9s** w zdt lihom tests (l-room bla wjouh, l-far9 9bel l-pill, loun l-9alb, l-home line, l-blur dyal l-header, artist twil, l-far9 bin l-smiya w l-9alb, wjouh w 9alb f l-demo). Mor-ha: 256 kssra, **kolhom tfshlo**.
+3. Qa3ida 18 (container: true) tshra7at: kat-7taj-ha ghir l-bouton li **dakhl** card 3ndha label.
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), dkhl b alice, mchi l `/dev` w tell3 l t7t l section **Sheets**, dghet **Now Playing page**.
+2. Qarn m3a Figma `1:1906`: l-header, l-room bar, l-cover, smiya w l-9alb, l-khat, l-5 boutonat, Save/Share, "Up next in queue", Suggest. Ma-kayn-ch: 2/5, Lossless, Proximity, Vinyl Groove, SYNCHRONIZED, Sonos.
+3. Dghet 3la l-bouton l-kbir: kay-bddl pause/play. Dghet 3la s-sahm l-lt7t (foq lyssar): kay-sed l-page w kayrja3 l-style guide.
+4. **Ma-jerrebtch f t-telifoun** (l-page kayn ghir f `/dev`, w `/dev` ma-kayn-ch f l-app dyal release).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **56 mn 56**): l-amakin mn l-semantics (room bar f (20, 64), smiya f 460, l-bouton l-kbir f (163, 592), Suggest f (20, 840)); **15 noqta** f nfs l-loun dyal Figma (f 6 mn 255); l-far9 d l-7wayj (9 bandat) bin 0.4 w 12 mn 255 (l-ktaba hiya l-akthar, l-boutonat 0.4); window dyal 600: l-page kat-douz t7t l-header w l-header kay-bqa f l-foq; ma-kayn-ch ta wa7ed mn l-kalimat li ma-fihomch l-API.
+
+**Kelmat jdad**
+- **look**: l-chakl 9bel ma-n-rbtouh m3a l-data 7a9i9iya.
+- **scrubber**: l-khat l-mi9bad li katjbed bih l-wa9t dyal l-ghnya.
+- **ring**: l-7alqa sghira (2 px) bin l-wjouh li kay-t-7amlo.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2173,7 +2206,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `e6072e0` | 3.1 Track search sheet (look) |
 | `6fce488` | 3.2 Track search (live) |
 | `be186fe` | 3.3 Play one preview |
-| (had l-commit) | 3.4 Mini player bar |
+| `bd44c33` | 3.4 Mini player bar |
+| (had l-commit) | 3.5 Now Playing (look) |
 
 ---
 
@@ -2366,6 +2400,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | **build counter** | 3adad kay-zid mli provider kayt-bna mn jdid: call 9dim kay-3ref bli jawabo ma-3ndo-ch blasa. |
 | **`ref.mounted`** | kay-9ol wach provider mazal kayn; ma-kay-9olch wach tbna mn jdid (hadchi howa l-bug li l9ina). |
 | **debounce** | tssna chwiya (400 ms) mor akhir 7arf qbel ma-t-bda l-search. |
+| **`NowPlayingView`** | l-page kbira dyal l-player: kat-rsem ghir, w l-page li t-3emmr-ha t3ti-ha l-arqam. Joz' bla callback ma-kayban-ch. |
 | **`MiniPlayerBar`** | l-widget li kayrsem l-card sghir foq l-tabs mli kayn track f l-player. |
 | **`PlayStatus`** | l-7ala dyal player: `idle` (walou), `loading`, `playing`, `paused`. |
 | **`AddOutcome`** | jawab dyal "zid ghnya": `added` (tzadat) wla `alreadyQueued` (kant deja). |

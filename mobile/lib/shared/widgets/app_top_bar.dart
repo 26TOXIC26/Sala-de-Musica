@@ -33,6 +33,7 @@ class AppTopBar extends StatelessWidget {
     this.trailing,
     this.backIconAsset = 'assets/icons/chevron_left.svg',
     this.backLabel = 'Back',
+    this.titleStyle,
   });
 
   /// The name of the page, for example `Create account`.
@@ -53,6 +54,10 @@ class AppTopBar extends StatelessWidget {
   /// A widget on the right, for example [TopBarProfileButton]. `null` means:
   /// nothing there.
   final Widget? trailing;
+
+  /// How the title looks. `null` is `AppText.title22`. (The Now Playing frame is
+  /// one of the first frames and has a smaller title, 18 with a line of 24.)
+  final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +97,7 @@ class AppTopBar extends StatelessWidget {
                     // Too long: it ends with "…", and it is never cut in half.
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: AppText.title22,
+                    style: titleStyle ?? AppText.title22,
                   ),
                 ],
               ),

@@ -126,5 +126,62 @@ void main() {
         reason: 'the main cyan',
       );
     });
+
+    test('coverCard is Figma 0 12 32, spread -4, at 65% black', () {
+      final shadow = AppShadows.coverCard.single;
+
+      expect(shadow.offset, const Offset(0, 12));
+      expect(shadow.blurSigma, closeTo(32 / 2, 0.01));
+      expect(shadow.spreadRadius, -4);
+      expect(shadow.color.a, closeTo(0.65, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test('largePlayGlow is Figma 0 4 20 in the main cyan at 35%', () {
+      final shadow = AppShadows.largePlayGlow.single;
+
+      expect(shadow.offset, const Offset(0, 4));
+      expect(shadow.blurSigma, closeTo(20 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.35, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
+    });
+
+    test('scrubberGlow is Figma 0 2 8 in the main cyan at 40%', () {
+      final shadow = AppShadows.scrubberGlow.single;
+
+      expect(shadow.offset, const Offset(0, 2));
+      expect(shadow.blurSigma, closeTo(8 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.40, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
+    });
+
+    test('playerHeader is Figma 0 4 16, spread -2, at 45% black', () {
+      final shadow = AppShadows.playerHeader.single;
+
+      expect(shadow.offset, const Offset(0, 4));
+      expect(shadow.blurSigma, closeTo(16 / 2, 0.01));
+      expect(shadow.spreadRadius, -2);
+      expect(shadow.color.a, closeTo(0.45, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test('faceRing is a ring of 2 in the page color, with no blur', () {
+      final shadow = AppShadows.faceRing.single;
+
+      expect(shadow.offset, Offset.zero);
+      expect(shadow.blurRadius, 0);
+      expect(shadow.spreadRadius, 2);
+      expect(shadow.color, AppColors.backgroundPage);
+    });
   });
 }

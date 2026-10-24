@@ -15,6 +15,7 @@ import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/social_button.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../settings/linked_accounts_card.dart';
+import 'now_playing_demo.dart';
 import 'track_search_demo.dart';
 
 /// Writes a color as text: `#5FA8B3`, or `#5FA8B3 at 10%` when it is see-through.
@@ -167,6 +168,17 @@ class StyleGuidePage extends StatelessWidget {
       SecondaryButton(
         label: 'Track search sheet',
         onPressed: () => showTrackSearchDemo(context),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        'Now Playing (Figma 1:1906): the whole page with the Figma numbers. '
+        'The play button flips; the other buttons do nothing.',
+        style: AppText.body12.copyWith(color: AppColors.textSoft),
+      ),
+      const SizedBox(height: 12),
+      SecondaryButton(
+        label: 'Now Playing page',
+        onPressed: () => showNowPlayingDemo(context),
       ),
     ];
   }

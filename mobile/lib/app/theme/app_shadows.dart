@@ -26,6 +26,11 @@ class AppShadows {
   static const Color _black25 = Color(0x40000000);
   static const Color _black10 = Color(0x1A000000);
 
+  /// Black at 65% and at 45%: the shadows of the cover and of the header of the
+  /// Now Playing page.
+  static const Color _black65 = Color(0xA6000000);
+  static const Color _black45 = Color(0x73000000);
+
   /// Black at 5%: the light shadow of the small buttons of the Profile page.
   static const Color _black05 = Color(0x0D000000);
 
@@ -138,5 +143,53 @@ class AppShadows {
       offset: const Offset(0, 2),
       blurRadius: _radius(8),
     ),
+  ];
+
+  /// The frame of the big cover of the Now Playing page. Figma: `0 12 32` with a
+  /// spread of -4, at 65% black.
+  static List<BoxShadow> get coverCard => [
+    BoxShadow(
+      color: _black65,
+      offset: const Offset(0, 12),
+      blurRadius: _radius(32),
+      spreadRadius: -4,
+    ),
+  ];
+
+  /// The glow under the big round play button of the Now Playing page. Figma: `0 4
+  /// 20` in the main cyan at 35%.
+  static List<BoxShadow> get largePlayGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.35),
+      offset: const Offset(0, 4),
+      blurRadius: _radius(20),
+    ),
+  ];
+
+  /// The glow under the round handle of the progress line. Figma: `0 2 8` in the
+  /// main cyan at 40%.
+  static List<BoxShadow> get scrubberGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.40),
+      offset: const Offset(0, 2),
+      blurRadius: _radius(8),
+    ),
+  ];
+
+  /// The shadow under the header of the Now Playing page. Figma: `0 4 16` with a
+  /// spread of -2, at 45% black.
+  static List<BoxShadow> get playerHeader => [
+    BoxShadow(
+      color: _black45,
+      offset: const Offset(0, 4),
+      blurRadius: _radius(16),
+      spreadRadius: -2,
+    ),
+  ];
+
+  /// The ring of 2 pixels in the page color around a small round face, so the faces
+  /// that overlap are cut apart. Figma: a shadow `0 0 0` with a spread of 2.
+  static List<BoxShadow> get faceRing => [
+    const BoxShadow(color: AppColors.backgroundPage, spreadRadius: 2),
   ];
 }

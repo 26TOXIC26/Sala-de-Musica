@@ -117,6 +117,17 @@ class AppText {
   static TextStyle get body12SemiBold =>
       _make(font: bodyFont, weight: FontWeight.w600, size: 12, line: 20);
 
+  /// The artist under the title of the player. The Now Playing frame is one of the
+  /// first frames and uses a raw value that has no Figma text style: Inter Regular
+  /// 16, a line of 24. It is not in [all].
+  static TextStyle get body16 =>
+      _make(font: bodyFont, weight: FontWeight.w400, size: 16, line: 24);
+
+  /// The letters in a small round face ("AP", "+5"). Raw value of the Now Playing
+  /// frame, like [body16]: Inter Regular 10, a line of 22. It is not in [all].
+  static TextStyle get body10 =>
+      _make(font: bodyFont, weight: FontWeight.w400, size: 10, line: 22);
+
   /// Small labels above a group, written in capital letters ("QUEUE ORDER").
   /// Figma: `Label/12/Medium — 16 tracking 0.6`. Figma types these texts in
   /// capital letters, so type them in capital letters too.

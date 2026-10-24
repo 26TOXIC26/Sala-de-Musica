@@ -6,3 +6,11 @@ String durationText(int seconds) {
   final rest = total % 60;
   return '$minutes:${rest.toString().padLeft(2, '0')}';
 }
+
+/// How much of [whole] is [part], from 0 to 1. A [whole] that is not known (zero or
+/// negative) gives 0, and a [part] outside of the [whole] is cut to 0 or 1. The
+/// progress line of the players uses it.
+double durationShare(Duration part, Duration whole) {
+  if (whole <= Duration.zero) return 0;
+  return (part.inMilliseconds / whole.inMilliseconds).clamp(0.0, 1.0);
+}
