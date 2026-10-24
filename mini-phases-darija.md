@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.16)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -61,7 +61,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 2.13 | Friends: tabs Requests w Sent (look w live) | `e8d49a1` | 1581 |
 | 2.14 | [BACKEND] Friend request tampering (G2) | `5f1e302` | 1581 (w 48 f backend) |
 | 2.15 | Friends: Find people (look w live) | `050711d` | 1691 |
-| 2.16 | Profile dyal chi wa7ed akhor (look w live) | «2.16 Profile of another user» (chof `git log`) | 1785 |
+| 2.16 | Profile dyal chi wa7ed akhor (look w live) | `1ff8adf` | 1785 |
+| 2.17 | Phase 2 check (fta7 sarim) | «2.17 Phase 2 check» (chof `git log`) | 1785 (w 48 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -1950,6 +1951,30 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 
 ---
 
+## Mini phase 2.17: Phase 2 check (fta7 sarim)
+
+**Chno bghina**: nrja3 nchekki **Phase 2 kamla** b nafs tari9a dyal 1.21: Chrome 7a9i9i + backend 7a9i9i + kol tests. W l-9a3ida dyal Phase: **ktaba dyal sdi9an ma-katban hta y9bel l-akhor**.
+
+**L-9a3ida (script jdid, 40 check, 3 users dyal tjriba)**: Ana w Ben 3ndhom ktaba dyal sdi9an w private notes; Cleo wa7ed talet.
+- Qbel ay talab: l-API ma-kay-3ti 7ta wa7ed ktaba dyal sdi9an (w la private notes, w la email).
+- Ana kat-sift talab l Ben mn l-app (Find people → carte → lock → **Add friend** → **Request sent**): f DB `PENDING`, **l-lock mazal**.
+- Ana t-jereb t-9bel b rassha: `PATCH` 405, `PUT` 405, `accept` 403; Cleo `accept` 404. L-talab b9a `PENDING`.
+- Ben kay-chouf l-page dyal Ana qbel ma-yjawb: lock, bla ktaba. Mor **Accept** (Ana) w **Reject** (Cleo): DB `ACCEPTED` w `REJECTED`.
+- Daba **Ana kat9ra ktaba dyal Ben w Ben kat9ra dyal Ana** (pill Friends, bla lock); Cleo (t-refuza) mazal ma-kat9ra walou; private notes w email ma-kayjiw 3mrhom.
+
+**Scripts qdam**, 3awdt-hom 3la l-build lakhir: 2.2 **24/24**, 2.3 **25/25**, 2.4 **14/14**, 2.8 **30/30**, 2.10 **45/45**, 2.12 **22/22**, 2.13 **28/28**, 2.15 **44/44**, 2.16 **65/65**. Scripts dyal 2.6, 2.7, 2.9 (look dyal Profile w Edit m3a Figma) kano mktoubin l **Maya Lin** (data dyal Figma) li 7ellha 2.8 b data 7a9i9iya, donc chi checks ma-ymchiwch: smiya, ktaba, genres, **Save** "ma-kaydir walou" (daba kaydir). 3tit Alice data dyal Figma b l-API w 3awdt 2.6 w 2.7 (w rjj3t-ha): l-layout nja7 (36/39 w 21/24); li ma-nja7ch: **tswira** dyal Figma (l-app kat-dir icon), **email**, w bio wa7da. 2.9: l-page kamla bla tswira **2.3 mn 255**.
+
+**Numbers**: **1785** tests dyal l-app + **48** dyal backend, `analyze` w `format` nqiyin, ma-kayn ta secret f git, ma-kayn `print` wla `TODO` f `lib/`. Alice w Bob rj3o kif kano (9arant-hom b copie dyal qbel), sdaqathom `ACCEPTED`.
+
+**Ma-jerrebtch**: t-telifoun (emulator) l Phase 2; Google 7a9i9i; 2.5.
+
+**Natija**: **ma-l9ina ta bug jdid f l-app.** L-mochkil dyal G21 (talab mkarrar = 500) w G20 w G19 mazal f l-backend, ka-ntssnaw jawabk.
+
+**Kelmat jdad**
+- **regression check**: n3awdo scripts qdam 3la l-code jdid bach nchoufo wach chi 7aja tkssrat.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2009,7 +2034,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 | `e8d49a1` | 2.13 Friends: requests and sent |
 | `5f1e302` | 2.14 [BACKEND] Friend requests: no PUT or PATCH |
 | `050711d` | 2.15 Friends: find people |
-| (had l-commit) | 2.16 Profile of another user |
+| `1ff8adf` | 2.16 Profile of another user |
+| (had l-commit) | 2.17 Phase 2 check |
 
 ---
 
