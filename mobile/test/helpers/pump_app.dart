@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_audio_engine.dart';
 import 'fake_http_adapter.dart';
+import 'fake_room_socket.dart';
 import 'memory_token_store.dart';
 
 /// What the app says about itself in the tests (the 3 headers).
@@ -65,6 +66,8 @@ Future<SharedPreferences> fakePreferences([
 ///   looks at; give your own to see what the player asked it to do.
 /// - [overrides]: more providers to replace, for example the source of the
 ///   social tokens.
+/// - [roomSockets], [roomWait]: the fake connections and the fake waiting of the live link
+///   of a room. By default the connection never opens and the wait never ends.
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
 ///   `false` for a page that always has something moving, like the style
 ///   guide with its spinners: `pumpAndSettle` would never finish there, so the
@@ -82,6 +85,8 @@ Future<GoRouter> pumpApp(
   ClientInfo clientInfo = fakeClientInfo,
   FakeAudioEngine? audioEngine,
   List<Override> overrides = const [],
+  FakeRoomSockets? roomSockets,
+  FakeWait? roomWait,
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
 }) async {
@@ -111,6 +116,10 @@ Future<GoRouter> pumpApp(
         routerProvider.overrideWith(
           (ref) => createRouter(ref, initialLocation: location),
         ),
+        // No test opens a real socket or starts a timer for the live link of a room
+        // (a test that looks at the link gives its own [roomSockets] and [roomWait]).
+        roomSockets?.override ?? quietRoomSocketOverride,
+        roomWait?.override ?? quietRoomWaitOverride,
         ...overrides,
       ],
       child: const MusicRoomApp(),

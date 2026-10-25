@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.15)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.16)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -84,7 +84,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.12 | Create Room live (Launch) | `98229d7` | 3098 (w 89 f backend) |
 | 4.13 | Live room (look) | `e523b6d` | 3223 (w 89 f backend) |
 | 4.14 | Live room (queue) | `86711b4` | 3288 (w 89 f backend) |
-| 4.15 | Live room (vote) | «4.15 Live room vote» (chof `git log`) | 3359 (w 89 f backend) |
+| 4.15 | Live room (vote) | `445c8da` | 3359 (w 89 f backend) |
+| 4.16 | Live room (real time) | «4.16 Live room real time» (chof `git log`) | 3449 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2618,6 +2619,38 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.16: Live room, real time (l-room kat-t-bddl b wa7da)
+
+**Chno bghina**: ila wa7d akhor sawwet wla zad ghnia, l-room dyalek **kat-t-bddl b wa7da** (bla ma-t-dghet 7ta chi 7aja): l-ghnayat kat-t-rattb mn jdid w s-score kay-t-bddl. Hadchi kaydir b **WebSocket**: connexion kat-b9a m7lola, w s-server howa li kay-sift (ma-3ndna 7ta bzaf n-s9sew). Ila t-9te3at l-connexion, kat-ban pill **Reconnecting…** w l-app kat-3awd t-connecti.
+
+**Achno tzad**
+- Package jdid `web_socket_channel` (kaykhdem f browser w f telefon). `roomSocketAddress`: `ws://host:8000/ws/events/<id>/?token=<access>` (`http` kay-wlli `ws`, `https` kay-wlli `wss`). L-token f l-3enwan 7it browser ma-kaymkenlo ydir header 3la socket.
+- `RoomSocket` (chkel d l-connexion) + `ChannelRoomSocket` (l-7a9i9i) + `waitProvider` (l-ntidar, w l-test kay-3ti wa7d dyalo).
+- **`LiveRoomLink`** (`liveRoomLinkProvider(id)`): kat-7ell l-socket mli **l-room kat-t-7ml**, w kat-sedd mli kat-sed s-safha, mli user kay-sali, wla mli l-room kat-t-7yed (404). Kol message `QUEUE_UPDATED` kayt-7at f l-room (`applyQueue`). Kol 20 tawani kat-sift `ping`; ila s-server sakt 50 tawani kat-7seb l-connexion mayta w kat-sedha; ila ma-t-7llat f 10 tawani kat-sedha.
+- **Ila t-9te3at**: l-status wlla `reconnecting`, w kat-tsnna **1, 2, 4, 8, 16 w mn ba3d 30 tawani**. **9bl kol mo7awla jdida** kat-9ra l-queue mn jdid b `catchUp()` (`GET events/{id}/queue/` bla spinner): l-socket ma-kay-golch ach fatu, w had t-talab kay-jib-lik l-ghnayat li tbddlo; w kay-jded l-login ila kan 9dim.
+- **Tswit dyali kat-b9a**: l-socket kay-sift nfs l-queue l-kolchi (`my_vote` = 0), donc `applyQueue` kat-akhod tswit dyalek mn l-queue li f l-chacha. Ghnia li tswit 3liha daba (tswit f t-tari9) kat-b9a kif hiya 7ta ytji jawabha.
+- **Pill `Reconnecting…`** (Figma `17:53682`): 166 x 36, mdawra, loun d l-warning (15 f l-mia) **foq loun d s-safha** (bach t-b9a m9rouwa foq l-room), loader 16 kat-dour merra f t-tanya (ma-kat-dourch ila telefon tlb bla animation), w l-klam Inter Medium 12. Kat-ban **8 taht l-bar**, w ila kan toast (t-tswit mrfoud) kat-ban **foqo** b 8.
+- Tests: **3449** (men 3359): 90 jdad. Kssra: **79** (66 tfshlo 3ada; men l-baqi 4 kano 3youb f t-tests w kol wa7da 3titha test; 9 ma-kay-bddlo walou).
+- 3youb f l-app: **walo** had l-merra. L-check lowl kan 30 mn 32 b sbab l-probe dyali (browser kay-7et l-pill f node wa7da m3a s-safha kolha), daba kay-9ra l-box w l-loun mn s-soura.
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor (wla window incognito).
+2. Sawwet room (Create Room) b alice, zid fiha joj ghnayat (Swagger: `POST events/{id}/tracks/`), w fta7ha f joj windows (`/events/<id>`).
+3. Dghet 3la zorr t-tswit f window dyal bob → **f window dyal alice** t-tbddel l-lista b wa7da (bla refresh). 3awd b alice → window dyal bob kat-t-bddl w tswit dyal kol wa7d kat-b9a cyan.
+4. Zid ghnia mn Swagger b bob → kat-ban f joj windows b wa7da.
+5. `docker stop musicroom_backend` → kat-ban pill **Reconnecting…** taht l-bar f joj windows; l-ghnayat kat-b9a.
+6. (Ikhtiyari) w l-backend mtfi, bddl s-score f l-database: `docker exec musicroom_postgres psql -U musicroom_user -d musicroom_db -c "UPDATE events_eventtrack SET score = 30 WHERE title = 'Beta song';"`.
+7. `docker start musicroom_backend` → mn ba3d chwiya (1 7ta 30 tawani) l-pill kat-t-mchi, w s-score l-jdid (30) kay-ban (l-queue t-9rat mn jdid). Tswit jdida mn l-API kat-t-bddl l-lista b wa7da mn jdid.
+
+**Natija dyal t-jriba dyali** (2 windows Chrome 7a9i9in b l-backend l-7a9i9i, **32 mn 32**): tswit f window kat-bddl l-window t-tanya b wa7da; kol window kat-7afed 3la tswit dyal user dyalha (cyan); tswit mrjou3a w ghnia jdida kat-wsl b wa7da; l-backend mtfi: l-pill kat-ban f joj windows f blastha w b hjmha (166 x 36 taht l-bar b 8) w b lounha; **bddlt s-score f l-database w l-backend mtfi**, w mli rj3 l-backend l-pill mchat, s-safha ban fiha s-score l-jdid, w tswit user baqa cyan; tswit mn ba3d l-reconnection kat-bddl s-safha mn jdid; room ma-kaynach = jomla w bla pill; kol room sawwatha t-msset7, w ma-b9ach ghir l-event dyal l-seed.
+
+**Kelmat jdad**
+- **WebSocket**: connexion li kat-b9a m7lola; s-server y9dar yb3t-lek kalam mnin bgha.
+- **backoff**: kol merra kat-tsnna aktar (1, 2, 4, 8, 16, 30 tawani) bach ma-t3ayyetch 3la s-server bzaf.
+- **catch-up**: mli kat-rj3 l-connexion, kat-9ra l-queue mn jdid bach t-jib lli fatek.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2700,7 +2733,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `98229d7` | 4.12 Create Room live |
 | `e523b6d` | 4.13 Live room look |
 | `86711b4` | 4.14 Live room queue |
-| (had l-commit) | 4.15 Live room vote |
+| `445c8da` | 4.15 Live room vote |
+| (had l-commit) | 4.16 Live room real time |
 
 ---
 

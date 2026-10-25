@@ -9,12 +9,14 @@ import '../../app/theme/app_colors.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../data/live_room_controller.dart';
+import '../../data/live_room_link.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/empty_state.dart';
 import 'live_room_data.dart';
 import 'live_room_header.dart';
 import 'live_room_now_card.dart';
 import 'live_room_queue.dart';
+import 'live_room_reconnecting_pill.dart';
 import 'live_room_suggest_button.dart';
 import 'live_room_toast.dart';
 import 'live_room_top_bar.dart';
@@ -37,8 +39,13 @@ import 'live_room_top_bar.dart';
 /// once and a second tap takes the vote back; the queue is ranked again. When the
 /// backend says no (*You are outside the event perimeter...*), the song goes back to what
 /// it was and the sentence shows in a [LiveRoomToast] under the bar for a few seconds.
-/// The heart and the play button do nothing yet: 4.16 brings the changes in real time,
-/// 4.17 opens the search from *Suggest a track*, 4.19 plays the preview.
+/// The heart and the play button do nothing yet: 4.17 opens the search from *Suggest a
+/// track*, 4.19 plays the preview.
+///
+/// **It follows the other users in real time** (4.16, see [LiveRoomLink]): the page keeps
+/// the socket of the room open, and when somebody votes or suggests a song the queue is
+/// ranked again by itself (the votes of the user are kept). While the socket is lost the
+/// pill *Reconnecting…* shows under the bar, above the toast (if there is one).
 ///
 /// **Not drawn, because the backend has nothing for them:** the toast *Julian just voted
 /// for Borderline*, the number of listeners (*34 listening*) and the button with their
@@ -112,6 +119,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   @override
   Widget build(BuildContext context) {
     final room = ref.watch(liveRoomProvider(eventId));
+    final link = ref.watch(liveRoomLinkProvider(eventId));
     final now = ref.watch(clockProvider)();
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
@@ -147,13 +155,22 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
               ),
             ),
           ),
-          if (_toast != null)
+          if (_toast != null || link == RoomLinkStatus.reconnecting)
             Positioned(
               top: 64 + inset.top + 8,
               left: 20,
               right: 20,
-              child: Center(
-                child: LiveRoomToast(message: _toast!, onTap: _hideToast),
+              // The pill is above the message, 8 apart.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (link == RoomLinkStatus.reconnecting)
+                    const LiveRoomReconnectingPill(),
+                  if (link == RoomLinkStatus.reconnecting && _toast != null)
+                    const SizedBox(height: 8),
+                  if (_toast != null)
+                    LiveRoomToast(message: _toast!, onTap: _hideToast),
+                ],
               ),
             ),
           Positioned(

@@ -879,4 +879,346 @@ void main() {
       },
     );
   });
+
+  group('a queue from the socket, and the catch-up (4.16)', () {
+    const first = 'ce69a2ce-b929-47f5-9fcd-471153bee40a';
+    const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
+    const third = 'e22ca825-aff9-4d9f-8457-e8a2df094e8a';
+
+    Future<_App> started({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.watch(_seedId);
+      await app.loaded(_seedId);
+      return app;
+    }
+
+    LiveRoomController notifier(_App app) =>
+        app.container.read(liveRoomProvider(_seedId).notifier);
+    List<String> ids(_App app) =>
+        app.room(_seedId).value!.queue.map((t) => t.id).toList();
+    List<int> scores(_App app) =>
+        app.room(_seedId).value!.queue.map((t) => t.score).toList();
+    List<int> mine(_App app) =>
+        app.room(_seedId).value!.queue.map((t) => t.myVote).toList();
+
+    /// A row of the queue, as the socket sends it (the same for everybody, so no vote).
+    QueueTrack row(String id, int score, {int myVote = 0, String? at}) {
+      return QueueTrack.fromAnswer(
+        sampleQueueRow(
+          id: id,
+          title: 'Song $id'.substring(0, 12),
+          score: score,
+          myVote: myVote,
+          addedAt: at ?? '2026-10-18T17:33:58Z',
+        ),
+      )!;
+    }
+
+    group('applyQueue', () {
+      test('the new queue takes the place of the old one', () async {
+        final app = await started();
+
+        notifier(app).applyQueue([row(second, 20), row(first, 15)]);
+
+        expect(ids(app), [second, first]);
+        expect(scores(app), [20, 15]);
+      });
+
+      test('it is ranked: the highest score first', () async {
+        final app = await started();
+
+        notifier(app).applyQueue([row(first, 5), row(second, 9)]);
+
+        expect(ids(app), [second, first]);
+      });
+
+      test('the event is kept', () async {
+        final app = await started();
+
+        notifier(app).applyQueue([row(first, 5)]);
+
+        expect(app.room(_seedId).value!.event.title, '42 School Rooftop Party');
+      });
+
+      test('an empty queue empties the room', () async {
+        final app = await started();
+
+        notifier(app).applyQueue([]);
+
+        expect(app.room(_seedId).value!.queue, isEmpty);
+      });
+
+      test(
+        'what the user voted is kept: the socket says 0 for everybody',
+        () async {
+          final backend = FakeAuthBackend()
+            ..queues[_seedId] = [
+              sampleQueueRow(),
+              sampleQueueRow(id: second, title: 'Two', score: 12, myVote: 1),
+              sampleQueueRow(id: third, title: 'Three', score: 7, myVote: -1),
+            ];
+          final app = await started(backend: backend);
+          expect(mine(app), [0, 1, -1]);
+
+          notifier(app)
+              .applyQueue([row(first, 16), row(second, 13), row(third, 6)]);
+
+          expect(scores(app), [16, 13, 6]);
+          expect(mine(app), [0, 1, -1]);
+        },
+      );
+
+      test('a song that is new has no vote of the user', () async {
+        final app = await started();
+
+        notifier(app)
+            .applyQueue([row(first, 15), row('brand-new-id', 3, myVote: 1)]);
+
+        expect(ids(app), [first, 'brand-new-id']);
+        expect(mine(app), [0, 0]);
+      });
+
+      test(
+        'a song with a vote on its way stays as it is until the answer comes',
+        () async {
+          final answer = Completer<ResponseBody>();
+          final backend = FakeAuthBackend()
+            ..voteAnswer = (options) => answer.future;
+          final app = await started(backend: backend);
+          final pending = notifier(app).vote(second);
+          await pumpEventQueue();
+          expect(scores(app), [15, 13, 7]);
+
+          // Somebody else voted for the first song; the second one shows 99 in the
+          // queue of the socket, which has not seen the vote of this phone yet.
+          notifier(app)
+              .applyQueue([row(first, 16), row(second, 99), row(third, 7)]);
+
+          expect(ids(app), [first, second, third]);
+          expect(scores(app), [16, 13, 7]);
+          expect(mine(app), [0, 1, 0]);
+          answer.complete(
+            jsonAnswer(
+              '{"track_id": "$second", "new_score": 14, "my_vote": 1}',
+              200,
+            ),
+          );
+          expect(await pending, isNull);
+          expect(scores(app), [16, 14, 7]);
+          expect(mine(app), [0, 1, 0]);
+        },
+      );
+
+      test('a song that is not on the screen is taken even while a vote of '
+          'another song runs', () async {
+        final answer = Completer<ResponseBody>();
+        final backend = FakeAuthBackend()
+          ..voteAnswer = (options) => answer.future;
+        final app = await started(backend: backend);
+        final pending = notifier(app).vote(second);
+        await pumpEventQueue();
+
+        notifier(app).applyQueue([row(first, 15), row('new-one', 1)]);
+
+        expect(ids(app), [first, 'new-one']);
+        answer.complete(
+          jsonAnswer(
+            '{"track_id": "$second", "new_score": 13, "my_vote": 1}',
+            200,
+          ),
+        );
+        await pending;
+        // The song of the vote is not in the queue any more: the answer changes nothing.
+        expect(ids(app), [first, 'new-one']);
+      });
+
+      test('it does nothing while the room is loading', () async {
+        final app = await _start();
+        app.watch(_seedId);
+        expect(app.room(_seedId).isLoading, isTrue);
+
+        notifier(app).applyQueue([row(first, 99)]);
+
+        expect(app.room(_seedId).isLoading, isTrue);
+        await app.loaded(_seedId);
+        expect(scores(app), [15, 12, 7]);
+      });
+    });
+
+    group('catchUp', () {
+      test('it reads the queue again, with the votes of the user, and no '
+          'spinner', () async {
+        final app = await started();
+        final states = <AsyncValue<LiveRoomState>>[];
+        app.container.listen(
+          liveRoomProvider(_seedId),
+          (_, next) => states.add(next),
+        );
+        app.backend.queues[_seedId] = [
+          sampleQueueRow(id: third, title: 'Three', score: 40, myVote: 1),
+          sampleQueueRow(id: first, title: 'One', score: 15),
+        ];
+
+        await notifier(app).catchUp();
+
+        expect(ids(app), [third, first]);
+        expect(scores(app), [40, 15]);
+        expect(mine(app), [1, 0]);
+        expect(app.backend.queueCalls, 2);
+        expect(states, isNotEmpty);
+        expect(states.every((state) => !state.isLoading), isTrue);
+        expect(
+          app.backend.log.last,
+          'GET events/$_seedId/queue/ Bearer access-1',
+        );
+      });
+
+      test(
+        'a song with a vote on its way stays as it is: the vote comes last',
+        () async {
+          final answer = Completer<ResponseBody>();
+          final backend = FakeAuthBackend()
+            ..voteAnswer = (options) => answer.future;
+          final app = await started(backend: backend);
+          final pending = notifier(app).vote(second);
+          await pumpEventQueue();
+
+          await notifier(app).catchUp();
+
+          expect(scores(app), [15, 13, 7]);
+          expect(mine(app), [0, 1, 0]);
+          answer.complete(
+            jsonAnswer(
+              '{"track_id": "$second", "new_score": 13, "my_vote": 1}',
+              200,
+            ),
+          );
+          await pending;
+        },
+      );
+
+      test('a problem is thrown, and the queue stays as it was', () async {
+        final app = await started();
+        app.backend.queueAnswer = (options) async => jsonAnswer('{}', 500);
+
+        await expectLater(notifier(app).catchUp(), throwsA(isA<Object>()));
+
+        expect(app.room(_seedId).hasValue, isTrue);
+        expect(scores(app), [15, 12, 7]);
+      });
+
+      test('the server is off: the problem is thrown too', () async {
+        final app = await started();
+        app.backend.queueAnswer = (options) async {
+          throw DioException.connectionError(
+            requestOptions: options,
+            reason: 'off',
+          );
+        };
+
+        await expectLater(
+          notifier(app).catchUp(),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.noNetwork,
+            ),
+          ),
+        );
+
+        expect(app.room(_seedId).hasValue, isTrue);
+      });
+
+      test('a 404 means the room is gone: the room is an error', () async {
+        final app = await started();
+        app.backend.queueAnswer = (options) async => jsonAnswer(
+          '{"detail": "No EventRoom matches the given query."}',
+          404,
+        );
+
+        await expectLater(
+          notifier(app).catchUp(),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.notFound,
+            ),
+          ),
+        );
+
+        expect(app.room(_seedId).hasError, isTrue);
+        expect(
+          ApiException.from(app.room(_seedId).error!).kind,
+          ApiErrorKind.notFound,
+        );
+      });
+
+      test('an answer that comes after *Try again* is thrown away', () async {
+        final app = await started();
+        final held = Completer<ResponseBody>();
+        var calls = 0;
+        app.backend.queueAnswer = (options) {
+          calls++;
+          if (calls == 1) return held.future;
+          return Future.value(jsonAnswer(jsonEncode(seedQueue()), 200));
+        };
+        final pending = notifier(app).catchUp();
+        await pumpEventQueue();
+
+        await notifier(app).reload();
+        held.complete(
+          jsonAnswer(jsonEncode([sampleQueueRow(id: third, score: 1)]), 200),
+        );
+        await pending;
+
+        expect(ids(app), [first, second, third]);
+        expect(scores(app), [15, 12, 7]);
+      });
+
+      test(
+        'an answer that comes after the page was closed does nothing',
+        () async {
+          final app = await _start();
+          final subscription = app.watch(_seedId);
+          await app.loaded(_seedId);
+          final held = Completer<ResponseBody>();
+          app.backend.queueAnswer = (options) => held.future;
+          final controller = notifier(app);
+          final pending = controller.catchUp();
+          await pumpEventQueue();
+
+          subscription.close();
+          await pumpEventQueue();
+          held.complete(
+            jsonAnswer(jsonEncode([sampleQueueRow(id: third, score: 1)]), 200),
+          );
+
+          await pending;
+          expect(app.container.exists(liveRoomProvider(_seedId)), isFalse);
+        },
+      );
+
+      test(
+        'a 404 after the page was closed is not written in the room',
+        () async {
+          final app = await _start();
+          final subscription = app.watch(_seedId);
+          await app.loaded(_seedId);
+          final held = Completer<ResponseBody>();
+          app.backend.queueAnswer = (options) => held.future;
+          final controller = notifier(app);
+          final pending = controller.catchUp();
+          await pumpEventQueue();
+
+          subscription.close();
+          await pumpEventQueue();
+          held.complete(jsonAnswer('{"detail": "No EventRoom matches."}', 404));
+
+          await expectLater(pending, throwsA(isA<ApiException>()));
+        },
+      );
+    });
+  });
 }

@@ -11,6 +11,7 @@ import 'package:app/features/events/live_room_header.dart';
 import 'package:app/features/events/live_room_now_card.dart';
 import 'package:app/features/events/live_room_page.dart';
 import 'package:app/features/events/live_room_queue.dart';
+import 'package:app/features/events/live_room_reconnecting_pill.dart';
 import 'package:app/features/events/live_room_suggest_button.dart';
 import 'package:app/features/events/live_room_toast.dart';
 import 'package:app/features/events/live_room_top_bar.dart';
@@ -25,6 +26,7 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_location_service.dart';
+import '../../helpers/fake_room_socket.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
@@ -51,6 +53,8 @@ Future<_Room> _open(
   void Function(FakeAuthBackend backend)? setUp,
   bool settle = true,
   FakeLocationService? fakeLocation,
+  FakeRoomSockets? sockets,
+  FakeWait? wait,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -71,6 +75,8 @@ Future<_Room> _open(
         fakeLocation ?? FakeLocationService(const GeoPoint(48.8966, 2.3184)),
       ),
     ],
+    roomSockets: sockets,
+    roomWait: wait,
   );
   return _Room(router, backend);
 }
@@ -1047,5 +1053,308 @@ void main() {
         handle.dispose();
       },
     );
+  });
+
+  group('real time (4.16)', () {
+    const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
+
+    List<String> shownTitles(WidgetTester tester) => [
+      for (final row in tester.widgetList<LiveRoomTrackRow>(
+        find.byType(LiveRoomTrackRow),
+      ))
+        row.track.title,
+    ];
+
+    List<int> shownScores(WidgetTester tester) => [
+      for (final row in tester.widgetList<LiveRoomTrackRow>(
+        find.byType(LiveRoomTrackRow),
+      ))
+        row.track.votes,
+    ];
+
+    /// The room is open and its socket is accepted.
+    Future<(_Room, FakeRoomSockets, FakeWait)> live(
+      WidgetTester tester, {
+      void Function(FakeAuthBackend backend)? setUp,
+    }) async {
+      final sockets = FakeRoomSockets();
+      final wait = FakeWait();
+      final room = await _open(
+        tester,
+        setUp: setUp,
+        sockets: sockets,
+        wait: wait,
+      );
+      sockets.last.open();
+      await tester.pump();
+      return (room, sockets, wait);
+    }
+
+    String message(List<Map<String, Object?>> rows) =>
+        jsonEncode({'type': 'QUEUE_UPDATED', 'queue': rows});
+
+    testWidgets('the page opens the socket of its room', (tester) async {
+      final sockets = FakeRoomSockets();
+      await _open(tester, sockets: sockets);
+
+      expect(sockets.sockets, hasLength(1));
+      expect(sockets.last.address.path, '/ws/events/$_seedId/');
+      expect(sockets.last.address.queryParameters, {
+        'token': fakeLogin.accessToken,
+      });
+    });
+
+    testWidgets('no pill while the socket opens, and none when it is open', (
+      tester,
+    ) async {
+      final sockets = FakeRoomSockets();
+      await _open(tester, sockets: sockets);
+      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+
+      sockets.last.open();
+      await tester.pump();
+
+      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+    });
+
+    testWidgets('a room that cannot be loaded has no socket and no pill', (
+      tester,
+    ) async {
+      final sockets = FakeRoomSockets();
+      await _open(
+        tester,
+        location: '/events/unknown-room-id',
+        sockets: sockets,
+      );
+
+      expect(sockets.sockets, isEmpty);
+      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+      expect(find.byType(AppBanner), findsOneWidget);
+    });
+
+    testWidgets('a new queue from the socket changes the page by itself', (
+      tester,
+    ) async {
+      final (_, sockets, _) = await live(tester);
+      expect(shownTitles(tester), [
+        'Harder, Better, Faster, Stronger',
+        'One More Time',
+        'Around the World',
+      ]);
+
+      sockets.last.receive(
+        message([
+          sampleQueueRow(),
+          sampleQueueRow(id: second, title: 'One More Time', score: 40),
+          sampleQueueRow(
+            id: 'e22ca825-aff9-4d9f-8457-e8a2df094e8a',
+            title: 'Around the World',
+            score: 7,
+          ),
+        ]),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(shownTitles(tester), [
+        'One More Time',
+        'Harder, Better, Faster, Stronger',
+        'Around the World',
+      ]);
+      expect(shownScores(tester), [40, 15, 7]);
+      // The big card shows the new first song, and NEXT is on its row.
+      expect(
+        tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title,
+        'One More Time',
+      );
+    });
+
+    testWidgets('a song that somebody suggested appears in the list', (
+      tester,
+    ) async {
+      final (_, sockets, _) = await live(tester);
+
+      sockets.last.receive(
+        message([
+          ...seedQueue(),
+          sampleQueueRow(id: 'zzz', title: 'Fresh Song', score: 0),
+        ]),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(shownTitles(tester).last, 'Fresh Song');
+      expect(find.byType(LiveRoomTrackRow), findsNWidgets(4));
+    });
+
+    testWidgets('my own vote stays mine when the queue comes by the socket', (
+      tester,
+    ) async {
+      final (_, sockets, _) = await live(tester);
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<LiveRoomTrackRow>(find.byType(LiveRoomTrackRow).at(1))
+            .track
+            .isMine,
+        isTrue,
+      );
+
+      // Somebody else voted too: the socket says 14 and nothing about my vote.
+      sockets.last.receive(
+        message([
+          sampleQueueRow(),
+          sampleQueueRow(id: second, title: 'One More Time', score: 14),
+          sampleQueueRow(
+            id: 'e22ca825-aff9-4d9f-8457-e8a2df094e8a',
+            title: 'Around the World',
+            score: 7,
+          ),
+        ]),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final row = tester.widget<LiveRoomTrackRow>(
+        find.byType(LiveRoomTrackRow).at(1),
+      );
+      expect(row.track.votes, 14);
+      expect(row.track.isMine, isTrue);
+    });
+
+    testWidgets(
+      'a lost socket shows the pill under the bar, in the middle; the room '
+      'stays',
+      (tester) async {
+        final (_, sockets, _) = await live(tester);
+
+        sockets.last.lose();
+        await tester.pump();
+        await tester.pump();
+
+        final pill = find.byType(LiveRoomReconnectingPill);
+        expect(pill, findsOneWidget);
+        // 64 for the bar, then 8.
+        expect(tester.getTopLeft(pill).dy, 64 + 8);
+        expect(tester.getCenter(pill).dx, 195);
+        expect(tester.getSize(pill), const Size(166, 36));
+        expect(find.byType(LiveRoomTrackRow), findsNWidgets(3));
+        expect(find.text('Reconnecting…'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a socket that is refused shows the pill too', (tester) async {
+      final sockets = FakeRoomSockets();
+      await _open(tester, sockets: sockets);
+
+      sockets.last.refuse();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(LiveRoomReconnectingPill), findsOneWidget);
+    });
+
+    testWidgets(
+      'the pill goes away when the socket is open again, and what was missed '
+      'is there',
+      (tester) async {
+        final (room, sockets, wait) = await live(tester);
+        sockets.last.lose();
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(LiveRoomReconnectingPill), findsOneWidget);
+        // While it was lost somebody gave 30 votes to the second song.
+        room.backend.queues[_seedId] = [
+          sampleQueueRow(id: second, title: 'One More Time', score: 42),
+          sampleQueueRow(),
+        ];
+
+        wait.finish(const Duration(seconds: 1));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(sockets.sockets, hasLength(2));
+        expect(find.byType(LiveRoomReconnectingPill), findsOneWidget);
+        sockets.last.open();
+        await tester.pump();
+
+        expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+        expect(shownTitles(tester), [
+          'One More Time',
+          'Harder, Better, Faster, Stronger',
+        ]);
+        expect(shownScores(tester), [42, 15]);
+      },
+    );
+
+    testWidgets('the pill is above the message, 8 apart', (tester) async {
+      final (_, sockets, _) = await live(
+        tester,
+        setUp: (backend) => backend.voteAnswer = (options) async => jsonAnswer(
+          '{"error": "You are outside the event perimeter (120m away, max allowed 50m)."}',
+          403,
+        ),
+      );
+      sockets.last.lose();
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.text('12'));
+      // `pumpAndSettle` would wait for ever: the loader of the pill turns all the time.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final pill = tester.getRect(find.byType(LiveRoomReconnectingPill));
+      final toast = tester.getRect(find.byType(LiveRoomToast));
+      expect(pill.top, 72);
+      expect(toast.top, pill.bottom + 8);
+      expect(toast.center.dx, 195);
+      await tester.pump(LiveRoomPage.toastTime);
+    });
+
+    testWidgets(
+      'the pill and the message take only their own room: the page below stays '
+      'free',
+      (tester) async {
+        final (_, sockets, _) = await live(tester);
+        sockets.last.lose();
+        await tester.pump();
+        await tester.pump();
+
+        final column = find.ancestor(
+          of: find.byType(LiveRoomReconnectingPill),
+          matching: find.byType(Column),
+        );
+        expect(tester.getSize(column.first).height, 36);
+      },
+    );
+
+    testWidgets('a message alone is where it was: 8 under the bar', (
+      tester,
+    ) async {
+      final (_, _, _) = await live(
+        tester,
+        setUp: (backend) => backend.voteAnswer = (options) async => jsonAnswer(
+          '{"error": "You are outside the event perimeter (120m away, max allowed 50m)."}',
+          403,
+        ),
+      );
+
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(find.byType(LiveRoomToast)).top, 72);
+      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+      await tester.pump(LiveRoomPage.toastTime);
+    });
+
+    testWidgets('the socket is closed when the page is closed', (tester) async {
+      final (room, sockets, _) = await live(tester);
+
+      room.router.go(AppRoutes.events);
+      await tester.pumpAndSettle();
+
+      expect(sockets.last.closed, isTrue);
+    });
   });
 }

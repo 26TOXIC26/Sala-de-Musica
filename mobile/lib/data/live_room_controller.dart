@@ -157,6 +157,67 @@ class LiveRoomController extends AsyncNotifier<LiveRoomState> {
     }
   }
 
+  /// Puts a queue that came from elsewhere in the room: ranked, and without losing what
+  /// only this phone knows.
+  ///
+  /// - A song that has a vote **on its way** stays as it is (the answer of that vote
+  ///   comes soon and is the right one).
+  /// - [keepMyVotes]: the socket sends the same queue to everybody, so `my_vote` is 0 in
+  ///   it; what the user voted is taken from the queue that is on the screen (a new song
+  ///   has no vote). `GET events/{id}/queue/` knows the votes of the user, so a queue
+  ///   that comes from it is used as it is.
+  ///
+  /// Does nothing when the room is not loaded.
+  void _replaceQueue(List<QueueTrack> incoming, {required bool keepMyVotes}) {
+    final current = state.value;
+    if (current == null) return;
+    final onScreen = {for (final track in current.queue) track.id: track};
+    state = AsyncData(
+      LiveRoomState(
+        event: current.event,
+        queue: rankQueue([
+          for (final row in incoming)
+            if (_voting.contains(row.id) && onScreen.containsKey(row.id))
+              onScreen[row.id]!
+            else if (keepMyVotes)
+              row.withVote(
+                score: row.score,
+                myVote: onScreen[row.id]?.myVote ?? 0,
+              )
+            else
+              row,
+        ]),
+      ),
+    );
+  }
+
+  /// The queue that the socket of the room sent (`QUEUE_UPDATED`): somebody voted or
+  /// suggested a song. It takes the place of the queue on the screen.
+  void applyQueue(List<QueueTrack> queue) =>
+      _replaceQueue(queue, keepMyVotes: true);
+
+  /// Reads the queue again from the backend, **without** the spinner: after the socket
+  /// was lost, the changes of that time were never sent, and this brings them (and the
+  /// votes of the user). It throws the problem when the backend does not answer. When
+  /// the room is gone (a 404: it was deleted, or the user cannot see it any more) the
+  /// room becomes an error, and the page shows the banner.
+  Future<void> catchUp() async {
+    final load = _loads;
+    final List<QueueTrack> queue;
+    try {
+      queue = await ref.read(eventsRepositoryProvider).fetchQueue(eventId);
+    } catch (error, stackTrace) {
+      if (ref.mounted &&
+          load == _loads &&
+          ApiException.from(error).kind == ApiErrorKind.notFound) {
+        state = AsyncError(error, stackTrace);
+      }
+      rethrow;
+    }
+    if (!ref.mounted || load != _loads) return;
+    _replaceQueue(queue, keepMyVotes: false);
+  }
+
   /// Loads the room again (the button *Try again*).
   Future<void> reload() async {
     _loads++;
