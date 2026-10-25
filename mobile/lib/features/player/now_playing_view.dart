@@ -1,12 +1,10 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/frosted_top_bar.dart';
 import '../../shared/widgets/track_artwork.dart';
 import 'playback_controls.dart';
 import 'playback_timeline.dart';
@@ -201,52 +199,13 @@ class NowPlayingView extends StatelessWidget {
             top: 0,
             left: 0,
             right: 0,
-            child: _Header(onClose: onClose, onProfile: onProfile),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The header: 64 high (and the notch), the page color at 85% over a blur, a shadow
-/// under it. The page scrolls under it. Figma: `1:2080`.
-class _Header extends StatelessWidget {
-  const _Header({required this.onClose, required this.onProfile});
-
-  final VoidCallback onClose;
-  final VoidCallback? onProfile;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      // The shadow is outside of the clip below, so the clip does not cut it.
-      decoration: BoxDecoration(boxShadow: AppShadows.playerHeader),
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: ColoredBox(
-            color: AppColors.backgroundPage.withValues(alpha: 0.85),
-            child: SafeArea(
-              bottom: false,
-              child: AppTopBar(
-                title: 'Now Playing',
-                // Figma: Plus Jakarta Sans SemiBold 18, a line of 24, spacing -0.09.
-                titleStyle: AppText.title18.copyWith(
-                  height: 24 / 18,
-                  letterSpacing: -0.09,
-                ),
-                // The arrow points down: the page goes back down to where it came from.
-                backIconAsset: 'assets/icons/chevron_down.svg',
-                backLabel: 'Close',
-                onBack: onClose,
-                trailing: onProfile == null
-                    ? null
-                    : TopBarProfileButton(onPressed: onProfile!),
-              ),
+            child: FrostedTopBar(
+              title: 'Now Playing',
+              onClose: onClose,
+              onProfile: onProfile,
             ),
           ),
-        ),
+        ],
       ),
     );
   }

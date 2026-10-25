@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -75,7 +75,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.3 | Location helper (geolocator) | `72627cb` | 2288 (w 89 f backend) |
 | 4.4 | Events look (top) | `190fb4f` | 2326 (w 89 f backend) |
 | 4.5 | Events look (cards) | `d374591` | 2428 (w 89 f backend) |
-| 4.6 | Events live (l-backend) | «4.6 Events live» (chof `git log`) | 2573 (w 89 f backend) |
+| 4.6 | Events live (l-backend) | `15cff62` | 2573 (w 89 f backend) |
+| 4.7 | Create Room 1: l-hawiya dyal l-room (look) | «4.7 Create Room 1 identity» (chof `git log`) | 2632 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2356,6 +2357,31 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.7: Create Room 1, l-hawiya dyal l-room (title w description)
+
+**Chno bghina**: page jdida `/events/create` (Create Room, l-merhala 1 mn 2): foq dyalha kif f Figma (`1:1098`): l-header, satr "STEP 1 OF 2", w l-bloc **Room Identity** (smiya dyal l-session w l-wasf). **L-looks ghir**: ma-kat-sift walou w ma-katchecki walou (hadchi f 4.10).
+
+**Achno tzad**
+- Route `/events/create` (bla bottom bar, kat-tla3 mn t7t b7al Now Playing). Ma-kayn hta zorr kay-7ellha db: kat-t7ell b l-adresse; zorr *Create Room* dyal Home ghadi y-dfe3ha mn ba3d.
+- `FrostedTopBar`: l-header dyal Now Playing **tnqel l blasa mocht-raka** (`shared/widgets`) bach jouj dyal s-safahat y-st3mlo nfs l-wa7ed: 64 3la l-3ali, loun l-page b 85 f l-mya foq blur, sahm l t7t li kay-sedd, `MUSIC ROOM` w smiyt s-safha, w zorr l-profile.
+- `CreateRoomStepBar`: `STEP 1 OF 2` + "Room Details & Voting Rules" + barra sghira (nss mmlouya).
+- `RoomIdentitySection`: l-3enwan *Room Identity* b waveform cyan, l-7aql *Session Title* b qalam sghir, w l-mintiqa *Atmosphere & Queue Etiquette* (sa3a 2 s-tour, tkbar hta 6).
+- `AppTextField` 3and jouj khyarat jdad (mtfyyin b default, f s-safahat l-khra ma-tbddl walou): `dense` (look dyal had l-form) w `trailingIconAsset` (l-qalam).
+- **Ma-rsmnahach**: *Visual Persona & Sleeve* (s-swar w *Upload Custom*) 7it l-event ma-3ndo tswira f l-backend. L-title 200 7arf (7ad dyal l-backend).
+- Tests: **2632** (men 2573): 59 jdad. Kssra: **130**, kolhom tfshlo 3ada **13** li ma-kay-bddlo walou f l-chacha.
+
+**Kifach tchecki**
+1. `make mobile-run` (Chrome), login b alice, w kteb `localhost:5000/events/create` f l-adresse (l-port howa dyalek).
+2. Qarn b Figma `1:1098` (l-foq): l-header, STEP, Room Identity, l-3enwan w l-wasf. Kteb f l-jouj. Dghet 3la sahm (l-foq) → kat-rj3 l tab **Events**.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **28 mn 28**, b nfs l-kteba dyal Figma): kol text w zorr f blastu, l-alwan b7al b7al (l-header, l-step, l-3enwan, l-7aql, l-mintiqa: farq 4 l 12 mn 255), l-jouj kay-9blo l-kteba w l-wasf kay-tkber l 2 s-tour, sahm kay-rj3 l Events w zorr l-profile kay-7ell Profile.
+
+**Kelmat jdad**
+- **frosted**: header m3a blur: mn lor kaydouz l-page w tban mchwcha.
+- **dense**: kthafa: dkhl chwiya mn l-7ajat (l-label, l-padding).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2429,7 +2455,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `72627cb` | 4.3 Location helper |
 | `190fb4f` | 4.4 Events look (top) |
 | `d374591` | 4.5 Events look (cards) |
-| (had l-commit) | 4.6 Events live |
+| `15cff62` | 4.6 Events live |
+| (had l-commit) | 4.7 Create Room 1 identity |
 
 ---
 

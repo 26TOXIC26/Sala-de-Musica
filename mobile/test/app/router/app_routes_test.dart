@@ -32,4 +32,11 @@ void main() {
       expect(AppRoutes.friends, '/profile/friends');
     });
   });
+
+  group('Create Room (4.7)', () {
+    test('has its own address, /events/create, under the Events tab', () {
+      expect(AppRoutes.createRoom, '/events/create');
+      expect(AppRoutes.createRoom, startsWith('${AppRoutes.events}/'));
+    });
+  });
 }

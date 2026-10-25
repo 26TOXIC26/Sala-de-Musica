@@ -1247,4 +1247,207 @@ void main() {
       expect(icons.single, contains('eye'));
     });
   });
+
+  group(
+    'the dense look and the trailing icon (Create Room, mini phase 4.7)',
+    () {
+      testWidgets('a dense label has a line of 16, a tracking of 0.24, and 2 '
+          'pixels more on the left', (tester) async {
+        await tester.pumpWidget(
+          _page(const AppTextField(label: 'Session Title', dense: true)),
+        );
+
+        final label = tester.getRect(find.text('Session Title'));
+        expect(label.left, 2);
+        expect(label.height, 16);
+        final style = tester.widget<Text>(find.text('Session Title')).style!;
+        expect(style.letterSpacing, 0.24);
+        expect(style.height, closeTo(16 / 12, 0.001));
+        // The box is still 6 under the label and 48 high.
+        final box = tester.getRect(_box());
+        expect(box.top - label.bottom, 6);
+        expect(box.height, 48);
+      });
+
+      testWidgets('a label that is not dense keeps its line of 18 and no '
+          'tracking', (tester) async {
+        await tester.pumpWidget(
+          _page(const AppTextField(label: 'Session Title')),
+        );
+
+        expect(tester.getRect(find.text('Session Title')).left, 0);
+        expect(tester.getRect(find.text('Session Title')).height, 18);
+        expect(
+          tester.widget<Text>(find.text('Session Title')).style!.letterSpacing,
+          0,
+        );
+      });
+
+      testWidgets('a dense text area is 72 high with two lines: 14 around the '
+          'text, no minimum of 94', (tester) async {
+        await tester.pumpWidget(
+          _page(const AppTextField(dense: true, minLines: 2, maxLines: 6)),
+        );
+
+        expect(tester.getRect(_box()).height, 72);
+        final text = tester.getRect(find.byType(EditableText));
+        expect(text.left, 14);
+        expect(text.top, 14);
+      });
+
+      testWidgets('a text area that is not dense is still at least 94 high', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _page(const AppTextField(minLines: 2, maxLines: 6)),
+        );
+
+        expect(tester.getRect(_box()).height, 94);
+      });
+
+      testWidgets('a dense text area grows with its text, up to maxLines', (
+        tester,
+      ) async {
+        final controller = TextEditingController(
+          text: List.filled(10, 'line').join('\n'),
+        );
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _page(
+            AppTextField(
+              controller: controller,
+              dense: true,
+              minLines: 2,
+              maxLines: 4,
+            ),
+          ),
+        );
+
+        // 4 lines of 22 and 14 above and under.
+        expect(tester.getRect(_box()).height, 4 * 22 + 28);
+      });
+
+      testWidgets(
+        'the trailing icon: 13.5, 14 from the edge, 40 from the end of '
+        'the text',
+        (tester) async {
+          await tester.pumpWidget(
+            _page(
+              const AppTextField(
+                hintText: 'x',
+                trailingIconAsset: 'assets/icons/pencil_14.svg',
+              ),
+            ),
+          );
+
+          final icon = tester.getRect(find.byType(SvgPicture));
+          expect(icon.width, 13.5);
+          expect(icon.height, 13.5);
+          expect(350 - icon.right, 14);
+          // 15 from the top of the box (Figma), a little over the middle (24).
+          expect(icon.top, 15);
+          // The text ends 40 from the edge.
+          expect(350 - tester.getRect(find.byType(EditableText)).right, 40);
+        },
+      );
+
+      testWidgets(
+        'the icon is soft and does not take taps: a tap on it puts the '
+        'cursor in the box',
+        (tester) async {
+          await tester.pumpWidget(
+            _page(
+              const AppTextField(
+                trailingIconAsset: 'assets/icons/pencil_14.svg',
+              ),
+            ),
+          );
+
+          final picture = tester.widget<SvgPicture>(find.byType(SvgPicture));
+          expect(
+            picture.colorFilter,
+            const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+          );
+          await tester.tap(find.byType(SvgPicture));
+          await tester.pump();
+
+          expect(
+            tester
+                .widget<EditableText>(find.byType(EditableText))
+                .focusNode
+                .hasFocus,
+            isTrue,
+          );
+        },
+      );
+
+      testWidgets('a screen reader does not hear the icon', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _page(
+            const AppTextField(
+              label: 'Session Title',
+              trailingIconAsset: 'assets/icons/pencil_14.svg',
+            ),
+          ),
+        );
+
+        expect(
+          find.bySemanticsLabel(RegExp('pencil', caseSensitive: false)),
+          findsNothing,
+        );
+        handle.dispose();
+      });
+
+      testWidgets('an x (clearable) wins over the icon when there is text', (
+        tester,
+      ) async {
+        final controller = TextEditingController(text: 'abc');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _page(
+            AppTextField(
+              controller: controller,
+              clearable: true,
+              trailingIconAsset: 'assets/icons/pencil_14.svg',
+            ),
+          ),
+        );
+
+        final assets = [
+          for (final picture in tester.widgetList<SvgPicture>(
+            find.byType(SvgPicture),
+          ))
+            (picture.bytesLoader as SvgAssetLoader).assetName,
+        ];
+        expect(assets, ['assets/icons/x_16.svg']);
+      });
+
+      testWidgets('with no text a clearable field shows the icon', (
+        tester,
+      ) async {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _page(
+            AppTextField(
+              controller: controller,
+              clearable: true,
+              trailingIconAsset: 'assets/icons/pencil_14.svg',
+            ),
+          ),
+        );
+
+        expect(find.byType(SvgPicture), findsOneWidget);
+      });
+
+      testWidgets('a field with no icon ends its text 14 from the edge, like '
+          'before', (tester) async {
+        await tester.pumpWidget(_page(const AppTextField(hintText: 'x')));
+
+        expect(find.byType(SvgPicture), findsNothing);
+        expect(350 - tester.getRect(find.byType(EditableText)).right, 14);
+      });
+    },
+  );
 }

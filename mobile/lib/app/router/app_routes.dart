@@ -29,6 +29,11 @@ class AppRoutes {
   static const String playlists = '/playlists';
   static const String profile = '/profile';
 
+  /// The Create Room page (step 1 of 2): the title, the description, the time and
+  /// the place, and the voting rules of a new event. Not a tab: it covers the whole
+  /// screen (and the bottom bar), and comes up from the bottom like Now Playing.
+  static const String createRoom = '/events/create';
+
   /// The Edit profile page: change the name, the picture, the 3 texts and the
   /// genres. Not a tab: it covers the whole screen (and the bottom bar).
   static const String editProfile = '/profile/edit';

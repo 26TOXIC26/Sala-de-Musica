@@ -55,6 +55,8 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.isLocked = false,
     this.leadingIconAsset,
+    this.trailingIconAsset,
+    this.dense = false,
     this.clearable = false,
     this.minLines = 1,
     this.maxLines = 1,
@@ -129,6 +131,20 @@ class AppTextField extends StatefulWidget {
   /// magnifier of a search box (Figma: the variant *Search friends*, 18 pixels, 16
   /// from the edge, 10 before the text). Only a field of one line has it.
   final String? leadingIconAsset;
+
+  /// An SVG file of `assets/icons` shown inside the box, on the right, after the
+  /// text: the small pencil of the title of *Create Room* (Figma: 13.5 pixels, 14
+  /// from the edge, 15 from the top, 12.5 from the text, so the text ends 40 from the
+  /// edge). It only decorates: it does not take taps. Only a field of one line has
+  /// it, and an eye, an action, a lock or an x (which are things to tap) win over
+  /// it.
+  final String? trailingIconAsset;
+
+  /// `true`: the denser look of the form of *Create Room*. The [label] has a line of
+  /// 16 (not 18), a tracking of 0.24 and 2 pixels more on the left; a text area has
+  /// 14 pixels around its text (not 16, 12, 14, 12) and no minimum height (it is as
+  /// high as its [minLines] lines of text, and grows up to [maxLines]).
+  final bool dense;
 
   /// `true`: a small x (Figma: 16 pixels, 16 from the edge) shows on the right
   /// while the box has some text. A tap on it empties the box, calls [onChanged]
@@ -260,10 +276,18 @@ class _AppTextFieldState extends State<AppTextField> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.label != null) ...[
-            // Figma: Body/12/Medium — 18, in the soft text color.
-            Text(
-              widget.label!,
-              style: AppText.body12Medium.copyWith(color: AppColors.textSoft),
+            // Figma: Body/12/Medium — 18, in the soft text color. The dense look
+            // (Create Room): a line of 16, a tracking of 0.24, 2 pixels in.
+            Padding(
+              padding: EdgeInsets.only(left: widget.dense ? 2 : 0),
+              child: Text(
+                widget.label!,
+                style: AppText.body12Medium.copyWith(
+                  color: AppColors.textSoft,
+                  height: widget.dense ? 16 / 12 : null,
+                  letterSpacing: widget.dense ? 0.24 : null,
+                ),
+              ),
             ),
             const SizedBox(height: 6),
           ],
@@ -370,6 +394,29 @@ class _AppTextFieldState extends State<AppTextField> {
             )
           else if (widget.clearable && widget.controller!.text.isNotEmpty)
             _buildClear()
+          else if (widget.trailingIconAsset != null)
+            // Figma: 12.5 pixels from the text, an icon of 13.5, 14 to the edge, 15
+            // from the top of the box (so a little over the middle, not in it).
+            Padding(
+              padding: const EdgeInsets.only(left: 12.5, right: 14),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 15),
+                  child: ExcludeSemantics(
+                    child: SvgPicture.asset(
+                      widget.trailingIconAsset!,
+                      width: 13.5,
+                      height: 13.5,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.textSoft,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
           else
             // Figma: 14 pixels on the right of the text.
             const SizedBox(width: 14),
@@ -383,9 +430,11 @@ class _AppTextFieldState extends State<AppTextField> {
   /// right. The text starts at the top and the box grows with it.
   Widget _buildTextArea() {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 94),
+      constraints: BoxConstraints(minHeight: widget.dense ? 0 : 94),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        padding: widget.dense
+            ? const EdgeInsets.all(14)
+            : const EdgeInsets.fromLTRB(16, 12, 14, 12),
         child: _buildTextField(),
       ),
     );
