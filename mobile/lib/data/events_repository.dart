@@ -118,6 +118,21 @@ class EventsRepository {
     return row;
   }
 
+  /// Invites a person to an event: `POST events/{eventId}/invite/` with `{user_id}`. Only
+  /// the host may do it (the backend answers 403 *Only the event host can send invites.*
+  /// to anybody else), and inviting the same person twice is fine (nothing is added the
+  /// second time). A problem is an `ApiException` with the sentence of the backend.
+  Future<void> invite(String eventId, String userId) async {
+    try {
+      await _dio.post<Object?>(
+        'events/$eventId/invite/',
+        data: {'user_id': userId},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   /// Creates an event room: `POST events/`. The user becomes the host. Gives the
   /// new event (the backend answers 201 with it), so the caller has its id. A bad
   /// value (a 400) throws an [ApiException] with the sentence of the backend.

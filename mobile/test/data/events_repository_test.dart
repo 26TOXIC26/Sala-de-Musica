@@ -593,4 +593,79 @@ void main() {
       );
     });
   });
+
+  group('invite (4.18)', () {
+    test('asks POST events/{id}/invite/ with the user_id', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(
+          '{"message": "Bob Dylan has been invited to the event."}',
+          200,
+        ),
+      );
+
+      await _repositoryWith(adapter).invite('e1', 'u-bob');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/events/e1/invite/',
+      );
+      expect(request.data, {'user_id': 'u-bob'});
+    });
+
+    test('a refusal (403, not the host) is thrown with the sentence of the backend', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(
+          403,
+          '{"error": "Only the event host can send invites."}',
+        ),
+      );
+
+      await expectLater(
+        repository.invite('e1', 'u-bob'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'Only the event host can send invites.',
+              ),
+        ),
+      );
+    });
+
+    test('an event or a person that is not there (404) is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(404, '{"detail": "Not found."}'),
+      );
+
+      await expectLater(
+        repository.invite('e1', 'u-nobody'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('a server that is off is thrown as no network', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      await expectLater(
+        repository.invite('e1', 'u-bob'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }

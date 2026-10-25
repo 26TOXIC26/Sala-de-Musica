@@ -10,12 +10,15 @@ import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../data/live_room_controller.dart';
 import '../../data/live_room_link.dart';
+import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
 import 'live_room_data.dart';
+import 'invite_friends_sheet.dart';
 import 'live_room_header.dart';
+import 'live_room_invite_button.dart';
 import 'live_room_now_card.dart';
 import 'live_room_queue.dart';
 import 'live_room_reconnecting_pill.dart';
@@ -48,6 +51,12 @@ import 'live_room_top_bar.dart';
 /// added, and one that somebody suggested a moment ago gets the warning banner *This track
 /// is already in the queue*. The heart and the play button do nothing yet: 4.19 plays the
 /// preview.
+///
+/// **The host can invite friends** (4.18): in a room that needs invitations (a private room,
+/// or one where only invited people vote) the host sees a second button, *Invite*, next to
+/// *Suggest a track* (Figma has a button of the same size there); it opens the sheet *Invite
+/// friends* ([InviteFriendsHost]), and a message under the bar says how many friends were
+/// invited.
 ///
 /// **It follows the other users in real time** (4.16, see [LiveRoomLink]): the page keeps
 /// the socket of the room open, and when somebody votes or suggests a song the queue is
@@ -85,6 +94,9 @@ class LiveRoomPage extends ConsumerStatefulWidget {
 class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   /// The message under the bar, or `null`.
   String? _toast;
+
+  /// Is the message a problem (a red dot) or good news (a cyan dot)?
+  bool _toastIsError = true;
   Timer? _timer;
 
   String get eventId => widget.eventId;
@@ -104,9 +116,12 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   }
 
   /// Shows a message for a few seconds (a new one takes the place of the old one).
-  void _showToast(String message) {
+  void _showToast(String message, {bool isError = true}) {
     _timer?.cancel();
-    setState(() => _toast = message);
+    setState(() {
+      _toast = message;
+      _toastIsError = isError;
+    });
     _timer = Timer(LiveRoomPage.toastTime, _hideToast);
   }
 
@@ -138,6 +153,24 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     );
   }
 
+  /// *Invite*: the sheet *Invite friends* opens. When invitations were sent, a message
+  /// under the bar says how many.
+  Future<void> _invite() async {
+    final room = ref.read(liveRoomProvider(eventId)).value;
+    if (room == null) return;
+    final invited = await showInviteFriendsSheet(
+      context,
+      eventId: eventId,
+      isPrivate: !room.event.isPublic,
+    );
+    if (invited != null && invited > 0 && mounted) {
+      _showToast(
+        invited == 1 ? 'Invited 1 friend.' : 'Invited $invited friends.',
+        isError: false,
+      );
+    }
+  }
+
   /// A tap on the vote button of a song.
   Future<void> _vote(String rowId) async {
     final message = await ref
@@ -150,6 +183,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   Widget build(BuildContext context) {
     final room = ref.watch(liveRoomProvider(eventId));
     final link = ref.watch(liveRoomLinkProvider(eventId));
+    final myId = ref.watch(myProfileProvider.select((p) => p.value?.id));
     final now = ref.watch(clockProvider)();
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
@@ -161,6 +195,15 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                 data: LiveRoomData.fromRoom(state.event, state.queue, now: now),
                 onVote: _vote,
                 onSuggest: _suggest,
+                // Only the host can invite (the backend refuses anybody else), and only
+                // a room that needs invitations has a use for it.
+                onInvite:
+                    myId != null &&
+                        state.event.creatorId == myId &&
+                        (!state.event.isPublic ||
+                            state.event.requiresInviteLicense)
+                    ? _invite
+                    : null,
               ),
               loading: () => Padding(
                 padding: EdgeInsets.only(top: 64 + inset.top),
@@ -200,7 +243,11 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                   if (link == RoomLinkStatus.reconnecting && _toast != null)
                     const SizedBox(height: 8),
                   if (_toast != null)
-                    LiveRoomToast(message: _toast!, onTap: _hideToast),
+                    LiveRoomToast(
+                      message: _toast!,
+                      isError: _toastIsError,
+                      onTap: _hideToast,
+                    ),
                 ],
               ),
             ),
@@ -222,9 +269,13 @@ class _Room extends StatelessWidget {
     required this.data,
     required this.onVote,
     required this.onSuggest,
+    this.onInvite,
   });
 
   final LiveRoomData data;
+
+  /// A tap on *Invite*. `null`: the user cannot invite, and there is no button.
+  final VoidCallback? onInvite;
 
   /// A tap on *Suggest a track*.
   final VoidCallback onSuggest;
@@ -270,7 +321,22 @@ class _Room extends StatelessWidget {
           ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: LiveRoomSuggestButton(onPressed: onSuggest),
+            // Figma: *Suggest a track* and a second button, 8 apart; the second one is
+            // 129.67 wide.
+            child: onInvite == null
+                ? LiveRoomSuggestButton(onPressed: onSuggest)
+                : Row(
+                    children: [
+                      Expanded(
+                        child: LiveRoomSuggestButton(onPressed: onSuggest),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: LiveRoomInviteButton.width,
+                        child: LiveRoomInviteButton(onPressed: onInvite),
+                      ),
+                    ],
+                  ),
           ),
           const SizedBox(height: 24),
           Padding(

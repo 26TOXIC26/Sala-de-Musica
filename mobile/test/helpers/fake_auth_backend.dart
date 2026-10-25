@@ -461,6 +461,12 @@ class FakeAuthBackend {
   /// Changes how `POST events/{id}/tracks/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? suggestAnswer;
 
+  /// The people that `POST events/{id}/invite/` received, in order: `{user_id, event}`.
+  final List<Map<String, Object?>> invites = [];
+
+  /// Changes how `POST events/{id}/invite/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? inviteAnswer;
+
   /// The texts that `GET users/search/?q=` received, in order.
   final List<String> searches = [];
 
@@ -784,6 +790,47 @@ class FakeAuthBackend {
       );
       queue.add(row);
       return jsonAnswer(jsonEncode(row), 201);
+    }
+
+    // An invitation: `POST events/{id}/invite/`. Like the real backend: 404 for an event
+    // that is not in the list, 403 when the user is not the host (the host is the
+    // `creator` of the event), 400 when `user_id` is missing, and 200 with a message.
+    final invitePath = RegExp(r'^events/([^/]+)/invite/$')
+        .firstMatch(options.path);
+    if (invitePath != null && options.method == 'POST') {
+      final eventId = invitePath.group(1)!;
+      final body = Map<String, Object?>.of(
+        options.data as Map<String, Object?>,
+      );
+      invites.add({...body, 'event': eventId});
+      if (inviteAnswer != null) return inviteAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = events.where((event) => event['id'] == eventId).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No EventRoom matches the given query."}',
+          404,
+        );
+      }
+      if (found.first['creator'] != profile['id']) {
+        return jsonAnswer(
+          '{"error": "Only the event host can send invites."}',
+          403,
+        );
+      }
+      if ('${body['user_id'] ?? ''}'.isEmpty) {
+        return jsonAnswer('{"user_id": ["This field is required."]}', 400);
+      }
+      return jsonAnswer(
+        '{"message": "${body['user_id']} has been invited to the event."}',
+        200,
+      );
     }
 
     // A new room: `POST events/`, a good access token needed.

@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/core/clock/clock.dart';
 import 'package:app/core/location/distance.dart';
 import 'package:app/core/location/location_service.dart';
 import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/events_page.dart';
+import 'package:app/features/events/invite_friend_row.dart';
 import 'package:app/features/events/live_room_header.dart';
+import 'package:app/features/events/live_room_invite_button.dart';
 import 'package:app/features/events/live_room_now_card.dart';
 import 'package:app/features/events/live_room_page.dart';
 import 'package:app/features/events/live_room_queue.dart';
@@ -16,7 +19,9 @@ import 'package:app/features/events/live_room_suggest_button.dart';
 import 'package:app/features/events/live_room_toast.dart';
 import 'package:app/features/events/live_room_top_bar.dart';
 import 'package:app/shared/widgets/app_banner.dart';
+import 'package:app/shared/widgets/app_bottom_sheet.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
+import 'package:app/shared/widgets/primary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1521,6 +1526,612 @@ void main() {
 
       expect(find.text('No songs yet'), findsNothing);
       expect(shownTitles(tester), ['Get Lucky']);
+    });
+  });
+
+  group('invite friends (4.18)', () {
+    const meId = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
+
+    /// A room that the user hosts and that needs invitations (private by default).
+    Future<_Room> openHost(
+      WidgetTester tester, {
+      bool isPublic = false,
+      bool inviteLicense = false,
+      String creator = meId,
+      Size size = const Size(390, 1400),
+      void Function(FakeAuthBackend backend)? setUp,
+    }) {
+      return _open(
+        tester,
+        size: size,
+        setUp: (backend) {
+          backend.events = [
+            sampleEvent(
+              isPublic: isPublic,
+              requiresInviteLicense: inviteLicense,
+              creator: creator,
+            ),
+          ];
+          setUp?.call(backend);
+        },
+      );
+    }
+
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.text('Invite'));
+      await tester.pumpAndSettle();
+    }
+
+    /// A tap on the page above the sheet (the dark part) closes it.
+    Future<void> closeSheet(WidgetTester tester) async {
+      await tester.tapAt(const Offset(195, 20));
+      await tester.pumpAndSettle();
+    }
+
+    Color dotColor(WidgetTester tester) {
+      final dot = find.descendant(
+        of: find.byType(LiveRoomToast),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+        ),
+      );
+      return (tester.widget<DecoratedBox>(dot).decoration as BoxDecoration)
+          .color!;
+    }
+
+    List<bool> checks(WidgetTester tester) => [
+      for (final row in tester.widgetList<InviteFriendRow>(
+        find.byType(InviteFriendRow),
+      ))
+        row.selected,
+    ];
+
+    testWidgets('the host of a private room sees the button Invite', (
+      tester,
+    ) async {
+      await openHost(tester);
+
+      expect(find.byType(LiveRoomInviteButton), findsOneWidget);
+      expect(find.text('Invite'), findsOneWidget);
+    });
+
+    testWidgets(
+      'the host of a public room where only invited people vote sees it too',
+      (tester) async {
+        await openHost(tester, isPublic: true, inviteLicense: true);
+
+        expect(find.byType(LiveRoomInviteButton), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the host of an open public room does not: nobody needs an invitation',
+      (tester) async {
+        await openHost(tester, isPublic: true);
+
+        expect(find.byType(LiveRoomInviteButton), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a guest of a private room does not (the backend would refuse)',
+      (tester) async {
+        await openHost(tester, creator: 'somebody-else');
+
+        expect(find.byType(LiveRoomInviteButton), findsNothing);
+        expect(find.text('Suggest a track'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Suggest a track is 212.33 wide, 8 from Invite, which is 129.67 wide',
+      (tester) async {
+        await openHost(tester);
+
+        final suggest = tester.getRect(find.byType(LiveRoomSuggestButton));
+        final invite = tester.getRect(find.byType(LiveRoomInviteButton));
+        expect(suggest.left, 20);
+        expect(suggest.width, closeTo(212.3333, 0.001));
+        expect(suggest.height, 48);
+        expect(invite.left, closeTo(suggest.right + 8, 0.001));
+        expect(invite.width, closeTo(129.6667, 0.001));
+        expect(invite.height, 48);
+        expect(invite.right, closeTo(370, 0.001));
+        expect(invite.top, suggest.top);
+      },
+    );
+
+    testWidgets('without Invite, Suggest a track takes the whole width', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      expect(tester.getRect(find.byType(LiveRoomSuggestButton)).width, 350);
+    });
+
+    testWidgets(
+      'a tap opens the sheet Invite friends with the friends and the sentence of a private room',
+      (tester) async {
+        await openHost(tester);
+
+        await openSheet(tester);
+
+        expect(find.text('Invite friends'), findsOneWidget);
+        expect(
+          find.text(
+            'Only invited friends can see and vote in this private room.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Bob Dylan'), findsOneWidget);
+        expect(find.text('dina Lopez'), findsOneWidget);
+        expect(find.text('Send invites'), findsOneWidget);
+        expect(find.text('Select the friends to invite.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a public room with the invite license has its own sentence', (
+      tester,
+    ) async {
+      await openHost(tester, isPublic: true, inviteLicense: true);
+
+      await openSheet(tester);
+
+      expect(
+        find.text('Only invited friends can vote in this room.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'a tap on a friend chooses them, a second tap takes it back; the button counts',
+      (tester) async {
+        await openHost(tester);
+        await openSheet(tester);
+
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.pump();
+        expect(checks(tester), [true, false]);
+        expect(find.text('1 selected'), findsOneWidget);
+        expect(find.text('Send invites (1)'), findsOneWidget);
+
+        await tester.tap(find.text('dina Lopez'));
+        await tester.pump();
+        expect(checks(tester), [true, true]);
+        expect(find.text('2 selected'), findsOneWidget);
+        expect(find.text('Send invites (2)'), findsOneWidget);
+
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.pump();
+        expect(checks(tester), [false, true]);
+        expect(find.text('Send invites (1)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Send invites asks the backend for each friend, in the order of the taps, closes the sheet and says how many',
+      (tester) async {
+        final room = await openHost(tester);
+        await openSheet(tester);
+        await tester.tap(find.text('dina Lopez'));
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.pump();
+
+        await tester.tap(find.text('Send invites (2)'));
+        await tester.pumpAndSettle();
+
+        expect(room.backend.invites, [
+          {'user_id': 'u-dina', 'event': _seedId},
+          {'user_id': 'u-bob', 'event': _seedId},
+        ]);
+        expect(
+          room.backend.log,
+          contains('POST events/$_seedId/invite/ Bearer test-access-token'),
+        );
+        expect(find.text('Invite friends'), findsNothing);
+        expect(find.text('Invited 2 friends.'), findsOneWidget);
+        expect(dotColor(tester), AppColors.accentCyan);
+        await tester.pump(LiveRoomPage.toastTime);
+        expect(find.byType(LiveRoomToast), findsNothing);
+      },
+    );
+
+    testWidgets('one friend: Invited 1 friend.', (tester) async {
+      await openHost(tester);
+      await openSheet(tester);
+      await tester.tap(find.text('Bob Dylan'));
+      await tester.pump();
+
+      await tester.tap(find.text('Send invites (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Invited 1 friend.'), findsOneWidget);
+      await tester.pump(LiveRoomPage.toastTime);
+    });
+
+    testWidgets(
+      'while the invitations are sent the button shows a spinner and the rows wait',
+      (tester) async {
+        final held = Completer<ResponseBody>();
+        final room = await openHost(
+          tester,
+          setUp: (backend) => backend.inviteAnswer = (options) => held.future,
+        );
+        await openSheet(tester);
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.pump();
+
+        await tester.tap(find.text('Send invites (1)'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(
+          tester.widget<PrimaryButton>(find.byType(PrimaryButton)).isLoading,
+          isTrue,
+        );
+        // A tap on another friend, or a second tap on the button, does nothing now.
+        await tester.tap(find.text('dina Lopez'));
+        await tester.pump();
+        expect(checks(tester), [true, false]);
+        await tester.tap(find.byType(PrimaryButton), warnIfMissed: false);
+        await tester.pump();
+        expect(room.backend.invites, hasLength(1));
+
+        held.complete(jsonAnswer('{"message": "ok"}', 200));
+        await tester.pumpAndSettle();
+        expect(find.text('Invited 1 friend.'), findsOneWidget);
+        await tester.pump(LiveRoomPage.toastTime);
+      },
+    );
+
+    testWidgets(
+      'a refusal of the backend is told in a red banner, the choices stay, and a new try works',
+      (tester) async {
+        final room = await openHost(
+          tester,
+          setUp: (backend) => backend.inviteAnswer = (options) async =>
+              jsonAnswer(
+                '{"error": "Only the event host can send invites."}',
+                403,
+              ),
+        );
+        await openSheet(tester);
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.pump();
+
+        await tester.tap(find.text('Send invites (1)'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Only the event host can send invites.'),
+          findsOneWidget,
+        );
+        expect(find.text('Invite friends'), findsOneWidget);
+        expect(checks(tester), [true, false]);
+        expect(find.text('Send invites (1)'), findsOneWidget);
+        expect(
+          tester.widget<PrimaryButton>(find.byType(PrimaryButton)).isLoading,
+          isFalse,
+        );
+        expect(find.byType(LiveRoomToast), findsNothing);
+
+        // A tap on a friend takes the banner away; the backend says yes now.
+        room.backend.inviteAnswer = null;
+        await tester.tap(find.text('dina Lopez'));
+        await tester.pump();
+        expect(
+          find.text('Only the event host can send invites.'),
+          findsNothing,
+        );
+        await tester.tap(find.text('Send invites (2)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Invited 2 friends.'), findsOneWidget);
+        await tester.pump(LiveRoomPage.toastTime);
+      },
+    );
+
+    testWidgets(
+      'when the second invitation fails the first stays sent, the sentence shows, and the same button sends again without harm',
+      (tester) async {
+        var calls = 0;
+        final room = await openHost(
+          tester,
+          setUp: (backend) => backend.inviteAnswer = (options) async {
+            calls++;
+            return calls == 2
+                ? jsonAnswer('{}', 500)
+                : jsonAnswer('{"message": "ok"}', 200);
+          },
+        );
+        await openSheet(tester);
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.tap(find.text('dina Lopez'));
+        await tester.pump();
+
+        await tester.tap(find.text('Send invites (2)'));
+        await tester.pumpAndSettle();
+
+        expect(room.backend.invites.map((i) => i['user_id']), [
+          'u-bob',
+          'u-dina',
+        ]);
+        expect(find.textContaining('The server has a problem'), findsOneWidget);
+        expect(find.text('Invite friends'), findsOneWidget);
+        expect(checks(tester), [true, true]);
+
+        await tester.tap(find.text('Send invites (2)'));
+        await tester.pumpAndSettle();
+
+        expect(room.backend.invites.map((i) => i['user_id']), [
+          'u-bob',
+          'u-dina',
+          'u-bob',
+          'u-dina',
+        ]);
+        expect(find.text('Invited 2 friends.'), findsOneWidget);
+        await tester.pump(LiveRoomPage.toastTime);
+      },
+    );
+
+    testWidgets('a sheet that is closed with no invitation leaves no message', (
+      tester,
+    ) async {
+      final room = await openHost(tester);
+      await openSheet(tester);
+      await tester.tap(find.text('Bob Dylan'));
+      await tester.pump();
+
+      await closeSheet(tester);
+
+      expect(find.text('Invite friends'), findsNothing);
+      expect(room.backend.invites, isEmpty);
+      expect(find.byType(LiveRoomToast), findsNothing);
+    });
+
+    testWidgets(
+      'the search hides the rows, and a friend that was chosen stays chosen and counted',
+      (tester) async {
+        await openHost(tester);
+        await openSheet(tester);
+        await tester.tap(find.text('Bob Dylan'));
+        await tester.pump();
+
+        await tester.enterText(find.byType(TextField), 'DINA');
+        await tester.pump();
+        expect(find.text('dina Lopez'), findsOneWidget);
+        expect(find.text('Bob Dylan'), findsNothing);
+        expect(find.text('1 selected'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), '  ');
+        await tester.pump();
+        expect(find.byType(InviteFriendRow), findsNWidgets(2));
+        expect(checks(tester), [true, false]);
+      },
+    );
+
+    testWidgets('a search that finds nobody says so, with the text', (
+      tester,
+    ) async {
+      await openHost(tester);
+      await openSheet(tester);
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+
+      expect(find.text('No friends found'), findsOneWidget);
+      expect(find.text('Nobody has “zzz” in their name.'), findsOneWidget);
+      expect(find.byType(InviteFriendRow), findsNothing);
+    });
+
+    testWidgets(
+      'a user with no friend: No friends yet, and the button does nothing',
+      (tester) async {
+        final room = await openHost(
+          tester,
+          setUp: (backend) => backend.friendships = [],
+        );
+        await openSheet(tester);
+
+        expect(find.text('No friends yet'), findsOneWidget);
+        await tester.tap(find.text('Send invites'));
+        await tester.pump();
+        expect(room.backend.invites, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'friends that cannot be loaded: the banner, and Try again loads them',
+      (tester) async {
+        final room = await openHost(
+          tester,
+          setUp: (backend) =>
+              backend.friendshipsAnswer = (options) async =>
+                  jsonAnswer('{}', 500),
+        );
+        await openSheet(tester);
+
+        expect(find.textContaining('The server has a problem'), findsOneWidget);
+        expect(find.byType(InviteFriendRow), findsNothing);
+
+        room.backend.friendshipsAnswer = null;
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bob Dylan'), findsOneWidget);
+        expect(find.textContaining('The server has a problem'), findsNothing);
+      },
+    );
+
+    testWidgets('while the friends load there is a spinner', (tester) async {
+      final held = Completer<ResponseBody>();
+      await openHost(
+        tester,
+        setUp: (backend) =>
+            backend.friendshipsAnswer = (options) => held.future,
+      );
+
+      await tester.tap(find.text('Invite'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.bySemanticsLabel('Loading friends'), findsOneWidget);
+      held.complete(jsonAnswer(jsonEncode(sampleFriendships()), 200));
+      await tester.pumpAndSettle();
+      expect(find.text('Bob Dylan'), findsOneWidget);
+    });
+
+    testWidgets(
+      'with many friends the list scrolls and the button stays on the screen',
+      (tester) async {
+        await openHost(
+          tester,
+          size: const Size(390, 760),
+          setUp: (backend) => backend.friendships = [
+            for (var i = 0; i < 14; i++)
+              friendshipRow(
+                id: 'f-$i',
+                senderId: meId,
+                senderName: 'Maya Lin',
+                receiverId: 'u-$i',
+                receiverName: 'Friend ${i.toString().padLeft(2, '0')}',
+              ),
+          ],
+        );
+        await tester.tap(find.text('Invite'));
+        await tester.pumpAndSettle();
+        final button = find.byType(PrimaryButton);
+        final before = tester.getRect(button);
+        expect(before.bottom, lessThanOrEqualTo(760));
+
+        await tester.dragFrom(const Offset(195, 400), const Offset(0, -600));
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(button), before);
+        // The sheet fills the screen under the 100 of the page; 32 and 24 are under the button.
+        final sheet = tester.getRect(find.byType(AppBottomSheet));
+        expect(sheet.top, 100);
+        expect(sheet.bottom - before.bottom, 32 + 24);
+        expect(find.text('Friend 13'), findsOneWidget);
+        await tester.ensureVisible(find.text('Friend 13'));
+        await tester.pump();
+        // The last friend is above the footer, not behind it.
+        expect(
+          tester.getRect(find.text('Friend 13')).bottom,
+          lessThanOrEqualTo(tester.getRect(button).top),
+        );
+        await tester.tap(find.text('Friend 13'));
+        await tester.pump();
+        expect(find.text('Send invites (1)'), findsOneWidget);
+      },
+    );
+  });
+
+  group('the sheet Invite friends: place and spaces (4.18)', () {
+    const meId = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
+
+    Future<_Room> openSheet(
+      WidgetTester tester, {
+      Size size = const Size(390, 1400),
+    }) async {
+      final room = await _open(
+        tester,
+        size: size,
+        setUp: (backend) =>
+            backend.events = [sampleEvent(isPublic: false, creator: meId)],
+      );
+      await tester.tap(find.text('Invite'));
+      await tester.pumpAndSettle();
+      return room;
+    }
+
+    testWidgets(
+      'the sheet is 744 high at least, and ends at the bottom of the screen',
+      (tester) async {
+        await openSheet(tester);
+
+        final sheet = tester.getRect(find.byType(AppBottomSheet));
+        expect(sheet.height, 744);
+        expect(sheet.bottom, 1400);
+        expect(sheet.width, 390);
+      },
+    );
+
+    testWidgets(
+      'on a short screen 100 pixels of the page stay above the sheet',
+      (tester) async {
+        await openSheet(tester, size: const Size(390, 760));
+
+        expect(tester.getRect(find.byType(AppBottomSheet)).top, 100);
+      },
+    );
+
+    testWidgets(
+      'the sentence has 20 on the left and 12 above it (under the top bar); the rows have 20 on the sides',
+      (tester) async {
+        await openSheet(tester);
+
+        final sheet = tester.getRect(find.byType(AppBottomSheet));
+        final sentence = tester.getRect(
+          find.text(
+            'Only invited friends can see and vote in this private room.',
+          ),
+        );
+        expect(sentence.left, 20);
+        // 12 above the handle, the handle 4, 6, the top bar 64, 6, then the 12 of the content.
+        expect(sentence.top, sheet.top + 12 + 4 + 6 + 64 + 6 + 12);
+        final row = tester.getRect(find.byType(InviteFriendRow).first);
+        expect(row.left, 20);
+        expect(row.right, 390 - 20);
+      },
+    );
+
+    testWidgets('the footer is 28 under the last row and 20 from the left', (
+      tester,
+    ) async {
+      await openSheet(tester);
+
+      final last = tester.getRect(find.byType(InviteFriendRow).last);
+      final note = tester.getRect(find.text('Select the friends to invite.'));
+      expect(note.left, 20);
+      // 20 under the list (its padding), 8 above the footer.
+      expect(note.top, last.bottom + 20 + 8);
+      final button = tester.getRect(find.byType(PrimaryButton));
+      expect(button.left, 20);
+      expect(button.right, 390 - 20);
+    });
+
+    testWidgets('a message about a problem (a refused vote) has a red dot', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        setUp: (backend) => backend.voteAnswer = (options) async => jsonAnswer(
+          '{"error": "You are outside the event perimeter (120m away, max allowed 50m)."}',
+          403,
+        ),
+      );
+
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+
+      final dot = find.descendant(
+        of: find.byType(LiveRoomToast),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+        ),
+      );
+      expect(
+        (tester.widget<DecoratedBox>(dot).decoration as BoxDecoration).color,
+        AppColors.textError,
+      );
+      await tester.pump(LiveRoomPage.toastTime);
     });
   });
 }

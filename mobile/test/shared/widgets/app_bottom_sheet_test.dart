@@ -20,6 +20,7 @@ Widget _host({
   double minHeight = 644,
   VoidCallback? onClose,
   Widget? trailing,
+  Widget? footer,
   void Function(String? result)? onClosed,
 }) {
   return MaterialApp(
@@ -37,6 +38,7 @@ Widget _host({
                     minHeight: minHeight,
                     onClose: onClose,
                     trailing: trailing,
+                    footer: footer,
                     child: child,
                   ),
                 );
@@ -498,5 +500,125 @@ void main() {
 
       expect(tester.getRect(find.byType(AppBottomSheet)).top, 0);
     });
+  });
+
+  group('the footer (4.18)', () {
+    const footerKey = Key('sheet footer');
+    const footer = SizedBox(key: footerKey, height: 90);
+
+    testWidgets(
+      'a sheet with no footer has none (nothing changes for the others)',
+      (tester) async {
+        _window(tester);
+        await tester.pumpWidget(_host());
+        await _open(tester);
+
+        expect(find.byKey(footerKey), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'the footer is under the content, with 20 at the sides, 8 above and 32 under',
+      (tester) async {
+        _window(tester, height: 1200);
+        await tester.pumpWidget(
+          _host(footer: const Align(child: footer), minHeight: 400),
+        );
+        await _open(tester);
+
+        final content = tester.getRect(find.byKey(_contentKey));
+        final box = tester.getRect(find.byKey(footerKey));
+        // The content has 24 above and 32 under (its padding), then the footer has 8 above.
+        expect(box.top, content.bottom + 32 + 8);
+        expect(box.height, 90);
+        final sheet = tester.getRect(find.byType(AppBottomSheet));
+        expect(sheet.bottom - box.bottom, 32 + 24);
+      },
+    );
+
+    testWidgets('the footer is as wide as the sheet minus 20 on each side', (
+      tester,
+    ) async {
+      _window(tester);
+      await tester.pumpWidget(
+        _host(footer: const SizedBox(key: footerKey, height: 40, width: 999)),
+      );
+      await _open(tester);
+
+      // A footer that wants more than it has is held in the padding.
+      final box = tester.getRect(find.byKey(footerKey));
+      expect(box.left, greaterThanOrEqualTo(20));
+      expect(box.right, lessThanOrEqualTo(390 - 20));
+    });
+
+    testWidgets('a long content scrolls and the footer stays where it is', (
+      tester,
+    ) async {
+      _window(tester, height: 700);
+      await tester.pumpWidget(
+        _host(
+          child: const SizedBox(key: _contentKey, height: 3000),
+          footer: footer,
+        ),
+      );
+      await _open(tester);
+      final before = tester.getRect(find.byKey(footerKey));
+      final contentBefore = tester.getRect(find.byKey(_contentKey));
+
+      await tester.dragFrom(const Offset(195, 300), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(find.byKey(footerKey)), before);
+      expect(before.bottom, lessThanOrEqualTo(700));
+      expect(
+        tester.getRect(find.byKey(_contentKey)).top,
+        lessThan(contentBefore.top - 300),
+      );
+    });
+
+    testWidgets('the footerPadding can be changed', (tester) async {
+      _window(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: const Scaffold(
+            body: AppBottomSheet(
+              title: 'T',
+              minHeight: 300,
+              footerPadding: EdgeInsets.fromLTRB(40, 3, 40, 5),
+              footer: SizedBox(key: footerKey, height: 10),
+              child: SizedBox(key: _contentKey, height: 10),
+            ),
+          ),
+        ),
+      );
+
+      final box = tester.getRect(find.byKey(footerKey));
+      expect(box.left, 40);
+      expect(box.right, 390 - 40);
+      final content = tester.getRect(find.byKey(_contentKey));
+      expect(box.top, content.bottom + 32 + 3);
+    });
+  });
+
+  testWidgets('by default the footer has 20 on each side', (tester) async {
+    _window(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: const Scaffold(
+          body: AppBottomSheet(
+            title: 'T',
+            minHeight: 300,
+            footer: SizedBox(key: Key('wide footer'), height: 10, width: 999),
+            child: SizedBox(height: 10),
+          ),
+        ),
+      ),
+    );
+
+    final box = tester.getRect(find.byKey(const Key('wide footer')));
+    expect(box.left, 20);
+    expect(box.right, 390 - 20);
   });
 }

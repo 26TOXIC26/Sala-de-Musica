@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.17)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.18)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -86,7 +86,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.14 | Live room (queue) | `86711b4` | 3288 (w 89 f backend) |
 | 4.15 | Live room (vote) | `445c8da` | 3359 (w 89 f backend) |
 | 4.16 | Live room (real time) | `e06c2b6` | 3449 (w 89 f backend) |
-| 4.17 | Live room (suggest a track) | «4.17 Live room suggest» (chof `git log`) | 3471 (w 95 f backend) |
+| 4.17 | Live room (suggest a track) | `fbc78ea` | 3471 (w 95 f backend) |
+| 4.18 | Invite friends (room) | «4.18 Invite friends» (chof `git log`) | 3554 (w 95 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2679,6 +2680,35 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.18: Invite friends (nsiftou invitation l-room)
+
+**Chno bghina**: l-host dyal room **private** (wla room fiha l-license *only invited users can vote*) kay-chouf zorr jdid **Invite** 3la jnb **Suggest a track**. Kay-7ell sheet **Invite friends**: l-lista dyal s-sa7ab dyalo m3a **dayra dyal check** (kat-wlli cyan b check mli tkhtar), search box, w zorr **Send invites (n)** f t-t7t. Mli kat-sift, kat-t-sedd l-sheet w kat-ban f l-room jomla **Invited 2 friends.** Sa7bek li t-invita **kay-9der y-7ell l-room private** (9bl kan kay-chouf *This room does not exist, or it is private...*).
+
+**Achno tzad**
+- `EventsRepository.invite(eventId, userId)`: `POST events/{id}/invite/` b `{user_id}`.
+- **Zorr Invite**: Figma ma-3ndha ta blasa l-invite, walakin 3ndha zorr tani (*View 34 room participants*, 129.67 x 48, loun chip) f nafs l-blasa; sta3mlna nfs l-blasa w nfs l-hjm (Suggest a track kat-wlli 212.33). L-wjouh w l-3dad ma-kaynch (l-backend ma-3ndoch lista d n-nas li f l-room), donc dernna icon dyal chakhs b plus w klma *Invite*. **Chkoun kay-chouf-o**: ghir l-host (`creatorId` = id dyali) dyal room private wla b l-license *only invited users can vote*; l-ghrib w l-host dyal room 7orra l-kol ma-kay-chouf-oush (l-backend kay-rjje3 403 l ay wa7d machi host).
+- **Sheet**: `InviteFriendsHost` (l-lista mn `friendsProvider`, nfs lista dyal tab Friends), `InviteFriendRow` (350 x 72, tswira 44, smiya, dayra 24: khawya = ring soft, mkhtar = disc cyan b check 14; l-check jdid `check_14.svg`; l-screen reader kay-9raha check box). Mli kay-7mlo s-sa7ab: spinner; ila fshlo: banner b *Try again*; ila ma-3ndek ta sa7b: *No friends yet*; ila l-search ma-l9a 7ta wa7d: *No friends found*. L-search kay-khbbi s-sfouf ghir, w li tkhtar 9bl kay-b9a mkhtar w m7soub.
+- **Z-zorr f t-t7t** (*Sticky invite action*): `AppBottomSheet` t-zad fih `footer` li **ma-kay-scrollich** (b `footerPadding`). L-sheets lokhra ma-tbddlatch.
+- **Send invites**: kay-sift talab l kol sa7b, wa7d mn ba3d wa7d, b tartib t-tkhtar; z-zorr fih spinner. Ila kolchi mcha mzyan: l-sheet kat-t-sedd w l-page kat-ban fiha jomla b nokta **cyan** (`LiveRoomToast` t-zad fih `isError`: n-nokta l-7mra hiya l-default l l-moshkil). Ila l-backend gal la (b7al *Only the event host can send invites.* wla s-server mtfi): jomla f banner 7mer foq, l-ikhtiyarat kat-b9a, w n-fs z-zorr kay-sift mn jdid. L-backend kay-dir `get_or_create`, donc invitation li t-sifett kat-b9a wa7da (7ta ila 3awdna).
+- **7ad**: l-backend ma-3ndo ta call li kay-gol chkoun t-invita dja, donc sa7b li t-invita 9bl ma-kay-t-3lm-ch f l-sheet.
+- Tests: **3554** (men 3471): 83 jdad. Kssra: **124** (96 tfshlo 3ada, 4 mnhom compile error; men l-baqi 17 kano 3youb f t-tests w kol wa7da 3titha test; 11 ma-kay-bddlo walou f l-chacha).
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor (alice w bob sa7ab f l-seed).
+2. B alice: Create Room, khtar **Private**, Launch. Mli kat-7ell l-room: zorr **Invite** kayn 3la jnb **Suggest a track**.
+3. B bob: 7ell `/events/<id>` dyal had l-room → *This room does not exist, or it is private and you are not invited.*
+4. B alice: dghet **Invite** → sheet **Invite friends** → dghet 3la **Bob Dylan** (dayra kat-wlli cyan b check) → **Send invites (1)**. L-sheet kat-t-sedd w kat-ban **Invited 1 friend.** (kat-mchi mn rasha mn ba3d 5 tawani).
+5. B bob: 3awd 7ell nfs l-3enwan (refresh) → daba kat-t-7ell. Bob ma-3ndoch zorr Invite (huwa ghrib).
+6. `docker stop musicroom_backend`, f l-sheet khtar Bob w dghet **Send invites** → *Can't reach the server...* f banner 7mer, Bob kay-b9a mkhtar. `docker start musicroom_backend`.
+
+**Natija dyal t-jriba dyali** (2 windows Chrome 7a9i9in b l-backend l-7a9i9i, **26 mn 26**): bob (ma-t-invitach) kay-chouf *This room does not exist, or it is private...*; alice kat-chouf **Invite** f room private b hjm dyal Figma (212 + 8 + 130 3rd, 48 3la) w ma-kat-chouf-ouch f room 7orra; l-sheet kat-9ra **Bob Dylan** b dayra khawya, tap kat-dir-ha disc cyan (l-pixel howa cyan dyal Figma), **Send invites (1)** kat-sedd l-sheet w kat-ban **Invited 1 friend.**; l-room f lista w f invitations dyal bob w **bob kay-7ellha daba**; l-backend kay-rjje3 403 ila bob 7awel y-invity; l-backend mtfi = *Can't reach the server...* w bob kay-b9a mkhtar. Wdart l-sheet dyali m3a dyal Figma jnb jnb: nfs l-bar, l-jomla, search, s-sfouf w z-zorr. Kol room sawwatha t-msset7 (m3aha l-invitation), w ma-b9ach ghir l-event dyal l-seed.
+
+**Kelmat jdad**
+- **footer (sticky)**: part dyal sheet li kay-b9a f t-t7t w ma-kay-scrollich m3a l-lista.
+- **idempotent**: tdir nfs t-talab mra mra w n-natija nfs-ha (l-backend ma-kay-zid-ch invitation tanya).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2763,7 +2793,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `86711b4` | 4.14 Live room queue |
 | `445c8da` | 4.15 Live room vote |
 | `e06c2b6` | 4.16 Live room real time |
-| (had l-commit) | 4.17 Live room suggest |
+| `fbc78ea` | 4.17 Live room suggest |
+| (had l-commit) | 4.18 Invite friends |
 
 ---
 

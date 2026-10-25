@@ -14,12 +14,21 @@ import '../../app/theme/app_text.dart';
 /// voted, so for now it carries the messages of a refused vote (the dot is then in the
 /// error color). A long sentence takes up to three lines. A tap closes it.
 class LiveRoomToast extends StatelessWidget {
-  const LiveRoomToast({super.key, required this.message, this.onTap});
+  const LiveRoomToast({
+    super.key,
+    required this.message,
+    this.onTap,
+    this.isError = true,
+  });
 
   final String message;
 
   /// What a tap does (it closes the message).
   final VoidCallback? onTap;
+
+  /// `true` (the default): a problem, the dot is red. `false`: good news (*Invited 3
+  /// friends.*), the dot is cyan.
+  final bool isError;
 
   @override
   Widget build(BuildContext context) {
@@ -42,12 +51,14 @@ class LiveRoomToast extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 8,
                     height: 8,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.textError,
+                        color: isError
+                            ? AppColors.textError
+                            : AppColors.accentCyan,
                         shape: BoxShape.circle,
                       ),
                     ),

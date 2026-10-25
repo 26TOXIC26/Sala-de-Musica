@@ -67,6 +67,8 @@ class AppBottomSheet extends StatelessWidget {
     this.onClose,
     this.trailing,
     this.contentPadding = const EdgeInsets.fromLTRB(20, 24, 20, 32),
+    this.footer,
+    this.footerPadding = const EdgeInsets.fromLTRB(20, 8, 20, 32),
   });
 
   /// The name of the sheet, in the top bar.
@@ -89,6 +91,14 @@ class AppBottomSheet extends StatelessWidget {
 
   /// A widget on the right of the top bar, for example `TopBarProfileButton`.
   final Widget? trailing;
+
+  /// A part under the [child] that **does not scroll**: it stays at the bottom of the
+  /// sheet while the [child] scrolls (the button *Send invites* of Invite friends; Figma
+  /// calls it *Sticky invite action*). `null`: nothing.
+  final Widget? footer;
+
+  /// The space around the [footer].
+  final EdgeInsets footerPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +135,8 @@ class AppBottomSheet extends StatelessWidget {
                   child: child,
                 ),
               ),
+              if (footer != null)
+                Padding(padding: footerPadding, child: footer),
             ],
           ),
         ),

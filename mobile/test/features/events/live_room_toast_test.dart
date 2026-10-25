@@ -14,10 +14,14 @@ import '../../helpers/load_fonts.dart';
 const _message =
     'You are outside the event perimeter (120m away, max allowed 50m).';
 
-Widget _toast({String message = 'Nope.', VoidCallback? onTap}) {
+Widget _toast({
+  String message = 'Nope.',
+  VoidCallback? onTap,
+  bool isError = true,
+}) {
   return Align(
     alignment: Alignment.topLeft,
-    child: LiveRoomToast(message: message, onTap: onTap),
+    child: LiveRoomToast(message: message, onTap: onTap, isError: isError),
   );
 }
 
@@ -130,4 +134,49 @@ void main() {
       expect(taps, 1);
     },
   );
+
+  testWidgets('good news (isError false) has a cyan dot, a problem a red one', (
+    tester,
+  ) async {
+    Color dotColor() {
+      final dot = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+      );
+      return (tester.widget<DecoratedBox>(dot).decoration as BoxDecoration)
+          .color!;
+    }
+
+    await tester.pumpWidget(cardPage(_toast(isError: false)));
+    expect(dotColor(), AppColors.accentCyan);
+
+    await tester.pumpWidget(cardPage(_toast()));
+    expect(dotColor(), AppColors.textError);
+  });
+
+  testWidgets('a toast made with no isError is a problem: its dot is red', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      cardPage(
+        const Align(
+          alignment: Alignment.topLeft,
+          child: LiveRoomToast(message: 'Nope.'),
+        ),
+      ),
+    );
+
+    final dot = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+    );
+    expect(
+      (tester.widget<DecoratedBox>(dot).decoration as BoxDecoration).color,
+      AppColors.textError,
+    );
+  });
 }
