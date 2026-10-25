@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.12)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.13)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -81,7 +81,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.9 | Create Room 1: qawanin t-tasswit (look) | `fbc47a1` | 2771 (w 89 f backend) |
 | 4.10 | Create Room 1: qawanin d l-form | `12d5875` | 2896 (w 89 f backend) |
 | 4.11 | Create Room 2: s-safha dyal l-review (look) | `c280647` | 3049 (w 89 f backend) |
-| 4.12 | Create Room live (Launch) | «4.12 Create Room live» (chof `git log`) | 3098 (w 89 f backend) |
+| 4.12 | Create Room live (Launch) | `98229d7` | 3098 (w 89 f backend) |
+| 4.13 | Live room (look) | «4.13 Live room look» (chof `git log`) | 3223 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2523,6 +2524,38 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.13: Live room, l-look (s-safha dyal l-room mn jwwa)
+
+**Chno bghina**: s-safha dyal **l-room l-7aya** (Figma `1:1355`): l-3enwan, l-ghnia li 3ndha aktar tswit, zorr **Suggest a track** w l-lista **Up Next** m3a zorrin dyal t-tswit. **L-looks ghir**: daba kat-ban **ma3lomat sample** (dyal Figma), w l-zorrin ma-kaydirou walou. F 4.14 kat-t-7ml l-room l-7a9i9iya.
+
+**Achno tzad**
+- Address jdid: `/events/:eventId` (`AppRoutes.eventRoomFor(id)`). L-address dyal `/events/create` w `/events/create/review` kat-bqa hiya li kat-rbah.
+- `LiveRoomTopBar`: sahm l-wra2, *Live Room Session* w tswira dyal l-user. S-safha kat-t-mchi **t7t** l-bar.
+- `LiveRoomHeader`: chip *LIVE ROOM*, l-3enwan, *Hosted by Maya Lin • Public Room* w *Voting active*.
+- `LiveRoomNowCard`: l-ghnia li fiha aktar tswit: tswira dyal 176, **qors** (disc) kay-tl3 chwiya mn wra tswira, jouj dyal glows m-blurrin, smiya w fannan, barra dyal progress b "handle" w jouj dyal l-awqat, w zorr l-qalb w zorr play.
+- `LiveRoomSuggestButton`: zorr cyan *Suggest a track* (kamel l-3ard).
+- `LiveRoomQueueHeading` w `LiveRoomTrackRow`: *Up Next*, chip *Democratic Queue*, w kol ghnia b rank, tswira, smiya, fannan w zorr t-tswit (cyan l-ghnia li sawwatt 3liha ana).
+- **Ma-rsmnahomch** 7it l-backend ma-3ndoch: toast *Julian just voted*, *34 listening*, *ON AIR*, *Suggest Skip 2/5*, *LIVE SYNC*, *+3 votes in last 2m*, *Queued by...* w note dyal crossfade.
+- Zorr play kay-bayn **play** (mchi pause) w l-barra khawya (0:00 / 0:30) 7it walou ma-kay-khdem mazal (l-ghnia kat-khdem f 4.19).
+- Jdid: 4 icons, 2 dyal l-dwa2 (shadows), 4 swar dyal sample f `assets/images/room_*.jpg`.
+- **3 3youb l9ithom f l-ikhtibarat**: l-"handle" kan f west l-barra (mchi f tarf), l-qors kan b3id b 124 (khditt tarf s-sndoq mchi west dyalo), w jomla *Top voted plays next* kant mqtou3a b 3 nqat (`Spacer` w `Flexible` kanou kay-qsmo l-blasa).
+- Tests: **3223** (men 3098): 125 jdad. Kssra: **349** (294 tfshlo 3ada; men l-baqi 26 kano 3youb f t-tests w kol wa7da 3titha test; 29 ma-kay-bddlo walou f l-chacha).
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), login b alice, w fta7 `http://localhost:5000/events/abc` (b yddk, ma-kayn 7ta zorr kay-7ellha mazal).
+2. Qarn b Figma `1:1355`: l-3enwan, l-card l-kbira, l-qors, zorr l-cyan, w t-tlata dyal l-ghnayat.
+3. Dghet 3la sahm l-wra2 → kat-mchi l tab Events (7it fta7ti l-address b yddk).
+4. Fta7 `/events/create` → kat-ban l-form dyal Create Room (mchi room).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **32 of 32 mn 32 of 32**): s-safha kat-t-7ell b l-address, ma-kayn 7ta bottom bar, l-klam w t-tlata dyal zrrin t-tswit kaynin, w l-bar l-foq, l-header, tswira, l-qors, l-glow, l-3enwan, zorr l-qalb w play, zorr Suggest a track, w tswira w zorr t-tswit dyal t-tlata rows b7al Figma (l-far9 2 l 14 mn 255), s-sahm kay-mchi l Events, w `/events/create` mazal howa l-form.
+
+**Kelmat jdad**
+- **disc**: l-qors l-aswad dyal vinyl li kay-tl3 mn wra tswira.
+- **handle**: n-nuqta sghira li f tarf l-barra.
+- **sample**: ma3lomat mzywra (dyal Figma) bach nchofo l-look.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2602,7 +2635,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `fbc47a1` | 4.9 Create Room 1 voting rules |
 | `12d5875` | 4.10 Create Room 1 form rules |
 | `c280647` | 4.11 Create Room 2 review look |
-| (had l-commit) | 4.12 Create Room live |
+| `98229d7` | 4.12 Create Room live |
+| (had l-commit) | 4.13 Live room look |
 
 ---
 

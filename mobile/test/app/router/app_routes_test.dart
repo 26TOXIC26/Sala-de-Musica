@@ -49,4 +49,22 @@ void main() {
       );
     });
   });
+
+  group('the live room (4.13)', () {
+    test(
+      'has the address /events/:eventId, and a function writes the real one',
+      () {
+        expect(AppRoutes.eventRoom, '/events/:eventId');
+        expect(AppRoutes.eventRoomFor('abc-123'), '/events/abc-123');
+      },
+    );
+
+    test(
+      'the fixed addresses of Create Room are not the pattern of a room',
+      () {
+        expect(AppRoutes.eventRoomFor('create'), AppRoutes.createRoom);
+        expect(AppRoutes.createRoom, isNot(AppRoutes.eventRoomFor('abc')));
+      },
+    );
+  });
 }

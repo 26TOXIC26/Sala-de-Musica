@@ -234,4 +234,36 @@ void main() {
       );
     });
   });
+
+  group('the shadows of the live room (4.13)', () {
+    test('liveHeader is Figma 0 1 4 at 4% black', () {
+      final shadow = AppShadows.liveHeader.single;
+
+      expect(shadow.offset, const Offset(0, 1));
+      expect(shadow.blurSigma, closeTo(4 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.04, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test(
+      'liveCover is two shadows: 0 20 25 with a spread of -5 and 0 8 10 with a '
+      'spread of -6, both at 10% black',
+      () {
+        final shadows = AppShadows.liveCover;
+
+        expect(shadows, hasLength(2));
+        expect(shadows[0].offset, const Offset(0, 20));
+        expect(shadows[0].blurSigma, closeTo(25 / 2, 0.01));
+        expect(shadows[0].spreadRadius, -5);
+        expect(shadows[1].offset, const Offset(0, 8));
+        expect(shadows[1].blurSigma, closeTo(10 / 2, 0.01));
+        expect(shadows[1].spreadRadius, -6);
+        for (final shadow in shadows) {
+          expect(shadow.color.a, closeTo(0.10, 0.005));
+          expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+        }
+      },
+    );
+  });
 }

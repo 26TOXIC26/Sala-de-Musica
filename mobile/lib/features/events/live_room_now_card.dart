@@ -1,0 +1,434 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_shadows.dart';
+import '../../app/theme/app_text.dart';
+import 'event_cover_placeholder.dart';
+
+/// The big card of the live room: the song with the most votes, with its cover, a
+/// disc that peeks out behind it, its name, a progress line, and the buttons.
+///
+/// Figma: `1:1398`, 350 x 428, the chip color, corners of 12, 16 inside, 16 between its
+/// blocks, the shadow of a floating card. Two soft glows (cyan top right, light blue
+/// bottom left, 176 wide, blurred) sit behind the content and the card cuts what goes
+/// outside. The cover is 176 (corners of 8) in the middle, and a disc of 176 (four
+/// circles: the page color, the card color, the page color, cyan with a hole) comes out
+/// of it on the right. Under it: the title (Plus Jakarta Sans SemiBold 18) and the artist
+/// (Inter 14, soft); the progress line (8 high, a handle of 12) and the times; and the
+/// round buttons, a heart of 44 and a play button of 48, on the right.
+///
+/// **Not drawn, because the backend has nothing for them:** the badge *ON AIR*, the
+/// button *Suggest Skip 2/5* (no skip votes), *LIVE SYNC* (nothing is synced), and the
+/// button with the three dots. **The buttons do nothing yet** (the heart votes in 4.15,
+/// the play button plays the preview in 4.19).
+class LiveRoomNowCard extends StatelessWidget {
+  const LiveRoomNowCard({
+    super.key,
+    required this.title,
+    required this.artist,
+    this.cover,
+    this.progress = 0,
+    this.elapsed = '0:00',
+    this.length = '0:30',
+    this.onHeart,
+    this.onPlay,
+  });
+
+  final String title;
+  final String artist;
+
+  /// The cover. `null` shows a music note on a dark tile.
+  final ImageProvider? cover;
+
+  /// How far the song is, from 0 to 1.
+  final double progress;
+
+  /// The two times under the line.
+  final String elapsed;
+  final String length;
+
+  /// The heart. `null` means that it does nothing yet.
+  final VoidCallback? onHeart;
+
+  /// The play button. `null` means that it does nothing yet.
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceChip,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: AppShadows.floating,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: [
+            const Positioned(
+              right: -64,
+              top: -64,
+              child: _Glow(color: _GlowColor.cyan),
+            ),
+            const Positioned(
+              left: -64,
+              bottom: -64,
+              child: _Glow(color: _GlowColor.blue),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _CoverStack(cover: cover),
+                  const SizedBox(height: 16),
+                  _TrackInfo(title: title, artist: artist),
+                  const SizedBox(height: 16),
+                  _Progress(
+                    progress: progress,
+                    elapsed: elapsed,
+                    length: length,
+                  ),
+                  const SizedBox(height: 16),
+                  _Buttons(onHeart: onHeart, onPlay: onPlay),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _GlowColor { cyan, blue }
+
+/// A soft round glow of 176, blurred (Figma: a blur of 32, which is a sigma of 16).
+class _Glow extends StatelessWidget {
+  const _Glow({required this.color});
+
+  final _GlowColor color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ImageFiltered(
+      imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+      child: SizedBox(
+        width: 176,
+        height: 176,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            // Both are the main colors at 10 percent: the teal tint and the warning
+            // color at 10.
+            color: color == _GlowColor.cyan
+                ? AppColors.surfaceTealTint
+                : AppColors.textWarning.withValues(alpha: 0.10),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The cover, with the disc that peeks out from behind it on the right. 192 high: 8
+/// above and 8 under the cover.
+class _CoverStack extends StatelessWidget {
+  const _CoverStack({required this.cover});
+
+  final ImageProvider? cover;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 192,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // The disc is behind the cover: its middle is 112 from the left side of the
+          // cover and in the middle of its height, so it peeks out 24 on the right.
+          const Positioned(left: 71 + 24, top: 8, child: _Disc()),
+          Positioned(
+            left: 71,
+            top: 8,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCard,
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: AppShadows.liveCover,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 176,
+                  height: 176,
+                  child: cover == null
+                      ? const EventCoverPlaceholder(noteHeight: 60)
+                      : Image(image: cover!, fit: BoxFit.cover),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The disc: four circles on top of each other (176, 144, 96, 48 and a hole of 12).
+class _Disc extends StatelessWidget {
+  const _Disc();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget circle(double size, Color color, [Widget? child]) {
+      return DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: child == null ? null : Center(child: child),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: AppShadows.miniPlayer,
+      ),
+      child: circle(
+        176,
+        AppColors.backgroundPage,
+        circle(
+          144,
+          AppColors.surfaceCard,
+          circle(
+            96,
+            AppColors.backgroundPage,
+            circle(
+              48,
+              AppColors.actionPrimary,
+              circle(12, AppColors.backgroundPage),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The title and the artist: 4 under the stack, 72 high with an artist of two lines.
+class _TrackInfo extends StatelessWidget {
+  const _TrackInfo({required this.title, required this.artist});
+
+  final String title;
+  final String artist;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // Plus Jakarta Sans SemiBold 18, a line of 24, tracking -0.09.
+            style: AppText.title18.copyWith(
+              height: 24 / 18,
+              letterSpacing: -0.09,
+            ),
+          ),
+          Text(
+            artist,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            // Inter Regular 14, a line of 22, soft.
+            style: AppText.body14.copyWith(color: AppColors.textSoft),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The progress line (8 high) and, 6 under it, the two times.
+class _Progress extends StatelessWidget {
+  const _Progress({
+    required this.progress,
+    required this.elapsed,
+    required this.length,
+  });
+
+  final double progress;
+  final String elapsed;
+  final String length;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = AppText.body12.copyWith(
+      color: AppColors.textSoft,
+      letterSpacing: 0.12,
+    );
+    return Column(
+      children: [
+        SizedBox(
+          height: 8,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(color: AppColors.surfaceRaised),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progress.clamp(0, 1),
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.actionPrimary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    // The handle of 12 is at the right end of the cyan part, and the
+                    // line (8 high) cuts it, like in Figma.
+                    child: OverflowBox(
+                      alignment: Alignment.centerRight,
+                      minWidth: 0,
+                      maxWidth: 12,
+                      minHeight: 0,
+                      maxHeight: 12,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.actionPrimary,
+                          shape: BoxShape.circle,
+                          boxShadow: AppShadows.subtle,
+                        ),
+                        child: const SizedBox(width: 12, height: 12),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(elapsed, style: time),
+            Text(length, style: time),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The heart (44) and the play button (48), on the right, in a row of 52 (4 above).
+class _Buttons extends StatelessWidget {
+  const _Buttons({required this.onHeart, required this.onPlay});
+
+  final VoidCallback? onHeart;
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            _Round(
+              size: 44,
+              color: AppColors.surfaceCard,
+              label: 'Like the song',
+              onPressed: onHeart,
+              child: SvgPicture.asset(
+                'assets/icons/heart_17.svg',
+                width: 16.6667,
+                height: 15.2917,
+                colorFilter: const ColorFilter.mode(
+                  AppColors.actionPrimary,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _Round(
+              size: 48,
+              color: AppColors.actionPrimary,
+              shadows: AppShadows.floating,
+              label: 'Play',
+              onPressed: onPlay,
+              child: SvgPicture.asset(
+                'assets/icons/play_14.svg',
+                width: 14,
+                height: 14,
+                colorFilter: const ColorFilter.mode(
+                  AppColors.textOnPrimary,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round button.
+class _Round extends StatelessWidget {
+  const _Round({
+    required this.size,
+    required this.color,
+    required this.label,
+    required this.onPressed,
+    required this.child,
+    this.shadows,
+  });
+
+  final double size;
+  final Color color;
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget child;
+  final List<BoxShadow>? shadows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: shadows),
+          child: Material(
+            color: color,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onPressed,
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Center(child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

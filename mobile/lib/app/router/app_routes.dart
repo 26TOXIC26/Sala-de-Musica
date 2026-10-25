@@ -61,6 +61,14 @@ class AppRoutes {
   /// whole screen (and the bottom bar). The mini player opens it.
   static const String player = '/player';
 
+  /// The live room of one event (`/events/<id>`): the song that plays, the queue and
+  /// the votes. Not a tab. It comes after the fixed addresses `/events/create` and
+  /// `/events/create/review`, which win over it.
+  static const String eventRoom = '/events/:eventId';
+
+  /// The address of the live room of the event [eventId].
+  static String eventRoomFor(String eventId) => '/events/$eventId';
+
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 

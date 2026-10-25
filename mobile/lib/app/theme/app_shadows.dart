@@ -37,6 +37,9 @@ class AppShadows {
   /// Black at 50%: the big card of the review page.
   static const Color _black50 = Color(0x80000000);
 
+  /// Black at 4%: the shadow under the header of the live room.
+  static const Color _black04 = Color(0x0A000000);
+
   /// Turns the blur of Figma into the `blurRadius` of Flutter.
   static double _radius(double figmaBlur) => (figmaBlur / 2 - 0.5) / 0.57735;
 
@@ -186,6 +189,32 @@ class AppShadows {
       color: AppColors.actionPrimary.withValues(alpha: 0.35),
       offset: const Offset(0, 4),
       blurRadius: _radius(8),
+    ),
+  ];
+
+  /// The shadow under the header of the live room page. Figma: `0 1 4` at 4% black.
+  static List<BoxShadow> get liveHeader => [
+    BoxShadow(
+      color: _black04,
+      offset: const Offset(0, 1),
+      blurRadius: _radius(4),
+    ),
+  ];
+
+  /// The cover in the card of the live room. Figma: two shadows, `0 20 25` with a
+  /// spread of -5 and `0 8 10` with a spread of -6, both at 10% black.
+  static List<BoxShadow> get liveCover => [
+    BoxShadow(
+      color: _black10,
+      offset: const Offset(0, 20),
+      blurRadius: _radius(25),
+      spreadRadius: -5,
+    ),
+    BoxShadow(
+      color: _black10,
+      offset: const Offset(0, 8),
+      blurRadius: _radius(10),
+      spreadRadius: -6,
     ),
   ];
 
