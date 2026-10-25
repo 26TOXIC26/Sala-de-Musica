@@ -34,6 +34,11 @@ class AppRoutes {
   /// screen (and the bottom bar), and comes up from the bottom like Now Playing.
   static const String createRoom = '/events/create';
 
+  /// The review page of Create Room (step 2 of 2): the summary of the room, with *Edit*
+  /// and *Launch*. Not a tab either. Its real page comes in mini phase 4.11; until then
+  /// it is a small placeholder.
+  static const String createRoomReview = '/events/create/review';
+
   /// The Edit profile page: change the name, the picture, the 3 texts and the
   /// genres. Not a tab: it covers the whole screen (and the bottom bar).
   static const String editProfile = '/profile/edit';

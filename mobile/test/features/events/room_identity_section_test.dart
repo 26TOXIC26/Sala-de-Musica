@@ -15,6 +15,7 @@ import '../../helpers/load_fonts.dart';
 Future<(TextEditingController, TextEditingController)> _open(
   WidgetTester tester, {
   VoidCallback? onChanged,
+  String? titleProblem,
 }) async {
   final title = TextEditingController();
   final description = TextEditingController();
@@ -26,6 +27,7 @@ Future<(TextEditingController, TextEditingController)> _open(
         titleController: title,
         descriptionController: description,
         onChanged: onChanged,
+        titleProblem: titleProblem,
       ),
     ),
   );
@@ -194,5 +196,32 @@ void main() {
     expect(find.bySemanticsLabel('Session Title'), findsWidgets);
     expect(find.bySemanticsLabel('Atmosphere & Queue Etiquette'), findsWidgets);
     handle.dispose();
+  });
+
+  group('the problem of the title (4.10)', () {
+    testWidgets('no problem: no message under the title', (tester) async {
+      await _open(tester);
+
+      final field = tester.widget<AppTextField>(
+        find.byType(AppTextField).first,
+      );
+      expect(field.errorText, isNull);
+      expect(find.text('Give your room a name.'), findsNothing);
+    });
+
+    testWidgets('a problem shows under the title box, in the error color, and '
+        'only for the title', (tester) async {
+      await _open(tester, titleProblem: 'Give your room a name.');
+
+      final fields = tester
+          .widgetList<AppTextField>(find.byType(AppTextField))
+          .toList();
+      expect(fields[0].errorText, 'Give your room a name.');
+      expect(fields[1].errorText, isNull);
+      expect(
+        styleOf(tester, 'Give your room a name.').color,
+        AppColors.textError,
+      );
+    });
   });
 }

@@ -1,0 +1,126 @@
+import '../../core/location/distance.dart';
+import 'voting_rule.dart';
+
+/// The longest title that the backend accepts (`title` of `POST events/`).
+const int maxRoomTitleLength = 200;
+
+/// What the user has filled in on the Create Room page: the values of the form, kept
+/// outside of the page (see `createRoomDraftProvider`) so that the review page and the
+/// button *Edit* find them again.
+class CreateRoomDraft {
+  const CreateRoomDraft({
+    this.title = '',
+    this.description = '',
+    required this.start,
+    required this.end,
+    this.isPublic = true,
+    this.rule = VotingRule.everyone,
+    this.radiusMeters = 50,
+    this.position,
+  });
+
+  final String title;
+  final String description;
+
+  /// When the event starts and when it closes.
+  final DateTime start;
+  final DateTime end;
+
+  /// Public (anybody can find it) or private (only the invited).
+  final bool isPublic;
+
+  /// Who can vote.
+  final VotingRule rule;
+
+  /// The radius of the rule *Location + Time Restricted*, in meters.
+  final double radiusMeters;
+
+  /// The place of the event (the position of the user when they asked for it), or
+  /// `null` when there is none yet.
+  final GeoPoint? position;
+
+  /// The same draft with other values. A value that is not given stays. [position] has
+  /// no way to say "none": use [withoutPosition].
+  CreateRoomDraft copyWith({
+    String? title,
+    String? description,
+    DateTime? start,
+    DateTime? end,
+    bool? isPublic,
+    VotingRule? rule,
+    double? radiusMeters,
+    GeoPoint? position,
+  }) {
+    return CreateRoomDraft(
+      title: title ?? this.title,
+      description: description ?? this.description,
+      start: start ?? this.start,
+      end: end ?? this.end,
+      isPublic: isPublic ?? this.isPublic,
+      rule: rule ?? this.rule,
+      radiusMeters: radiusMeters ?? this.radiusMeters,
+      position: position ?? this.position,
+    );
+  }
+
+  /// The same draft with no place.
+  CreateRoomDraft withoutPosition() {
+    return CreateRoomDraft(
+      title: title,
+      description: description,
+      start: start,
+      end: end,
+      isPublic: isPublic,
+      rule: rule,
+      radiusMeters: radiusMeters,
+    );
+  }
+
+  /// One short line that sums the room up, for the bottom of the page: `Public Room ·
+  /// Everyone votes`, `Private Room · Invited only`, `Public Room · 50 m geofence`.
+  String get summary {
+    final room = isPublic ? 'Public Room' : 'Private Room';
+    final votes = switch (rule) {
+      VotingRule.everyone => 'Everyone votes',
+      VotingRule.invitedOnly => 'Invited only',
+      VotingRule.locationAndTime => '${radiusMeters.round()} m geofence',
+    };
+    return '$room · $votes';
+  }
+
+  /// What is wrong with the draft (nothing, when it can go to the review page).
+  ///
+  /// The rules (plan 5.4): a title is needed, the event closes after it starts, and the
+  /// rule *Location + Time Restricted* needs a place.
+  CreateRoomProblems get problems {
+    return CreateRoomProblems(
+      title: title.trim().isEmpty ? CreateRoomProblems.titleMissing : null,
+      time: end.isAfter(start) ? null : CreateRoomProblems.closesTooEarly,
+      place: rule.requiresGeoTimeLicense && position == null
+          ? CreateRoomProblems.placeMissing
+          : null,
+    );
+  }
+}
+
+/// The problems of a [CreateRoomDraft]: the sentence for each field that is wrong, and
+/// `null` for a field that is fine.
+class CreateRoomProblems {
+  const CreateRoomProblems({this.title, this.time, this.place});
+
+  static const String titleMissing = 'Give your room a name.';
+  static const String closesTooEarly = 'It must close after it starts.';
+  static const String placeMissing = 'Add your position to use this rule.';
+
+  /// The problem with the title.
+  final String? title;
+
+  /// The problem with the two times.
+  final String? time;
+
+  /// The problem with the place.
+  final String? place;
+
+  /// Is everything fine?
+  bool get isEmpty => title == null && time == null && place == null;
+}

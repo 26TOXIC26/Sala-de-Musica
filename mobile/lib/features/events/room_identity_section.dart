@@ -20,6 +20,7 @@ class RoomIdentitySection extends StatelessWidget {
     required this.titleController,
     required this.descriptionController,
     this.onChanged,
+    this.titleProblem,
   });
 
   /// The text of the title (`title` of `POST events/`: 200 letters at most).
@@ -30,6 +31,10 @@ class RoomIdentitySection extends StatelessWidget {
 
   /// Called when the user changes the title or the description.
   final VoidCallback? onChanged;
+
+  /// What is wrong with the title (a line in the error color and this sentence under
+  /// the box), or `null`.
+  final String? titleProblem;
 
   /// The longest title that the backend accepts.
   static const int maxTitleLength = 200;
@@ -53,6 +58,7 @@ class RoomIdentitySection extends StatelessWidget {
           dense: true,
           trailingIconAsset: 'assets/icons/pencil_14.svg',
           maxLength: maxTitleLength,
+          errorText: titleProblem,
           textInputAction: TextInputAction.next,
           onChanged: (_) => onChanged?.call(),
         ),

@@ -145,6 +145,16 @@ class AppShadows {
     ),
   ];
 
+  /// The glow under the big button of the Create Room page. Figma: `0 2 4` in the
+  /// main cyan at 25%.
+  static List<BoxShadow> get createButtonGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.25),
+      offset: const Offset(0, 2),
+      blurRadius: _radius(4),
+    ),
+  ];
+
   /// The frame of the big cover of the Now Playing page. Figma: `0 12 32` with a
   /// spread of -4, at 65% black.
   static List<BoxShadow> get coverCard => [

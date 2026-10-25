@@ -1,3 +1,4 @@
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/features/events/room_place_card.dart';
 import 'package:app/features/events/room_time_tile.dart';
 import 'package:app/features/events/time_and_place_section.dart';
@@ -150,5 +151,160 @@ void main() {
       tester.widget<RoomPlaceCard>(find.byType(RoomPlaceCard)).hasPlace,
       isTrue,
     );
+  });
+
+  group('the buttons and the problems (4.10)', () {
+    Widget section({
+      VoidCallback? onStartTap,
+      VoidCallback? onEndTap,
+      String? timeProblem,
+      String? placeProblem,
+      VoidCallback? onPlaceAction,
+      bool busy = false,
+    }) {
+      return TimeAndPlaceSection(
+        start: DateTime(2026, 10, 25, 21),
+        end: DateTime(2026, 10, 26, 2),
+        now: _now,
+        placeTitle: 'No place yet',
+        placeSubtitle: 'Add your position.',
+        hasPlace: false,
+        onStartTap: onStartTap,
+        onEndTap: onEndTap,
+        timeProblem: timeProblem,
+        placeProblem: placeProblem,
+        placeActionLabel: onPlaceAction == null ? null : 'Use my position',
+        onPlaceAction: onPlaceAction,
+        placeIsBusy: busy,
+      );
+    }
+
+    testWidgets('the place button is not busy unless the page says so', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          TimeAndPlaceSection(
+            start: DateTime(2026, 10, 25, 21),
+            end: DateTime(2026, 10, 26, 2),
+            now: _now,
+            placeTitle: 'No place yet',
+            placeSubtitle: 'Add your position.',
+            hasPlace: false,
+            placeActionLabel: 'Use my position',
+            onPlaceAction: () {},
+          ),
+        ),
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a tap on Starts and on Closes call their own function', (
+      tester,
+    ) async {
+      final taps = <String>[];
+      await tester.pumpWidget(
+        cardPage(
+          section(
+            onStartTap: () => taps.add('start'),
+            onEndTap: () => taps.add('end'),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Starts'));
+      await tester.tap(find.text('Closes'));
+
+      expect(taps, ['start', 'end']);
+    });
+
+    testWidgets('with no functions the tiles are only texts', (tester) async {
+      await tester.pumpWidget(cardPage(section()));
+
+      expect(find.byType(InkWell), findsNothing);
+    });
+
+    testWidgets(
+      'a time problem: the sentence is 6 under the tiles in the error '
+      'color, the tile Closes has the line and Starts does not',
+      (tester) async {
+        await tester.pumpWidget(
+          cardPage(section(timeProblem: 'It must close after it starts.')),
+        );
+
+        final sentence = tester.getRect(
+          find.text('It must close after it starts.'),
+        );
+        expect(sentence.top, 40 + 68 + 6);
+        expect(sentence.left, 0);
+        expect(sentence.height, 18);
+        final style = tester
+            .widget<Text>(find.text('It must close after it starts.'))
+            .style!;
+        expect(style.color, AppColors.textError);
+        expect(style.fontSize, 12);
+        final tiles = find.byType(RoomTimeTile);
+        expect(tester.widget<RoomTimeTile>(tiles.first).hasProblem, isFalse);
+        expect(tester.widget<RoomTimeTile>(tiles.last).hasProblem, isTrue);
+      },
+    );
+
+    testWidgets('the place card is 16 under the sentence of the time problem', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(section(timeProblem: 'It must close after it starts.')),
+      );
+
+      final sentence = tester.getRect(
+        find.text('It must close after it starts.'),
+      );
+      expect(
+        tester.getRect(find.byType(RoomPlaceCard)).top - sentence.bottom,
+        16,
+      );
+    });
+
+    testWidgets('no time problem: the place card is 16 under the tiles, as '
+        'before', (tester) async {
+      await tester.pumpWidget(cardPage(section()));
+
+      expect(tester.getRect(find.byType(RoomPlaceCard)).top, 40 + 68 + 16);
+      expect(find.text('It must close after it starts.'), findsNothing);
+    });
+
+    testWidgets(
+      'the place problem, the button and the spinner go to the card',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          cardPage(
+            section(
+              placeProblem: 'Add your position to use this rule.',
+              onPlaceAction: () => taps++,
+              busy: true,
+            ),
+          ),
+        );
+
+        final card = tester.widget<RoomPlaceCard>(find.byType(RoomPlaceCard));
+        expect(card.errorText, 'Add your position to use this rule.');
+        expect(card.actionLabel, 'Use my position');
+        expect(card.isBusy, isTrue);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        await tester.tap(find.text('Use my position'));
+        expect(taps, 0);
+      },
+    );
+
+    testWidgets('a button that is not busy can be tapped', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(cardPage(section(onPlaceAction: () => taps++)));
+
+      await tester.tap(find.text('Use my position'));
+
+      expect(taps, 1);
+    });
   });
 }

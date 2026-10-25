@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/features/events/create_room_footer.dart';
 import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/create_room_step_bar.dart';
 import 'package:app/features/events/events_page.dart';
@@ -294,7 +295,7 @@ void main() {
       await tester.drag(find.text('Room Identity'), const Offset(0, -2000));
       await tester.pumpAndSettle();
 
-      expect(tester.getRect(find.byType(RoomRuleCard).last).bottom, 300 - 24);
+      expect(tester.getRect(find.byType(CreateRoomFooter)).bottom, 300 - 24);
     });
 
     testWidgets('a phone with a home bar: 34 more under the last box', (
@@ -308,7 +309,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.getRect(find.byType(RoomRuleCard).last).bottom,
+        tester.getRect(find.byType(CreateRoomFooter)).bottom,
         300 - 24 - 34,
       );
       // The top bar does not take the home bar: it is 64 high.

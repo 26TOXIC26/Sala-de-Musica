@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.9)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.10)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -78,7 +78,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.6 | Events live (l-backend) | `15cff62` | 2573 (w 89 f backend) |
 | 4.7 | Create Room 1: l-hawiya dyal l-room (look) | `0d48593` | 2632 (w 89 f backend) |
 | 4.8 | Create Room 1: l-wa9t w l-blasa (look) | `81b2dd5` | 2683 (w 89 f backend) |
-| 4.9 | Create Room 1: qawanin t-tasswit (look) | «4.9 Create Room 1 voting rules» (chof `git log`) | 2771 (w 89 f backend) |
+| 4.9 | Create Room 1: qawanin t-tasswit (look) | `fbc47a1` | 2771 (w 89 f backend) |
+| 4.10 | Create Room 1: qawanin d l-form | «4.10 Create Room 1 form rules» (chof `git log`) | 2896 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2433,6 +2434,35 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.10: Create Room 1, qawanin d l-form (l-qiyam kat-bqa, t-tahqoq, l-wa9t w l-blasa)
+
+**Chno bghina**: l-form dyal **Create Room** ykhdem b s-sah. L-qiyam li ktebti **kat-bqa** (7ta ila sddity s-safha), l-wa9t **kay-t-tbddl**, **Use my position** kay-jib l-blasa, w ila ktebti chi 7aja ghalta kay-tban jomla w z-zorr ma-kay-mchich l l-review.
+
+**Achno tzad**
+- `CreateRoomDraft` + `createRoomDraftProvider`: l-"mosawwada" li fiha kolchi (title, description, start, close, public/private, l-qa3ida, l-radius w l-position). Kat-bqa 7ta ila khrejti mn s-safha wla mchiti l l-review w rj3ti b **Edit**. Kat-bda mn jdid ghir ila tbddl l-user li dakhel.
+- **L-wa9t**: dghet 3la **Starts** wla **Closes** → kay-tl3 l-calendar w morah l-sa3a (`pickRoomTime`). Ila bddlti Starts, Closes kay-mchi m3ah (kay-bqa nfs t-toul).
+- **L-blasa**: l-card kat-qol *No place yet* w fiha zorr sghir **Use my position** (mn ba3d kay-wlli **Update**). Dghta wa7da kat-sowwal t-telifon, kat-bayn spinner, w mn ba3d *My position* m3a l-arqam. **Ma-kat-sowwalch** mli t-7ll s-safha. Ila rfdti, jomla dyal l-mochkil kat-bayn f l-card b loun l-error.
+- **T-tahqoq**: (1) l-title darori (*Give your room a name.*), (2) l-close khassha tkon morah l-start (*It must close after it starts.*), (3) l-qa3ida *Location + Time Restricted* kat-7ta7 position (*Add your position to use this rule.*). Jomlat l-title w l-blasa kat-bayn ghir morah ma-tdghat 3la z-zorr; jomlat l-wa9t kat-bayn mli tbddl l-wa9t. Ila kayn mochkil, z-zorr ma-kay-mchich, w s-safha kat-nzl l awwal mochkil.
+- `CreateRoomFooter` (Figma `1:1325`): satr (40) fih icon, jomla li kat-lakhkhas l-room (*Public Room · Everyone votes*, *Public Room · 50 m geofence*) w nqta (khdra ila l-form mzyan, rmadiya ila la), w t7tha zorr kbir (48) b glow. Kat-bqa f s-safha (ma-hiyach tabita) b7al Figma.
+- **Fraq m3a Figma**: z-zorr kay-qol **Review Room** (Figma: *Create Room & Open Queue*) 7it l-room kat-t-sayb mn ba3d l-review; w ma-rsmnach *Sonos Arc master* (l-backend ma-3ndoch hardware).
+- S-safha dyal **Review** (`/events/create/review`) daba ghir placeholder b zorr **Edit**: f 4.11 kat-rsm.
+- Tests: **2896** (men 2771): 125 jdad. Kssra: **169**, kolhom tfshlo 3ada **10** li ma-kay-bddlo walou f l-chacha. L-programme l9a 8 tghrat 7a9i9iya (mthl: l-qima l-mohmala, fraghat 6 w 8, l-wa9t li toulo sifr) w kol wa7da 3titha test; w satr wa7d ma-kan kay-khdem 3la walou (nssinah).
+
+**Kifach tchecki**
+1. `make up` w mn ba3d `make mobile-run` (Chrome), login b alice, `/events/create`.
+2. Dghet 3la **Review Room** w l-title khawi → kat-bayn *Give your room a name.* t7t l-box. Kteb chi smiya → t-mchi l-jomla.
+3. Dghet 3la **Starts** → calendar → OK → sa3a → OK. Bddl **Closes** l wa9t 9bel l-start → kat-bayn *It must close after it starts.*
+4. Khtar **Location + Time Restricted** w dghet **Review Room** → *Add your position to use this rule.* Dghet **Use my position** → kat-tl3 l-blasa (f Chrome khass t-semah l-location).
+5. Mli t-koun l-form mzyan: **Review Room** kay-7ll s-safha dyal Review, w **Edit** kay-rje3k w kolchi mazal.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i b l-backend l-7a9i9i, **41 of 41 mn 41 of 41**): footer f blastu w b nfs l-alwan dyal Figma, l-jomal kat-bayn b loun l-error w kat-mchi mli tsl7, l-calendar w s-sa3a kay-khdmo (7ta l-wa9t li kt-ktbo), *Use my position* kay-khdem (b rfd: *Location is blocked...*, w b qbol: *48.8966, 2.3184*), w **Review Room** w **Edit** kay-khdmo w l-title w l-blasa w l-qa3ida kay-bqaw.
+
+**Kelmat jdad**
+- **draft** (mosawwada): l-qiyam li ktebti 9bel ma-tsayb l-room.
+- **geofence**: sewar 7awl blasa (radius b l-metr).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2509,7 +2539,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `15cff62` | 4.6 Events live |
 | `0d48593` | 4.7 Create Room 1 identity |
 | `81b2dd5` | 4.8 Create Room 1 time and place |
-| (had l-commit) | 4.9 Create Room 1 voting rules |
+| `fbc47a1` | 4.9 Create Room 1 voting rules |
+| (had l-commit) | 4.10 Create Room 1 form rules |
 
 ---
 

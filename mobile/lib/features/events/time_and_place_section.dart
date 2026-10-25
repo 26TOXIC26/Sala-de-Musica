@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_text.dart';
 import '../../core/format/event_time_text.dart';
 import 'room_place_card.dart';
 import 'room_section_heading.dart';
@@ -17,6 +19,9 @@ import 'room_time_tile.dart';
 ///
 /// **Not drawn:** the hardware and *Active Radar* of the place card (see
 /// [RoomPlaceCard]). The radius slider of Figma is in the block of the voting rules.
+///
+/// The tiles open the pickers ([onStartTap], [onEndTap]) and the card has a button
+/// (*Use my position*); a wrong time or a missing place shows its sentence.
 class TimeAndPlaceSection extends StatelessWidget {
   const TimeAndPlaceSection({
     super.key,
@@ -26,6 +31,13 @@ class TimeAndPlaceSection extends StatelessWidget {
     required this.placeTitle,
     required this.placeSubtitle,
     this.hasPlace = true,
+    this.onStartTap,
+    this.onEndTap,
+    this.timeProblem,
+    this.placeProblem,
+    this.placeActionLabel,
+    this.onPlaceAction,
+    this.placeIsBusy = false,
   });
 
   /// When the event starts and when it closes.
@@ -39,6 +51,22 @@ class TimeAndPlaceSection extends StatelessWidget {
   final String placeTitle;
   final String placeSubtitle;
   final bool hasPlace;
+
+  /// A tap on a tile (it opens the pickers). `null` means: the tile is only a text.
+  final VoidCallback? onStartTap;
+  final VoidCallback? onEndTap;
+
+  /// What is wrong with the two times: the sentence under the tiles, and a line in the
+  /// error color on the tile *Closes*. `null` means: nothing is wrong.
+  final String? timeProblem;
+
+  /// What is wrong with the place (see [RoomPlaceCard.errorText]).
+  final String? placeProblem;
+
+  /// The button of the place card (see [RoomPlaceCard.actionLabel]).
+  final String? placeActionLabel;
+  final VoidCallback? onPlaceAction;
+  final bool placeIsBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +89,7 @@ class TimeAndPlaceSection extends StatelessWidget {
                 time: timeOfDayText(start),
                 day: dayWordText(start, now: now),
                 dayIsAccent: true,
+                onTap: onStartTap,
               ),
             ),
             const SizedBox(width: 12),
@@ -69,15 +98,29 @@ class TimeAndPlaceSection extends StatelessWidget {
                 label: 'Closes',
                 time: timeOfDayText(end),
                 day: closeDayText(start, end),
+                onTap: onEndTap,
+                hasProblem: timeProblem != null,
               ),
             ),
           ],
         ),
+        if (timeProblem != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            timeProblem!,
+            // Body/12/Regular — 18, like the message under a text field.
+            style: AppText.body12.copyWith(color: AppColors.textError),
+          ),
+        ],
         const SizedBox(height: 16),
         RoomPlaceCard(
           title: placeTitle,
           subtitle: placeSubtitle,
           hasPlace: hasPlace,
+          errorText: placeProblem,
+          actionLabel: placeActionLabel,
+          onAction: onPlaceAction,
+          isBusy: placeIsBusy,
         ),
       ],
     );

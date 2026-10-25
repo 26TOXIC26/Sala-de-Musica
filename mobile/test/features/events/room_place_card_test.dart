@@ -129,19 +129,19 @@ void main() {
     expect(style.color, AppColors.textSoft);
   });
 
-  testWidgets('a line that is too long goes to a second line, and no more '
-      'than two', (tester) async {
+  testWidgets('a line that is too long goes to more lines, and no more than '
+      'three', (tester) async {
     await tester.pumpWidget(
       cardPage(_card(subtitle: 'A very long line ' * 20)),
     );
 
     final text = tester.widget<Text>(find.textContaining('A very long line'));
-    expect(text.maxLines, 2);
+    expect(text.maxLines, 3);
     expect(text.overflow, TextOverflow.ellipsis);
-    expect(tester.getSize(find.textContaining('A very long line')).height, 36);
+    expect(tester.getSize(find.textContaining('A very long line')).height, 54);
     expect(
       tester.getSize(find.byType(RoomPlaceCard)).height,
-      14 + 20 + 36 + 14,
+      14 + 20 + 54 + 14,
     );
   });
 
@@ -165,5 +165,263 @@ void main() {
       iconColor(tester, 'map_pin_15.svg'),
       const ColorFilter.mode(AppColors.statusSuccess, BlendMode.srcIn),
     );
+  });
+
+  group('the button (4.10)', () {
+    Widget withButton({
+      VoidCallback? onAction,
+      bool busy = false,
+      String label = 'Use my position',
+    }) {
+      return RoomPlaceCard(
+        title: 'No place yet',
+        subtitle: 'Add your position.',
+        actionLabel: label,
+        onAction: onAction ?? () {},
+        isBusy: busy,
+      );
+    }
+
+    testWidgets('a pill on the right: 14 from the edge, the card color, 10 on '
+        'the sides and 4 above and under', (tester) async {
+      await tester.pumpWidget(cardPage(withButton()));
+
+      final pill = find.ancestor(
+        of: find.text('Use my position'),
+        matching: find.byType(InkWell),
+      );
+      final rect = tester.getRect(pill);
+      expect(rect.right, 350 - 14);
+      expect(rect.height, 24);
+      final word = tester.getRect(find.text('Use my position'));
+      expect(word.left - rect.left, 10);
+      expect(rect.right - word.right, 10);
+      final material = tester.widget<Material>(
+        find.ancestor(of: pill, matching: find.byType(Material)).first,
+      );
+      expect(material.color, AppColors.surfaceCard);
+      expect(material.shape, const StadiumBorder());
+    });
+
+    testWidgets('the word is cyan, Inter Medium 12 with a line of 16 and a '
+        'tracking of 0.24', (tester) async {
+      await tester.pumpWidget(cardPage(withButton()));
+
+      final style = tester.widget<Text>(find.text('Use my position')).style!;
+      expect(style.color, AppColors.actionPrimary);
+      expect(style.fontWeight, FontWeight.w500);
+      expect(style.fontSize, 12);
+      expect(style.height, closeTo(16 / 12, 0.001));
+      expect(style.letterSpacing, 0.24);
+    });
+
+    testWidgets('the button is in the middle of the card, and the texts leave '
+        'it 8 pixels', (tester) async {
+      await tester.pumpWidget(cardPage(withButton()));
+
+      final pill = tester.getRect(
+        find.ancestor(
+          of: find.text('Use my position'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      final card = tester.getRect(find.byType(RoomPlaceCard));
+      expect(pill.center.dy, closeTo(card.center.dy, 0.01));
+      expect(
+        pill.left - tester.getRect(find.text('No place yet')).right,
+        greaterThanOrEqualTo(8),
+      );
+    });
+
+    testWidgets('a tap calls onAction', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(cardPage(withButton(onAction: () => taps++)));
+
+      await tester.tap(find.text('Use my position'));
+
+      expect(taps, 1);
+    });
+
+    testWidgets('while it is busy a small cyan spinner of 10 shows, and a tap '
+        'does nothing', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        cardPage(withButton(onAction: () => taps++, busy: true)),
+      );
+
+      final spinner = find.byType(CircularProgressIndicator);
+      expect(spinner, findsOneWidget);
+      expect(tester.getSize(spinner), const Size(10, 10));
+      final indicator = tester.widget<CircularProgressIndicator>(spinner);
+      expect(indicator.color, AppColors.actionPrimary);
+      expect(indicator.strokeWidth, 1.5);
+      await tester.tap(find.text('Use my position'));
+      expect(taps, 0);
+    });
+
+    testWidgets('when it is not busy there is no spinner', (tester) async {
+      await tester.pumpWidget(cardPage(withButton()));
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a screen reader hears a button; a busy one is not enabled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(cardPage(withButton()));
+      var node = tester.getSemantics(find.bySemanticsLabel('Use my position'));
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.flagsCollection.isEnabled.toBoolOrNull(), isTrue);
+
+      await tester.pumpWidget(cardPage(withButton(busy: true)));
+      node = tester.getSemantics(find.bySemanticsLabel('Use my position'));
+      expect(node.flagsCollection.isEnabled.toBoolOrNull(), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('with no label there is no button', (tester) async {
+      await tester.pumpWidget(cardPage(_card()));
+
+      expect(find.byType(InkWell), findsNothing);
+    });
+
+    testWidgets(
+      'with no isBusy the button is not busy: no spinner, a tap works',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          cardPage(
+            RoomPlaceCard(
+              title: 'No place yet',
+              subtitle: 'Add your position.',
+              actionLabel: 'Use my position',
+              onAction: () => taps++,
+            ),
+          ),
+        );
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        await tester.tap(find.text('Use my position'));
+        expect(taps, 1);
+      },
+    );
+
+    testWidgets('a long line of text stops 8 before the button', (
+      tester,
+    ) async {
+      final subtitle = List.filled(12, 'a long sentence').join(' ');
+      await tester.pumpWidget(
+        cardPage(
+          RoomPlaceCard(
+            title: 'No place yet',
+            subtitle: subtitle,
+            actionLabel: 'Use my position',
+            onAction: () {},
+          ),
+        ),
+      );
+
+      final pill = tester.getRect(
+        find.ancestor(
+          of: find.text('Use my position'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(pill.left - tester.getRect(find.text(subtitle)).right, 8);
+    });
+
+    testWidgets('the spinner is 6 before the word', (tester) async {
+      await tester.pumpWidget(cardPage(withButton(busy: true)));
+
+      final spinner = tester.getRect(find.byType(CircularProgressIndicator));
+      final word = tester.getRect(find.text('Use my position'));
+      expect(word.left - spinner.right, 6);
+      expect(spinner.center.dy, closeTo(word.center.dy, 0.01));
+    });
+
+    test('a label with no onAction is refused, and the message says why', () {
+      expect(
+        () => RoomPlaceCard(title: 'a', subtitle: 'b', actionLabel: 'x'),
+        throwsA(
+          isA<AssertionError>().having(
+            (error) => error.message,
+            'message',
+            'A button needs onAction.',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('a problem (4.10)', () {
+    testWidgets(
+      'the sentence takes the place of the line, in the error color',
+      (tester) async {
+        await tester.pumpWidget(
+          cardPage(
+            const RoomPlaceCard(
+              title: 'No place yet',
+              subtitle: 'Add your position.',
+              errorText: 'Add your position to use this rule.',
+            ),
+          ),
+        );
+
+        expect(find.text('Add your position.'), findsNothing);
+        final style = tester
+            .widget<Text>(find.text('Add your position to use this rule.'))
+            .style!;
+        expect(style.color, AppColors.textError);
+        expect(style.fontSize, 12);
+        expect(style.letterSpacing, 0.12);
+      },
+    );
+
+    testWidgets(
+      'the card has a line of 1.5 in the error color inside its edge',
+      (tester) async {
+        await tester.pumpWidget(
+          cardPage(
+            const RoomPlaceCard(
+              title: 'a',
+              subtitle: 'b',
+              errorText: 'Problem.',
+            ),
+          ),
+        );
+
+        final box = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byType(RoomPlaceCard),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final border = (box.decoration as BoxDecoration).border! as Border;
+        expect(border.top.color, AppColors.textError);
+        expect(border.top.width, 1.5);
+        expect(border.top.strokeAlign, BorderSide.strokeAlignInside);
+      },
+    );
+
+    testWidgets('with no problem: the soft line and no border', (tester) async {
+      await tester.pumpWidget(cardPage(_card()));
+
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(RoomPlaceCard),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((box.decoration as BoxDecoration).border, isNull);
+      expect(
+        tester.widget<Text>(find.text('48.8966, 2.3184')).style!.color,
+        AppColors.textSoft,
+      );
+    });
   });
 }

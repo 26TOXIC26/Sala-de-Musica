@@ -22,7 +22,14 @@ class RoomPlaceCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.hasPlace = true,
-  });
+    this.errorText,
+    this.actionLabel,
+    this.onAction,
+    this.isBusy = false,
+  }) : assert(
+         actionLabel == null || onAction != null,
+         'A button needs onAction.',
+       );
 
   /// The name of the place (`My position`), or what is missing.
   final String title;
@@ -33,12 +40,38 @@ class RoomPlaceCard extends StatelessWidget {
   /// `false`: the tile and the pin are gray.
   final bool hasPlace;
 
+  /// What is wrong (no place, the position could not be read). It takes the place of
+  /// the line under the name, in the error color, and the card gets a line in the error
+  /// color inside its edge. `null` means: nothing is wrong.
+  final String? errorText;
+
+  /// The small button on the right (*Use my position*), or `null` for none. Figma has
+  /// the pill *Active Radar* in this place; the backend has no radar, so the card has the
+  /// button that fills the place instead.
+  final String? actionLabel;
+
+  /// What the button does.
+  final VoidCallback? onAction;
+
+  /// `true`: the position is being read. The button shows a small spinner and does
+  /// nothing.
+  final bool isBusy;
+
   @override
   Widget build(BuildContext context) {
+    final problem = errorText;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
         borderRadius: BorderRadius.circular(12),
+        border: problem == null
+            ? null
+            : Border.all(
+                color: AppColors.textError,
+                width: 1.5,
+                // Inside the edge: the line does not move the text.
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -83,18 +116,90 @@ class RoomPlaceCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    subtitle,
-                    maxLines: 2,
+                    problem ?? subtitle,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: AppText.body12.copyWith(
-                      color: AppColors.textSoft,
+                      color: problem == null
+                          ? AppColors.textSoft
+                          : AppColors.textError,
                       letterSpacing: 0.12,
                     ),
                   ),
                 ],
               ),
             ),
+            if (actionLabel != null) ...[
+              const SizedBox(width: 8),
+              _ActionPill(
+                label: actionLabel!,
+                isBusy: isBusy,
+                onPressed: onAction!,
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The small button on the right of the card: a pill with a cyan word, or a small cyan
+/// spinner while the position is being read.
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({
+    required this.label,
+    required this.isBusy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool isBusy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: !isBusy,
+      label: label,
+      child: ExcludeSemantics(
+        child: Material(
+          color: AppColors.surfaceCard,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            onTap: isBusy ? null : onPressed,
+            customBorder: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isBusy) ...[
+                    const SizedBox(
+                      width: 10,
+                      height: 10,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.5,
+                        color: AppColors.actionPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: AppText.body12Medium.copyWith(
+                      color: AppColors.actionPrimary,
+                      height: 16 / 12,
+                      letterSpacing: 0.24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

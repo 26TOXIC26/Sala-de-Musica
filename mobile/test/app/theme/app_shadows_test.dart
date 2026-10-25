@@ -113,6 +113,20 @@ void main() {
       },
     );
 
+    test('createButtonGlow is Figma 0 2 4 in the main cyan at 25%', () {
+      final shadow = AppShadows.createButtonGlow.single;
+
+      expect(shadow.offset, const Offset(0, 2));
+      expect(shadow.blurSigma, closeTo(4 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.25, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
+    });
+
     test('playButtonGlow is Figma 0 2 8 in the main cyan at 25%', () {
       final shadow = AppShadows.playButtonGlow.single;
 

@@ -39,4 +39,14 @@ void main() {
       expect(AppRoutes.createRoom, startsWith('${AppRoutes.events}/'));
     });
   });
+
+  group('Create Room, step 2 (4.10)', () {
+    test('the review is under the form: /events/create/review', () {
+      expect(AppRoutes.createRoomReview, '/events/create/review');
+      expect(
+        AppRoutes.createRoomReview,
+        startsWith('${AppRoutes.createRoom}/'),
+      );
+    });
+  });
 }

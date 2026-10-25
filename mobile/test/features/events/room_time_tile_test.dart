@@ -245,4 +245,110 @@ void main() {
       );
     },
   );
+
+  group('a tile that can be tapped (4.10)', () {
+    Widget tappable({VoidCallback? onTap, bool problem = false}) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 169,
+          child: RoomTimeTile(
+            label: 'Closes',
+            time: '1:00 AM',
+            day: '+1 Day',
+            onTap: onTap,
+            hasProblem: problem,
+          ),
+        ),
+      );
+    }
+
+    testWidgets('a tap anywhere on the tile calls onTap', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(cardPage(tappable(onTap: () => taps++)));
+
+      await tester.tap(find.text('Closes'));
+      await tester.tap(find.text('1:00 AM'));
+      await tester.tap(find.text('+1 Day'));
+
+      expect(taps, 3);
+    });
+
+    testWidgets('the wave of the tap has the corners of the tile (12)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(tappable(onTap: () {})));
+
+      expect(
+        tester.widget<InkWell>(find.byType(InkWell)).borderRadius,
+        BorderRadius.circular(12),
+      );
+      expect(
+        tester.getRect(find.byType(InkWell)),
+        const Rect.fromLTWH(0, 0, 169, 68),
+      );
+    });
+
+    testWidgets('a tile with no onTap has no wave and is not a button', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(cardPage(tappable()));
+
+      expect(find.byType(InkWell), findsNothing);
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Closes, 1:00 AM, +1 Day'),
+      );
+      expect(node.flagsCollection.isButton, isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('a tile with onTap is a button for a screen reader, with the '
+        'same sentence', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(cardPage(tappable(onTap: () {})));
+
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Closes, 1:00 AM, +1 Day'),
+      );
+      expect(node.flagsCollection.isButton, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a problem: a line of 1.5 in the error color inside the edge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(tappable(problem: true)));
+
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(RoomTimeTile),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final border = (box.decoration as BoxDecoration).border! as Border;
+      expect(border.top.color, AppColors.textError);
+      expect(border.top.width, 1.5);
+      expect(border.top.strokeAlign, BorderSide.strokeAlignInside);
+    });
+
+    testWidgets('no problem: no line, and the tile is still 68 high', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(tappable()));
+
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(RoomTimeTile),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((box.decoration as BoxDecoration).border, isNull);
+      expect(tester.getSize(find.byType(RoomTimeTile)).height, 68);
+    });
+  });
 }
