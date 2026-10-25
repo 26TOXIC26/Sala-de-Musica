@@ -14,6 +14,7 @@ class QueueTrack {
     this.previewUrl,
     this.score = 0,
     this.addedBy = '',
+    this.addedAt,
     this.myVote = 0,
   });
 
@@ -41,6 +42,10 @@ class QueueTrack {
   /// The id of the user who suggested it.
   final String addedBy;
 
+  /// When it was added to the queue. The backend ranks songs with the same score by
+  /// this time (the oldest first). `null` when the answer has none.
+  final DateTime? addedAt;
+
   /// What the user voted: 1, -1 or 0.
   final int myVote;
 
@@ -59,6 +64,7 @@ class QueueTrack {
       previewUrl: previewUrl,
       score: score,
       addedBy: addedBy,
+      addedAt: addedAt,
       myVote: myVote,
     );
   }
@@ -88,6 +94,7 @@ class QueueTrack {
       previewUrl: preview.isEmpty ? null : preview,
       score: score is num ? score.toInt() : 0,
       addedBy: _text(row['added_by']),
+      addedAt: DateTime.tryParse(_text(row['added_at'])),
       myVote: vote is num && (vote == 1 || vote == -1) ? vote.toInt() : 0,
     );
   }

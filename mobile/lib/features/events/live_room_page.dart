@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +16,7 @@ import 'live_room_header.dart';
 import 'live_room_now_card.dart';
 import 'live_room_queue.dart';
 import 'live_room_suggest_button.dart';
+import 'live_room_toast.dart';
 import 'live_room_top_bar.dart';
 
 /// The live room of one event (`/events/<id>`): the name of the room, the song with the
@@ -30,20 +33,53 @@ import 'live_room_top_bar.dart';
 /// exist, or a private room that the user is not invited to, is a 404: the banner says
 /// so); and the room when it is there. A queue with no song shows *No songs yet*.
 ///
-/// The vote buttons, the heart and the play button do nothing yet: 4.15 makes the votes
-/// work, 4.16 brings the changes in real time, 4.17 opens the search from *Suggest a
-/// track*, 4.19 plays the preview.
+/// **The vote buttons work** (4.15, see [LiveRoomController.vote]): a tap votes up at
+/// once and a second tap takes the vote back; the queue is ranked again. When the
+/// backend says no (*You are outside the event perimeter...*), the song goes back to what
+/// it was and the sentence shows in a [LiveRoomToast] under the bar for a few seconds.
+/// The heart and the play button do nothing yet: 4.16 brings the changes in real time,
+/// 4.17 opens the search from *Suggest a track*, 4.19 plays the preview.
 ///
 /// **Not drawn, because the backend has nothing for them:** the toast *Julian just voted
 /// for Borderline*, the number of listeners (*34 listening*) and the button with their
 /// faces, the second host, the badge *ON AIR*, the button *Suggest Skip 2/5*, *LIVE
 /// SYNC*, the lines *+3 votes in last 2m* and *Queued by*, and the note *Dynamic Rooftop
 /// Crossfade*.
-class LiveRoomPage extends ConsumerWidget {
+class LiveRoomPage extends ConsumerStatefulWidget {
   const LiveRoomPage({super.key, required this.eventId});
 
   /// The id of the event.
   final String eventId;
+
+  /// The sentence for a problem. A 404 is the answer for a room that does not exist and
+  /// also for a private room that the user cannot see: the backend does not say which.
+  static String problemText(Object error) {
+    final problem = ApiException.from(error);
+    if (problem.kind == ApiErrorKind.notFound) {
+      return 'This room does not exist, or it is private and you are not invited.';
+    }
+    return problem.message;
+  }
+
+  /// How long a message stays under the bar.
+  static const Duration toastTime = Duration(seconds: 5);
+
+  @override
+  ConsumerState<LiveRoomPage> createState() => _LiveRoomPageState();
+}
+
+class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
+  /// The message under the bar, or `null`.
+  String? _toast;
+  Timer? _timer;
+
+  String get eventId => widget.eventId;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -53,8 +89,28 @@ class LiveRoomPage extends ConsumerWidget {
     }
   }
 
+  /// Shows a message for a few seconds (a new one takes the place of the old one).
+  void _showToast(String message) {
+    _timer?.cancel();
+    setState(() => _toast = message);
+    _timer = Timer(LiveRoomPage.toastTime, _hideToast);
+  }
+
+  void _hideToast() {
+    _timer?.cancel();
+    if (mounted) setState(() => _toast = null);
+  }
+
+  /// A tap on the vote button of a song.
+  Future<void> _vote(String rowId) async {
+    final message = await ref
+        .read(liveRoomProvider(eventId).notifier)
+        .vote(rowId);
+    if (message != null && mounted) _showToast(message);
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final room = ref.watch(liveRoomProvider(eventId));
     final now = ref.watch(clockProvider)();
     final inset = MediaQuery.paddingOf(context);
@@ -65,6 +121,7 @@ class LiveRoomPage extends ConsumerWidget {
             child: room.when(
               data: (state) => _Room(
                 data: LiveRoomData.fromRoom(state.event, state.queue, now: now),
+                onVote: _vote,
               ),
               loading: () => Padding(
                 padding: EdgeInsets.only(top: 64 + inset.top),
@@ -81,7 +138,7 @@ class LiveRoomPage extends ConsumerWidget {
                   alignment: Alignment.topCenter,
                   child: AppBanner(
                     kind: AppBannerKind.error,
-                    message: problemText(error),
+                    message: LiveRoomPage.problemText(error),
                     linkLabel: 'Try again',
                     onLinkPressed: () =>
                         ref.read(liveRoomProvider(eventId).notifier).reload(),
@@ -90,6 +147,15 @@ class LiveRoomPage extends ConsumerWidget {
               ),
             ),
           ),
+          if (_toast != null)
+            Positioned(
+              top: 64 + inset.top + 8,
+              left: 20,
+              right: 20,
+              child: Center(
+                child: LiveRoomToast(message: _toast!, onTap: _hideToast),
+              ),
+            ),
           Positioned(
             top: 0,
             left: 0,
@@ -100,23 +166,16 @@ class LiveRoomPage extends ConsumerWidget {
       ),
     );
   }
-
-  /// The sentence for a problem. A 404 is the answer for a room that does not exist and
-  /// also for a private room that the user cannot see: the backend does not say which.
-  static String problemText(Object error) {
-    final problem = ApiException.from(error);
-    if (problem.kind == ApiErrorKind.notFound) {
-      return 'This room does not exist, or it is private and you are not invited.';
-    }
-    return problem.message;
-  }
 }
 
 /// The room, when it is loaded.
 class _Room extends StatelessWidget {
-  const _Room({required this.data});
+  const _Room({required this.data, required this.onVote});
 
   final LiveRoomData data;
+
+  /// A tap on the vote button of the song with this id.
+  final void Function(String rowId) onVote;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +234,11 @@ class _Room extends StatelessWidget {
                 else
                   for (var i = 0; i < data.queue.length; i++) ...[
                     if (i > 0) const SizedBox(height: 8),
-                    LiveRoomTrackRow(rank: i + 1, track: data.queue[i]),
+                    LiveRoomTrackRow(
+                      rank: i + 1,
+                      track: data.queue[i],
+                      onVote: () => onVote(data.queue[i].id),
+                    ),
                   ],
               ],
             ),

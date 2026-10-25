@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import '../core/location/distance.dart';
 import 'event_room.dart';
 import 'new_event.dart';
 import 'queue_track.dart';
+import 'vote_result.dart';
 
 /// The calls about event rooms. Like [FriendsRepository], a page does not talk to
 /// Dio: it asks this class, and a call that fails throws an [ApiException].
@@ -52,6 +54,37 @@ class EventsRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return [for (final row in body) ?QueueTrack.fromAnswer(row)];
+  }
+
+  /// Votes for a song: `POST events/{eventId}/tracks/{rowId}/vote/`. [value] is 1 (up)
+  /// or -1 (down). The same value again takes the vote back (the answer says `my_vote`
+  /// 0). A room with the location license needs [position] (the backend checks the
+  /// radius and the time window). A refusal (a 403: *You are outside the event
+  /// perimeter...*) is an `ApiException` with the sentence of the backend.
+  Future<VoteResult> vote(
+    String eventId,
+    String rowId, {
+    int value = 1,
+    GeoPoint? position,
+  }) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'events/$eventId/tracks/$rowId/vote/',
+        data: {
+          'value': value,
+          if (position != null) 'latitude': position.latitude,
+          if (position != null) 'longitude': position.longitude,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final result = VoteResult.fromAnswer(response.data);
+    if (result == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return result;
   }
 
   /// Creates an event room: `POST events/`. The user becomes the host. Gives the

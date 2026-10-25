@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
+import 'package:app/core/location/distance.dart';
 import 'package:app/data/events_repository.dart';
 import 'package:app/data/new_event.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -355,6 +356,105 @@ void main() {
           ),
         );
       }
+    });
+  });
+
+  group('vote (4.15)', () {
+    test('asks POST events/{id}/tracks/{row}/vote/ with the value 1', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(
+          '{"track_id": "r1", "new_score": 13, "my_vote": 1}',
+          200,
+        ),
+      );
+
+      final result = await _repositoryWith(adapter).vote('e1', 'r1');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/events/e1/tracks/r1/vote/',
+      );
+      expect(request.data, {'value': 1});
+      expect(result.newScore, 13);
+      expect(result.myVote, 1);
+    });
+
+    test(
+      'sends the position when it is given, and the value that is asked',
+      () async {
+        final adapter = FakeHttpAdapter(
+          (options) async => jsonAnswer(
+            '{"track_id": "r1", "new_score": 1, "my_vote": -1}',
+            200,
+          ),
+        );
+
+        await _repositoryWith(adapter).vote(
+          'e1',
+          'r1',
+          value: -1,
+          position: const GeoPoint(48.8966, 2.3184),
+        );
+
+        expect(adapter.requests.single.data, {
+          'value': -1,
+          'latitude': 48.8966,
+          'longitude': 2.3184,
+        });
+      },
+    );
+
+    test(
+      'a refusal (403) is thrown with the sentence of the backend',
+      () async {
+        final repository = _repositoryWith(
+          FakeHttpAdapter.answers(
+            403,
+            '{"error": "You are outside the event perimeter (120m away, max allowed 50m)."}',
+          ),
+        );
+
+        await expectLater(
+          repository.vote('e1', 'r1'),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'You are outside the event perimeter (120m away, max allowed 50m).',
+                ),
+          ),
+        );
+      },
+    );
+
+    test('a server that is off is thrown as no network', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      await expectLater(
+        repository.vote('e1', 'r1'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not a vote is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(200, '{"ok": 1}'),
+      );
+
+      await expectLater(
+        repository.vote('e1', 'r1'),
+        throwsA(isA<ApiException>()),
+      );
     });
   });
 }

@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/core/clock/clock.dart';
+import 'package:app/core/location/distance.dart';
+import 'package:app/core/location/location_service.dart';
 import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/events/live_room_header.dart';
@@ -10,6 +12,7 @@ import 'package:app/features/events/live_room_now_card.dart';
 import 'package:app/features/events/live_room_page.dart';
 import 'package:app/features/events/live_room_queue.dart';
 import 'package:app/features/events/live_room_suggest_button.dart';
+import 'package:app/features/events/live_room_toast.dart';
 import 'package:app/features/events/live_room_top_bar.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
@@ -21,6 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/fake_auth_backend.dart';
+import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
@@ -46,6 +50,7 @@ Future<_Room> _open(
   Size size = const Size(390, 1400),
   void Function(FakeAuthBackend backend)? setUp,
   bool settle = true,
+  FakeLocationService? fakeLocation,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -60,7 +65,12 @@ Future<_Room> _open(
     adapter: backend.adapter,
     settle: settle,
     settleTime: const Duration(milliseconds: 100),
-    overrides: [clockProvider.overrideWithValue(() => _now)],
+    overrides: [
+      clockProvider.overrideWithValue(() => _now),
+      locationServiceProvider.overrideWithValue(
+        fakeLocation ?? FakeLocationService(const GeoPoint(48.8966, 2.3184)),
+      ),
+    ],
   );
   return _Room(router, backend);
 }
@@ -664,5 +674,378 @@ void main() {
 
       expect(iconNamed('list_music_16.svg'), findsOneWidget);
     });
+  });
+
+  group('the vote buttons (4.15)', () {
+    const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
+
+    List<int> shownScores(WidgetTester tester) => [
+      for (final row in tester.widgetList<LiveRoomTrackRow>(
+        find.byType(LiveRoomTrackRow),
+      ))
+        row.track.votes,
+    ];
+
+    testWidgets(
+      'a tap on a vote button adds 1 at once and the button is mine',
+      (tester) async {
+        final room = await _open(tester);
+
+        await tester.tap(find.text('12'));
+        await tester.pumpAndSettle();
+
+        expect(shownScores(tester), [15, 13, 7]);
+        expect(find.text('13'), findsOneWidget);
+        expect(room.backend.votes.single['row'], second);
+        expect(
+          tester
+              .widget<LiveRoomTrackRow>(find.byType(LiveRoomTrackRow).at(1))
+              .track
+              .isMine,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets('a second tap takes the vote back', (tester) async {
+      await _open(tester);
+
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('13'));
+      await tester.pumpAndSettle();
+
+      expect(shownScores(tester), [15, 12, 7]);
+      expect(
+        tester
+            .widget<LiveRoomTrackRow>(find.byType(LiveRoomTrackRow).at(1))
+            .track
+            .isMine,
+        isFalse,
+      );
+    });
+
+    testWidgets(
+      'the vote button of the first row is the vote of the big card too: '
+      'its song comes first',
+      (tester) async {
+        await _open(tester);
+
+        await tester.tap(find.text('7'));
+        await tester.pumpAndSettle();
+
+        expect(shownScores(tester), [15, 12, 8]);
+      },
+    );
+
+    testWidgets(
+      'a song that passes the one above goes up: the rows, the tag NEXT and '
+      'the big card follow',
+      (tester) async {
+        await _open(
+          tester,
+          setUp: (backend) => backend.queues[_seedId] = [
+            sampleQueueRow(
+              id: 'a',
+              title: 'Alpha',
+              score: 5,
+              addedAt: '2026-10-18T10:00:00Z',
+            ),
+            sampleQueueRow(
+              id: 'b',
+              title: 'Beta',
+              score: 5,
+              addedAt: '2026-10-18T10:05:00Z',
+            ),
+          ],
+        );
+        expect(
+          tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title,
+          'Alpha',
+        );
+
+        await tester.tap(find.text('5').last);
+        await tester.pumpAndSettle();
+
+        final rows = tester.widgetList<LiveRoomTrackRow>(
+          find.byType(LiveRoomTrackRow),
+        );
+        expect(rows.map((row) => row.track.title), ['Beta', 'Alpha']);
+        expect(
+          tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title,
+          'Beta',
+        );
+        // The tag NEXT is on the first row.
+        expect(
+          tester.getRect(find.text('NEXT')).top,
+          lessThan(tester.getRect(find.text('Alpha')).top),
+        );
+      },
+    );
+
+    testWidgets('a vote that the backend refuses: the song goes back, and its sentence '
+        'shows under the bar', (tester) async {
+      await _open(
+        tester,
+        setUp: (backend) => backend.voteAnswer = (options) async => jsonAnswer(
+          '{"error": "Voting is only permitted between 20:00 and 23:00."}',
+          403,
+        ),
+      );
+
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(shownScores(tester), [15, 12, 7]);
+      expect(
+        find.text('Voting is only permitted between 20:00 and 23:00.'),
+        findsOneWidget,
+      );
+      expect(find.byType(LiveRoomToast), findsOneWidget);
+      await tester.pump(LiveRoomPage.toastTime);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'the message is under the bar, in the middle, 8 under it, with 20 on '
+      'each side at most',
+      (tester) async {
+        await _open(
+          tester,
+          setUp: (backend) =>
+              backend.voteAnswer = (options) async =>
+                  jsonAnswer('{"error": "Nope."}', 403),
+        );
+
+        await tester.tap(find.text('12'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final toast = tester.getRect(find.byType(LiveRoomToast));
+        expect(toast.top, 64 + 8);
+        expect(toast.center.dx, 195);
+        // The bar is over it.
+        expect(find.byType(LiveRoomTopBar), findsOneWidget);
+        await tester.pump(LiveRoomPage.toastTime);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('the message goes away after 5 seconds', (tester) async {
+      await _open(
+        tester,
+        setUp: (backend) =>
+            backend.voteAnswer = (options) async =>
+                jsonAnswer('{"error": "Nope."}', 403),
+      );
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(LiveRoomToast), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byType(LiveRoomToast), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1, milliseconds: 100));
+
+      expect(find.byType(LiveRoomToast), findsNothing);
+    });
+
+    testWidgets('a tap on the message closes it', (tester) async {
+      await _open(
+        tester,
+        setUp: (backend) =>
+            backend.voteAnswer = (options) async =>
+                jsonAnswer('{"error": "Nope."}', 403),
+      );
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.text('Nope.'));
+      await tester.pump();
+
+      expect(find.byType(LiveRoomToast), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a new message takes the place of the old one, and the time starts '
+        'again', (tester) async {
+      var count = 0;
+      await _open(
+        tester,
+        setUp: (backend) =>
+            backend.voteAnswer = (options) async =>
+                jsonAnswer('{"error": "Problem ${++count}."}', 403),
+      );
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Problem 1.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Problem 1.'), findsNothing);
+      expect(find.text('Problem 2.'), findsOneWidget);
+      // 3 seconds after the first one: the second one still has its 5 seconds.
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Problem 2.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.byType(LiveRoomToast), findsNothing);
+    });
+
+    testWidgets('a vote that works shows no message', (tester) async {
+      await _open(tester);
+
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LiveRoomToast), findsNothing);
+    });
+
+    testWidgets(
+      'a server that is off: its sentence shows, the song goes back',
+      (tester) async {
+        await _open(
+          tester,
+          setUp: (backend) => backend.voteAnswer = (options) async =>
+              throw DioException.connectionError(
+                requestOptions: options,
+                reason: 'The server is off (a fake, for the test).',
+              ),
+        );
+
+        await tester.tap(find.text('12'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(
+          find.text(
+            "Can't reach the server. Check your connection and the server address.",
+          ),
+          findsOneWidget,
+        );
+        expect(shownScores(tester), [15, 12, 7]);
+        await tester.pump(LiveRoomPage.toastTime);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'a room with the location license: the position goes with the vote',
+      (tester) async {
+        final location = FakeLocationService(const GeoPoint(48.8976, 2.3184));
+        final room = await _open(
+          tester,
+          fakeLocation: location,
+          setUp: (backend) => backend.events = [
+            sampleEvent(requiresGeoTimeLicense: true, radius: 300),
+          ],
+        );
+
+        await tester.tap(find.text('12'));
+        await tester.pumpAndSettle();
+
+        expect(location.calls, 1);
+        expect(room.backend.votes.single['latitude'], 48.8976);
+        expect(shownScores(tester), [15, 13, 7]);
+      },
+    );
+
+    testWidgets(
+      'outside the radius: the message of the backend with the distance, and '
+      'the song goes back',
+      (tester) async {
+        await _open(
+          tester,
+          fakeLocation: FakeLocationService(const GeoPoint(48.9066, 2.3184)),
+          setUp: (backend) => backend.events = [
+            sampleEvent(requiresGeoTimeLicense: true, radius: 50),
+          ],
+        );
+
+        await tester.tap(find.text('12'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(
+          find.textContaining('You are outside the event perimeter ('),
+          findsOneWidget,
+        );
+        expect(find.textContaining('max allowed 50m'), findsOneWidget);
+        expect(shownScores(tester), [15, 12, 7]);
+        await tester.pump(LiveRoomPage.toastTime);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'the user says no to the location: its sentence shows and no vote is '
+      'sent',
+      (tester) async {
+        final room = await _open(
+          tester,
+          fakeLocation: FakeLocationService(
+            const LocationException(LocationProblem.denied),
+          ),
+          setUp: (backend) =>
+              backend.events = [sampleEvent(requiresGeoTimeLicense: true)],
+        );
+
+        await tester.tap(find.text('12'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(
+          find.text('This needs your location. Allow it and try again.'),
+          findsOneWidget,
+        );
+        expect(room.backend.votes, isEmpty);
+        await tester.pump(LiveRoomPage.toastTime);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'the page is closed while the vote is on its way: nothing breaks',
+      (tester) async {
+        final answer = Completer<ResponseBody>();
+        final room = await _open(
+          tester,
+          setUp: (backend) => backend.voteAnswer = (options) => answer.future,
+        );
+        room.router.push('/events/$_seedId');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('12').last);
+        await tester.pump(const Duration(milliseconds: 100));
+
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        answer.complete(jsonAnswer('{"error": "Late."}', 403));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'the vote buttons keep their sentence for a screen reader after a vote',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _open(tester);
+
+        await tester.tap(find.text('12'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.bySemanticsLabel('Vote for One More Time, currently 13 votes'),
+          findsOneWidget,
+        );
+        handle.dispose();
+      },
+    );
   });
 }

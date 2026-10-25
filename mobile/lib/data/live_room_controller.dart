@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/api/api_exception.dart';
+import '../core/location/distance.dart';
+import '../core/location/location_service.dart';
 import 'auth_controller.dart';
 import 'event_room.dart';
 import 'events_repository.dart';
@@ -15,6 +18,25 @@ class LiveRoomState {
   final List<QueueTrack> queue;
 }
 
+/// The queue in the order of the backend: the highest score first, and for the same score
+/// the song that was added first (the backend does the same). Two songs that cannot be
+/// told apart stay in the order that they had.
+List<QueueTrack> rankQueue(List<QueueTrack> queue) {
+  final indexed = [for (var i = 0; i < queue.length; i++) (i, queue[i])];
+  indexed.sort((a, b) {
+    final byScore = b.$2.score.compareTo(a.$2.score);
+    if (byScore != 0) return byScore;
+    final first = a.$2.addedAt;
+    final second = b.$2.addedAt;
+    if (first != null && second != null) {
+      final byTime = first.compareTo(second);
+      if (byTime != 0) return byTime;
+    }
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final entry in indexed) entry.$2];
+}
+
 /// The live room of one event: the event and its queue, loaded together when a page asks
 /// for them and dropped when the page is closed (the votes of the user are part of the
 /// queue, so they must be read again each time). *Try again* is [reload].
@@ -27,9 +49,14 @@ class LiveRoomController extends AsyncNotifier<LiveRoomState> {
   /// reach the second one; see `EventsController`).
   int _builds = 0;
 
+  /// How many times the room was loaded (by [build] or by [reload]): a vote whose answer
+  /// comes after a new load must not be put in the new queue.
+  int _loads = 0;
+
   @override
   Future<LiveRoomState> build() {
     _builds++;
+    _loads++;
     // Only *who is logged in* matters (a renewed token does not load the room again).
     ref.watch(
       authControllerProvider.select((session) => session.value != null),
@@ -49,8 +76,90 @@ class LiveRoomController extends AsyncNotifier<LiveRoomState> {
     );
   }
 
+  /// The rows that have a vote on its way (a second tap on the same row waits).
+  final Set<String> _voting = {};
+
+  /// Changes one song of the queue and ranks the queue again. Does nothing when the
+  /// room is not loaded, or when the song is not in the queue any more.
+  void _change(String rowId, QueueTrack Function(QueueTrack) change) {
+    final current = state.value;
+    if (current == null || !current.queue.any((t) => t.id == rowId)) return;
+    state = AsyncData(
+      LiveRoomState(
+        event: current.event,
+        queue: rankQueue([
+          for (final track in current.queue)
+            if (track.id == rowId) change(track) else track,
+        ]),
+      ),
+    );
+  }
+
+  /// The vote button of the song [rowId]: a vote up, or the vote taken back when the
+  /// user already voted up (the backend does the same: the same value again turns the
+  /// vote off).
+  ///
+  /// The score changes **at once**, and the answer of the backend (`new_score`,
+  /// `my_vote`) is put in its place. When the backend says no, the song goes back to
+  /// what it was. A room with the location license needs the position of the user: it
+  /// is read here, when the user votes.
+  ///
+  /// Gives `null` when it worked, or the sentence for the user when it did not (the
+  /// sentence of the backend: *You are outside the event perimeter (120m away, max
+  /// allowed 50m).*, or the problem with the location). A second tap on a song whose
+  /// vote is on its way does nothing.
+  Future<String?> vote(String rowId) async {
+    final current = state.value;
+    if (current == null || _voting.contains(rowId)) return null;
+    final index = current.queue.indexWhere((t) => t.id == rowId);
+    if (index < 0) return null;
+    _voting.add(rowId);
+    final load = _loads;
+    try {
+      GeoPoint? position;
+      if (current.event.requiresGeoTimeLicense) {
+        position = await ref.read(locationServiceProvider).currentPosition();
+        if (!ref.mounted || load != _loads) return null;
+      }
+      final before = state.value?.queue.firstWhere(
+        (t) => t.id == rowId,
+        orElse: () => current.queue[index],
+      );
+      if (before == null) return null;
+      final nextVote = before.myVote == 1 ? 0 : 1;
+      final change = nextVote - before.myVote;
+      _change(
+        rowId,
+        (t) => t.withVote(score: t.score + change, myVote: nextVote),
+      );
+      try {
+        final result = await ref
+            .read(eventsRepositoryProvider)
+            .vote(eventId, rowId, position: position);
+        if (!ref.mounted || load != _loads) return null;
+        _change(
+          rowId,
+          (t) => t.withVote(score: result.newScore, myVote: result.myVote),
+        );
+      } catch (error) {
+        if (!ref.mounted || load != _loads) return null;
+        _change(
+          rowId,
+          (t) => t.withVote(score: t.score - change, myVote: before.myVote),
+        );
+        return ApiException.from(error).message;
+      }
+      return null;
+    } on LocationException catch (problem) {
+      return problem.message;
+    } finally {
+      _voting.remove(rowId);
+    }
+  }
+
   /// Loads the room again (the button *Try again*).
   Future<void> reload() async {
+    _loads++;
     final build = _builds;
     final repository = ref.read(eventsRepositoryProvider);
     state = const AsyncLoading();

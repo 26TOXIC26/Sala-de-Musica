@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.14)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.15)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -83,7 +83,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.11 | Create Room 2: s-safha dyal l-review (look) | `c280647` | 3049 (w 89 f backend) |
 | 4.12 | Create Room live (Launch) | `98229d7` | 3098 (w 89 f backend) |
 | 4.13 | Live room (look) | `e523b6d` | 3223 (w 89 f backend) |
-| 4.14 | Live room (queue) | «4.14 Live room queue» (chof `git log`) | 3288 (w 89 f backend) |
+| 4.14 | Live room (queue) | `86711b4` | 3288 (w 89 f backend) |
+| 4.15 | Live room (vote) | «4.15 Live room vote» (chof `git log`) | 3359 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2586,6 +2587,37 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.15: Live room, t-tswit (kat-sawwet 3la ghnia)
+
+**Chno bghina**: dghta 3la zorr d l-thumb dyal ghnia **kat-sawwet** 3liha; dghta tanya **kat-rje3 t-tswit**. Ila l-room 3ndha rule *Location and time*, l-app kat-sift **blasti** m3a t-tswit. Ila l-backend gal la, kat-ban **l-jomla dyalo** f toast taht l-bar.
+
+**Achno tzad**
+- `VoteResult` (id dyal s-satr, score jdid, `myVote`) w `EventsRepository.vote(...)`: `POST events/{id}/tracks/{rowId}/vote/` b `{value, latitude?, longitude?}`.
+- `LiveRoomController.vote(rowId)`: t-tswit **kat-bddl s-score f nafs l-wa9t** (optimistic), mn ba3d jawab d l-backend kayt-7at blastha; ila l-backend gal la, l-ghnia kat-rje3 kif kant. Ila l-room 3ndha l-location license, **l-blasa kat-t-9ra f wa9t t-tswit**; ila l-location t-refdat, kat-ban jomlat l-moshkil w **ma-kat-sift 7ta talab**. Tswit tanya 3la nfs l-ghnia 7ta ykmml l-awla = ma-kat-dir walou.
+- **Tartib l-queue**: kay-tbddl f l-7in (`rankQueue`): aktar tswit lowl, w ila nfs s-score, li t-zadat lowla (kif l-backend, b `added_at`). `QueueTrack` t-zad fiha `addedAt`.
+- Ila jawab d t-tswit wsl mn ba3d **Try again** wla mn ba3d ma-t-sedt s-safha, kay-t-rmma (`_loads`).
+- `LiveRoomToast`: pill b loun d l-card, nokta 7amra w n-nass; kat-t-7ell **8 taht l-bar**, kat-mchi mn rasha mn ba3d **5 tawani** wla b dghta 3liha; jomla jdida kat-7ell blast l-9dima.
+- L-jomlat jaya mn l-backend: *You are outside the event perimeter (665525m away, max allowed 50m).*, *Voting is only permitted between 17:41 and 19:41.*, *Can't reach the server...*, w ila l-location t-refdat: *Location is blocked for this app...*.
+- L-9alb (heart), zorr play w *Suggest a track* mazal ma-kay-dirou walou (4.17, 4.19).
+- **2 3youb l9ithom t-tests**: ghnayat b nfs s-score khassha t-trttb b `added_at` (7ta l-lista kant kat-tn9z); jawab d t-tswit li wsl mn ba3d reload kan kay-t-t9ll3 3la l-lista jdida.
+- Tests: **3359** (men 3288): 71 jdad. Kssra: **70** (62 tfshlo 3ada; men l-baqi 6 kano 3youb f t-tests w kol wa7da 3titha test; 2 ma-kay-bddlo walou).
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), login b alice, tab **Events** → **42 School Rooftop Party**.
+2. Dghet 3la zorr l-thumb dyal **One More Time** (12) → kat-wlli **13** w l-zorr cyan. Dghet tanya → **12** w l-zorr rmadi.
+3. Sawwet room jdida (**Create Room**), zid fiha ghnayatin mn Swagger (`POST events/{id}/tracks/`); sawwet 3la t-tania → katt-tlle3 lfoq l-lowla, w l-card l-kbira kat-ban biha.
+4. Sawwet room b rule **Location and time** b blasa b3ida mnk, w sawwet 3la ghnia → kat-ban toast: *You are outside the event perimeter ...*, w l-ghnia kat-b9a 0; kat-mchi mn rasha mn ba3d 5 tawani. Mn b3d mni t-mn3 l-location f l-browser: kat-ban *Location is blocked ...*.
+5. Room sala (**ENDED**): kat-ban *Voting is only permitted between ...*.
+6. `docker stop musicroom_backend` w sawwet 3la ghnia → *Can't reach the server...* w l-ghnia kat-rje3; `docker start musicroom_backend`.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i b l-backend l-7a9i9i, **24 mn 24**): 13 w zorr cyan, w l-backend 3ndo t-tswit; tswit tanya = 12 w zorr rmadi; ghnia b tswit wa7da kat-tl3 lfoq t-tania; l-room l-b3ida mn l-blasa kat-reffed t-tswit b jomlat l-backend; l-location l-m7ssoura = jomla dyalha w ma-kayn 7ta talab; f l-blasa t-tswit kat-khdem; room sala = jomla d l-wa9t; l-backend mtfi = jomla w l-ghnia kat-rje3. Kol room sawwatha t-msset7, t-tswit t-rje3, w ma-b9ach ghir l-event dyal l-seed. (L-mra l-lowla kan 23 mn 24: l-probe dyali khda l-loun w l-mouse mazal foq l-zorr, w l-hover bddlo; daba l-probe kat-b3ed l-mouse l-lowla, w l-app kant s7i7a.)
+
+**Kelmat jdad**
+- **optimistic update**: l-app kat-bddl l-chacha **f nafs l-wa9t** w mn ba3d kat-chouf jawab d l-backend; ila gal la, kat-rje3.
+- **toast**: jomla sghira w m3a kat-mchi mn rasha.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2667,7 +2699,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `c280647` | 4.11 Create Room 2 review look |
 | `98229d7` | 4.12 Create Room live |
 | `e523b6d` | 4.13 Live room look |
-| (had l-commit) | 4.14 Live room queue |
+| `86711b4` | 4.14 Live room queue |
+| (had l-commit) | 4.15 Live room vote |
 
 ---
 

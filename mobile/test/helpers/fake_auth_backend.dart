@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app/core/location/distance.dart';
 import 'package:dio/dio.dart';
 
 import 'fake_http_adapter.dart';
@@ -69,6 +70,7 @@ Map<String, Object?> sampleQueueRow({
   String? preview,
   int score = 15,
   String addedBy = '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
+  String addedAt = '2026-10-18T17:33:58.529696Z',
   int myVote = 0,
 }) => {
   'id': id,
@@ -80,7 +82,7 @@ Map<String, Object?> sampleQueueRow({
   'preview_audio_url': preview,
   'score': score,
   'added_by': addedBy,
-  'added_at': '2026-10-18T17:33:58.529696Z',
+  'added_at': addedAt,
   'my_vote': myVote,
 };
 
@@ -406,6 +408,16 @@ class FakeAuthBackend {
   Future<ResponseBody> Function(RequestOptions options)? roomAnswer;
   Future<ResponseBody> Function(RequestOptions options)? queueAnswer;
 
+  /// The votes that `POST events/{id}/tracks/{rowId}/vote/` received, in order: the body,
+  /// with `event` and `row` (the two ids of the address). Like the real backend it keeps
+  /// the vote of the user in [queues] (`my_vote`, `score`): the same value again takes the
+  /// vote back, the other value switches it; a room with the location license answers
+  /// 403 without a position or outside its radius; 404 for a song that is not there.
+  final List<Map<String, Object?>> votes = [];
+
+  /// Changes how the vote answers (to make it slow, to refuse it or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? voteAnswer;
+
   /// The bodies that `POST events/` received, in order (a new room of the Create Room
   /// flow). Like the real backend it answers 201 with the new event (it takes the
   /// values of the body and adds the event to [events]), 400 for a blank title, and
@@ -571,6 +583,104 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(isList ? events : invitations), 200);
+    }
+
+    // A vote: `POST events/{id}/tracks/{rowId}/vote/`.
+    final votePath = RegExp(r'^events/([^/]+)/tracks/([^/]+)/vote/$')
+        .firstMatch(options.path);
+    if (votePath != null && options.method == 'POST') {
+      final eventId = votePath.group(1)!;
+      final rowId = votePath.group(2)!;
+      final body = Map<String, Object?>.of(
+        options.data as Map<String, Object?>,
+      );
+      votes.add({...body, 'event': eventId, 'row': rowId});
+      if (voteAnswer != null) return voteAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = events.where((event) => event['id'] == eventId).toList();
+      final queue = queues[eventId] ?? <Map<String, Object?>>[];
+      final index = queue.indexWhere((row) => row['id'] == rowId);
+      if (found.isEmpty || index < 0) {
+        return jsonAnswer('{"detail": "Not found."}', 404);
+      }
+      final event = found.first;
+      if (event['requires_geo_time_license'] == true &&
+          event['geo_latitude'] != null &&
+          event['geo_longitude'] != null) {
+        final lat = (body['latitude'] as num?)?.toDouble();
+        final lng = (body['longitude'] as num?)?.toDouble();
+        if (lat == null || lng == null) {
+          return jsonAnswer(
+            jsonEncode({
+              'error':
+                  'This event requires GPS location to vote. Please enable '
+                  'location on your device.',
+            }),
+            403,
+          );
+        }
+        final radius = (event['geo_radius_meters'] as num?)?.toDouble() ?? 200;
+        final away = distanceInMeters(
+          lat,
+          lng,
+          (event['geo_latitude']! as num).toDouble(),
+          (event['geo_longitude']! as num).toDouble(),
+        );
+        if (away > radius) {
+          return jsonAnswer(
+            jsonEncode({
+              'error':
+                  'You are outside the event perimeter (${away.toInt()}m away, '
+                  'max allowed ${radius.toInt()}m).',
+            }),
+            403,
+          );
+        }
+      }
+      final value = (body['value'] as num).toInt();
+      final row = Map<String, Object?>.of(queue[index]);
+      final mine = (row['my_vote'] as num?)?.toInt() ?? 0;
+      final score = (row['score'] as num?)?.toInt() ?? 0;
+      final int newVote;
+      final int newScore;
+      if (mine == value) {
+        newVote = 0;
+        newScore = score - value;
+      } else if (mine == 0) {
+        newVote = value;
+        newScore = score + value;
+      } else {
+        newVote = value;
+        newScore = score + value * 2;
+      }
+      row['my_vote'] = newVote;
+      row['score'] = newScore;
+      final changed = [...queue]..[index] = row;
+      // Ranked like the backend: the highest score first, the older first when equal.
+      final indexed = [for (var i = 0; i < changed.length; i++) (i, changed[i])]
+        ..sort((a, b) {
+          final byScore = ((b.$2['score']! as num).toInt()).compareTo(
+            (a.$2['score']! as num).toInt(),
+          );
+          if (byScore != 0) return byScore;
+          final byTime = '${a.$2['added_at']}'.compareTo('${b.$2['added_at']}');
+          return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+        });
+      queues[eventId] = [for (final entry in indexed) entry.$2];
+      return jsonAnswer(
+        jsonEncode({
+          'track_id': rowId,
+          'new_score': newScore,
+          'my_vote': newVote,
+        }),
+        200,
+      );
     }
 
     // One event and its queue: `GET events/{id}/` and `GET events/{id}/queue/`. Like the

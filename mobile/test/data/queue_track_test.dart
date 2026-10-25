@@ -181,4 +181,32 @@ void main() {
       );
     });
   });
+
+  group('the time that a song was added (4.15)', () {
+    test('is read from added_at', () {
+      final track = QueueTrack.fromAnswer(
+        sampleQueueRow(addedAt: '2026-10-18T17:33:58.529696Z'),
+      )!;
+
+      expect(track.addedAt, DateTime.utc(2026, 10, 18, 17, 33, 58, 529, 696));
+    });
+
+    test('is null when it is missing or not a date', () {
+      expect(QueueTrack.fromAnswer({'id': 'a'})!.addedAt, isNull);
+      expect(
+        QueueTrack.fromAnswer({'id': 'a', 'added_at': 'x'})!.addedAt,
+        isNull,
+      );
+      expect(
+        QueueTrack.fromAnswer({'id': 'a', 'added_at': 5})!.addedAt,
+        isNull,
+      );
+    });
+
+    test('stays when the vote changes', () {
+      final track = QueueTrack.fromAnswer(sampleQueueRow())!;
+
+      expect(track.withVote(score: 1, myVote: 1).addedAt, track.addedAt);
+    });
+  });
 }
