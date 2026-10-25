@@ -73,9 +73,13 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
       _sent = draft;
     });
     try {
-      await ref.read(roomLauncherProvider).launch(draft);
-      // The room is made. The page stays "busy" until it is gone.
-      if (mounted) context.go(AppRoutes.events);
+      final event = await ref.read(roomLauncherProvider).launch(draft);
+      // The room is made. The page stays "busy" until it is gone. The Events tab
+      // goes under the room, so the arrow of the room comes back to it.
+      if (mounted) {
+        context.go(AppRoutes.events);
+        context.push(AppRoutes.eventRoomFor(event.id));
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {

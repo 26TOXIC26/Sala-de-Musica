@@ -246,4 +246,115 @@ void main() {
       );
     });
   });
+
+  group('fetchEvent and fetchQueue (4.14)', () {
+    test('fetchEvent asks GET events/{id}/ and gives the event', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async =>
+            jsonAnswer(jsonEncode(sampleEvent(title: 'Room')), 200),
+      );
+
+      final event = await _repositoryWith(adapter).fetchEvent('abc');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.toString(), 'http://localhost:8000/api/events/abc/');
+      expect(event.title, 'Room');
+    });
+
+    test('a room that does not exist (404) is thrown as not found', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(
+          404,
+          '{"detail": "No EventRoom matches the given query."}',
+        ),
+      );
+
+      await expectLater(
+        repository.fetchEvent('abc'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not an event is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(200, '{"ok": 1}'),
+      );
+
+      await expectLater(
+        repository.fetchEvent('abc'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('fetchQueue asks GET events/{id}/queue/ and keeps the order of the answer', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(seedQueue()), 200),
+      );
+
+      final queue = await _repositoryWith(adapter).fetchQueue('abc');
+
+      expect(
+        adapter.requests.single.uri.toString(),
+        'http://localhost:8000/api/events/abc/queue/',
+      );
+      expect(queue.map((t) => t.title), [
+        'Harder, Better, Faster, Stronger',
+        'One More Time',
+        'Around the World',
+      ]);
+      expect(queue.map((t) => t.score), [15, 12, 7]);
+    });
+
+    test('an empty queue is no song', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.answers(200, '[]'));
+
+      expect(await repository.fetchQueue('abc'), isEmpty);
+    });
+
+    test('a row that is not a song is left out', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(200, '[{"title": "no id"}, 5, null]'),
+      );
+
+      expect(await repository.fetchQueue('abc'), isEmpty);
+    });
+
+    test('a queue that is not a list is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(200, '{"a": 1}'),
+      );
+
+      await expectLater(
+        repository.fetchQueue('abc'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('a server that is off is thrown as no network', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      for (final call in [
+        repository.fetchEvent('a'),
+        repository.fetchQueue('a'),
+      ]) {
+        await expectLater(
+          call,
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.noNetwork,
+            ),
+          ),
+        );
+      }
+    });
+  });
 }

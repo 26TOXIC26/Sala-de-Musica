@@ -5,6 +5,7 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'event_room.dart';
 import 'new_event.dart';
+import 'queue_track.dart';
 
 /// The calls about event rooms. Like [FriendsRepository], a page does not talk to
 /// Dio: it asks this class, and a call that fails throws an [ApiException].
@@ -20,6 +21,38 @@ class EventsRepository {
 
   /// Loads the events that the user was invited to: `GET events/invitations/`.
   Future<List<EventRoom>> fetchInvitations() => _fetch('events/invitations/');
+
+  /// Loads one event: `GET events/{id}/`. A room that does not exist, or a private room
+  /// that the user cannot see, is a 404 (an `ApiException`, kind `notFound`).
+  Future<EventRoom> fetchEvent(String id) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>('events/$id/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final event = EventRoom.fromAnswer(response.data);
+    if (event == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return event;
+  }
+
+  /// Loads the queue of one event: `GET events/{id}/queue/`. The backend ranks it (the
+  /// highest score first), so the list keeps the order of the answer.
+  Future<List<QueueTrack>> fetchQueue(String id) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>('events/$id/queue/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final body = response.data;
+    if (body is! List) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return [for (final row in body) ?QueueTrack.fromAnswer(row)];
+  }
 
   /// Creates an event room: `POST events/`. The user becomes the host. Gives the
   /// new event (the backend answers 201 with it), so the caller has its id. A bad

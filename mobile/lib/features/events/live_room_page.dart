@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/clock/clock.dart';
+import '../../data/live_room_controller.dart';
+import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/empty_state.dart';
 import 'live_room_data.dart';
 import 'live_room_header.dart';
 import 'live_room_now_card.dart';
@@ -17,17 +24,22 @@ import 'live_room_top_bar.dart';
 /// two big blocks have 20 on the sides, the blocks are 16 and 24 apart, and the page ends
 /// with 32. It is not a tab (no bottom bar).
 ///
-/// **This is the look only.** The page shows [LiveRoomData.sample] (the room of the
-/// Figma frame) whatever the id: mini phase 4.14 loads the real room and its queue, 4.15
-/// makes the vote buttons work, 4.17 the button *Suggest a track*, 4.16 brings the
-/// changes in real time, and 4.19 plays the song.
+/// **It loads the room each time that it opens** ([liveRoomProvider]: `GET events/{id}/`
+/// and `GET events/{id}/queue/`, so the votes of the user are fresh): a cyan spinner while
+/// the calls run; when they fail, the error banner with *Try again* (a room that does not
+/// exist, or a private room that the user is not invited to, is a 404: the banner says
+/// so); and the room when it is there. A queue with no song shows *No songs yet*.
+///
+/// The vote buttons, the heart and the play button do nothing yet: 4.15 makes the votes
+/// work, 4.16 brings the changes in real time, 4.17 opens the search from *Suggest a
+/// track*, 4.19 plays the preview.
 ///
 /// **Not drawn, because the backend has nothing for them:** the toast *Julian just voted
 /// for Borderline*, the number of listeners (*34 listening*) and the button with their
 /// faces, the second host, the badge *ON AIR*, the button *Suggest Skip 2/5*, *LIVE
 /// SYNC*, the lines *+3 votes in last 2m* and *Queued by*, and the note *Dynamic Rooftop
 /// Crossfade*.
-class LiveRoomPage extends StatelessWidget {
+class LiveRoomPage extends ConsumerWidget {
   const LiveRoomPage({super.key, required this.eventId});
 
   /// The id of the event.
@@ -42,66 +54,39 @@ class LiveRoomPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    const room = LiveRoomData.sample;
-    final top = room.top;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final room = ref.watch(liveRoomProvider(eventId));
+    final now = ref.watch(clockProvider)();
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            child: SingleChildScrollView(
-              // 64 for the bar (and the notch), then a little air; 32 at the end.
-              padding: EdgeInsets.only(
-                top: 64 + inset.top + 16,
-                bottom: 32 + inset.bottom,
+            child: room.when(
+              data: (state) => _Room(
+                data: LiveRoomData.fromRoom(state.event, state.queue, now: now),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: LiveRoomHeader(
-                      chipLabel: room.statusLabel,
-                      title: room.title,
-                      hostName: room.hostName,
-                      isPublic: room.isPublic,
-                      votingLabel: room.votingLabel,
-                    ),
+              loading: () => Padding(
+                padding: EdgeInsets.only(top: 64 + inset.top),
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.accentCyan,
+                    semanticsLabel: 'Loading room',
                   ),
-                  const SizedBox(height: 16),
-                  if (top != null) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: LiveRoomNowCard(
-                        title: top.title,
-                        artist: top.artist,
-                        cover: top.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: LiveRoomSuggestButton(),
+                ),
+              ),
+              error: (error, stackTrace) => Padding(
+                padding: EdgeInsets.fromLTRB(20, 64 + inset.top + 16, 20, 0),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: AppBanner(
+                    kind: AppBannerKind.error,
+                    message: problemText(error),
+                    linkLabel: 'Try again',
+                    onLinkPressed: () =>
+                        ref.read(liveRoomProvider(eventId).notifier).reload(),
                   ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const LiveRoomQueueHeading(),
-                        const SizedBox(height: 12),
-                        for (var i = 0; i < room.queue.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 8),
-                          LiveRoomTrackRow(rank: i + 1, track: room.queue[i]),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -110,6 +95,90 @@ class LiveRoomPage extends StatelessWidget {
             left: 0,
             right: 0,
             child: LiveRoomTopBar(onBack: () => _back(context)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The sentence for a problem. A 404 is the answer for a room that does not exist and
+  /// also for a private room that the user cannot see: the backend does not say which.
+  static String problemText(Object error) {
+    final problem = ApiException.from(error);
+    if (problem.kind == ApiErrorKind.notFound) {
+      return 'This room does not exist, or it is private and you are not invited.';
+    }
+    return problem.message;
+  }
+}
+
+/// The room, when it is loaded.
+class _Room extends StatelessWidget {
+  const _Room({required this.data});
+
+  final LiveRoomData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = data.top;
+    final inset = MediaQuery.paddingOf(context);
+    return SingleChildScrollView(
+      // 64 for the bar (and the notch), then a little air; 32 at the end.
+      padding: EdgeInsets.only(
+        top: 64 + inset.top + 16,
+        bottom: 32 + inset.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: LiveRoomHeader(
+              chipLabel: data.statusLabel,
+              title: data.title,
+              hostName: data.hostName,
+              isPublic: data.isPublic,
+              votingLabel: data.votingLabel,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (top != null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: LiveRoomNowCard(
+                title: top.title,
+                artist: top.artist,
+                cover: top.cover,
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: LiveRoomSuggestButton(),
+          ),
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const LiveRoomQueueHeading(),
+                const SizedBox(height: 12),
+                if (data.queue.isEmpty)
+                  const EmptyState(
+                    iconAsset: 'assets/icons/list_music_16.svg',
+                    title: 'No songs yet',
+                    message: 'Suggest the first one.',
+                  )
+                else
+                  for (var i = 0; i < data.queue.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    LiveRoomTrackRow(rank: i + 1, track: data.queue[i]),
+                  ],
+              ],
+            ),
           ),
         ],
       ),

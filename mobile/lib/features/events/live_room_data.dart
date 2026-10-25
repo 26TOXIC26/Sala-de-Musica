@@ -1,14 +1,22 @@
 import 'package:flutter/painting.dart';
 
+import '../../core/format/event_time_text.dart';
+import '../../data/event_room.dart';
+import '../../data/queue_track.dart';
+
 /// One song of the queue, as the live room shows it.
 class LiveRoomTrack {
   const LiveRoomTrack({
+    this.id = '',
     required this.title,
     required this.artist,
     this.cover,
     required this.votes,
     this.isMine = false,
   });
+
+  /// The id of the row of the queue (the vote address needs it).
+  final String id;
 
   final String title;
   final String artist;
@@ -51,39 +59,53 @@ class LiveRoomData {
   /// The songs of the queue, the best first.
   final List<LiveRoomTrack> queue;
 
-  /// The room of the Figma frame `1:1355`, for the page until mini phase 4.14 loads
-  /// the real room (the host, the tracks and the numbers are the ones of the frame).
-  static const LiveRoomData sample = LiveRoomData(
-    title: 'Sunday Rooftop Session',
-    hostName: 'Maya Lin',
-    isPublic: true,
-    votingLabel: 'Voting active',
-    top: LiveRoomTrack(
-      title: 'Daylight',
-      artist: 'Harry Styles (BADBADNOTGOOD Rework)',
-      cover: AssetImage('assets/images/room_daylight.jpg'),
-      votes: 24,
-    ),
-    queue: [
-      LiveRoomTrack(
-        title: 'Borderline',
-        artist: 'Tame Impala',
-        cover: AssetImage('assets/images/room_borderline.jpg'),
-        votes: 24,
-        isMine: true,
-      ),
-      LiveRoomTrack(
-        title: 'Telepatía',
-        artist: 'Kali Uchis',
-        cover: AssetImage('assets/images/room_telepatia.jpg'),
-        votes: 19,
-      ),
-      LiveRoomTrack(
-        title: 'Redbone',
-        artist: 'Childish Gambino',
-        cover: AssetImage('assets/images/room_redbone.jpg'),
-        votes: 14,
-      ),
-    ],
-  );
+  /// What the page shows for [event] and its ranked [queue], at the time [now].
+  ///
+  /// The chip says *LIVE ROOM* inside the time window (and for an event with no window),
+  /// *UPCOMING* before it and *ENDED* after it; the line under the host says *Voting
+  /// active*, *Starts in 40m* or *Voting closed*. The song with the most votes is the
+  /// big card (the backend has no *playing now*, plan 5.6) and the whole queue is the
+  /// list.
+  factory LiveRoomData.fromRoom(
+    EventRoom event,
+    List<QueueTrack> queue, {
+    required DateTime now,
+  }) {
+    final tracks = [
+      for (final track in queue)
+        LiveRoomTrack(
+          id: track.id,
+          title: track.title,
+          artist: track.artist,
+          cover: track.artworkUrl == null
+              ? null
+              : NetworkImage(track.artworkUrl!),
+          votes: track.score,
+          isMine: track.isMine,
+        ),
+    ];
+    final ended = event.hasEnded(now);
+    final live = event.isLive(now);
+    return LiveRoomData(
+      title: event.title,
+      hostName: event.creatorName,
+      isPublic: event.isPublic,
+      statusLabel: ended
+          ? 'ENDED'
+          : live
+          ? 'LIVE ROOM'
+          : 'UPCOMING',
+      votingLabel: ended
+          ? 'Voting closed'
+          : live
+          ? 'Voting active'
+          : startsInText(
+              start: event.windowStart,
+              end: event.windowEnd,
+              now: now,
+            ),
+      top: tracks.isEmpty ? null : tracks.first,
+      queue: tracks,
+    );
+  }
 }

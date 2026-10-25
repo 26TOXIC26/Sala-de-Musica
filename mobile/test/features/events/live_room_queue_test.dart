@@ -16,7 +16,7 @@ import '../../helpers/load_fonts.dart';
 const _track = LiveRoomTrack(
   title: 'Borderline',
   artist: 'Tame Impala',
-  cover: AssetImage('assets/images/room_borderline.jpg'),
+  cover: AssetImage('assets/images/event_host_1.jpg'),
   votes: 24,
   isMine: true,
 );

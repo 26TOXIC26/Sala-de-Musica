@@ -86,6 +86,7 @@ class PopularEventCard extends StatelessWidget {
     required this.title,
     required this.hostName,
     required this.info,
+    this.onTap,
   });
 
   /// The small photo. `null` draws a dark tile with a music note.
@@ -106,54 +107,72 @@ class PopularEventCard extends StatelessWidget {
   /// The line at the bottom.
   final PopularEventInfo info;
 
+  /// A tap on the card (it opens the room). `null` means that it does nothing.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: image == null
+                    ? const SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: EventCoverPlaceholder(noteHeight: 21),
+                      )
+                    : Image(
+                        image: image!,
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                      ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _Texts(
+                  isPublic: isPublic,
+                  startsIn: startsIn,
+                  title: title,
+                  hostName: hostName,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _InfoLine(info: info),
+        ],
+      ),
+    );
+    final tap = onTap;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
         borderRadius: BorderRadius.circular(16),
         boxShadow: AppShadows.subtle,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: image == null
-                      ? const SizedBox(
-                          width: 64,
-                          height: 64,
-                          child: EventCoverPlaceholder(noteHeight: 21),
-                        )
-                      : Image(
-                          image: image!,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                        ),
+      child: tap == null
+          ? content
+          // A screen reader hears a button with the texts of the card.
+          : Semantics(
+              button: true,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: tap,
+                  borderRadius: BorderRadius.circular(16),
+                  child: content,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Texts(
-                    isPublic: isPublic,
-                    startsIn: startsIn,
-                    title: title,
-                    hostName: hostName,
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 16),
-            _InfoLine(info: info),
-          ],
-        ),
-      ),
     );
   }
 }

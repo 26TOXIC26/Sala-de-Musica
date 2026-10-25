@@ -14,7 +14,7 @@ import '../../helpers/load_fonts.dart';
 // The big card of the live room (mini phase 4.13). The numbers come from the Figma frame
 // `1:1355`, card `1:1398`: 350 wide, 16 inside, 16 between the blocks.
 
-const _cover = AssetImage('assets/images/room_daylight.jpg');
+const _cover = AssetImage('assets/images/event_cover_live.jpg');
 
 Widget _card({
   String title = 'Daylight',

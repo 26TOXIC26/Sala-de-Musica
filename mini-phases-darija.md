@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.13)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.14)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -82,7 +82,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.10 | Create Room 1: qawanin d l-form | `12d5875` | 2896 (w 89 f backend) |
 | 4.11 | Create Room 2: s-safha dyal l-review (look) | `c280647` | 3049 (w 89 f backend) |
 | 4.12 | Create Room live (Launch) | `98229d7` | 3098 (w 89 f backend) |
-| 4.13 | Live room (look) | «4.13 Live room look» (chof `git log`) | 3223 (w 89 f backend) |
+| 4.13 | Live room (look) | `e523b6d` | 3223 (w 89 f backend) |
+| 4.14 | Live room (queue) | «4.14 Live room queue» (chof `git log`) | 3288 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2556,6 +2557,35 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.14: Live room, l-queue (kat-t-7ml l-room l-7a9i9iya)
+
+**Chno bghina**: s-safha dyal l-room (`/events/<id>`) **kat-7ml l-room w l-queue mn l-backend** (`GET events/{id}/` w `GET events/{id}/queue/`), b l-ghnayat m-rattba (aktar tswit lowl), w tswit dyali 3la kol wa7da. Mazal z-zrrar dyal t-tswit ma-kaydirou walou (4.15).
+
+**Achno tzad**
+- `QueueTrack`: ghnia wa7da mn l-queue (id dyal s-satr, smiya, fannan, tswira, `score`, w `myVote`: 1, -1 wla 0).
+- `fetchEvent` w `fetchQueue` f `EventsRepository`, w `liveRoomProvider(id)`: l-event w l-queue kay-t-7mlo **m3a b3d**; ila wa7da fshlat, l-room kolha fshlat; *Try again* kay-3awd. Mli kat-sed s-safha, l-room kat-t-mse7 mn l-memoire, bach tswit dyalek tkoun jdida kol mra.
+- `LiveRoomData.fromRoom`: chip *LIVE ROOM* / *UPCOMING* / *ENDED* 7sab l-wa9t; jomla *Voting active* / *Starts in 40m* / *Voting closed*; l-ghnia li fiha aktar tswit hiya l-card l-kbira; l-queue kolha f l-lista, w *NEXT* 3la lowla.
+- S-safha: spinner cyan mli kat-t-7ml; banner d l-error m3a *Try again* mli kat-fshl (ila kan 404, kat-qol *This room does not exist, or it is private and you are not invited.*); l-room mli kat-t-7ml; w ila ma-kaynch ghnia: *No songs yet*.
+- **Fta7 l-room**: **Launch** daba kay-7ell l-room jdida; f tab Events: dghta 3la card dyal *Popular Tonight*, **Join Room**, wla **Accept** f invitation kat-7ell l-room (*Decline* mazal ghir kay-khbbi). S-sahm dyal l-room kay-rje3 l Events.
+- Tbddl: l-sample dyal 4.13 w tswirato tkhrjou mn l-app (t-tests 3ndhom nsskhtom).
+- **2 3youb l9ithom**: `my_vote` b `1.0` kan kay-crashi l-parser, w l-card dyal Events kant 9ari2 screen reader kay-qraha "group" mchi "button".
+- Tests: **3288** (men 3223): 65 jdad. Kssra: **92** (72 tfshlo 3ada; men l-baqi 12 kano 3youb f t-tests w kol wa7da 3titha test; 8 ma-kay-bddlo walou f l-chacha).
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), login b alice, tab **Events** → dghet 3la **42 School Rooftop Party** → kat-7ell l-room: 3 ghnayat (Harder, Better, Faster, Stronger = 15, One More Time = 12, Around the World = 7).
+2. Mn Swagger (`/api/docs/`) sawwet tswit b alice 3la l-ghnia t-tania (`POST events/{id}/tracks/{trackId}/vote/` b `{"value": 1}`), w 3awd fta7 l-room → kat-ban 13 w zorr cyan. Rje3 t-tswit (nfs talab mra tanya).
+3. Sawwet room jdida mn Create Room w dghet **Launch** → kat-7ell l-room jdida (b *No songs yet*). Dghet 3la s-sahm → Events.
+4. `docker stop musicroom_backend` w 3awd fta7 l-room → *Can't reach the server...*; `docker start musicroom_backend` w dghet **Try again** → kat-7ml.
+5. Sawwet room **private** b alice w fta7ha b bob (login f window akhra) → *This room does not exist, or it is private...*; invite bob w dghet **Accept** f Events dyalo → kat-7ell.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i b l-backend l-7a9i9i, **30 of 30 mn 30 of 30**): l-room dyal seed kat-ban b 3 ghnayat m-rattba 15/12/7; mli sawwatt 3la t-tania b l-API kat-ban 13 w zorr cyan (w rje3t t-tswit); Launch kay-7ell l-room jdida; l-backend mtfi kat-ban jomlto w *Try again* kay-khdem mli kay-rj3; room private = 404 l bob, w mn ba3d l-invitation **Accept** kay-7elha; kol room sawwatha t-msset7, w ma-b9ach ghir l-event dyal l-seed.
+
+**Kelmat jdad**
+- **queue**: lista dyal l-ghnayat dyal l-room, m-rattba b t-tswit.
+- **autoDispose**: l-provider kay-t-mse7 mli ma-b9a 7ta wa7d kay-tfarraj fih.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2636,7 +2666,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `12d5875` | 4.10 Create Room 1 form rules |
 | `c280647` | 4.11 Create Room 2 review look |
 | `98229d7` | 4.12 Create Room live |
-| (had l-commit) | 4.13 Live room look |
+| `e523b6d` | 4.13 Live room look |
+| (had l-commit) | 4.14 Live room queue |
 
 ---
 

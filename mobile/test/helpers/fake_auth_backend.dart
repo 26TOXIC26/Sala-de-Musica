@@ -57,6 +57,53 @@ Map<String, Object?> sampleEvent({
   'created_at': createdAt,
 };
 
+/// One row of the queue of an event, as `GET events/{id}/queue/` of the real backend
+/// answers it (read on 2026-10-25; the defaults are the first song of the seed room).
+Map<String, Object?> sampleQueueRow({
+  String id = 'ce69a2ce-b929-47f5-9fcd-471153bee40a',
+  String trackId = '3135556',
+  String title = 'Harder, Better, Faster, Stronger',
+  String artist = 'Daft Punk',
+  String? art,
+  int duration = 224,
+  String? preview,
+  int score = 15,
+  String addedBy = '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
+  int myVote = 0,
+}) => {
+  'id': id,
+  'track_id': trackId,
+  'title': title,
+  'artist': artist,
+  'album_art_url': art,
+  'duration_sec': duration,
+  'preview_audio_url': preview,
+  'score': score,
+  'added_by': addedBy,
+  'added_at': '2026-10-18T17:33:58.529696Z',
+  'my_vote': myVote,
+};
+
+/// The queue of the seed room of the real backend: three songs of Daft Punk, the highest
+/// score first.
+List<Map<String, Object?>> seedQueue() => [
+  sampleQueueRow(),
+  sampleQueueRow(
+    id: '804baef8-ed1e-4836-a5bd-7f51afa55ecc',
+    trackId: '1109731',
+    title: 'One More Time',
+    duration: 320,
+    score: 12,
+  ),
+  sampleQueueRow(
+    id: 'e22ca825-aff9-4d9f-8457-e8a2df094e8a',
+    trackId: '657515',
+    title: 'Around the World',
+    duration: 429,
+    score: 7,
+  ),
+];
+
 /// A profile as `GET users/me/` of the real backend answers it (the shape was
 /// read on the real backend in 2.8). It is the person of the Figma frame of the
 /// Profile page: the tests of the Profile page use it.
@@ -344,6 +391,21 @@ class FakeAuthBackend {
   Future<ResponseBody> Function(RequestOptions options)? eventsAnswer;
   Future<ResponseBody> Function(RequestOptions options)? invitationsAnswer;
 
+  /// The queues of the events, by id of the event. The seed event has its three songs; an
+  /// event that is in [events] and not here has an empty queue. A test changes it.
+  late Map<String, List<Map<String, Object?>>> queues = {
+    '1e684429-2d40-4da5-8f23-37ad4b691cf7': seedQueue(),
+  };
+
+  /// How many times `GET events/{id}/` and `GET events/{id}/queue/` were called.
+  int roomCalls = 0;
+  int queueCalls = 0;
+
+  /// Change how `GET events/{id}/` and `GET events/{id}/queue/` answer (to make them slow
+  /// or to make them fail).
+  Future<ResponseBody> Function(RequestOptions options)? roomAnswer;
+  Future<ResponseBody> Function(RequestOptions options)? queueAnswer;
+
   /// The bodies that `POST events/` received, in order (a new room of the Create Room
   /// flow). Like the real backend it answers 201 with the new event (it takes the
   /// values of the body and adds the event to [events]), 400 for a blank title, and
@@ -509,6 +571,42 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(isList ? events : invitations), 200);
+    }
+
+    // One event and its queue: `GET events/{id}/` and `GET events/{id}/queue/`. Like the
+    // real backend, an id that is not in [events] is a 404.
+    final roomPath = RegExp(r'^events/([^/]+)/(queue/)?$')
+        .firstMatch(options.path);
+    if (roomPath != null &&
+        roomPath.group(1) != 'invitations' &&
+        options.method == 'GET') {
+      final isQueue = roomPath.group(2) != null;
+      final id = roomPath.group(1)!;
+      if (isQueue) {
+        queueCalls++;
+      } else {
+        roomCalls++;
+      }
+      final custom = isQueue ? queueAnswer : roomAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = events.where((event) => event['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No EventRoom matches the given query."}',
+          404,
+        );
+      }
+      return jsonAnswer(
+        jsonEncode(isQueue ? (queues[id] ?? const []) : found.first),
+        200,
+      );
     }
 
     // A new room: `POST events/`, a good access token needed.

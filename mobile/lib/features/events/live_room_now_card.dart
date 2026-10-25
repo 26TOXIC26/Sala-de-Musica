@@ -168,7 +168,13 @@ class _CoverStack extends StatelessWidget {
                   height: 176,
                   child: cover == null
                       ? const EventCoverPlaceholder(noteHeight: 60)
-                      : Image(image: cover!, fit: BoxFit.cover),
+                      : Image(
+                          image: cover!,
+                          fit: BoxFit.cover,
+                          // A cover that cannot be loaded is the same as no cover.
+                          errorBuilder: (context, error, stackTrace) =>
+                              const EventCoverPlaceholder(noteHeight: 60),
+                        ),
                 ),
               ),
             ),

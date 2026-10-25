@@ -9,6 +9,7 @@ import 'package:app/features/events/create_room_draft_provider.dart';
 import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/create_room_review_page.dart';
 import 'package:app/features/events/events_page.dart';
+import 'package:app/features/events/live_room_page.dart';
 import 'package:app/features/events/review_action_bar.dart';
 import 'package:app/features/events/review_governance_card.dart';
 import 'package:app/features/events/review_hero_card.dart';
@@ -434,9 +435,15 @@ void main() {
         'Downtempo soul, rare grooves, and dusty breaks.',
       );
       expect(body['is_public'], isTrue);
-      expect(find.byType(EventsPage), findsOneWidget);
+      expect(find.byType(LiveRoomPage), findsOneWidget);
       expect(find.byType(CreateRoomReviewPage), findsNothing);
       expect(find.byType(CreateRoomPage), findsNothing);
+      expect(_where(page), AppRoutes.eventRoomFor('new-event-1'));
+      expect(find.text('Midnight Grooves & Modular'), findsOneWidget);
+      // The arrow of the room comes back to the Events tab.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventsPage), findsOneWidget);
       expect(_where(page), AppRoutes.events);
     });
 
@@ -450,7 +457,10 @@ void main() {
 
       await tester.tap(find.text('Launch Room & Open Queue'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
 
+      expect(find.byType(EventsPage), findsOneWidget);
       expect(find.text('Midnight Grooves & Modular'), findsOneWidget);
     });
 
@@ -461,6 +471,8 @@ void main() {
         await _open(tester);
 
         await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Back'));
         await tester.pumpAndSettle();
         expect(find.text('Midnight Grooves & Modular'), findsNothing);
 
@@ -508,7 +520,7 @@ void main() {
           jsonAnswer(jsonEncode(sampleEvent(title: 'Midnight Grooves')), 201),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(EventsPage), findsOneWidget);
+        expect(find.byType(LiveRoomPage), findsOneWidget);
       },
     );
 
@@ -556,7 +568,7 @@ void main() {
         // the room that was sent (it does not turn into an empty page).
         expect(find.byType(CreateRoomPage), findsNothing);
         await tester.pumpAndSettle();
-        expect(find.byType(EventsPage), findsOneWidget);
+        expect(find.byType(LiveRoomPage), findsOneWidget);
       },
     );
 
@@ -617,7 +629,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(page.backend.createdEvents, hasLength(2));
-        expect(find.byType(EventsPage), findsOneWidget);
+        expect(find.byType(LiveRoomPage), findsOneWidget);
       },
     );
 

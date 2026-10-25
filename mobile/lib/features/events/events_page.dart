@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/router/app_routes.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/distance_text.dart';
@@ -229,6 +231,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           distance: distanceText(sections.liveDistance!),
           title: live.title,
           hostName: live.creatorName,
+          onJoin: () => _openRoom(live),
         ),
       ],
       if (sections.invitations.isNotEmpty) ...[
@@ -269,6 +272,8 @@ class _EventsPageState extends ConsumerState<EventsPage> {
         end: event.windowEnd,
         now: now,
       ),
+      // *Accept* opens the room (plan 5.3: an invitation already gives access).
+      onAccept: () => _openRoom(event),
       onDecline: () => ref.read(eventsProvider.notifier).decline(event.id),
     );
   }
@@ -284,6 +289,12 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       title: event.title,
       hostName: event.creatorName,
       info: PopularEventInfo.queue(event.tracksCount),
+      onTap: () => _openRoom(event),
     );
+  }
+
+  /// Opens the live room of [event]: its arrow comes back to this tab.
+  void _openRoom(EventRoom event) {
+    context.push(AppRoutes.eventRoomFor(event.id));
   }
 }
