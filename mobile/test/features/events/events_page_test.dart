@@ -3,6 +3,10 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/features/events/event_filter_bar.dart';
 import 'package:app/features/events/events_intro.dart';
 import 'package:app/features/events/events_page.dart';
+import 'package:app/features/events/events_section_header.dart';
+import 'package:app/features/events/invitation_card.dart';
+import 'package:app/features/events/live_near_you_card.dart';
+import 'package:app/features/events/popular_event_card.dart';
 import 'package:app/features/profile/my_avatar.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_header.dart';
@@ -39,11 +43,17 @@ Future<void> _open(
   );
 }
 
+/// The word [label] on a chip of the row (the cards have words like *Public* too).
+Finder _word(String label) {
+  return find.descendant(
+    of: find.byType(EventFilterBar),
+    matching: find.text(label),
+  );
+}
+
 /// The chip with the word [label].
 Finder _chip(String label) {
-  return find
-      .ancestor(of: find.text(label), matching: find.byType(Material))
-      .first;
+  return find.ancestor(of: _word(label), matching: find.byType(Material)).first;
 }
 
 Color _chipColor(WidgetTester tester, String label) {
@@ -181,11 +191,11 @@ void main() {
     ) async {
       await _open(tester);
 
-      await tester.tap(find.text('Public'));
+      await tester.tap(_word('Public'));
       await tester.pump();
       expect(_chipColor(tester, 'Public'), AppColors.actionPrimary);
 
-      await tester.tap(find.text('Public'));
+      await tester.tap(_word('Public'));
       await tester.pump();
       expect(_chipColor(tester, 'Public'), AppColors.surfaceCard);
     });
@@ -195,8 +205,8 @@ void main() {
     ) async {
       await _open(tester);
 
-      await tester.tap(find.text('Nearby'));
-      await tester.tap(find.text('Starting soon'));
+      await tester.tap(_word('Nearby'));
+      await tester.tap(_word('Starting soon'));
       await tester.pump();
 
       expect(_chipColor(tester, 'Live now'), AppColors.actionPrimary);
@@ -205,7 +215,7 @@ void main() {
       expect(_chipColor(tester, 'Public'), AppColors.surfaceCard);
 
       // Live now goes off and the others stay on.
-      await tester.tap(find.text('Live now'));
+      await tester.tap(_word('Live now'));
       await tester.pump();
       expect(_chipColor(tester, 'Live now'), AppColors.surfaceCard);
       expect(_chipColor(tester, 'Nearby'), AppColors.actionPrimary);
@@ -220,7 +230,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getRect(_chip('Invite-only')).right, 370);
 
-      await tester.tap(find.text('Invite-only'));
+      await tester.tap(_word('Invite-only'));
       await tester.pump();
       expect(_chipColor(tester, 'Invite-only'), AppColors.actionPrimary);
     });
@@ -293,19 +303,225 @@ void main() {
         'bar', (tester) async {
       await _open(tester, size: const Size(390, 300));
       final bar = tester.getRect(find.byType(AppBottomBar));
+      final last = find.byType(PopularEventCard).last;
 
-      // Before the scroll the chips are partly behind the bar...
-      expect(
-        tester.getRect(find.byType(EventFilterBar)).bottom,
-        greaterThan(bar.top),
-      );
-      await tester.drag(find.text('Discover Events'), const Offset(0, -500));
+      // Before the scroll the last card is far under the bar...
+      expect(tester.getRect(last).bottom, greaterThan(bar.bottom));
+      await tester.drag(find.text('Discover Events'), const Offset(0, -3000));
       await tester.pumpAndSettle();
 
-      // ...at the end of the page there are 24 pixels between them and the bar.
+      // ...at the end of the page there are 24 pixels between it and the bar.
+      expect(bar.top - tester.getRect(last).bottom, closeTo(24, 0.5));
+    });
+  });
+
+  group('the sections (fake data for now)', () {
+    // A window that is tall enough to show the whole page: nothing scrolls, so the
+    // places are the places of the page.
+    Future<void> openTall(WidgetTester tester) =>
+        _open(tester, size: const Size(390, 1700));
+
+    testWidgets('three sections, 24 apart, in the order of Figma', (
+      tester,
+    ) async {
+      await openTall(tester);
+
+      final headers = find.byType(EventsSectionHeader);
+      expect(headers, findsNWidgets(3));
       expect(
-        bar.top - tester.getRect(find.byType(EventFilterBar)).bottom,
-        closeTo(24, 0.5),
+        tester.getRect(headers.at(0)),
+        const Rect.fromLTWH(20, 270, 350, 24),
+      );
+      expect(
+        tester.getRect(headers.at(1)),
+        const Rect.fromLTWH(20, 706, 350, 24),
+      );
+      expect(
+        tester.getRect(headers.at(2)),
+        const Rect.fromLTWH(20, 907.5, 350, 24),
+      );
+      expect(
+        [
+          for (final header in headers.evaluate())
+            (header.widget as EventsSectionHeader).title,
+        ],
+        ['Live Near You', 'Your Invitations', 'Popular Tonight'],
+      );
+    });
+
+    testWidgets('the first section is 24 under the chips', (tester) async {
+      await openTall(tester);
+
+      expect(
+        tester.getRect(find.byType(EventsSectionHeader).first).top -
+            tester.getRect(find.byType(EventFilterBar)).bottom,
+        24,
+      );
+    });
+
+    testWidgets('the cards are 8 under their headers, 20 from the sides', (
+      tester,
+    ) async {
+      await openTall(tester);
+
+      expect(
+        tester.getRect(find.byType(LiveNearYouCard)),
+        const Rect.fromLTWH(20, 302, 350, 380),
+      );
+      expect(
+        tester.getRect(find.byType(InvitationCard)),
+        const Rect.fromLTWH(20, 738, 350, 145.5),
+      );
+      final popular = find.byType(PopularEventCard);
+      expect(popular, findsNWidgets(2));
+      expect(
+        tester.getRect(popular.at(0)),
+        const Rect.fromLTWH(20, 939.5, 350, 146),
+      );
+      // 8 between the two cards of Popular Tonight.
+      expect(
+        tester.getRect(popular.at(1)),
+        const Rect.fromLTWH(20, 1093.5, 350, 146),
+      );
+    });
+
+    testWidgets('Live Near You: the green arrow, "Radar active" in cyan, and '
+        'the fake event', (tester) async {
+      await openTall(tester);
+
+      final header = tester.widget<EventsSectionHeader>(
+        find.byType(EventsSectionHeader).first,
+      );
+      expect(header.leadingIconAsset, 'assets/icons/navigation_13.svg');
+      expect(header.label, 'Radar active');
+      expect(header.labelColor, AppColors.actionPrimary);
+      expect(find.text('Sunday Rooftop Session'), findsOneWidget);
+      expect(find.text('Maya Lin hosting'), findsOneWidget);
+      expect(find.text('Live now · 120 m away'), findsOneWidget);
+      expect(find.text('Daylight — Harry Styles'), findsOneWidget);
+    });
+
+    testWidgets('Your Invitations: "1 pending" in the soft color, and the '
+        'fake invitation', (tester) async {
+      await openTall(tester);
+
+      final header = tester.widget<EventsSectionHeader>(
+        find.byType(EventsSectionHeader).at(1),
+      );
+      expect(header.label, '1 pending');
+      expect(header.labelColor, AppColors.textSoft);
+      expect(header.leadingIconAsset, isNull);
+      expect(find.text('Julian invited you'), findsOneWidget);
+      expect(find.text('“Midnight Grooves”'), findsOneWidget);
+      expect(find.text('Tonight at 10:00 PM'), findsOneWidget);
+    });
+
+    testWidgets('Popular Tonight: "See all" in cyan with an arrow, and the two '
+        'fake events', (tester) async {
+      await openTall(tester);
+
+      final header = tester.widget<EventsSectionHeader>(
+        find.byType(EventsSectionHeader).at(2),
+      );
+      expect(header.label, 'See all');
+      expect(header.labelColor, AppColors.actionPrimary);
+      expect(header.showChevron, isTrue);
+      final popular = find.byType(PopularEventCard);
+      Finder inCard(int index, Finder what) =>
+          find.descendant(of: popular.at(index), matching: what);
+      // The first one is public and starts soon, the second one is invite-only.
+      expect(
+        inCard(0, find.text('Warehouse Dub & Deep House')),
+        findsOneWidget,
+      );
+      expect(inCard(0, find.text('Devon Vance')), findsOneWidget);
+      expect(inCard(0, find.text('Public')), findsOneWidget);
+      expect(inCard(0, find.text('Invite-only')), findsNothing);
+      expect(inCard(0, find.text('Starts in 40m')), findsOneWidget);
+      expect(
+        inCard(0, find.text('Up next: Bicep — Glue', findRichText: true)),
+        findsOneWidget,
+      );
+      expect(inCard(1, find.text('Golden Hour Vinyl Club')), findsOneWidget);
+      expect(inCard(1, find.text('Elena Rostova')), findsOneWidget);
+      expect(inCard(1, find.text('Invite-only')), findsOneWidget);
+      expect(inCard(1, find.text('Public')), findsNothing);
+      expect(
+        inCard(
+          1,
+          find.text("Theme: '70s Japanese City Pop", findRichText: true),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('what the API has no data for is not drawn', (tester) async {
+      await openTall(tester);
+
+      for (final hidden in [
+        'Lossless',
+        '34',
+        'RSVP',
+        'Request Invite',
+        'Verified Members',
+        'Curated queue',
+        '04:29',
+        '+56',
+      ]) {
+        expect(find.text(hidden), findsNothing, reason: hidden);
+      }
+      expect(find.textContaining('Proximity Rig'), findsNothing);
+      expect(find.textContaining('Private Lounge'), findsNothing);
+      expect(find.textContaining("RSVP'd"), findsNothing);
+      expect(find.textContaining('Marcus'), findsNothing);
+    });
+
+    testWidgets('the sections scroll with the page; the header stays', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(390, 600));
+
+      await tester.drag(find.text('Discover Events'), const Offset(0, -400));
+      await tester.pump();
+
+      expect(
+        tester.getRect(find.byType(AppHeader)),
+        const Rect.fromLTWH(0, 0, 390, 64),
+      );
+      expect(tester.getTopLeft(find.byType(LiveNearYouCard)).dy, lessThan(302));
+    });
+  });
+
+  group('the pictures of the fake data', () {
+    testWidgets('each card has its own sample picture', (tester) async {
+      await _open(tester, size: const Size(390, 1700));
+
+      final live = tester.widget<LiveNearYouCard>(find.byType(LiveNearYouCard));
+      expect(
+        live.cover,
+        const AssetImage('assets/images/event_cover_live.jpg'),
+      );
+      expect(
+        live.hostAvatar,
+        const AssetImage('assets/images/event_host_1.jpg'),
+      );
+      final invitation = tester.widget<InvitationCard>(
+        find.byType(InvitationCard),
+      );
+      expect(
+        invitation.inviterAvatar,
+        const AssetImage('assets/images/event_invite_avatar.jpg'),
+      );
+      final popular = tester
+          .widgetList<PopularEventCard>(find.byType(PopularEventCard))
+          .toList();
+      expect(
+        popular[0].image,
+        const AssetImage('assets/images/event_popular_1.jpg'),
+      );
+      expect(
+        popular[1].image,
+        const AssetImage('assets/images/event_popular_2.jpg'),
       );
     });
   });

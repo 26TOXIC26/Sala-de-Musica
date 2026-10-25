@@ -128,6 +128,12 @@ class AppText {
   static TextStyle get body10 =>
       _make(font: bodyFont, weight: FontWeight.w400, size: 10, line: 22);
 
+  /// The word in a small pill of the Events cards ("Public", "Invite-only"). Raw
+  /// value of the Events frame, like [body16]: Inter Medium 11, a line of 14 (Figma
+  /// writes 13.75 and draws 14). It is not in [all].
+  static TextStyle get body11Medium =>
+      _make(font: bodyFont, weight: FontWeight.w500, size: 11, line: 14);
+
   /// Small labels above a group, written in capital letters ("QUEUE ORDER").
   /// Figma: `Label/12/Medium — 16 tracking 0.6`. Figma types these texts in
   /// capital letters, so type them in capital letters too.

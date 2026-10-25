@@ -127,23 +127,28 @@ void main() {
     }
   });
 
-  test('the 2 raw styles of the Now Playing frame have its numbers', () {
-    // Not Figma text styles (the frame has raw values), so they are not in `all`.
-    final inAll = AppText.all.map((entry) => entry.style).toList();
-    for (final (style, size, line) in [
-      (AppText.body16, 16.0, 24.0),
-      (AppText.body10, 10.0, 22.0),
-    ]) {
-      expect(inAll, isNot(contains(style)));
-      expect(style.fontFamily, AppText.bodyFont);
-      expect(style.fontWeight, FontWeight.w400);
-      expect(style.fontSize, size);
-      expect(style.height! * style.fontSize!, closeTo(line, 0.001));
-      expect(style.letterSpacing, 0);
-      expect(style.color, AppColors.textPrimary);
-      expect(style.inherit, isFalse);
-    }
-  });
+  test(
+    'the 3 raw styles of the Now Playing and Events frames have their numbers',
+    () {
+      // Not Figma text styles (the frame has raw values), so they are not in `all`.
+      final inAll = AppText.all.map((entry) => entry.style).toList();
+      for (final (style, size, line, weight) in [
+        (AppText.body16, 16.0, 24.0, FontWeight.w400),
+        (AppText.body10, 10.0, 22.0, FontWeight.w400),
+        // The pills of the Events cards (mini phase 4.5).
+        (AppText.body11Medium, 11.0, 14.0, FontWeight.w500),
+      ]) {
+        expect(inAll, isNot(contains(style)));
+        expect(style.fontFamily, AppText.bodyFont);
+        expect(style.fontWeight, weight);
+        expect(style.fontSize, size);
+        expect(style.height! * style.fontSize!, closeTo(line, 0.001));
+        expect(style.letterSpacing, 0);
+        expect(style.color, AppColors.textPrimary);
+        expect(style.inherit, isFalse);
+      }
+    },
+  );
 
   test('every text style stands alone and has a color of the design', () {
     for (final entry in AppText.all) {

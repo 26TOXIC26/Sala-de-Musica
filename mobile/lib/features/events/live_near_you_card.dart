@@ -1,0 +1,439 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_shadows.dart';
+import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_avatar.dart';
+import 'event_button.dart';
+
+/// The big card of *Live Near You*: a photo with the badge *Live now · 120 m away*,
+/// the name of the event, who hosts it, the track that plays, and the buttons *Join
+/// Room* and *Preview track*.
+///
+/// Figma: `1:551`, 350 x 382, the card color, corners of 16, the shadow of a raised
+/// card. The photo is 176 high with a fade to the card color at the bottom, and the
+/// content starts at y 160 (it goes 16 over the photo), with 16 around it and 16
+/// between its blocks.
+///
+/// **Not drawn, because the API has nothing for them:** the badge *Lossless*, the
+/// number of listeners (*34*), the second host (*& Marcus*), and the line *Playing on
+/// Proximity Rig 02*. The block of the track is left out when [nowPlaying] is `null`.
+class LiveNearYouCard extends StatelessWidget {
+  const LiveNearYouCard({
+    super.key,
+    required this.cover,
+    required this.distance,
+    required this.title,
+    required this.hostName,
+    this.hostAvatar,
+    this.nowPlaying,
+    this.onJoin,
+    this.onPreview,
+  });
+
+  /// The photo on top.
+  final ImageProvider cover;
+
+  /// How far the event is, already written for the user (`120 m`).
+  final String distance;
+
+  /// The name of the event.
+  final String title;
+
+  /// The name of the person who hosts it: *Maya Lin hosting*.
+  final String hostName;
+
+  /// The photo of the host. `null` shows the person on a dark disc.
+  final ImageProvider? hostAvatar;
+
+  /// The track that plays (`Daylight — Harry Styles`). `null` hides the block.
+  final String? nowPlaying;
+
+  /// *Join Room*. `null` means that it does nothing yet.
+  final VoidCallback? onJoin;
+
+  /// The speaker button. `null` means that it does nothing yet.
+  final VoidCallback? onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppShadows.miniPlayer,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              height: 176,
+              child: _Cover(cover: cover, distance: distance),
+            ),
+            // The content starts 16 pixels over the end of the photo.
+            Padding(
+              padding: const EdgeInsets.only(top: 160),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Heading(
+                      title: title,
+                      hostName: hostName,
+                      hostAvatar: hostAvatar,
+                    ),
+                    if (nowPlaying != null) ...[
+                      const SizedBox(height: 16),
+                      _NowPlaying(track: nowPlaying!),
+                    ],
+                    const SizedBox(height: 16),
+                    _Buttons(onJoin: onJoin, onPreview: onPreview),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The photo, the fade at its bottom and the badge on its top left.
+class _Cover extends StatelessWidget {
+  const _Cover({required this.cover, required this.distance});
+
+  final ImageProvider cover;
+  final String distance;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(image: cover, fit: BoxFit.cover),
+        // Figma: from the card color at the bottom, to nothing at the top, with 60 %
+        // in the middle.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                AppColors.surfaceCard,
+                AppColors.surfaceCard.withValues(alpha: 0.6),
+                AppColors.surfaceCard.withValues(alpha: 0),
+              ],
+              stops: const [0, 0.5, 1],
+            ),
+          ),
+        ),
+        Positioned(left: 12, top: 12, child: _LiveBadge(distance: distance)),
+      ],
+    );
+  }
+}
+
+/// *Live now · 120 m away*: a pill with a green dot and a green signal.
+///
+/// Figma: 10 on the sides, 4 above and below, 6 between the parts, the page color
+/// and a very light shadow.
+class _LiveBadge extends StatelessWidget {
+  const _LiveBadge({required this.distance});
+
+  final String distance;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.backgroundPage,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: AppShadows.subtle,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 8,
+              height: 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.statusSuccess,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Live now · $distance away',
+              style: AppText.body12Medium.copyWith(
+                height: 16 / 12,
+                letterSpacing: 0.24,
+              ),
+            ),
+            const SizedBox(width: 6),
+            SvgPicture.asset(
+              'assets/icons/signal_14.svg',
+              width: 13.6667,
+              height: 10.0625,
+              colorFilter: const ColorFilter.mode(
+                AppColors.statusSuccess,
+                BlendMode.srcIn,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The name of the event, and the host with a small photo under it. 52 high.
+class _Heading extends StatelessWidget {
+  const _Heading({
+    required this.title,
+    required this.hostName,
+    required this.hostAvatar,
+  });
+
+  final String title;
+  final String hostName;
+  final ImageProvider? hostAvatar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          // Figma: Plus Jakarta Sans SemiBold 18, a line of 24.
+          style: AppText.title18.copyWith(
+            height: 24 / 18,
+            letterSpacing: -0.09,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.subtle,
+              ),
+              child: AppAvatar(size: 24, image: hostAvatar),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                '$hostName hosting',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.body12.copyWith(
+                  color: AppColors.textSoft,
+                  letterSpacing: 0.12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The track that plays: a cyan note, its name, and three small bars on the right.
+///
+/// Figma: the chip color, corners of 12, 10 inside, a tile of 32 (cyan glow, corners
+/// of 8) and 10 between the tile and the text.
+class _NowPlaying extends StatelessWidget {
+  const _NowPlaying({required this.track});
+
+  final String track;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceChip,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.effectTealGlow,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SizedBox(
+                width: 32,
+                height: 32,
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/icons/music_note_13.svg',
+                    width: 9,
+                    height: 13.5,
+                    colorFilter: const ColorFilter.mode(
+                      AppColors.actionPrimary,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                track,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.body12Medium.copyWith(
+                  height: 16 / 12,
+                  letterSpacing: 0.24,
+                ),
+              ),
+            ),
+            const _Bars(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The three bars that say "it plays": 4 wide, 12, 16 and 8 high, 2 apart, with 4
+/// on each side.
+class _Bars extends StatelessWidget {
+  const _Bars();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double height) {
+      return SizedBox(
+        width: 4,
+        height: height,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.actionPrimary,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+      );
+    }
+
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: SizedBox(
+          height: 16,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              bar(12),
+              const SizedBox(width: 2),
+              bar(16),
+              const SizedBox(width: 2),
+              bar(8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// *Join Room* (as wide as the space) and the square speaker button, 8 apart. 4 more
+/// above, like Figma.
+class _Buttons extends StatelessWidget {
+  const _Buttons({required this.onJoin, required this.onPreview});
+
+  final VoidCallback? onJoin;
+  final VoidCallback? onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: EventButton(
+              label: 'Join Room',
+              onPressed: onJoin ?? () {},
+              height: 48,
+              background: AppColors.actionPrimary,
+              foreground: AppColors.textOnPrimary,
+              // Figma: Inter SemiBold 14, a line of 20, tracking 0.14.
+              textStyle: AppText.body14SemiBold.copyWith(
+                height: 20 / 14,
+                letterSpacing: 0.14,
+              ),
+              iconAsset: 'assets/icons/join_room_17.svg',
+              iconSize: const Size(16.6667, 10),
+              gap: 8,
+              shadows: AppShadows.floating,
+            ),
+          ),
+          const SizedBox(width: 8),
+          _PreviewButton(onPressed: onPreview ?? () {}),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewButton extends StatelessWidget {
+  const _PreviewButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(12);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: 'Preview track',
+      child: ExcludeSemantics(
+        child: Material(
+          color: AppColors.surfaceChip,
+          borderRadius: borderRadius,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: borderRadius,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: SvgPicture.asset(
+                  'assets/icons/speaker_15.svg',
+                  width: 15,
+                  height: 14.5833,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.textPrimary,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
