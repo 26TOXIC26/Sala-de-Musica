@@ -7,6 +7,7 @@ import '../core/location/distance.dart';
 import 'event_room.dart';
 import 'new_event.dart';
 import 'queue_track.dart';
+import 'track.dart';
 import 'vote_result.dart';
 
 /// The calls about event rooms. Like [FriendsRepository], a page does not talk to
@@ -85,6 +86,36 @@ class EventsRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return result;
+  }
+
+  /// Suggests a song for the queue of an event: `POST events/{eventId}/tracks/`. Gives
+  /// the new row of the queue (the backend answers 201 with it: score 0, no vote). The
+  /// cover and the preview are sent only when the song has them (the backend refuses
+  /// `null`). A 400 (*Track is already in the queue. You can upvote it!*) and a 403 (a
+  /// private room that the user cannot see) are an `ApiException` with the sentence of
+  /// the backend.
+  Future<QueueTrack> suggestTrack(String eventId, Track track) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'events/$eventId/tracks/',
+        data: {
+          'track_id': track.id,
+          'title': track.title,
+          'artist': track.artist,
+          if (track.artworkUrl != null) 'album_art_url': track.artworkUrl,
+          if (track.previewUrl != null) 'preview_audio_url': track.previewUrl,
+          'duration_sec': track.durationSec,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final row = QueueTrack.fromAnswer(response.data);
+    if (row == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return row;
   }
 
   /// Creates an event room: `POST events/`. The user becomes the host. Gives the

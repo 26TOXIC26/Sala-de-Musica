@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.16)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.17)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -85,7 +85,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.13 | Live room (look) | `e523b6d` | 3223 (w 89 f backend) |
 | 4.14 | Live room (queue) | `86711b4` | 3288 (w 89 f backend) |
 | 4.15 | Live room (vote) | `445c8da` | 3359 (w 89 f backend) |
-| 4.16 | Live room (real time) | «4.16 Live room real time» (chof `git log`) | 3449 (w 89 f backend) |
+| 4.16 | Live room (real time) | `e06c2b6` | 3449 (w 89 f backend) |
+| 4.17 | Live room (suggest a track) | «4.17 Live room suggest» (chof `git log`) | 3471 (w 95 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2651,6 +2652,33 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.17: Live room, suggest a track (zid ghnia l-room)
+
+**Chno bghina**: zorr **Suggest a track** kay-7ell l-search sheet (li dernaha f Phase 3) b l-room kif **l-mostahdaf**: *Adding to: smiyt l-room*. L-ghnia li kat-khtar kat-t-zad l-room (kat-ban f l-lista dyalk, w **f window dyal l-akhrin b wa7da**, 7it 4.16). Ila ghnia déja f l-queue, kat-ban banner s-sfer **This track is already in the queue**.
+
+**Achno tzad**
+- `EventsRepository.suggestTrack`: `POST events/{id}/tracks/` b `track_id`, `title`, `artist`, `duration_sec`, w `album_art_url` / `preview_audio_url` **ghir ila kanou** (l-backend ma-kay-9blch `null`).
+- `LiveRoomController.suggest(track)`: kat-rj3 `added` wla `alreadyQueued` (l-backend kay-jawb 400 b jomla *Track is already in the queue...*; ma-kay-sift ta code, donc l-klimat *already in the queue* hiya t-tari9a l-wa7ida bach n-3erfo). Ay moshkil akhor kay-t-t-rma w l-sheet kat-golo f banner 7mer. L-ghnia l-jdida kat-t-zad f lkher d l-lista (b 0 tswit) w **ma-kat-tkrrrech** (l-socket y9dar yjib nfs s-satr 9bl jawab d l-POST); jawab li wsl mn ba3d ma-t-sedt s-safha wla mn ba3d *Try again* kay-t-rma.
+- L-page: `_suggest` kat-3ti l-sheet smiyt l-room, ids d l-ghnayat li f l-queue (kat-ban *Added* bla zorr *Add*), `onAdd`, w `onGoToQueue` (rabit *Go to the queue* kay-sedd l-sheet). Z-zorr ma-kayn ghir mli l-room t-7mlat.
+- **3eyb f l-BACKEND (G24)**: f Chrome 7a9i9i, **kol ghnia 7a9i9ia** kant kat-3ti *The server has a problem*: l-backend kan kay-jawb **500** (`value too long for type character varying(200)`): l-preview dyal Deezer 266 7arf w l-column kant 200. **Sla77to f l-backend**: `max_length=1000` l joj d l-3nawin (+ migration), w `SuggestTrackSerializer` fih l-7doud d l-columns (daba l-klam t-twil = 400 bjomla, mchi 500). 6 tests f l-backend (5 kay-fshlo bla l-fix b nfs l-khta). `make test` daba **95** tests. **Mazal ma-m-ssouch** `PlaylistTrack` (nfs l-moshkil): Phase 5 ghadi y-7taj nfs t-tbdil.
+- 3eyb tani l9ito t-test: `suggest` kan kay-9ra l-state 9bl ma-ychouf `ref.mounted`, donc jawab li wsl mn ba3d ma-t-sedt s-safha kan kay-3ti khta.
+- Tests: **3471** (men 3449): 22 jdad. Kssra: **18** (13 tfshlo b test, w 5 kano compile error f s-satr li bddlna).
+
+**Kifach tchecki**
+1. `make up` (mn ba3d `git pull` ila kan migration jdid: `docker compose restart backend` kay-dir `migrate`), `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor.
+2. Sawwet room b alice, fta7ha f joj windows (`/events/<id>`).
+3. F window dyal alice dghet **Suggest a track** → kat-7ell sheet *Add a track* b *Adding to: smiyt l-room*. Kteb *daft punk* → kat-ban l-ghnayat. Dghet **Add** 3la lowla → kat-wlli *Added*. Sedd l-sheet (dghta foq) → l-ghnia f l-lista; **f window dyal bob kat-ban b wa7da**.
+4. F window dyal bob 7ell l-sheet w kteb *daft punk* → l-ghnia li zadha alice kat-ban *Added* (bla zorr Add). W l-sheet m7loula, zid ghnia akhra b alice mn Swagger (`POST events/{id}/tracks/`), mn ba3d dghet **Add** 3la nfs l-ghnia f window dyal bob → banner s-sfer **This track is already in the queue** + rabit **Go to the queue** (kay-sedd l-sheet).
+5. `docker stop musicroom_backend` w dghet **Add** → *Can't reach the server...* f banner l-7mer d l-sheet.
+
+**Natija dyal t-jriba dyali** (2 windows Chrome 7a9i9in + l-backend w l-search l-7a9i9in, **28 mn 28**): s-sheet kat-7ell b smiyt l-room; ghnia f alice kat-wlli *Added*, l-backend 3ndo wa7da b 0 tswit, w **window dyal bob kat-ban fiha b wa7da**; ghnia li zadha wa7d akhor f wa9t li sheet m7loula kat-3ti l-banner s-sfer m3a rabit li kay-sedd l-sheet; l-backend mtfi = *Can't reach the server...* f banner 7mer w z-zorr kay-rj3. Kol room sawwatha t-msset7, w ma-b9ach ghir l-event dyal l-seed.
+
+**Kelmat jdad**
+- **migration**: fichier li kay-bddl l-chkel d l-database (hna: l-column wlla tchd 1000 7arf).
+- **optimistic vs t-tsnna**: hna l-ghnia ma-kat-t-zadch 9bl jawab d l-backend (3ndha id mn l-backend), 3la 3aks t-tswit.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2734,7 +2762,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `e523b6d` | 4.13 Live room look |
 | `86711b4` | 4.14 Live room queue |
 | `445c8da` | 4.15 Live room vote |
-| (had l-commit) | 4.16 Live room real time |
+| `e06c2b6` | 4.16 Live room real time |
+| (had l-commit) | 4.17 Live room suggest |
 
 ---
 

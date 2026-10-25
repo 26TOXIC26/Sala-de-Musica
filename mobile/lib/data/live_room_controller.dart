@@ -7,6 +7,7 @@ import 'auth_controller.dart';
 import 'event_room.dart';
 import 'events_repository.dart';
 import 'queue_track.dart';
+import 'track.dart';
 
 /// What the live room shows: the event and its ranked queue.
 class LiveRoomState {
@@ -36,6 +37,21 @@ List<QueueTrack> rankQueue(List<QueueTrack> queue) {
   });
   return [for (final entry in indexed) entry.$2];
 }
+
+/// What happened when the user suggested a song.
+enum SuggestOutcome {
+  /// The song is in the queue now.
+  added,
+
+  /// The backend says that the song was already in the queue (somebody suggested it
+  /// first): nothing was added, and the user can vote for it.
+  alreadyQueued,
+}
+
+/// The sentence of the backend for a song that is already in the queue (*Track is
+/// already in the queue. You can upvote it!*, a 400). The backend sends no code for it,
+/// so the words are the only way to tell it from another 400.
+const String _alreadyQueuedWords = 'already in the queue';
 
 /// The live room of one event: the event and its queue, loaded together when a page asks
 /// for them and dropped when the page is closed (the votes of the user are part of the
@@ -155,6 +171,42 @@ class LiveRoomController extends AsyncNotifier<LiveRoomState> {
     } finally {
       _voting.remove(rowId);
     }
+  }
+
+  /// Suggests a song for the queue (`POST events/{id}/tracks/`). The new song shows at
+  /// the end of the queue, with 0 votes (the backend also tells the other phones by the
+  /// socket; the song is never twice in the list).
+  ///
+  /// Gives [SuggestOutcome.alreadyQueued] when the backend says that the song is already
+  /// there. Any other problem is thrown as an `ApiException`, for the sheet to say (a
+  /// private room that the user cannot see, no network...).
+  Future<SuggestOutcome> suggest(Track track) async {
+    final load = _loads;
+    final QueueTrack row;
+    try {
+      row = await ref
+          .read(eventsRepositoryProvider)
+          .suggestTrack(eventId, track);
+    } catch (error) {
+      final problem = ApiException.from(error);
+      if (problem.kind == ApiErrorKind.invalid &&
+          problem.message.contains(_alreadyQueuedWords)) {
+        return SuggestOutcome.alreadyQueued;
+      }
+      rethrow;
+    }
+    // The page may be closed, or the room loaded again, while the backend answered.
+    if (!ref.mounted || load != _loads) return SuggestOutcome.added;
+    final current = state.value;
+    if (current != null && !current.queue.any((t) => t.id == row.id)) {
+      state = AsyncData(
+        LiveRoomState(
+          event: current.event,
+          queue: rankQueue([...current.queue, row]),
+        ),
+      );
+    }
+    return SuggestOutcome.added;
   }
 
   /// Puts a queue that came from elsewhere in the room: ranked, and without losing what

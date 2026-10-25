@@ -12,6 +12,8 @@ import '../../data/live_room_controller.dart';
 import '../../data/live_room_link.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../search/track_search_host.dart';
+import '../search/track_search_sheet.dart';
 import 'live_room_data.dart';
 import 'live_room_header.dart';
 import 'live_room_now_card.dart';
@@ -39,8 +41,13 @@ import 'live_room_top_bar.dart';
 /// once and a second tap takes the vote back; the queue is ranked again. When the
 /// backend says no (*You are outside the event perimeter...*), the song goes back to what
 /// it was and the sentence shows in a [LiveRoomToast] under the bar for a few seconds.
-/// The heart and the play button do nothing yet: 4.17 opens the search from *Suggest a
-/// track*, 4.19 plays the preview.
+///
+/// **The button *Suggest a track* opens the search** (4.17): the sheet *Add a track* with
+/// *Adding to:* and the name of the room. A song that is chosen goes to the queue and shows
+/// in every phone (the socket tells them); a song that is in the queue already shows as
+/// added, and one that somebody suggested a moment ago gets the warning banner *This track
+/// is already in the queue*. The heart and the play button do nothing yet: 4.19 plays the
+/// preview.
 ///
 /// **It follows the other users in real time** (4.16, see [LiveRoomLink]): the page keeps
 /// the socket of the room open, and when somebody votes or suggests a song the queue is
@@ -108,6 +115,29 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     if (mounted) setState(() => _toast = null);
   }
 
+  /// *Suggest a track*: the search sheet opens with this room as the target. A song
+  /// that is chosen goes to the queue ([LiveRoomController.suggest]); the songs that are
+  /// in the queue already show as added, and a song that somebody else suggested a
+  /// moment ago gets the warning banner (with a link that closes the sheet and shows the
+  /// queue).
+  Future<void> _suggest() async {
+    final room = ref.read(liveRoomProvider(eventId)).value;
+    if (room == null) return;
+    final controller = ref.read(liveRoomProvider(eventId).notifier);
+    await showTrackSearchSheet(
+      context,
+      targetName: room.event.title,
+      addedIds: {for (final track in room.queue) track.trackId},
+      onAdd: (track) async {
+        final outcome = await controller.suggest(track);
+        return outcome == SuggestOutcome.added
+            ? AddOutcome.added
+            : AddOutcome.alreadyQueued;
+      },
+      onGoToQueue: () => Navigator.of(context).pop(),
+    );
+  }
+
   /// A tap on the vote button of a song.
   Future<void> _vote(String rowId) async {
     final message = await ref
@@ -130,6 +160,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
               data: (state) => _Room(
                 data: LiveRoomData.fromRoom(state.event, state.queue, now: now),
                 onVote: _vote,
+                onSuggest: _suggest,
               ),
               loading: () => Padding(
                 padding: EdgeInsets.only(top: 64 + inset.top),
@@ -187,9 +218,16 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
 
 /// The room, when it is loaded.
 class _Room extends StatelessWidget {
-  const _Room({required this.data, required this.onVote});
+  const _Room({
+    required this.data,
+    required this.onVote,
+    required this.onSuggest,
+  });
 
   final LiveRoomData data;
+
+  /// A tap on *Suggest a track*.
+  final VoidCallback onSuggest;
 
   /// A tap on the vote button of the song with this id.
   final void Function(String rowId) onVote;
@@ -230,9 +268,9 @@ class _Room extends StatelessWidget {
             ),
             const SizedBox(height: 24),
           ],
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: LiveRoomSuggestButton(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: LiveRoomSuggestButton(onPressed: onSuggest),
           ),
           const SizedBox(height: 24),
           Padding(

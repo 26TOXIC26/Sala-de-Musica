@@ -11,6 +11,7 @@ import 'package:app/data/auth_session.dart';
 import 'package:app/data/live_room_controller.dart';
 import 'package:app/data/queue_track.dart';
 import 'package:app/data/token_store.dart';
+import 'package:app/data/track.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1219,6 +1220,255 @@ void main() {
           await expectLater(pending, throwsA(isA<ApiException>()));
         },
       );
+    });
+  });
+
+  group('suggest (4.17)', () {
+    const first = 'ce69a2ce-b929-47f5-9fcd-471153bee40a';
+    const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
+    const third = 'e22ca825-aff9-4d9f-8457-e8a2df094e8a';
+    const fresh = Track(
+      id: '5555',
+      title: 'Digital Love',
+      artist: 'Daft Punk',
+      album: 'Discovery',
+      artworkUrl: 'https://cdn-images.example.com/dl.jpg',
+      durationSec: 301,
+      previewUrl: 'https://cdnt-preview.example.com/dl.mp3',
+    );
+
+    Future<_App> started({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.watch(_seedId);
+      await app.loaded(_seedId);
+      return app;
+    }
+
+    LiveRoomController notifier(_App app) =>
+        app.container.read(liveRoomProvider(_seedId).notifier);
+    List<String> titles(_App app) =>
+        app.room(_seedId).value!.queue.map((t) => t.title).toList();
+    List<int> scores(_App app) =>
+        app.room(_seedId).value!.queue.map((t) => t.score).toList();
+
+    test('a song is sent to the backend with the token, and joins the end of the queue with 0 votes', () async {
+      final app = await started();
+
+      final outcome = await notifier(app).suggest(fresh);
+
+      expect(outcome, SuggestOutcome.added);
+      expect(app.backend.suggestions.single, {
+        'track_id': '5555',
+        'title': 'Digital Love',
+        'artist': 'Daft Punk',
+        'album_art_url': 'https://cdn-images.example.com/dl.jpg',
+        'preview_audio_url': 'https://cdnt-preview.example.com/dl.mp3',
+        'duration_sec': 301,
+        'event': _seedId,
+      });
+      expect(
+        app.backend.log,
+        contains('POST events/$_seedId/tracks/ Bearer access-1'),
+      );
+      expect(titles(app), [
+        'Harder, Better, Faster, Stronger',
+        'One More Time',
+        'Around the World',
+        'Digital Love',
+      ]);
+      expect(scores(app), [15, 12, 7, 0]);
+      final added = app.room(_seedId).value!.queue.last;
+      expect(added.trackId, '5555');
+      expect(added.myVote, 0);
+      expect(added.durationSec, 301);
+    });
+
+    test('the votes that are on the screen are not touched', () async {
+      final backend = FakeAuthBackend()
+        ..queues[_seedId] = [
+          sampleQueueRow(),
+          sampleQueueRow(id: second, title: 'Two', score: 12, myVote: 1),
+          sampleQueueRow(id: third, title: 'Three', score: 7),
+        ];
+      final app = await started(backend: backend);
+
+      await notifier(app).suggest(fresh);
+
+      expect(app.room(_seedId).value!.queue.map((t) => t.myVote).toList(), [
+        0,
+        1,
+        0,
+        0,
+      ]);
+    });
+
+    test('a song that is in the queue already gives alreadyQueued and changes nothing', () async {
+      final app = await started();
+      const known = Track(id: '657515', title: 'Around the World', artist: 'x');
+
+      final outcome = await notifier(app).suggest(known);
+
+      expect(outcome, SuggestOutcome.alreadyQueued);
+      expect(app.backend.suggestions, hasLength(1));
+      expect(scores(app), [15, 12, 7]);
+      expect(app.room(_seedId).value!.queue.map((t) => t.id).toList(), [
+        first,
+        second,
+        third,
+      ]);
+    });
+
+    test(
+      'another 400 (a field is missing) is thrown, not told as already queued',
+      () async {
+        final app = await started();
+
+        await expectLater(
+          notifier(app).suggest(const Track(id: '9', title: '', artist: 'x')),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+                .having(
+                  (e) => e.fieldErrors.containsKey('title'),
+                  'title',
+                  true,
+                ),
+          ),
+        );
+        expect(scores(app), [15, 12, 7]);
+      },
+    );
+
+    test(
+      'a 403 and a server that is off are thrown with their sentence',
+      () async {
+        final app = await started();
+        app.backend.suggestAnswer = (options) async => jsonAnswer(
+          '{"error": "This event is private. You need an invitation."}',
+          403,
+        );
+
+        await expectLater(
+          notifier(app).suggest(fresh),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.message,
+              'message',
+              'This event is private. You need an invitation.',
+            ),
+          ),
+        );
+
+        app.backend.suggestAnswer = (options) async {
+          throw DioException.connectionError(
+            requestOptions: options,
+            reason: 'off',
+          );
+        };
+        await expectLater(
+          notifier(app).suggest(fresh),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.noNetwork,
+            ),
+          ),
+        );
+        expect(scores(app), [15, 12, 7]);
+      },
+    );
+
+    test(
+      'a song that the socket brought first is not twice in the list',
+      () async {
+        final answer = Completer<ResponseBody>();
+        final app = await started();
+        app.backend.suggestAnswer = (options) => answer.future;
+        final pending = notifier(app).suggest(fresh);
+        await pumpEventQueue();
+
+        // The socket tells the new row before the answer of the POST comes.
+        final row = sampleQueueRow(
+          id: 'row-new',
+          trackId: '5555',
+          title: 'Digital Love',
+          score: 0,
+          addedAt: '2026-10-25T20:00:00Z',
+        );
+        notifier(app).applyQueue([
+          for (final r in seedQueue()) QueueTrack.fromAnswer(r)!,
+          QueueTrack.fromAnswer(row)!,
+        ]);
+        answer.complete(jsonAnswer(jsonEncode(row), 201));
+
+        expect(await pending, SuggestOutcome.added);
+        expect(
+          app.room(_seedId).value!.queue.where((t) => t.id == 'row-new'),
+          hasLength(1),
+        );
+        expect(titles(app), hasLength(4));
+      },
+    );
+
+    test(
+      'an answer that comes after *Try again* is not put in the new list',
+      () async {
+        final answer = Completer<ResponseBody>();
+        final app = await started();
+        app.backend.suggestAnswer = (options) => answer.future;
+        final pending = notifier(app).suggest(fresh);
+        await pumpEventQueue();
+
+        await notifier(app).reload();
+        answer.complete(
+          jsonAnswer(
+            jsonEncode(sampleQueueRow(id: 'row-new', trackId: '5555')),
+            201,
+          ),
+        );
+
+        expect(await pending, SuggestOutcome.added);
+        expect(titles(app), hasLength(3));
+      },
+    );
+
+    test(
+      'an answer that comes after the page was closed does nothing',
+      () async {
+        final answer = Completer<ResponseBody>();
+        final app = await _start();
+        final subscription = app.watch(_seedId);
+        await app.loaded(_seedId);
+        app.backend.suggestAnswer = (options) => answer.future;
+        final controller = notifier(app);
+        final pending = controller.suggest(fresh);
+        await pumpEventQueue();
+
+        subscription.close();
+        await pumpEventQueue();
+        answer.complete(
+          jsonAnswer(
+            jsonEncode(sampleQueueRow(id: 'row-new', trackId: '5555')),
+            201,
+          ),
+        );
+
+        expect(await pending, SuggestOutcome.added);
+        expect(app.container.exists(liveRoomProvider(_seedId)), isFalse);
+      },
+    );
+
+    test('while the room is loading nothing is put in the list', () async {
+      final app = await _start();
+      app.watch(_seedId);
+      expect(app.room(_seedId).isLoading, isTrue);
+
+      final outcome = await notifier(app).suggest(fresh);
+
+      expect(outcome, SuggestOutcome.added);
+      await app.loaded(_seedId);
+      expect(app.room(_seedId).hasValue, isTrue);
     });
   });
 }

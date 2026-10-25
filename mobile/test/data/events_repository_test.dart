@@ -5,6 +5,7 @@ import 'package:app/core/api/api_exception.dart';
 import 'package:app/core/location/distance.dart';
 import 'package:app/data/events_repository.dart';
 import 'package:app/data/new_event.dart';
+import 'package:app/data/track.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
@@ -453,6 +454,141 @@ void main() {
 
       await expectLater(
         repository.vote('e1', 'r1'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+  });
+
+  group('suggestTrack (4.17)', () {
+    const song = Track(
+      id: '3135556',
+      title: 'Harder, Better, Faster, Stronger',
+      artist: 'Daft Punk',
+      album: 'Discovery',
+      artworkUrl: 'https://cdn-images.example.com/cover.jpg',
+      durationSec: 224,
+      previewUrl: 'https://cdnt-preview.example.com/preview.mp3',
+    );
+
+    test(
+      'asks POST events/{id}/tracks/ with the song, and gives the new row',
+      () async {
+        final adapter = FakeHttpAdapter(
+          (options) async => jsonAnswer(
+            jsonEncode(
+              sampleQueueRow(id: 'row-9', trackId: '3135556', score: 0),
+            ),
+            201,
+          ),
+        );
+
+        final row = await _repositoryWith(adapter).suggestTrack('e1', song);
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/events/e1/tracks/',
+        );
+        expect(request.data, {
+          'track_id': '3135556',
+          'title': 'Harder, Better, Faster, Stronger',
+          'artist': 'Daft Punk',
+          'album_art_url': 'https://cdn-images.example.com/cover.jpg',
+          'preview_audio_url': 'https://cdnt-preview.example.com/preview.mp3',
+          'duration_sec': 224,
+        });
+        expect(row.id, 'row-9');
+        expect(row.trackId, '3135556');
+        expect(row.score, 0);
+        expect(row.myVote, 0);
+      },
+    );
+
+    test('a song with no cover and no preview sends neither (the backend refuses null)', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(sampleQueueRow()), 201),
+      );
+
+      await _repositoryWith(adapter).suggestTrack(
+        'e1',
+        const Track(id: '7', title: 'Plain', artist: 'Nobody'),
+      );
+
+      expect(adapter.requests.single.data, {
+        'track_id': '7',
+        'title': 'Plain',
+        'artist': 'Nobody',
+        'duration_sec': 0,
+      });
+    });
+
+    test('a song that is in the queue already (400) is thrown with the sentence of the backend', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(
+          400,
+          '{"error": "Track is already in the queue. You can upvote it!"}',
+        ),
+      );
+
+      await expectLater(
+        repository.suggestTrack('e1', song),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.message,
+                'message',
+                'Track is already in the queue. You can upvote it!',
+              ),
+        ),
+      );
+    });
+
+    test('a private room that the user cannot see (403) is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(
+          403,
+          '{"error": "This event is private. You need an invitation."}',
+        ),
+      );
+
+      await expectLater(
+        repository.suggestTrack('e1', song),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'This event is private. You need an invitation.',
+              ),
+        ),
+      );
+    });
+
+    test('a server that is off is thrown as no network', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      await expectLater(
+        repository.suggestTrack('e1', song),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not a row of the queue is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(201, '{"ok": 1}'),
+      );
+
+      await expectLater(
+        repository.suggestTrack('e1', song),
         throwsA(isA<ApiException>()),
       );
     });

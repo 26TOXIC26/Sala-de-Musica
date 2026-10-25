@@ -35,11 +35,13 @@ class EventRoomSerializer(serializers.ModelSerializer):
         read_only_fields = ['creator', 'created_at']
 
 class SuggestTrackSerializer(serializers.Serializer):
-    track_id = serializers.CharField()
-    title = serializers.CharField()
-    artist = serializers.CharField()
-    album_art_url = serializers.URLField(required=False, allow_blank=True)
-    preview_audio_url = serializers.URLField(required=False, allow_blank=True)
+    # The limits are the ones of the columns of `EventTrack`: a longer text must be a 400
+    # with a sentence, not a 500 from the database.
+    track_id = serializers.CharField(max_length=100)
+    title = serializers.CharField(max_length=255)
+    artist = serializers.CharField(max_length=255)
+    album_art_url = serializers.URLField(required=False, allow_blank=True, max_length=1000)
+    preview_audio_url = serializers.URLField(required=False, allow_blank=True, max_length=1000)
     duration_sec = serializers.IntegerField(default=0)
 
 class VotePayloadSerializer(serializers.Serializer):

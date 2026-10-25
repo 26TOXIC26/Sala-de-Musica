@@ -454,6 +454,13 @@ class FakeAuthBackend {
   /// Changes how `GET music/search/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? musicAnswer;
 
+  /// The songs that `POST events/{id}/tracks/` received, in order: what the app sent
+  /// (`track_id`, `title`...) and the id of the event as `event`.
+  final List<Map<String, Object?>> suggestions = [];
+
+  /// Changes how `POST events/{id}/tracks/` answers (to make it slow or to fail).
+  Future<ResponseBody> Function(RequestOptions options)? suggestAnswer;
+
   /// The texts that `GET users/search/?q=` received, in order.
   final List<String> searches = [];
 
@@ -717,6 +724,66 @@ class FakeAuthBackend {
         jsonEncode(isQueue ? (queues[id] ?? const []) : found.first),
         200,
       );
+    }
+
+    // A song suggested for the queue: `POST events/{id}/tracks/`. Like the real backend:
+    // a 404 for an unknown event, a 400 with the fields that are missing, a 400 with
+    // `{"error": ...}` for a song that is in the queue already, and a 201 with the new
+    // row (score 0, no vote). The row goes to the end of the queue of the event.
+    final suggestPath = RegExp(r'^events/([^/]+)/tracks/$')
+        .firstMatch(options.path);
+    if (suggestPath != null && options.method == 'POST') {
+      final eventId = suggestPath.group(1)!;
+      final body = Map<String, Object?>.of(
+        options.data as Map<String, Object?>,
+      );
+      suggestions.add({...body, 'event': eventId});
+      if (suggestAnswer != null) return suggestAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      if (!events.any((event) => event['id'] == eventId)) {
+        return jsonAnswer(
+          '{"detail": "No EventRoom matches the given query."}',
+          404,
+        );
+      }
+      final missing = [
+        for (final field in ['track_id', 'title', 'artist'])
+          if ('${body[field] ?? ''}'.isEmpty) field,
+      ];
+      if (missing.isNotEmpty) {
+        return jsonAnswer(
+          jsonEncode({
+            for (final field in missing) field: ['This field is required.'],
+          }),
+          400,
+        );
+      }
+      final queue = queues.putIfAbsent(eventId, () => <Map<String, Object?>>[]);
+      if (queue.any((row) => row['track_id'] == '${body['track_id']}')) {
+        return jsonAnswer(
+          '{"error": "Track is already in the queue. You can upvote it!"}',
+          400,
+        );
+      }
+      final row = sampleQueueRow(
+        id: 'suggested-${queue.length}-${body['track_id']}',
+        trackId: '${body['track_id']}',
+        title: '${body['title']}',
+        artist: '${body['artist']}',
+        art: body['album_art_url'] as String?,
+        duration: (body['duration_sec'] as num?)?.toInt() ?? 0,
+        preview: body['preview_audio_url'] as String?,
+        score: 0,
+        addedAt: DateTime.now().toUtc().toIso8601String(),
+      );
+      queue.add(row);
+      return jsonAnswer(jsonEncode(row), 201);
     }
 
     // A new room: `POST events/`, a good access token needed.

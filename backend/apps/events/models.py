@@ -51,8 +51,10 @@ class EventTrack(models.Model):
     track_id = models.CharField(max_length=100, help_text="Deezer / Spotify Track ID")
     title = models.CharField(max_length=255)
     artist = models.CharField(max_length=255)
-    album_art_url = models.URLField(blank=True, null=True)
-    preview_audio_url = models.URLField(blank=True, null=True)
+    # A Deezer preview address is about 270 characters long (it carries a stamp that ends,
+    # `?hdnea=exp=...~hmac=...`), so the Django default of 200 made every real song a 500 error.
+    album_art_url = models.URLField(max_length=1000, blank=True, null=True)
+    preview_audio_url = models.URLField(max_length=1000, blank=True, null=True)
     duration_sec = models.IntegerField(default=0)
     
     # Voting score (sum of upvotes/downvotes)

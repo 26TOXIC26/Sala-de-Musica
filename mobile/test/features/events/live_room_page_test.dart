@@ -1357,4 +1357,170 @@ void main() {
       expect(sockets.last.closed, isTrue);
     });
   });
+
+  group('suggest a track (4.17)', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.text('Suggest a track'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      // The search waits 400 ms after the last key.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+    }
+
+    /// A tap on the page above the sheet (the dark part) closes it.
+    Future<void> closeSheet(WidgetTester tester) async {
+      await tester.tapAt(const Offset(195, 20));
+      await tester.pumpAndSettle();
+    }
+
+    List<String> shownTitles(WidgetTester tester) => [
+      for (final row in tester.widgetList<LiveRoomTrackRow>(
+        find.byType(LiveRoomTrackRow),
+      ))
+        row.track.title,
+    ];
+
+    testWidgets(
+      'a tap on the button opens the search with this room as the target',
+      (tester) async {
+        await _open(tester);
+        expect(find.text('Add a track'), findsNothing);
+
+        await openSheet(tester);
+
+        expect(find.text('Add a track'), findsOneWidget);
+        expect(find.text('Adding to: 42 School Rooftop Party'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a song that is chosen goes to the backend and joins the list of the page',
+      (tester) async {
+        final room = await _open(tester);
+        await openSheet(tester);
+        await search(tester, 'get lucky');
+
+        await tester.tap(find.text('Add').first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Added'), findsOneWidget);
+        expect(room.backend.suggestions.single['track_id'], '1');
+        expect(room.backend.suggestions.single['title'], 'Get Lucky');
+        expect(room.backend.suggestions.single['event'], _seedId);
+        await closeSheet(tester);
+        expect(find.text('Add a track'), findsNothing);
+        expect(shownTitles(tester), [
+          'Harder, Better, Faster, Stronger',
+          'One More Time',
+          'Around the World',
+          'Get Lucky',
+        ]);
+        expect(find.byType(LiveRoomTrackRow), findsNWidgets(4));
+      },
+    );
+
+    testWidgets('the songs that are in the queue already show as added', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        setUp: (backend) => backend.tracks = [
+          trackRow(id: '657515', title: 'Around the World'),
+          trackRow(id: '999', title: 'Brand New Song'),
+        ],
+      );
+      await openSheet(tester);
+
+      await search(tester, 'o');
+
+      expect(find.text('Added'), findsOneWidget);
+      expect(find.text('Add'), findsOneWidget);
+    });
+
+    testWidgets('a song that somebody suggested a moment ago: the warning banner, and its '
+        'link closes the sheet', (tester) async {
+      final room = await _open(
+        tester,
+        setUp: (backend) =>
+            backend.tracks = [trackRow(id: '4242', title: 'Late Song')],
+      );
+      await openSheet(tester);
+      await search(tester, 'late');
+      // While the sheet is open somebody else adds the same song.
+      room.backend.queues[_seedId]!.add(
+        sampleQueueRow(id: 'row-x', trackId: '4242', title: 'Late Song'),
+      );
+
+      await tester.tap(find.text('Add').first);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'This track is already in the queue. You can upvote it instead.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Go to the queue'), findsOneWidget);
+      // Nothing was added to the list of the page by this phone.
+      await tester.tap(find.text('Go to the queue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a track'), findsNothing);
+      expect(find.byType(LiveRoomTrackRow), findsNWidgets(3));
+    });
+
+    testWidgets(
+      'a refusal of the backend is told in the sheet, and nothing is added',
+      (tester) async {
+        final room = await _open(
+          tester,
+          setUp: (backend) => backend.suggestAnswer = (options) async =>
+              jsonAnswer(
+                '{"error": "This event is private. You need an invitation."}',
+                403,
+              ),
+        );
+        await openSheet(tester);
+        await search(tester, 'get lucky');
+
+        await tester.tap(find.text('Add').first);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('This event is private. You need an invitation.'),
+          findsOneWidget,
+        );
+        expect(find.text('Add'), findsWidgets);
+        await closeSheet(tester);
+        expect(find.byType(LiveRoomTrackRow), findsNWidgets(3));
+        expect(room.backend.suggestions, hasLength(1));
+      },
+    );
+
+    testWidgets('there is no search before the room is loaded', (tester) async {
+      await _open(tester, location: '/events/unknown-room-id');
+
+      expect(find.text('Suggest a track'), findsNothing);
+      expect(find.text('Add a track'), findsNothing);
+    });
+
+    testWidgets('a room with no song: the first song makes the list', (
+      tester,
+    ) async {
+      await _open(tester, setUp: (backend) => backend.queues[_seedId] = []);
+      expect(find.text('No songs yet'), findsOneWidget);
+      await openSheet(tester);
+      await search(tester, 'get lucky');
+
+      await tester.tap(find.text('Add').first);
+      await tester.pumpAndSettle();
+      await closeSheet(tester);
+
+      expect(find.text('No songs yet'), findsNothing);
+      expect(shownTitles(tester), ['Get Lucky']);
+    });
+  });
 }

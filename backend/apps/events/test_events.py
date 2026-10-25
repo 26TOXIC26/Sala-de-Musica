@@ -329,3 +329,75 @@ class SuggestTrackVisibilityTests(TestCase):
             for event in (self.private, self.public):
                 allowed = self.suggest(user, event, f'song-{user.id}-{event.id}').status_code == status.HTTP_201_CREATED
                 self.assertEqual(allowed, event.id in seen_in_list, (user.email, event.title))
+
+
+class SuggestTrackLongTextTests(TestCase):
+    """Found in mini phase 4.17 (gap G24): a real Deezer preview address has about 270
+    characters, and the column held 200, so suggesting any real song was a 500 error
+    (`value too long for type character varying(200)`). The column holds 1000 now, and
+    a text that is longer than a column is a 400, never a 500."""
+
+    PREVIEW = (
+        'https://cdnt-preview.dzcdn.net/api/1/1/d/6/b/0/d6bc80aadfa1d7625d59a6620f229371.mp3'
+        '?hdnea=exp=1792970953~acl=/api/1/1/d/6/b/0/d6bc80aadfa1d7625d59a6620f229371.mp3*'
+        '~data=user_id=0,application_id=42~hmac=91c3f1612308569f42b8207c3af4d3515167619c7ea7608920d2bc4f234cab9d'
+    )
+    COVER = 'https://cdn-images.dzcdn.net/images/cover/311bba0fc112d15f72c8b5a65f04ba3b/500x500-000000-80-0-0.jpg'
+
+    def setUp(self):
+        self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
+        self.event = EventRoom.objects.create(title='Open Jukebox', creator=self.host, is_public=True)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.host)
+
+    def suggest(self, **changes):
+        body = {'track_id': '67238732', 'title': 'Instant Crush', 'artist': 'Daft Punk',
+                'album_art_url': self.COVER, 'preview_audio_url': self.PREVIEW, 'duration_sec': 337}
+        body.update(changes)
+        return self.client.post(f'/api/events/{self.event.id}/tracks/', body)
+
+    def test_the_preview_address_of_a_real_song_is_longer_than_200_and_is_kept(self):
+        self.assertGreater(len(self.PREVIEW), 200)
+
+        res = self.suggest()
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['preview_audio_url'], self.PREVIEW)
+        queue = self.client.get(f'/api/events/{self.event.id}/queue/')
+        self.assertEqual(queue.data[0]['preview_audio_url'], self.PREVIEW)
+        self.assertEqual(queue.data[0]['album_art_url'], self.COVER)
+
+    def test_an_address_of_1000_characters_is_kept_and_1001_is_a_400(self):
+        long_address = 'https://example.com/' + 'a' * 980
+        self.assertEqual(len(long_address), 1000)
+        self.assertEqual(self.suggest(preview_audio_url=long_address).status_code, status.HTTP_201_CREATED)
+
+        res = self.suggest(track_id='another', preview_audio_url=long_address + 'b')
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('preview_audio_url', res.data)
+        self.assertEqual(EventTrack.objects.filter(event=self.event).count(), 1)
+
+    def test_a_cover_of_1001_characters_is_a_400(self):
+        res = self.suggest(album_art_url='https://example.com/' + 'a' * 981)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('album_art_url', res.data)
+
+    def test_a_title_or_an_artist_longer_than_the_column_is_a_400_not_a_500(self):
+        for field in ('title', 'artist'):
+            self.assertEqual(self.suggest(**{field: 'x' * 255}).status_code, status.HTTP_201_CREATED, field)
+            EventTrack.objects.filter(event=self.event).delete()
+            res = self.suggest(**{field: 'x' * 256})
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, field)
+            self.assertIn(field, res.data)
+
+    def test_a_track_id_longer_than_100_is_a_400(self):
+        self.assertEqual(self.suggest(track_id='1' * 100).status_code, status.HTTP_201_CREATED)
+        res = self.suggest(track_id='1' * 101)
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('track_id', res.data)
+
+    def test_a_song_with_no_cover_and_no_preview_is_still_fine(self):
+        res = self.client.post(f'/api/events/{self.event.id}/tracks/', {'track_id': '7', 'title': 'Plain', 'artist': 'Nobody'})
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
