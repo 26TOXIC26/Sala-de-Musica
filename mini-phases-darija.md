@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.7)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.8)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -76,7 +76,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.4 | Events look (top) | `190fb4f` | 2326 (w 89 f backend) |
 | 4.5 | Events look (cards) | `d374591` | 2428 (w 89 f backend) |
 | 4.6 | Events live (l-backend) | `15cff62` | 2573 (w 89 f backend) |
-| 4.7 | Create Room 1: l-hawiya dyal l-room (look) | «4.7 Create Room 1 identity» (chof `git log`) | 2632 (w 89 f backend) |
+| 4.7 | Create Room 1: l-hawiya dyal l-room (look) | `0d48593` | 2632 (w 89 f backend) |
+| 4.8 | Create Room 1: l-wa9t w l-blasa (look) | «4.8 Create Room 1 time and place» (chof `git log`) | 2683 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2382,6 +2383,30 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.8: Create Room 1, l-wa9t w l-blasa (Time & Spatial Anchor)
+
+**Chno bghina**: t7t *Room Identity*, bloc jdid **Time & Spatial Anchor** kif f Figma (`1:1098`, l-west): l-wa9t dyal l-bidaya w s-sed (zouj dyal l-bouyat) w l-blasa. **L-looks ghir** (ma-kayt-bddl walou b l-yed, w ma-kayt-checka walou: hadchi f 4.10).
+
+**Achno tzad**
+- `TimeAndPlaceSection`: l-3enwan (b icon dyal sa3a), zouj dyal `RoomTimeTile` (169 x 68, binathom 12): **Starts** w **Closes**: smiya sghira, s-sa3a kbira (Plus Jakarta 18), w pill sghira dyal nhar (*Tonight*, *Tomorrow*, *Oct 27*; f Closes: *+1 Day*), w t7thom `RoomPlaceCard`: bouton sghir (tile) b pin, smiya w satr.
+- Nfs l-3enwan dyal *Room Identity* daba kay-st3mel `RoomSectionHeading` (wa7ed l jouj).
+- 3 dawal jdad f `event_time_text.dart`: `timeOfDayText` (*9:00 PM*), `dayWordText` (*Tonight* mn 6 d l-3chiya, *Today*, *Tomorrow*, wla t-tarikh) w `closeDayText` (*+1 Day*; walou ila ghlaq nfs nhar).
+- S-safha kat-bda l-event f **s-sa3a l-jaya** w kat-ghlaqo **b3d 5 sa3at** (b7al Figma 8 PM → 1 AM). Ma-kayn hta blasa: l-card rmadiya w kat-qol *No place yet*.
+- **Ma-rsmnahach**: l-hardware (*Sonos Arc...*) w *Active Radar* (l-backend ma-3ndoch), w smiyt l-blasa (*Brooklyn Loft Studio*). **Slider dyal l-radius ma-hnach**: f Figma howa jwa l-card dyal *Location + Time Restricted* mn l-qawanin d t-tasswit, donc f 4.9.
+- Tests: **2683** (men 2632): 51 jdad. Kssra: **179**, kolhom tfshlo 3ada **10** li ma-kay-bddlo walou f l-chacha.
+
+**Kifach tchecki**
+1. `make mobile-run` (Chrome), login b alice, w kteb `/events/create` f l-adresse.
+2. Qarn b Figma `1:1098`: l-bloc *Time & Spatial Anchor* (l-s-sa3a ghadi tkoun mkhtalfa 7it hiya sa3a dyalek, w s-swar ma-kaynch).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **17 mn 17**): l-3enwan w l-bouyat w l-card f blayes dyal Figma (mn 7ssab 192 pixel 7it ma-rsmnach s-swar), l-bouyat kat-qol jomla wa7da l screen reader (*Starts, 4:00 AM, Today*), w l-alwan b7al b7al (l-bouyat, l-pill, l-card).
+
+**Kelmat jdad**
+- **pill**: bouton sghir mdawwar (hna: kalima dyal nhar).
+- **tile**: mrb3 sghir (hna: bouya dyal sa3a wla dyal blasa).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2456,7 +2481,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `190fb4f` | 4.4 Events look (top) |
 | `d374591` | 4.5 Events look (cards) |
 | `15cff62` | 4.6 Events live |
-| (had l-commit) | 4.7 Create Room 1 identity |
+| `0d48593` | 4.7 Create Room 1 identity |
+| (had l-commit) | 4.8 Create Room 1 time and place |
 
 ---
 

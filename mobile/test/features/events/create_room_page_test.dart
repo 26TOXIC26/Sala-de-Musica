@@ -5,6 +5,10 @@ import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/create_room_step_bar.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/events/room_identity_section.dart';
+import 'package:app/features/events/room_place_card.dart';
+import 'package:app/features/events/room_time_tile.dart';
+import 'package:app/features/events/time_and_place_section.dart';
+import 'package:app/core/clock/clock.dart';
 import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
@@ -26,6 +30,7 @@ Future<GoRouter> _open(
   Size size = const Size(390, 844),
   String location = AppRoutes.createRoom,
   bool? signedIn,
+  DateTime? now,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -39,6 +44,13 @@ Future<GoRouter> _open(
     signedIn: signedIn,
     adapter: backend.adapter,
     settleTime: const Duration(milliseconds: 100),
+    // The time of the tests: Sunday 25 October 2026, 8:30 PM (the page starts the
+    // event at the next full hour).
+    overrides: [
+      clockProvider.overrideWithValue(
+        () => now ?? DateTime(2026, 10, 25, 20, 30),
+      ),
+    ],
   );
 }
 
@@ -278,7 +290,7 @@ void main() {
       await tester.drag(find.text('Room Identity'), const Offset(0, -2000));
       await tester.pumpAndSettle();
 
-      expect(tester.getRect(find.byType(AppTextField).last).bottom, 300 - 24);
+      expect(tester.getRect(find.byType(RoomPlaceCard)).bottom, 300 - 24);
     });
 
     testWidgets('a phone with a home bar: 34 more under the last box', (
@@ -291,12 +303,99 @@ void main() {
       await tester.drag(find.text('Room Identity'), const Offset(0, -2000));
       await tester.pumpAndSettle();
 
-      expect(
-        tester.getRect(find.byType(AppTextField).last).bottom,
-        300 - 24 - 34,
-      );
+      expect(tester.getRect(find.byType(RoomPlaceCard)).bottom, 300 - 24 - 34);
       // The top bar does not take the home bar: it is 64 high.
       expect(tester.getSize(find.byType(FrostedTopBar)).height, 64);
+    });
+  });
+
+  group('the time and the place', () {
+    testWidgets(
+      'the heading is 24 under the description, with the clock icon',
+      (tester) async {
+        await _open(tester);
+
+        final heading = tester.getRect(find.text('Time & Spatial Anchor'));
+        expect(heading.top, 366);
+        expect(heading.height, 24);
+        expect(
+          tester.getRect(find.byType(TimeAndPlaceSection)).topLeft,
+          const Offset(20, 366),
+        );
+      },
+    );
+
+    testWidgets('the two tiles are 16 under the heading: 169 x 68, 12 apart', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      final tiles = find.byType(RoomTimeTile);
+      expect(tiles, findsNWidgets(2));
+      expect(
+        tester.getRect(tiles.at(0)),
+        const Rect.fromLTWH(20, 406, 169, 68),
+      );
+      expect(
+        tester.getRect(tiles.at(1)),
+        const Rect.fromLTWH(201, 406, 169, 68),
+      );
+    });
+
+    testWidgets('the event starts at the next full hour and closes 5 hours '
+        'later: 9:00 PM Tonight, 2:00 AM +1 Day', (tester) async {
+      await _open(tester);
+
+      expect(find.text('9:00 PM'), findsOneWidget);
+      expect(find.text('Tonight'), findsOneWidget);
+      expect(find.text('2:00 AM'), findsOneWidget);
+      expect(find.text('+1 Day'), findsOneWidget);
+    });
+
+    testWidgets('at 9:00 in the morning: 10:00 AM Today, closes 3:00 PM with '
+        'no pill', (tester) async {
+      await _open(tester, now: DateTime(2026, 10, 25, 9, 0));
+
+      expect(find.text('10:00 AM'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('3:00 PM'), findsOneWidget);
+      expect(find.text('+1 Day'), findsNothing);
+    });
+
+    testWidgets('at 11:30 in the evening the next full hour is after '
+        'midnight: 12:00 AM Tomorrow, closes 5:00 AM', (tester) async {
+      await _open(tester, now: DateTime(2026, 10, 25, 23, 30));
+
+      expect(find.text('12:00 AM'), findsOneWidget);
+      expect(find.text('Tomorrow'), findsOneWidget);
+      expect(find.text('5:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('the place card is 16 under the tiles, 350 wide, with no place '
+        'yet', (tester) async {
+      await _open(tester);
+
+      final card = find.byType(RoomPlaceCard);
+      final rect = tester.getRect(card);
+      expect(rect.left, 20);
+      expect(rect.top, 490);
+      expect(rect.width, 350);
+      expect(find.text('No place yet'), findsOneWidget);
+      expect(
+        find.text('Add your position to keep the votes inside the venue.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<RoomPlaceCard>(card).hasPlace, isFalse);
+    });
+
+    testWidgets('the hardware and Active Radar of Figma are not there', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      expect(find.textContaining('Sonos'), findsNothing);
+      expect(find.textContaining('Radar'), findsNothing);
+      expect(find.text('Brooklyn Loft Studio'), findsNothing);
     });
   });
 }

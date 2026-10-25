@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_text_field.dart';
+import 'room_section_heading.dart';
 
 /// The first block of the Create Room form: the heading *Room Identity*, the title of
 /// the session, and its description.
@@ -42,7 +40,11 @@ class RoomIdentitySection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Heading(),
+        const RoomSectionHeading(
+          iconAsset: 'assets/icons/waveform_17.svg',
+          iconSize: Size(15, 16.6667),
+          title: 'Room Identity',
+        ),
         const SizedBox(height: 16),
         AppTextField(
           controller: titleController,
@@ -65,43 +67,6 @@ class RoomIdentitySection extends StatelessWidget {
           onChanged: (_) => onChanged?.call(),
         ),
       ],
-    );
-  }
-}
-
-/// *Room Identity* with the waveform before it.
-class _Heading extends StatelessWidget {
-  const _Heading();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 24,
-      child: Row(
-        children: [
-          SvgPicture.asset(
-            'assets/icons/waveform_17.svg',
-            width: 15,
-            height: 16.6667,
-            colorFilter: const ColorFilter.mode(
-              AppColors.actionPrimary,
-              BlendMode.srcIn,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              'Room Identity',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.title18.copyWith(
-                height: 24 / 18,
-                letterSpacing: -0.45,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

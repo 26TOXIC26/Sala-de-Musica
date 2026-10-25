@@ -30,24 +30,45 @@ String invitationTimeText({
 }) {
   if (end != null && now.isAfter(end)) return 'Ended';
   if (start == null || !start.isAfter(now)) return 'Live now';
-  final when = start.toLocal();
-  final today = now.toLocal();
-  final time = _clock(when);
-  final days = DateTime(
-    when.year,
-    when.month,
-    when.day,
-  ).difference(DateTime(today.year, today.month, today.day)).inDays;
-  if (days == 0) return when.hour >= 18 ? 'Tonight at $time' : 'Today at $time';
-  if (days == 1) return 'Tomorrow at $time';
-  return '${_months[when.month - 1]} ${when.day} at $time';
+  return '${dayWordText(start, now: now)} at ${timeOfDayText(start)}';
 }
 
-/// `10:00 PM`, `9:05 AM`, `12:30 PM`, `12:00 AM`.
-String _clock(DateTime time) {
-  final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
-  final minute = time.minute.toString().padLeft(2, '0');
-  return '$hour:$minute ${time.hour < 12 ? 'AM' : 'PM'}';
+/// The day of [when], in one word, counted from [now] (the day and the hour are the
+/// ones of the phone): `Tonight` (today, from 6 in the evening), `Today`,
+/// `Tomorrow`, or the date, `Oct 30`.
+String dayWordText(DateTime when, {required DateTime now}) {
+  final day = when.toLocal();
+  final today = now.toLocal();
+  final days = _daysBetween(today, day);
+  if (days == 0) return day.hour >= 18 ? 'Tonight' : 'Today';
+  if (days == 1) return 'Tomorrow';
+  return '${_months[day.month - 1]} ${day.day}';
+}
+
+/// How many days after the day of [start] an event closes, in a few characters:
+/// `+1 Day`, `+3 Days`. `null` when it closes the same day (or before).
+String? closeDayText(DateTime start, DateTime end) {
+  final days = _daysBetween(start.toLocal(), end.toLocal());
+  if (days <= 0) return null;
+  return days == 1 ? '+1 Day' : '+$days Days';
+}
+
+/// The hour on a 12 hours clock: `10:00 PM`, `9:05 AM`, `12:30 PM`, `12:00 AM`. The
+/// hour is the one of the phone.
+String timeOfDayText(DateTime time) {
+  final local = time.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// The number of calendar days from the day of [from] to the day of [to].
+int _daysBetween(DateTime from, DateTime to) {
+  return DateTime(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime(from.year, from.month, from.day)).inDays;
 }
 
 const _months = [

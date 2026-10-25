@@ -222,4 +222,74 @@ void main() {
       );
     }
   });
+
+  group('dayWordText', () {
+    test('today in the evening is Tonight, before 6 it is Today', () {
+      expect(dayWordText(DateTime(2026, 10, 25, 22), now: _now), 'Tonight');
+      expect(dayWordText(DateTime(2026, 10, 25, 18), now: _now), 'Tonight');
+      expect(dayWordText(DateTime(2026, 10, 25, 17, 59), now: _now), 'Today');
+      expect(dayWordText(DateTime(2026, 10, 25, 3), now: _now), 'Today');
+    });
+
+    test('the day after is Tomorrow, later days are the date', () {
+      expect(dayWordText(DateTime(2026, 10, 26, 20), now: _now), 'Tomorrow');
+      expect(dayWordText(DateTime(2026, 10, 27, 20), now: _now), 'Oct 27');
+      expect(dayWordText(DateTime(2027, 1, 2, 20), now: _now), 'Jan 2');
+    });
+
+    test(
+      'it counts calendar days, not hours: 11 PM to 1 AM is the next day',
+      () {
+        final late = DateTime(2026, 10, 25, 23, 30);
+
+        expect(dayWordText(DateTime(2026, 10, 26, 1), now: late), 'Tomorrow');
+        expect(
+          dayWordText(DateTime(2026, 10, 25, 23, 59), now: late),
+          'Tonight',
+        );
+      },
+    );
+
+    test('a day in the past is the date too', () {
+      expect(dayWordText(DateTime(2026, 10, 20, 20), now: _now), 'Oct 20');
+    });
+  });
+
+  group('closeDayText', () {
+    final start = DateTime(2026, 10, 25, 20);
+
+    test('the same day: nothing', () {
+      expect(closeDayText(start, DateTime(2026, 10, 25, 23, 59)), isNull);
+    });
+
+    test('the next day: +1 Day (also when it is only a few hours later)', () {
+      expect(closeDayText(start, DateTime(2026, 10, 26, 1)), '+1 Day');
+      expect(
+        closeDayText(
+          DateTime(2026, 10, 25, 23, 30),
+          DateTime(2026, 10, 26, 0, 30),
+        ),
+        '+1 Day',
+      );
+    });
+
+    test('more days: +N Days', () {
+      expect(closeDayText(start, DateTime(2026, 10, 27, 1)), '+2 Days');
+      expect(closeDayText(start, DateTime(2026, 11, 4, 1)), '+10 Days');
+    });
+
+    test('before the start: nothing', () {
+      expect(closeDayText(start, DateTime(2026, 10, 24, 22)), isNull);
+    });
+  });
+
+  group('timeOfDayText', () {
+    test('the 12 hours clock', () {
+      expect(timeOfDayText(DateTime(2026, 1, 1, 0, 0)), '12:00 AM');
+      expect(timeOfDayText(DateTime(2026, 1, 1, 9, 5)), '9:05 AM');
+      expect(timeOfDayText(DateTime(2026, 1, 1, 12, 30)), '12:30 PM');
+      expect(timeOfDayText(DateTime(2026, 1, 1, 20, 0)), '8:00 PM');
+      expect(timeOfDayText(DateTime(2026, 1, 1, 23, 59)), '11:59 PM');
+    });
+  });
 }
