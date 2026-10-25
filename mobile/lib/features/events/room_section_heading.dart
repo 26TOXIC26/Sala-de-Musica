@@ -8,13 +8,16 @@ import '../../app/theme/app_text.dart';
 /// Anchor*): a cyan icon, 8, then the name in Plus Jakarta Sans SemiBold 18 (a line
 /// of 24, tracking -0.45). It is 24 high.
 ///
-/// Figma: `1:1113` and `1:1185`. The icon has the size of its file ([iconSize]).
+/// Figma: `1:1113`, `1:1185` and `1:1229`. The icon has the size of its file
+/// ([iconSize]). *Democratic Voting Rules* has a small cyan word on the right
+/// ([trailing]: Inter Medium 12, a line of 16, tracking 0.24).
 class RoomSectionHeading extends StatelessWidget {
   const RoomSectionHeading({
     super.key,
     required this.iconAsset,
     required this.iconSize,
     required this.title,
+    this.trailing,
   });
 
   /// An SVG file of `assets/icons`.
@@ -25,6 +28,9 @@ class RoomSectionHeading extends StatelessWidget {
 
   /// The name of the block.
   final String title;
+
+  /// A small word on the right, or `null`.
+  final String? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -42,17 +48,34 @@ class RoomSectionHeading extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.title18.copyWith(
-                height: 24 / 18,
-                letterSpacing: -0.45,
+          // The title takes the room that the icon and the word on the right leave,
+          // and stays on the left of it.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.title18.copyWith(
+                  height: 24 / 18,
+                  letterSpacing: -0.45,
+                ),
               ),
             ),
           ),
+          if (trailing != null) ...[
+            const SizedBox(width: 12),
+            Text(
+              trailing!,
+              maxLines: 1,
+              style: AppText.body12Medium.copyWith(
+                color: AppColors.actionPrimary,
+                height: 16 / 12,
+                letterSpacing: 0.24,
+              ),
+            ),
+          ],
         ],
       ),
     );

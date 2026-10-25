@@ -78,6 +78,16 @@ class AppColors {
   /// The soft green of the icon and the text on [surfaceSuccessDeep].
   static const Color textSuccessSoft = Color(0xFF94C091);
 
+  // --- colors of the Create Room frame that are not Figma variables ---
+  // The frame (`1:1098`) draws the radio buttons of the browser: a white disc with a
+  // gray line. They are not in [all] on purpose.
+
+  /// The white of a radio button that is off (and the disc behind the dot that is on).
+  static const Color radioFill = Color(0xFFFFFFFF);
+
+  /// The gray line of a radio button that is off.
+  static const Color radioLine = Color(0xFF767676);
+
   // --- a color that is only a copy of another color ---
   // In Figma these two "point" to another color (an alias).
 

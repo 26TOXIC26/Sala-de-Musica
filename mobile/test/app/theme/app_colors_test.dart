@@ -82,6 +82,18 @@ void main() {
   });
 
   test(
+    'the two colors of the radio buttons of Create Room are plain values',
+    () {
+      // The frame draws the radio buttons of the browser: no variable, so not in `all`.
+      expect(AppColors.radioFill.toARGB32(), 0xFFFFFFFF);
+      expect(AppColors.radioLine.toARGB32(), 0xFF767676);
+      final values = AppColors.all.map((c) => c.color.toARGB32()).toSet();
+      expect(values.contains(0xFFFFFFFF), isFalse);
+      expect(values.contains(0xFF767676), isFalse);
+    },
+  );
+
+  test(
     'a color that points to another color in Figma does the same in Dart',
     () {
       expect(AppColors.textOnPrimary, AppColors.backgroundPage);

@@ -71,4 +71,71 @@ void main() {
     expect(text.overflow, TextOverflow.ellipsis);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'a word on the right: cyan, Inter Medium 12 with a line of 16, on '
+    'the right edge, in the middle of the 24',
+    (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          const RoomSectionHeading(
+            iconAsset: 'assets/icons/ballot_16.svg',
+            iconSize: Size(15, 16.23),
+            title: 'Democratic Voting Rules',
+            trailing: 'Core Architecture',
+          ),
+        ),
+      );
+
+      final word = tester.getRect(find.text('Core Architecture'));
+      expect(word.right, 350);
+      expect(word.height, 16);
+      expect(word.center.dy, 12);
+      final style = tester.widget<Text>(find.text('Core Architecture')).style!;
+      expect(style.fontWeight, FontWeight.w500);
+      expect(style.fontSize, 12);
+      expect(style.height, closeTo(16 / 12, 0.001));
+      expect(style.letterSpacing, 0.24);
+      expect(style.color, AppColors.actionPrimary);
+      // The title stays on the left, as wide as its text.
+      final title = tester.getRect(find.text('Democratic Voting Rules'));
+      expect(title.left, closeTo(23, 0.001));
+      expect(title.right, lessThan(word.left));
+    },
+  );
+
+  testWidgets('with no word on the right the title is not pushed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(cardPage(_heading()));
+
+    expect(find.text('Core Architecture'), findsNothing);
+    final title = tester.getRect(find.text('Room Identity'));
+    expect(title.left, closeTo(23, 0.001));
+    // As wide as its own text, not as wide as the line.
+    expect(title.width, lessThan(200));
+  });
+
+  testWidgets('a long title leaves room for the word and stays on one line', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      cardPage(
+        RoomSectionHeading(
+          iconAsset: 'assets/icons/ballot_16.svg',
+          iconSize: const Size(15, 16.23),
+          title: 'A very long title ' * 10,
+          trailing: 'Core Architecture',
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.text('Core Architecture')).right, 350);
+    final title = tester.getRect(find.textContaining('A very long title'));
+    expect(
+      tester.getRect(find.text('Core Architecture')).left - title.right,
+      12,
+    );
+  });
 }

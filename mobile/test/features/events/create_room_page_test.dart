@@ -5,7 +5,11 @@ import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/create_room_step_bar.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/events/room_identity_section.dart';
+import 'package:app/features/events/room_access_switch.dart';
 import 'package:app/features/events/room_place_card.dart';
+import 'package:app/features/events/room_radius_box.dart';
+import 'package:app/features/events/room_rule_card.dart';
+import 'package:app/features/events/voting_rules_section.dart';
 import 'package:app/features/events/room_time_tile.dart';
 import 'package:app/features/events/time_and_place_section.dart';
 import 'package:app/core/clock/clock.dart';
@@ -290,7 +294,7 @@ void main() {
       await tester.drag(find.text('Room Identity'), const Offset(0, -2000));
       await tester.pumpAndSettle();
 
-      expect(tester.getRect(find.byType(RoomPlaceCard)).bottom, 300 - 24);
+      expect(tester.getRect(find.byType(RoomRuleCard).last).bottom, 300 - 24);
     });
 
     testWidgets('a phone with a home bar: 34 more under the last box', (
@@ -303,7 +307,10 @@ void main() {
       await tester.drag(find.text('Room Identity'), const Offset(0, -2000));
       await tester.pumpAndSettle();
 
-      expect(tester.getRect(find.byType(RoomPlaceCard)).bottom, 300 - 24 - 34);
+      expect(
+        tester.getRect(find.byType(RoomRuleCard).last).bottom,
+        300 - 24 - 34,
+      );
       // The top bar does not take the home bar: it is 64 high.
       expect(tester.getSize(find.byType(FrostedTopBar)).height, 64);
     });
@@ -396,6 +403,165 @@ void main() {
       expect(find.textContaining('Sonos'), findsNothing);
       expect(find.textContaining('Radar'), findsNothing);
       expect(find.text('Brooklyn Loft Studio'), findsNothing);
+    });
+  });
+
+  group('the voting rules', () {
+    // A window that is tall enough to touch everything.
+    Future<void> openTall(WidgetTester tester) =>
+        _open(tester, size: const Size(390, 1500));
+
+    testWidgets('the heading is 24 under the place card, with the word on the '
+        'right edge', (tester) async {
+      await openTall(tester);
+
+      final place = tester.getRect(find.byType(RoomPlaceCard));
+      final heading = tester.getRect(find.text('Democratic Voting Rules'));
+      expect(heading.top - place.bottom, 24);
+      expect(heading.top, 598);
+      expect(tester.getRect(find.text('Core Architecture')).right, 370);
+    });
+
+    testWidgets('the switch is 350 x 48, 16 under the heading', (tester) async {
+      await openTall(tester);
+
+      expect(
+        tester.getRect(find.byType(RoomAccessSwitch)),
+        const Rect.fromLTWH(20, 638, 350, 48),
+      );
+    });
+
+    testWidgets('the three rules come under the switch, 10 apart; Everyone in '
+        'Room is chosen at the start', (tester) async {
+      await openTall(tester);
+
+      final cards = find.byType(RoomRuleCard);
+      expect(cards, findsNWidgets(3));
+      expect(tester.getRect(cards.first).top, 702);
+      final selected = [
+        for (final card in tester.widgetList<RoomRuleCard>(cards))
+          card.selected,
+      ];
+      expect(selected, [true, false, false]);
+      expect(find.byType(RoomRadiusBox), findsNothing);
+      expect(
+        tester.widget<RoomAccessSwitch>(find.byType(RoomAccessSwitch)).isPublic,
+        isTrue,
+      );
+    });
+
+    testWidgets(
+      'a tap on Private makes the room private, a tap on Public makes '
+      'it public again',
+      (tester) async {
+        await openTall(tester);
+
+        await tester.tap(find.text('Private (Invite)'));
+        await tester.pump();
+        expect(
+          tester
+              .widget<RoomAccessSwitch>(find.byType(RoomAccessSwitch))
+              .isPublic,
+          isFalse,
+        );
+
+        await tester.tap(find.text('Public (Nearby)'));
+        await tester.pump();
+        expect(
+          tester
+              .widget<RoomAccessSwitch>(find.byType(RoomAccessSwitch))
+              .isPublic,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets('a tap on a rule chooses it; only one is chosen', (
+      tester,
+    ) async {
+      await openTall(tester);
+
+      await tester.tap(find.text('Invited Circle Only'));
+      await tester.pump();
+
+      final selected = [
+        for (final card in tester.widgetList<RoomRuleCard>(
+          find.byType(RoomRuleCard),
+        ))
+          card.selected,
+      ];
+      expect(selected, [false, true, false]);
+      expect(find.byType(RoomRadiusBox), findsNothing);
+    });
+
+    testWidgets(
+      'Location + Time Restricted shows the radius, 50 meters, and the '
+      'window of the event: 9:00 PM – 2:00 AM',
+      (tester) async {
+        await openTall(tester);
+
+        await tester.tap(find.text('Location + Time Restricted'));
+        await tester.pump();
+
+        expect(find.byType(RoomRadiusBox), findsOneWidget);
+        expect(find.text('50 meters'), findsOneWidget);
+        expect(find.text('9:00 PM – 2:00 AM'), findsOneWidget);
+        // The same hours as the two tiles above.
+        expect(find.text('9:00 PM'), findsOneWidget);
+        expect(find.text('2:00 AM'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a tap on the bar changes the radius, and it is kept when the '
+        'user chooses another rule and comes back', (tester) async {
+      await openTall(tester);
+      await tester.tap(find.text('Location + Time Restricted'));
+      await tester.pump();
+      final bar = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).borderRadius ==
+                BorderRadius.circular(999) &&
+            tester.getSize(find.byWidget(widget)).height == 8,
+      );
+
+      await tester.tapAt(
+        tester.getRect(bar.first).centerRight - const Offset(1, 0),
+      );
+      await tester.pump();
+      expect(find.text('110 meters'), findsOneWidget);
+
+      await tester.tap(find.text('Everyone in Room'));
+      await tester.pump();
+      expect(find.byType(RoomRadiusBox), findsNothing);
+      await tester.tap(find.text('Location + Time Restricted'));
+      await tester.pump();
+
+      expect(find.text('110 meters'), findsOneWidget);
+    });
+
+    testWidgets('the hardware and IoT words of Figma are not there', (
+      tester,
+    ) async {
+      await openTall(tester);
+      await tester.tap(find.text('Location + Time Restricted'));
+      await tester.pump();
+
+      expect(find.text('IoT Active'), findsNothing);
+      expect(find.textContaining('Hardware'), findsNothing);
+      expect(find.textContaining('Proximity Rig'), findsNothing);
+    });
+
+    testWidgets('the section ends the page: 24 under the last rule', (
+      tester,
+    ) async {
+      await openTall(tester);
+
+      expect(find.byType(VotingRulesSection), findsOneWidget);
+      // The page does not need to scroll: nothing is under the last rule.
+      final last = tester.getRect(find.byType(RoomRuleCard).last);
+      expect(last.bottom, lessThan(1500 - 24));
     });
   });
 }

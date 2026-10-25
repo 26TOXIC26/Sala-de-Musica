@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.8)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.9)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -77,7 +77,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.5 | Events look (cards) | `d374591` | 2428 (w 89 f backend) |
 | 4.6 | Events live (l-backend) | `15cff62` | 2573 (w 89 f backend) |
 | 4.7 | Create Room 1: l-hawiya dyal l-room (look) | `0d48593` | 2632 (w 89 f backend) |
-| 4.8 | Create Room 1: l-wa9t w l-blasa (look) | «4.8 Create Room 1 time and place» (chof `git log`) | 2683 (w 89 f backend) |
+| 4.8 | Create Room 1: l-wa9t w l-blasa (look) | `81b2dd5` | 2683 (w 89 f backend) |
+| 4.9 | Create Room 1: qawanin t-tasswit (look) | «4.9 Create Room 1 voting rules» (chof `git log`) | 2771 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2407,6 +2408,31 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.9: Create Room 1, qawanin t-tasswit (Democratic Voting Rules)
+
+**Chno bghina**: l-bloc l-akhir mn l-form dyal Figma (`1:1098`, l-t7t): **Democratic Voting Rules**: l-switch **Public / Private**, 3 qawanin, w mli t-khtar *Location + Time* kay-tban sndoq dyal l-radius w l-wa9t. **L-looks ghir** (ma-kat-sift walou: hadchi f 4.10), walakin l-switch, l-qawanin w l-barra **kay-khdmo**.
+
+**Achno tzad**
+- `RoomAccessSwitch`: sndoq ghamo9 b zouj dyal zorrin (*Public (Nearby)* w *Private (Invite)*), li mchaal kay-tl3 w icon dyalo cyan.
+- `RoomRuleCard` (3 mrat): radio, smiya (*Everyone in Room*, *Invited Circle Only*, *Location + Time Restricted*), klma sghira (*Open*, *Curated*) w satr. L-qa3ida li mkhtara loun l-card, w *Location + Time* ki-tban mnha `RoomRadiusBox`.
+- `RoomRadiusBox`: **Voting radius** b l-3dad dyal l-metr (10 l 110, b 10), **barra** t-qdar t-dghet 3liha wla t-jerrha, **Active Window** (sa3at dyal l-event) w molahaza.
+- `VotingRule`: kol qa3ida 3ndha l-licenses dyalha: *Everyone* (jouj tfaw), *Invited only* (`requires_invite_license`), *Location + Time* (`requires_geo_time_license`).
+- S-safha kat-bda b *Public* w *Everyone in Room* w radius 50 (b7al Figma). L-3dad 3la 40 f l-mya dyal l-barra = 50 m.
+- **Ma-rsmnahach**: *IoT Active* w l-barq, jomla dyal *Hardware...* (l-backend ma-3ndoch IoT; l-satr kay-qol dakchi li kay-dir l-backend) w *Proximity Rig* (smiya *Voting radius*). Zorrin dyal l-switch 3ndhom nfs l-3ard (nss nss) 7it Figma khlla fraghat 3la l-limn.
+- Tests: **2771** (men 2683): 88 jdad. Kssra: **218**, kolhom tfshlo 3ada **34** li ma-kay-bddlo walou f l-chacha.
+
+**Kifach tchecki**
+1. `make mobile-run` (Chrome), login b alice, `/events/create`, w scrolli l t7t.
+2. Dghet 3la *Private (Invite)* → kay-tl3. Dghet 3la **Location + Time Restricted** → kayban sndoq l-radius. Dghet wla jerr l-barra → l-3dad kay-tbddl mn 10 l 110. Dghet 3la *Everyone in Room* → sndoq kay-mchi, w mli trje3 l *Location*, l-3dad dyalek mazal.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i, **32 mn 32**, s-safha twila 1300): kol text w zorr w barra f blastha (Figma - 192 pixel 7it ma-rsmnach s-swar), l-alwan b7al b7al (l-switch, radio abyad w cyan, l-cards, l-barra khdra), tap/drag 3la l-barra kay-3ti 10 l 110 m, w l-switch w l-qawanin kay-tjawbo.
+
+**Kelmat jdad**
+- **radio**: dayra sghira li kat-khtar wa7ed mn 3dd (b7al kolchi f wa7ed l-qa3ida).
+- **slider**: barra li t-jerrha bach tbddl 3dad.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2482,7 +2508,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `d374591` | 4.5 Events look (cards) |
 | `15cff62` | 4.6 Events live |
 | `0d48593` | 4.7 Create Room 1 identity |
-| (had l-commit) | 4.8 Create Room 1 time and place |
+| `81b2dd5` | 4.8 Create Room 1 time and place |
+| (had l-commit) | 4.9 Create Room 1 voting rules |
 
 ---
 
