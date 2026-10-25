@@ -24,10 +24,20 @@ class ReviewActionBar extends StatelessWidget {
     required this.onEdit,
     this.onLaunch,
     this.launchLabel = 'Launch Room & Open Queue',
+    this.isBusy = false,
+    this.noteIsError = false,
   });
 
   /// The sentence above the buttons.
   final String note;
+
+  /// Is the room on its way to the backend? Both buttons wait (a tap does nothing) and
+  /// the arrow of *Launch* becomes a small spinner.
+  final bool isBusy;
+
+  /// Is the sentence a problem (the answer of the backend)? Then the dot and the words
+  /// are in the error color.
+  final bool noteIsError;
 
   /// *Edit*: back to the form.
   final VoidCallback onEdit;
@@ -60,16 +70,17 @@ class ReviewActionBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Note(text: note),
+                  _Note(text: note, isError: noteIsError),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _EditButton(onPressed: onEdit),
+                      _EditButton(onPressed: isBusy ? null : onEdit),
                       const SizedBox(width: 8),
                       Expanded(
                         child: _LaunchButton(
                           label: launchLabel,
-                          onPressed: onLaunch,
+                          onPressed: isBusy ? null : onLaunch,
+                          isBusy: isBusy,
                         ),
                       ),
                     ],
@@ -84,11 +95,12 @@ class ReviewActionBar extends StatelessWidget {
   }
 }
 
-/// The green dot and the sentence, in the middle.
+/// The green dot and the sentence, in the middle (a problem is in the error color).
 class _Note extends StatelessWidget {
-  const _Note({required this.text});
+  const _Note({required this.text, required this.isError});
 
   final String text;
+  final bool isError;
 
   @override
   Widget build(BuildContext context) {
@@ -97,12 +109,12 @@ class _Note extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(
+          SizedBox(
             width: 5.73,
             height: 6,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.statusSuccess,
+                color: isError ? AppColors.textError : AppColors.statusSuccess,
                 shape: BoxShape.circle,
               ),
             ),
@@ -116,7 +128,7 @@ class _Note extends StatelessWidget {
                 textAlign: TextAlign.center,
                 // Inter Regular 12, a line of 18, tracking 0.12, soft.
                 style: AppText.body12.copyWith(
-                  color: AppColors.textSoft,
+                  color: isError ? AppColors.textError : AppColors.textSoft,
                   letterSpacing: 0.12,
                 ),
               ),
@@ -131,7 +143,8 @@ class _Note extends StatelessWidget {
 class _EditButton extends StatelessWidget {
   const _EditButton({required this.onPressed});
 
-  final VoidCallback onPressed;
+  /// `null` while the room is on its way: the button waits.
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +155,7 @@ class _EditButton extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      enabled: true,
+      enabled: onPressed != null,
       label: 'Edit',
       child: ExcludeSemantics(
         child: DecoratedBox(
@@ -191,10 +204,17 @@ class _EditButton extends StatelessWidget {
 }
 
 class _LaunchButton extends StatelessWidget {
-  const _LaunchButton({required this.label, required this.onPressed});
+  const _LaunchButton({
+    required this.label,
+    required this.onPressed,
+    required this.isBusy,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// The room is on its way: a small spinner takes the place of the arrow.
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +222,7 @@ class _LaunchButton extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      enabled: true,
+      enabled: !isBusy,
       label: label,
       child: ExcludeSemantics(
         child: DecoratedBox(
@@ -238,16 +258,26 @@ class _LaunchButton extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      SvgPicture.asset(
-                        // The arrow of the button of the form, a little bigger.
-                        'assets/icons/arrow_right_12.svg',
-                        width: 13.3333,
-                        height: 13.3333,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.textOnPrimary,
-                          BlendMode.srcIn,
+                      if (isBusy)
+                        const SizedBox(
+                          width: 13.3333,
+                          height: 13.3333,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.textOnPrimary,
+                          ),
+                        )
+                      else
+                        SvgPicture.asset(
+                          // The arrow of the button of the form, a little bigger.
+                          'assets/icons/arrow_right_12.svg',
+                          width: 13.3333,
+                          height: 13.3333,
+                          colorFilter: const ColorFilter.mode(
+                            AppColors.textOnPrimary,
+                            BlendMode.srcIn,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

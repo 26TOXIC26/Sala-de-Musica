@@ -212,4 +212,88 @@ void main() {
       );
     });
   });
+
+  group('toNewEvent (4.12)', () {
+    test('the texts are trimmed', () {
+      final event = CreateRoomDraft(
+        title: '  Midnight Grooves  ',
+        description: '\n Soul all night \n',
+        start: _start,
+        end: _end,
+      ).toNewEvent();
+
+      expect(event.title, 'Midnight Grooves');
+      expect(event.description, 'Soul all night');
+    });
+
+    test('the times, and public or private, go as they are', () {
+      final event = _draft(isPublic: false).toNewEvent();
+
+      expect(event.isPublic, isFalse);
+      expect(event.start, _start);
+      expect(event.end, _end);
+    });
+
+    test('the rule Everyone has no license', () {
+      final event = _draft().toNewEvent();
+
+      expect(event.requiresInviteLicense, isFalse);
+      expect(event.requiresGeoTimeLicense, isFalse);
+    });
+
+    test('the rule Invited only has the invite license only', () {
+      final event = _draft(rule: VotingRule.invitedOnly).toNewEvent();
+
+      expect(event.requiresInviteLicense, isTrue);
+      expect(event.requiresGeoTimeLicense, isFalse);
+    });
+
+    test(
+      'the rule Location + Time has the geo license, the place and the radius',
+      () {
+        final event = _draft(
+          rule: VotingRule.locationAndTime,
+          position: _place,
+          radius: 80,
+        ).toNewEvent();
+
+        expect(event.requiresInviteLicense, isFalse);
+        expect(event.requiresGeoTimeLicense, isTrue);
+        expect(event.latitude, 48.8966);
+        expect(event.longitude, 2.3184);
+        expect(event.radiusMeters, 80);
+      },
+    );
+
+    test(
+      'a place is sent for any rule, the radius only for Location + Time',
+      () {
+        final event = _draft(position: _place, radius: 80).toNewEvent();
+
+        expect(event.latitude, 48.8966);
+        expect(event.longitude, 2.3184);
+        expect(event.radiusMeters, isNull);
+      },
+    );
+
+    test('no place: no latitude and no longitude', () {
+      final event = _draft().toNewEvent();
+
+      expect(event.latitude, isNull);
+      expect(event.longitude, isNull);
+    });
+
+    test('the body that goes to the backend has the names of the backend', () {
+      final body = _draft(
+        rule: VotingRule.locationAndTime,
+        position: _place,
+        radius: 120,
+      ).toNewEvent().toJson();
+
+      expect(body['title'], 'Midnight Grooves');
+      expect(body['requires_geo_time_license'], isTrue);
+      expect(body['geo_radius_meters'], 120.0);
+      expect(body['time_window_start'], _start.toUtc().toIso8601String());
+    });
+  });
 }

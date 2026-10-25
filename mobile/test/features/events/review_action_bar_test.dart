@@ -465,4 +465,162 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('busy and problem (4.12)', () {
+    Widget busyBar({
+      bool busy = true,
+      bool error = false,
+      String note = _note,
+      VoidCallback? onEdit,
+      VoidCallback? onLaunch,
+    }) {
+      return MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 390,
+              child: ReviewActionBar(
+                note: note,
+                noteIsError: error,
+                isBusy: busy,
+                onEdit: onEdit ?? () {},
+                onLaunch: onLaunch,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets(
+      'busy: a small spinner of 13.3 in the page color takes the place of '
+      'the arrow, and the words stay',
+      (tester) async {
+        await tester.pumpWidget(busyBar());
+
+        final spinner = find.byType(CircularProgressIndicator);
+        expect(spinner, findsOneWidget);
+        expectSize(tester, spinner, 13.3333, 13.3333);
+        final indicator = tester.widget<CircularProgressIndicator>(spinner);
+        expect(indicator.color, AppColors.textOnPrimary);
+        expect(indicator.strokeWidth, 2);
+        expect(iconNamed('arrow_right_12.svg'), findsNothing);
+        expect(find.text('Launch Room & Open Queue'), findsOneWidget);
+        // 8 after the words, at the same place as the arrow was.
+        final word = tester.getRect(find.text('Launch Room & Open Queue'));
+        expect(tester.getRect(spinner).left - word.right, 16);
+      },
+    );
+
+    testWidgets('not busy: no spinner and the arrow is there', (tester) async {
+      await tester.pumpWidget(busyBar(busy: false));
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(iconNamed('arrow_right_12.svg'), findsOneWidget);
+    });
+
+    testWidgets('busy: a tap on Edit or on Launch does nothing', (
+      tester,
+    ) async {
+      var edits = 0;
+      var launches = 0;
+      await tester.pumpWidget(
+        busyBar(onEdit: () => edits++, onLaunch: () => launches++),
+      );
+
+      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text('Launch Room & Open Queue'));
+
+      expect(edits, 0);
+      expect(launches, 0);
+    });
+
+    testWidgets('not busy: both taps work', (tester) async {
+      var edits = 0;
+      var launches = 0;
+      await tester.pumpWidget(
+        busyBar(busy: false, onEdit: () => edits++, onLaunch: () => launches++),
+      );
+
+      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text('Launch Room & Open Queue'));
+
+      expect(edits, 1);
+      expect(launches, 1);
+    });
+
+    testWidgets(
+      'busy: a screen reader hears two buttons that are not enabled',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(busyBar());
+
+        for (final label in ['Edit', 'Launch Room & Open Queue']) {
+          final node = tester.getSemantics(find.bySemanticsLabel(label));
+          expect(node.flagsCollection.isButton, isTrue, reason: label);
+          expect(
+            node.flagsCollection.isEnabled.toBoolOrNull(),
+            isFalse,
+            reason: label,
+          );
+        }
+        handle.dispose();
+      },
+    );
+
+    testWidgets('a problem: the sentence and the dot are in the error color', (
+      tester,
+    ) async {
+      const problem = 'Ensure this field has no more than 200 characters.';
+      await tester.pumpWidget(busyBar(busy: false, error: true, note: problem));
+
+      expect(styleOf(tester, problem).color, AppColors.textError);
+      final dot = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+      );
+      expect(
+        (tester.widget<DecoratedBox>(dot).decoration as BoxDecoration).color,
+        AppColors.textError,
+      );
+    });
+
+    testWidgets('no problem: the sentence is soft and the dot is green', (
+      tester,
+    ) async {
+      await tester.pumpWidget(busyBar(busy: false));
+
+      expect(styleOf(tester, _note).color, AppColors.textSoft);
+      final dot = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+      );
+      expect(
+        (tester.widget<DecoratedBox>(dot).decoration as BoxDecoration).color,
+        AppColors.statusSuccess,
+      );
+    });
+
+    testWidgets('a long problem takes two lines and the bar grows', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        busyBar(
+          busy: false,
+          error: true,
+          note:
+              'Ensure this field has no more than 200 characters, and try again '
+              'in a moment please.',
+        ),
+      );
+
+      expect(tester.getSize(find.byType(ReviewActionBar)).height, 120);
+    });
+  });
 }

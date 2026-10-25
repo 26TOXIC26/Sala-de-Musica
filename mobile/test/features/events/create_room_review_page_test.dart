@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/core/clock/clock.dart';
 import 'package:app/core/location/distance.dart';
 import 'package:app/features/events/create_room_draft_provider.dart';
@@ -12,11 +16,13 @@ import 'package:app/features/events/review_step_header.dart';
 import 'package:app/features/events/review_window_card.dart';
 import 'package:app/features/events/voting_rule.dart';
 import 'package:app/shared/widgets/frosted_top_bar.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/events_card_helpers.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
@@ -28,10 +34,11 @@ import '../../helpers/pump_app.dart';
 final _now = DateTime(2026, 10, 25, 20, 30);
 
 class _Page {
-  _Page(this.router, this.container);
+  _Page(this.router, this.container, this.backend);
 
   final GoRouter router;
   final ProviderContainer container;
+  final FakeAuthBackend backend;
 
   CreateRoomDraftNotifier get draft =>
       container.read(createRoomDraftProvider.notifier);
@@ -45,6 +52,7 @@ Future<_Page> _open(
   Size size = const Size(390, 2000),
   void Function(CreateRoomDraftNotifier draft)? fill,
   bool push = true,
+  void Function(FakeAuthBackend backend)? setUpBackend,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -52,6 +60,7 @@ Future<_Page> _open(
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
+  setUpBackend?.call(backend);
   final router = await pumpApp(
     tester,
     location: AppRoutes.events,
@@ -62,7 +71,7 @@ Future<_Page> _open(
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  final page = _Page(router, container);
+  final page = _Page(router, container, backend);
   page.draft.setTitle('Midnight Grooves & Modular');
   page.draft.setDescription('Downtempo soul, rare grooves, and dusty breaks.');
   fill?.call(page.draft);
@@ -235,18 +244,6 @@ void main() {
       expect(_where(page), AppRoutes.createRoom);
     });
 
-    testWidgets('Launch does nothing yet (4.12): the page stays', (
-      tester,
-    ) async {
-      await _open(tester);
-
-      await tester.tap(find.text('Launch Room & Open Queue'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(CreateRoomReviewPage), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets(
       'the arrow of the top bar leaves the whole flow: back to Events',
       (tester) async {
@@ -417,6 +414,305 @@ void main() {
       final bar = tester.getRect(find.byType(FrostedTopBar));
       expect(bar.left, 0);
       expect(bar.width, 390);
+    });
+  });
+
+  group('Launch (4.12)', () {
+    testWidgets('sends the room with POST events/ and opens the Events page', (
+      tester,
+    ) async {
+      final page = await _open(tester);
+
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pumpAndSettle();
+
+      expect(page.backend.createdEvents, hasLength(1));
+      final body = page.backend.createdEvents.single;
+      expect(body['title'], 'Midnight Grooves & Modular');
+      expect(
+        body['description'],
+        'Downtempo soul, rare grooves, and dusty breaks.',
+      );
+      expect(body['is_public'], isTrue);
+      expect(find.byType(EventsPage), findsOneWidget);
+      expect(find.byType(CreateRoomReviewPage), findsNothing);
+      expect(find.byType(CreateRoomPage), findsNothing);
+      expect(_where(page), AppRoutes.events);
+    });
+
+    testWidgets('the new room is in the Events list', (tester) async {
+      // The tab starts with the chip *Live now* on, so the room must be live: it
+      // started at 8:00 PM and it is 8:30 PM.
+      await _open(
+        tester,
+        fill: (draft) => draft.setStart(DateTime(2026, 10, 25, 20)),
+      );
+
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Midnight Grooves & Modular'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a room that starts later is not in the list while the chip Live now '
+      'is on, and comes with Starting soon',
+      (tester) async {
+        await _open(tester);
+
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pumpAndSettle();
+        expect(find.text('Midnight Grooves & Modular'), findsNothing);
+
+        await tester.tap(find.text('Starting soon'));
+        await tester.pumpAndSettle();
+        expect(find.text('Midnight Grooves & Modular'), findsOneWidget);
+      },
+    );
+
+    testWidgets('the form is cleared: the next Create Room is empty', (
+      tester,
+    ) async {
+      final page = await _open(tester);
+
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pumpAndSettle();
+
+      expect(page.container.read(createRoomDraftProvider).title, '');
+      page.router.push(AppRoutes.createRoom);
+      await tester.pumpAndSettle();
+      expect(find.text('Midnight Grooves & Modular'), findsNothing);
+    });
+
+    testWidgets(
+      'while the room is on its way: a spinner, and both buttons wait',
+      (tester) async {
+        final answer = Completer<ResponseBody>();
+        final page = await _open(
+          tester,
+          setUpBackend: (backend) =>
+              backend.createEventAnswer = (options) => answer.future,
+        );
+
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(iconNamed('arrow_right_12.svg'), findsNothing);
+        await tester.tap(find.text('Edit'));
+        await tester.pump();
+        expect(find.byType(CreateRoomReviewPage), findsOneWidget);
+        expect(_where(page), AppRoutes.createRoomReview);
+
+        answer.complete(
+          jsonAnswer(jsonEncode(sampleEvent(title: 'Midnight Grooves')), 201),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(EventsPage), findsOneWidget);
+      },
+    );
+
+    testWidgets('a second tap while it is on its way sends only one room', (
+      tester,
+    ) async {
+      final answer = Completer<ResponseBody>();
+      final page = await _open(
+        tester,
+        setUpBackend: (backend) =>
+            backend.createEventAnswer = (options) => answer.future,
+      );
+
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(page.backend.createdEvents, hasLength(1));
+      answer.complete(
+        jsonAnswer(jsonEncode(sampleEvent(title: 'Midnight Grooves')), 201),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'the page does not go back to the form while the form is cleared',
+      (tester) async {
+        final answer = Completer<ResponseBody>();
+        await _open(
+          tester,
+          setUpBackend: (backend) =>
+              backend.createEventAnswer = (options) => answer.future,
+        );
+
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pump();
+        answer.complete(
+          jsonAnswer(jsonEncode(sampleEvent(title: 'Midnight Grooves')), 201),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        // The form was cleared when the room was made, and the review page still shows
+        // the room that was sent (it does not turn into an empty page).
+        expect(find.byType(CreateRoomPage), findsNothing);
+        await tester.pumpAndSettle();
+        expect(find.byType(EventsPage), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the backend says no: its sentence is above the buttons, in the error '
+      'color, and the page stays',
+      (tester) async {
+        final page = await _open(
+          tester,
+          setUpBackend: (backend) =>
+              backend.createEventAnswer = (options) async => jsonAnswer(
+                '{"title": ["Ensure this field has no more than 200 characters."]}',
+                400,
+              ),
+        );
+
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pumpAndSettle();
+
+        const sentence = 'Ensure this field has no more than 200 characters.';
+        expect(find.text(sentence), findsOneWidget);
+        expect(styleOf(tester, sentence).color, AppColors.textError);
+        expect(find.byType(CreateRoomReviewPage), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(iconNamed('arrow_right_12.svg'), findsOneWidget);
+        expect(
+          find.text('Launching puts the room in Events for everyone.'),
+          findsNothing,
+        );
+        // Nothing is lost.
+        expect(
+          page.container.read(createRoomDraftProvider).title,
+          'Midnight Grooves & Modular',
+        );
+      },
+    );
+
+    testWidgets(
+      'after a problem Launch works again, and the sentence goes away',
+      (tester) async {
+        var refuse = true;
+        final page = await _open(
+          tester,
+          setUpBackend: (backend) =>
+              backend.createEventAnswer = (options) async {
+                if (refuse) return jsonAnswer('{"title": ["No."]}', 400);
+                return jsonAnswer(jsonEncode(sampleEvent(title: 'Done')), 201);
+              },
+        );
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pumpAndSettle();
+        expect(find.text('No.'), findsOneWidget);
+
+        refuse = false;
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pump();
+        expect(find.text('No.'), findsNothing);
+        await tester.pumpAndSettle();
+
+        expect(page.backend.createdEvents, hasLength(2));
+        expect(find.byType(EventsPage), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'after a problem Edit still goes back to the form with the values',
+      (tester) async {
+        await _open(
+          tester,
+          setUpBackend: (backend) =>
+              backend.createEventAnswer = (options) async =>
+                  jsonAnswer('{"title": ["No."]}', 400),
+        );
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Edit'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CreateRoomPage), findsOneWidget);
+        expect(find.text('Midnight Grooves & Modular'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a server that is off: the sentence says so', (tester) async {
+      await _open(
+        tester,
+        setUpBackend: (backend) =>
+            backend.createEventAnswer = (options) async =>
+                throw DioException.connectionError(
+                  requestOptions: options,
+                  reason: 'The server is off (a fake, for the test).',
+                ),
+      );
+
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "Can't reach the server. Check your connection and the server address.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(CreateRoomReviewPage), findsOneWidget);
+    });
+
+    testWidgets(
+      'the user leaves while the room is on its way: the room is still '
+      'made, the form is cleared, nothing breaks',
+      (tester) async {
+        final answer = Completer<ResponseBody>();
+        final page = await _open(
+          tester,
+          setUpBackend: (backend) =>
+              backend.createEventAnswer = (options) => answer.future,
+        );
+        await tester.tap(find.text('Launch Room & Open Queue'));
+        await tester.pump();
+
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        expect(find.byType(EventsPage), findsOneWidget);
+        answer.complete(
+          jsonAnswer(jsonEncode(sampleEvent(title: 'Midnight Grooves')), 201),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(page.container.read(createRoomDraftProvider).title, '');
+        expect(find.byType(EventsPage), findsOneWidget);
+      },
+    );
+
+    testWidgets('the user leaves, and the backend says no: nothing breaks', (
+      tester,
+    ) async {
+      final answer = Completer<ResponseBody>();
+      final page = await _open(
+        tester,
+        setUpBackend: (backend) =>
+            backend.createEventAnswer = (options) => answer.future,
+      );
+      await tester.tap(find.text('Launch Room & Open Queue'));
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      answer.complete(jsonAnswer('{"title": ["No."]}', 400));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        page.container.read(createRoomDraftProvider).title,
+        'Midnight Grooves & Modular',
+      );
     });
   });
 }

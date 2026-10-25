@@ -3,16 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/event_time_text.dart';
 import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/frosted_top_bar.dart';
+import 'create_room_draft.dart';
 import 'create_room_draft_provider.dart';
 import 'review_action_bar.dart';
 import 'review_governance_card.dart';
 import 'review_hero_card.dart';
 import 'review_step_header.dart';
 import 'review_window_card.dart';
+import 'room_launcher.dart';
 import 'voting_rule.dart';
 
 /// Step 2 of 2 of Create Room (`/events/create/review`): the user checks what they
@@ -27,8 +30,12 @@ import 'voting_rule.dart';
 /// problem (the user opened the address by hand, or the app was closed and opened
 /// again), the page goes back to the form, where the sentences say what is missing.
 ///
-/// *Edit* goes back to the form (everything is kept). *Launch* does nothing yet: mini
-/// phase 4.12 sends the room to the backend.
+/// *Edit* goes back to the form (everything is kept). *Launch* sends the room (`POST
+/// events/`, see [RoomLauncher]): while it is on its way both buttons wait and *Launch*
+/// shows a spinner; if the backend says no, its sentence takes the place of the line
+/// above the buttons, in the error color, and nothing is lost (press *Launch* again, or
+/// *Edit*). When the room is made the form is cleared and the Events tab opens (the live
+/// room page, 4.13, will open instead).
 ///
 /// **Not drawn, because the backend has nothing for them:** the card *Sound Node Hardware
 /// Anchor* (AirPlay, Sonos), the card *Expected Crowd*, the line *Promotion Mark*, the
@@ -45,6 +52,39 @@ class CreateRoomReviewPage extends ConsumerStatefulWidget {
 class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
   /// Is the page already on its way back to the form?
   bool _leaving = false;
+
+  /// Is the room on its way to the backend?
+  bool _busy = false;
+
+  /// The sentence of the last problem of *Launch*, or `null`.
+  String? _problem;
+
+  /// The draft that was sent. While the room is on its way the page shows this one:
+  /// when the room is made the real draft is cleared, and the page must not turn into
+  /// an empty review (or go back to the form) in the last frame before it closes.
+  CreateRoomDraft? _sent;
+
+  /// *Launch*: send the room. A second tap while it is on its way does nothing.
+  Future<void> _launch(CreateRoomDraft draft) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _problem = null;
+      _sent = draft;
+    });
+    try {
+      await ref.read(roomLauncherProvider).launch(draft);
+      // The room is made. The page stays "busy" until it is gone.
+      if (mounted) context.go(AppRoutes.events);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _sent = null;
+        _problem = ApiException.from(error).message;
+      });
+    }
+  }
 
   /// Back to the form.
   void _edit() {
@@ -72,7 +112,7 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final draft = ref.watch(createRoomDraftProvider);
+    final CreateRoomDraft draft = _sent ?? ref.watch(createRoomDraftProvider);
     if (!draft.problems.isEmpty) {
       if (!_leaving) {
         _leaving = true;
@@ -151,10 +191,16 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
             right: 0,
             bottom: 0,
             child: ReviewActionBar(
-              note: draft.isPublic
-                  ? 'Launching puts the room in Events for everyone.'
-                  : 'Launching opens a private room. You invite friends next.',
+              note:
+                  _problem ??
+                  (draft.isPublic
+                      ? 'Launching puts the room in Events for everyone.'
+                      : 'Launching opens a private room. You invite friends '
+                            'next.'),
+              noteIsError: _problem != null,
+              isBusy: _busy,
               onEdit: _edit,
+              onLaunch: () => _launch(draft),
             ),
           ),
         ],

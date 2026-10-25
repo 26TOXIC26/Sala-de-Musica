@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
 import 'package:app/data/events_repository.dart';
+import 'package:app/data/new_event.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
@@ -134,5 +135,115 @@ void main() {
         reason: body,
       );
     }
+  });
+
+  group('createEvent (4.12)', () {
+    NewEvent event({double? radius, double? latitude, double? longitude}) {
+      return NewEvent(
+        title: 'Midnight Grooves',
+        isPublic: true,
+        latitude: latitude,
+        longitude: longitude,
+        radiusMeters: radius,
+        start: DateTime.utc(2026, 10, 25, 21),
+        end: DateTime.utc(2026, 10, 26, 2),
+      );
+    }
+
+    test('asks POST events/ with the body of the event', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async =>
+            jsonAnswer(jsonEncode(sampleEvent(title: 'Midnight Grooves')), 201),
+      );
+
+      await _repositoryWith(adapter).createEvent(event(radius: 80));
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.uri.toString(), 'http://localhost:8000/api/events/');
+      expect(request.data, event(radius: 80).toJson());
+    });
+
+    test('gives the new event, with its id', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(
+          jsonEncode(sampleEvent(id: 'abc-1', title: 'Midnight Grooves')),
+          201,
+        ),
+      );
+
+      final created = await _repositoryWith(adapter).createEvent(event());
+
+      expect(created.id, 'abc-1');
+      expect(created.title, 'Midnight Grooves');
+    });
+
+    test(
+      'a bad value (400) is thrown with the sentence of the backend',
+      () async {
+        final repository = _repositoryWith(
+          FakeHttpAdapter.answers(
+            400,
+            '{"title": ["Ensure this field has no more than 200 characters."]}',
+          ),
+        );
+
+        await expectLater(
+          repository.createEvent(event()),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'Ensure this field has no more than 200 characters.',
+                ),
+          ),
+        );
+      },
+    );
+
+    test('a server that is off is thrown as no network', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      await expectLater(
+        repository.createEvent(event()),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not an event is thrown', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(201, '{"ok": true}'),
+      );
+
+      await expectLater(
+        repository.createEvent(event()),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('a 403 is thrown as not allowed', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(403, '{"detail": "No."}'),
+      );
+
+      await expectLater(
+        repository.createEvent(event()),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.forbidden,
+          ),
+        ),
+      );
+    });
   });
 }

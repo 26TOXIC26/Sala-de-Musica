@@ -1,4 +1,5 @@
 import '../../core/location/distance.dart';
+import '../../data/new_event.dart';
 import 'voting_rule.dart';
 
 /// The longest title that the backend accepts (`title` of `POST events/`).
@@ -86,6 +87,29 @@ class CreateRoomDraft {
       VotingRule.locationAndTime => '${radiusMeters.round()} m geofence',
     };
     return '$room · $votes';
+  }
+
+  /// The event that this draft becomes when the user launches the room.
+  ///
+  /// The texts are trimmed. The place is sent whenever there is one (even for a rule
+  /// that does not need it: *Live Near You* uses it to say how far the event is). The
+  /// radius is sent only with the rule *Location + Time Restricted*; for the other
+  /// rules the bar of the radius is not on the screen, so the backend keeps its own
+  /// default.
+  NewEvent toNewEvent() {
+    final place = position;
+    return NewEvent(
+      title: title.trim(),
+      description: description.trim(),
+      isPublic: isPublic,
+      requiresInviteLicense: rule.requiresInviteLicense,
+      requiresGeoTimeLicense: rule.requiresGeoTimeLicense,
+      latitude: place?.latitude,
+      longitude: place?.longitude,
+      radiusMeters: rule.requiresGeoTimeLicense ? radiusMeters : null,
+      start: start,
+      end: end,
+    );
   }
 
   /// What is wrong with the draft (nothing, when it can go to the review page).

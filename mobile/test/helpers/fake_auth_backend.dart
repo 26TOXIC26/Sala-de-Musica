@@ -344,6 +344,15 @@ class FakeAuthBackend {
   Future<ResponseBody> Function(RequestOptions options)? eventsAnswer;
   Future<ResponseBody> Function(RequestOptions options)? invitationsAnswer;
 
+  /// The bodies that `POST events/` received, in order (a new room of the Create Room
+  /// flow). Like the real backend it answers 201 with the new event (it takes the
+  /// values of the body and adds the event to [events]), 400 for a blank title, and
+  /// 401 without a good token.
+  final List<Map<String, Object?>> createdEvents = [];
+
+  /// Changes how `POST events/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? createEventAnswer;
+
   /// The other users that `GET users/search/` can find (by name; never the user
   /// who is logged in). A test changes it.
   List<Map<String, Object?>> people = samplePeople();
@@ -500,6 +509,42 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(isList ? events : invitations), 200);
+    }
+
+    // A new room: `POST events/`, a good access token needed.
+    if (options.path == 'events/' && options.method == 'POST') {
+      createdEvents.add(
+        Map<String, Object?>.of(options.data as Map<String, Object?>),
+      );
+      if (createEventAnswer != null) return createEventAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final body = options.data as Map<String, Object?>;
+      final title = '${body['title'] ?? ''}';
+      if (title.isEmpty) {
+        return jsonAnswer('{"title": ["This field may not be blank."]}', 400);
+      }
+      final created = sampleEvent(
+        id: 'new-event-${createdEvents.length}',
+        title: title,
+        description: '${body['description'] ?? ''}',
+        isPublic: body['is_public'] != false,
+        requiresInviteLicense: body['requires_invite_license'] == true,
+        requiresGeoTimeLicense: body['requires_geo_time_license'] == true,
+        latitude: (body['geo_latitude'] as num?)?.toDouble(),
+        longitude: (body['geo_longitude'] as num?)?.toDouble(),
+        radius: (body['geo_radius_meters'] as num?)?.toDouble() ?? 200,
+        windowStart: body['time_window_start'] as String?,
+        windowEnd: body['time_window_end'] as String?,
+        tracks: 0,
+      );
+      events = [created, ...events];
+      return jsonAnswer(jsonEncode(created), 201);
     }
 
     // The search of songs: like the real backend, an empty text gives an empty list,

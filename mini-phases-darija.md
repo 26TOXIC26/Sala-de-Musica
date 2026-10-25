@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.11)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.12)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -80,7 +80,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.8 | Create Room 1: l-wa9t w l-blasa (look) | `81b2dd5` | 2683 (w 89 f backend) |
 | 4.9 | Create Room 1: qawanin t-tasswit (look) | `fbc47a1` | 2771 (w 89 f backend) |
 | 4.10 | Create Room 1: qawanin d l-form | `12d5875` | 2896 (w 89 f backend) |
-| 4.11 | Create Room 2: s-safha dyal l-review (look) | «4.11 Create Room 2 review look» (chof `git log`) | 3049 (w 89 f backend) |
+| 4.11 | Create Room 2: s-safha dyal l-review (look) | `c280647` | 3049 (w 89 f backend) |
+| 4.12 | Create Room live (Launch) | «4.12 Create Room live» (chof `git log`) | 3098 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2493,6 +2494,35 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.12: Create Room, live (Launch kat-sift l-room l l-backend)
+
+**Chno bghina**: mli t-dghet **Launch Room & Open Queue** f s-safha dyal l-review, l-room **kat-t-sayb 7a9i9a** f l-backend (`POST events/`). Ila l-backend gal la, kat-bayn jomlto f l-bar li t7t w kolchi mazal.
+
+**Achno tzad**
+- `NewEvent` (`lib/data/new_event.dart`): l-body dyal `POST events/` b smiyat dyal l-backend (`title`, `description`, `is_public`, `requires_invite_license`, `requires_geo_time_license`, `geo_latitude`, `geo_longitude`, `geo_radius_meters`, `time_window_start`, `time_window_end` b UTC).
+- `CreateRoomDraft.toNewEvent()`: kat-dir `NewEvent` mn l-form (l-nsous mqtou3a, l-qa3ida kat-3ti l-licenses, l-blasa kat-tsift ila kayna, l-radius ghir l *Location + Time*).
+- `EventsRepository.createEvent`: kat-sift `POST events/` w kat-rj3 l-event jdid (b l-id dyalo). Ila 400, kat-7it `ApiException` b jomlt l-backend.
+- `RoomLauncher`: kat-khdem **berra mn s-safha** 7it ila khrejti mn s-safha w l-room f tariq, l-room t-tsayb w l-form t-tmse7. Mli kat-nja7: l-form kat-tmse7 w l-lists dyal Events kat-t-3awd t-t7ml.
+- S-safha: mli l-room f tariq, z-zorrin **ka-ystnaw** (ila dghti mrtayn ghir wa7da kat-tsift) w s-sahm dyal Launch kay-wlli spinner sghir. Mli kat-nja7 kat-mchi l **Events** (s-safha dyal l-live room mazal ma-kaynach: 4.13).
+- Ila l-backend gal la: jomlto kat-7ell blast s-satr li foq z-zorrin, b loun l-error (b7al *Ensure this field has no more than 200 characters.* wla *Can't reach the server...*), s-safha kat-bqa, w **Launch** w **Edit** kay-3awdo khdmo.
+- **Mohim**: tab Events kat-bda b chip **Live now** mchaala, w l-room kat-bda f s-sa3a ljaya, mchi daba. Donc **l-room jdida ma-katban f l-lista 7ta kat-bda**, illa ila dghti 3la **Starting soon** (kat-bda f sa3a wla a9al) wla tfi **Live now**.
+- Tests: **3098** (men 3049): 49 jdad. Kssra: **40** (37 tfshlo 3ada, 2 kano 3youb 7a9i9iya: t-tests dima kay-3tiw l-licenses b yddhom, daba kayn test b l-qiyam l-asliya; w wa7da hiya 3ard dyal icon).
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome), login b alice, `/events/create`.
+2. Kteb smiya, dghet **Use my position** (semah l-location), dghet **Review Room** w mn ba3d **Launch Room & Open Queue** → kat-mchi l Events.
+3. Dghet 3la chip **Starting soon** → l-room jdida katban f *Popular Tonight*.
+4. T2akkad f l-backend: Swagger `http://localhost:8000/api/docs/` wla `GET /api/events/` (b token) → l-room kayna b koul l-qiyam.
+5. Jerreb `docker stop musicroom_backend`, dghet **Launch** → kat-bayn *Can't reach the server...*. `docker start musicroom_backend` w dghet **Launch** mn jdid → kat-nja7.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i b l-backend l-7a9i9i, **22 of 22 mn 22 of 22**): 3 rooms tsaybo (public m3a position, private m3a *Location + Time* w 80 m, w wa7da mli l-backend mtfi), kol wa7da t9rat b l-API, w mn ba3d tms7o: ma-b9ach ghir l-event dyal l-seed.
+
+**Kelmat jdad**
+- **launch**: tsift l-room l l-backend.
+- **POST**: talab li kay-sift ma3lomat l l-backend bach t-t3mel chi 7aja jdida.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2571,7 +2601,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `81b2dd5` | 4.8 Create Room 1 time and place |
 | `fbc47a1` | 4.9 Create Room 1 voting rules |
 | `12d5875` | 4.10 Create Room 1 form rules |
-| (had l-commit) | 4.11 Create Room 2 review look |
+| `c280647` | 4.11 Create Room 2 review look |
+| (had l-commit) | 4.12 Create Room live |
 
 ---
 
