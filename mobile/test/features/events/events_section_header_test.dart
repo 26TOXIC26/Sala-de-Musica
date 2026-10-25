@@ -240,4 +240,27 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('with no label there is nothing on the right, and no tap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      cardPage(
+        EventsSectionHeader(
+          title: 'Popular Tonight',
+          showChevron: true,
+          onLabelTap: () {},
+        ),
+      ),
+    );
+
+    // The arrow and the tap belong to the word: without the word there is none.
+    expect(find.byType(SvgPicture), findsNothing);
+    expect(find.byType(GestureDetector), findsNothing);
+    expect(find.text('Popular Tonight'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(EventsSectionHeader)),
+      const Rect.fromLTWH(0, 0, 350, 24),
+    );
+  });
 }

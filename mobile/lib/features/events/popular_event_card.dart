@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import 'event_cover_placeholder.dart';
 
 /// The small line at the bottom of a *Popular Tonight* card: an icon, a gray word
 /// and a white value (*Up next:* *Bicep — Glue*, *Theme:* *'70s Japanese City Pop*).
@@ -37,6 +38,22 @@ class PopularEventInfo {
         iconColor: AppColors.textWarning,
       );
 
+  /// The length of the queue (`Queue: 3 tracks`). Figma has no such line; the API has
+  /// no *next track* in the list of events, but it has the number of tracks, so the
+  /// card says that.
+  PopularEventInfo.queue(int tracks)
+    : this._(
+        label: 'Queue: ',
+        value: tracks == 0
+            ? 'empty'
+            : tracks == 1
+            ? '1 track'
+            : '$tracks tracks',
+        iconAsset: 'assets/icons/queue_13.svg',
+        iconSize: const Size(12.6667, 9.3333),
+        iconColor: AppColors.textMuted,
+      );
+
   /// The gray word before the value, with its space.
   final String label;
 
@@ -63,7 +80,7 @@ class PopularEventInfo {
 class PopularEventCard extends StatelessWidget {
   const PopularEventCard({
     super.key,
-    required this.image,
+    this.image,
     required this.isPublic,
     this.startsIn,
     required this.title,
@@ -71,8 +88,8 @@ class PopularEventCard extends StatelessWidget {
     required this.info,
   });
 
-  /// The small photo.
-  final ImageProvider image;
+  /// The small photo. `null` draws a dark tile with a music note.
+  final ImageProvider? image;
 
   /// `true`: the green pill *Public*. `false`: the gray pill *Invite-only*.
   final bool isPublic;
@@ -108,12 +125,18 @@ class PopularEventCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image(
-                    image: image,
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.cover,
-                  ),
+                  child: image == null
+                      ? const SizedBox(
+                          width: 64,
+                          height: 64,
+                          child: EventCoverPlaceholder(noteHeight: 21),
+                        )
+                      : Image(
+                          image: image!,
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(

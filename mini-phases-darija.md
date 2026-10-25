@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.5)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.6)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -74,7 +74,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.2 | [BACKEND] Suggest-track check (G5) | `3e762ff` | 2237 (w 89 f backend) |
 | 4.3 | Location helper (geolocator) | `72627cb` | 2288 (w 89 f backend) |
 | 4.4 | Events look (top) | `190fb4f` | 2326 (w 89 f backend) |
-| 4.5 | Events look (cards) | «4.5 Events look (cards)» (chof `git log`) | 2428 (w 89 f backend) |
+| 4.5 | Events look (cards) | `d374591` | 2428 (w 89 f backend) |
+| 4.6 | Events live (l-backend) | «4.6 Events live» (chof `git log`) | 2573 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2329,6 +2330,32 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.6: Events live (l-events mn l-backend)
+
+**Chno bghina**: tab **Events** ma-b9atch b data mzywra: kat-qra l-events l7a9i9iyin mn l-backend (`GET events/` w `GET events/invitations/`), l-chips w s-sandoq dyal l-bahth kay-filtriw **f t-telifoun**.
+
+**Achno tzad**
+- `EventRoom` (`lib/data/event_room.dart`): event kif kayjib l-backend (smiya, l-host, l-licenses, l-blasa, l-wa9t, 3dad l-ghani f l-queue) b `isLive`, `startsSoon`, `hasEnded`. `EventsRepository` + `eventsProvider`: l-jouj dyal l-calls kay-tchargaw m3a b3d, w ila wa7d tfshl kayban banner wa7ed b **Try again**. Kay-3awd yt-charga mli kay-tbddl l-user wla l-server.
+- L-page: spinner mli kat-tcharga, banner mli kat-tfshl (foq dyal l-page kay-b9a), w 3 sections mn `buildSections`.
+- **Rules** (kolhom f t-telifoun): l-bahth kay-qlb f smiya, wasf w smiyt l-host. L-chips 3 groupes: *Live now* / *Starting soon* (wa7ed wla t-tani), *Nearby* (l-venue 2 km men l-position), *Public* / *Invite-only* (wa7ed wla t-tani). F l-groupe l-chips kay-zidou, binat l-groupat kay-n9so. Event li salat ma-kayban 9ettan. Event li t-3rdat 3lih kayban **merra wa7da**, f *Your Invitations*. *Popular Tonight*: l-baqi, l-queue l-twila lawla. *Live Near You*: a9rab event live, **ghir mli Nearby mchaal** w l-position m3rofa.
+- **Nearby** (l-chip w zorr l-radar b nfs l-3amal): kay-sowl 3la l-position **ghir mli t-dghet 3lih**. Ila kayn mochkil (rfd, blokyi, l-location mtfiya) kayban banner b jomla w **Try again**, w l-chip kayb9a mtfi. Mli tteffih l-position katnsa.
+- **Decline**: kay-khbbi l-invitation f t-telifoun ghir (l-backend ma-3ndoch decline, G12), w ma-kay-sift walou.
+- L-cards daba: bla tswira (mrb3 ghamo9 b note), bla tswira dyal l-host, *Live Near You* bla satr dyal l-ghnia, w *Popular Tonight* kat-qol `Queue: 3 tracks`. Bla *See all*.
+- Tests: **2573** (men 2428): 145 jdad. Kssra: **476** (programme + b l-yed), kolhom tfshlo 3ada **32** li ma-kay-bddlo walou f l-chacha.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome) → login b alice → tab **Events**: kayban *42 School Rooftop Party* (Popular Tonight, *Public*, *Live now*, *Queue: 3 tracks*).
+2. Dghet 3la chips w kteb f l-bahth. Dghet 3la **Nearby** → Chrome kay-sowlk (Allow) → *Live Near You* b `Live now · ... m away`.
+3. Event privé: b Swagger dir event b `is_public: false` b alice. Login b bob: ma-kaybanch. Dir `POST events/{id}/invite/` l bob: kayban f *Your Invitations*.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i m3a l-backend 7a9i9i, **40 mn 40**): *42 School Rooftop Party* kayban; l-chips w l-bahth kay-filtriw (b events li dert b l-API m3a wa9t); Nearby ma-kay-sowlch f l-bidaya, mn ba3d kay-wri *Live Near You* b `111 m`; rfd l-position kay-3ti banner w *Try again* kay-khdem; **event privé kayban ghir l-host w l-mdawwe3: bob ma-kayshoufouch, mli alice kat-3rdo kayban f *Your Invitations*, Decline kay-khbbih f t-telifoun w l-backend kay-b9a 3ndo l-invitation**; mli l-backend mtfi kayban banner w **Try again** kay-jib l-events mli kay-rj3. L-events li dert hiyya mamsou7a.
+
+**Kelmat jdad**
+- **filter**: tsfiya dyal l-lista (hna f t-telifoun).
+- **invitation**: dawa li kat-ji mn wa7ed bach tdkhl l event privé.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2401,7 +2428,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `3e762ff` | 4.2 [BACKEND] Suggest-track check (G5) |
 | `72627cb` | 4.3 Location helper |
 | `190fb4f` | 4.4 Events look (top) |
-| (had l-commit) | 4.5 Events look (cards) |
+| `d374591` | 4.5 Events look (cards) |
+| (had l-commit) | 4.6 Events live |
 
 ---
 

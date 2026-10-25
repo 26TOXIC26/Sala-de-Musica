@@ -1,38 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/clock/clock.dart';
 import '../../core/format/distance_text.dart';
+import '../../core/format/event_time_text.dart';
+import '../../core/location/distance.dart';
+import '../../core/location/location_service.dart';
+import '../../data/event_room.dart';
+import '../../data/events_controller.dart';
+import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/app_text_field.dart';
+import '../../shared/widgets/empty_state.dart';
 import '../profile/my_avatar.dart';
 import 'event_filter_bar.dart';
 import 'events_intro.dart';
 import 'events_section_header.dart';
+import 'events_sections.dart';
 import 'invitation_card.dart';
 import 'live_near_you_card.dart';
 import 'popular_event_card.dart';
 
 /// The Events tab: the header, the title with the radar button, the search box, the
-/// filter chips, and under them the three sections *Live Near You*, *Your Invitations*
-/// and *Popular Tonight*, 24 apart.
+/// filter chips, and under them the sections *Live Near You*, *Your Invitations* and
+/// *Popular Tonight*, 24 apart.
 ///
 /// Figma: the frame "Music Room — Events Discovery" (`1:502`). The cast icon of the
 /// header and the green dot on the picture are not drawn (the app has nothing behind
-/// them yet). **The cards show fake data** for now (mini phase 4.5): mini phase 4.6
-/// gives them the events of the backend, and makes the chips and the search filter
-/// them. Each card leaves out what the API has no data for (see its own comment).
-class EventsPage extends StatefulWidget {
+/// them yet).
+///
+/// The events come from the backend ([eventsProvider]): a cyan spinner while the
+/// calls run, the error banner with *Try again* when they fail. Everything below is
+/// filtered on the phone: the chips and the search box ([buildSections] has the
+/// rules). *Nearby* (the chip, and the radar button) asks for the position **when the
+/// user turns it on**, never before (plan 4.4, rule 7).
+///
+/// The buttons *Join Room*, *Accept* and the speaker do nothing yet: the room page
+/// comes later. *Decline* hides the invitation on this phone.
+class EventsPage extends ConsumerStatefulWidget {
   const EventsPage({super.key});
 
   @override
-  State<EventsPage> createState() => _EventsPageState();
+  ConsumerState<EventsPage> createState() => _EventsPageState();
 }
 
-class _EventsPageState extends State<EventsPage> {
+class _EventsPageState extends ConsumerState<EventsPage> {
   final _search = TextEditingController();
 
   /// The filters that are on. Figma has *Live now* on.
   final Set<EventFilter> _filters = {EventFilter.liveNow};
+
+  /// Where the user is. It is known only while *Nearby* is on.
+  GeoPoint? _position;
+
+  /// Is the position being read now?
+  bool _locating = false;
+
+  /// The sentence of the last problem with the position, or `null`.
+  String? _locationProblem;
 
   @override
   void dispose() {
@@ -41,13 +68,52 @@ class _EventsPageState extends State<EventsPage> {
   }
 
   void _toggle(EventFilter filter) {
+    if (filter == EventFilter.nearby) {
+      _toggleNearby();
+      return;
+    }
     setState(() {
       if (!_filters.remove(filter)) _filters.add(filter);
     });
   }
 
+  /// *Nearby* off: forget the position. *Nearby* on: ask for the position now. A
+  /// problem (the user said no, the location is off...) is shown in a banner and the
+  /// chip stays off.
+  Future<void> _toggleNearby() async {
+    if (_filters.contains(EventFilter.nearby)) {
+      setState(() {
+        _filters.remove(EventFilter.nearby);
+        _position = null;
+        _locationProblem = null;
+      });
+      return;
+    }
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _locationProblem = null;
+    });
+    try {
+      final position = await ref
+          .read(locationServiceProvider)
+          .currentPosition();
+      if (!mounted) return;
+      setState(() {
+        _position = position;
+        _filters.add(EventFilter.nearby);
+      });
+    } on LocationException catch (problem) {
+      if (!mounted) return;
+      setState(() => _locationProblem = problem.message);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final events = ref.watch(eventsProvider);
     return SafeArea(
       // The bottom bar (see `MainShell`) is under the page: the page scrolls behind
       // it, and keeps its own space at the end of the list.
@@ -61,11 +127,12 @@ class _EventsPageState extends State<EventsPage> {
                 bottom: 24 + MediaQuery.paddingOf(context).bottom,
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: EventsIntro(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: EventsIntro(onRadar: _toggleNearby),
                   ),
                   const SizedBox(height: 16),
                   Padding(
@@ -76,14 +143,42 @@ class _EventsPageState extends State<EventsPage> {
                       leadingIconAsset: 'assets/icons/search.svg',
                       clearable: true,
                       textInputAction: TextInputAction.search,
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                   const SizedBox(height: 16),
                   EventFilterBar(selected: _filters, onToggle: _toggle),
+                  if (_locationProblem != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: AppBanner(
+                        kind: AppBannerKind.error,
+                        message: _locationProblem!,
+                        linkLabel: 'Try again',
+                        onLinkPressed: _toggleNearby,
+                      ),
+                    ),
                   const SizedBox(height: 24),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: _FakeSections(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: events.when(
+                      data: _sections,
+                      loading: () => const Padding(
+                        padding: EdgeInsets.only(top: 32),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.accentCyan,
+                            semanticsLabel: 'Loading events',
+                          ),
+                        ),
+                      ),
+                      error: (error, stackTrace) => AppBanner(
+                        kind: AppBannerKind.error,
+                        message: ApiException.from(error).message,
+                        linkLabel: 'Try again',
+                        onLinkPressed: ref.read(eventsProvider.notifier).reload,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -93,18 +188,36 @@ class _EventsPageState extends State<EventsPage> {
       ),
     );
   }
-}
 
-/// The three sections of the Events tab, with fake data (the pictures are samples
-/// of the Figma file). Mini phase 4.6 replaces this with the events of the backend.
-class _FakeSections extends StatelessWidget {
-  const _FakeSections();
+  /// The sections for the events that are there.
+  Widget _sections(EventsData data) {
+    final now = ref.watch(clockProvider)();
+    final sections = buildSections(
+      data,
+      EventsQuery(
+        filters: _filters,
+        search: _search.text,
+        now: now,
+        position: _position,
+      ),
+    );
+    if (sections.isEmpty) {
+      final filtering = _search.text.trim().isNotEmpty || _filters.isNotEmpty;
+      return Padding(
+        padding: const EdgeInsets.only(top: 32),
+        child: EmptyState(
+          iconAsset: 'assets/icons/search_x_40.svg',
+          title: 'No events found',
+          message: filtering
+              ? 'Try another word, or turn a filter off.'
+              : 'Nobody has made an event yet.',
+        ),
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    final live = sections.live;
+    final children = <Widget>[
+      if (live != null) ...[
         const EventsSectionHeader(
           title: 'Live Near You',
           leadingIconAsset: 'assets/icons/navigation_13.svg',
@@ -113,50 +226,64 @@ class _FakeSections extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         LiveNearYouCard(
-          cover: const AssetImage('assets/images/event_cover_live.jpg'),
-          distance: distanceText(120),
-          title: 'Sunday Rooftop Session',
-          hostName: 'Maya Lin',
-          hostAvatar: const AssetImage('assets/images/event_host_1.jpg'),
-          nowPlaying: 'Daylight — Harry Styles',
-        ),
-        const SizedBox(height: 24),
-        const EventsSectionHeader(
-          title: 'Your Invitations',
-          label: '1 pending',
-        ),
-        const SizedBox(height: 8),
-        const InvitationCard(
-          inviterName: 'Julian',
-          inviterAvatar: AssetImage('assets/images/event_invite_avatar.jpg'),
-          eventTitle: 'Midnight Grooves',
-          when: 'Tonight at 10:00 PM',
-        ),
-        const SizedBox(height: 24),
-        const EventsSectionHeader(
-          title: 'Popular Tonight',
-          label: 'See all',
-          labelColor: AppColors.actionPrimary,
-          showChevron: true,
-        ),
-        const SizedBox(height: 8),
-        const PopularEventCard(
-          image: AssetImage('assets/images/event_popular_1.jpg'),
-          isPublic: true,
-          startsIn: 'Starts in 40m',
-          title: 'Warehouse Dub & Deep House',
-          hostName: 'Devon Vance',
-          info: PopularEventInfo.upNext('Bicep — Glue'),
-        ),
-        const SizedBox(height: 8),
-        const PopularEventCard(
-          image: AssetImage('assets/images/event_popular_2.jpg'),
-          isPublic: false,
-          title: 'Golden Hour Vinyl Club',
-          hostName: 'Elena Rostova',
-          info: PopularEventInfo.theme("'70s Japanese City Pop"),
+          distance: distanceText(sections.liveDistance!),
+          title: live.title,
+          hostName: live.creatorName,
         ),
       ],
+      if (sections.invitations.isNotEmpty) ...[
+        if (live != null) const SizedBox(height: 24),
+        EventsSectionHeader(
+          title: 'Your Invitations',
+          label: '${sections.invitations.length} pending',
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < sections.invitations.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          _invitation(sections.invitations[i], now),
+        ],
+      ],
+      if (sections.popular.isNotEmpty) ...[
+        if (live != null || sections.invitations.isNotEmpty)
+          const SizedBox(height: 24),
+        const EventsSectionHeader(title: 'Popular Tonight'),
+        const SizedBox(height: 8),
+        for (var i = 0; i < sections.popular.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          _popular(sections.popular[i], now),
+        ],
+      ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  Widget _invitation(EventRoom event, DateTime now) {
+    return InvitationCard(
+      inviterName: event.creatorName,
+      eventTitle: event.title,
+      when: invitationTimeText(
+        start: event.windowStart,
+        end: event.windowEnd,
+        now: now,
+      ),
+      onDecline: () => ref.read(eventsProvider.notifier).decline(event.id),
+    );
+  }
+
+  Widget _popular(EventRoom event, DateTime now) {
+    return PopularEventCard(
+      isPublic: event.isPublic,
+      startsIn: startsInText(
+        start: event.windowStart,
+        end: event.windowEnd,
+        now: now,
+      ),
+      title: event.title,
+      hostName: event.creatorName,
+      info: PopularEventInfo.queue(event.tracksCount),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_avatar.dart';
 import 'event_button.dart';
+import 'event_cover_placeholder.dart';
 
 /// The big card of *Live Near You*: a photo with the badge *Live now · 120 m away*,
 /// the name of the event, who hosts it, the track that plays, and the buttons *Join
@@ -22,8 +23,8 @@ import 'event_button.dart';
 class LiveNearYouCard extends StatelessWidget {
   const LiveNearYouCard({
     super.key,
-    required this.cover,
-    required this.distance,
+    this.cover,
+    this.distance,
     required this.title,
     required this.hostName,
     this.hostAvatar,
@@ -32,11 +33,13 @@ class LiveNearYouCard extends StatelessWidget {
     this.onPreview,
   });
 
-  /// The photo on top.
-  final ImageProvider cover;
+  /// The photo on top. `null` draws a dark tile with a music note (an event has no
+  /// picture in the backend).
+  final ImageProvider? cover;
 
-  /// How far the event is, already written for the user (`120 m`).
-  final String distance;
+  /// How far the event is, already written for the user (`120 m`). `null` means that
+  /// the app does not know (the badge then says only *Live now*).
+  final String? distance;
 
   /// The name of the event.
   final String title;
@@ -110,15 +113,18 @@ class LiveNearYouCard extends StatelessWidget {
 class _Cover extends StatelessWidget {
   const _Cover({required this.cover, required this.distance});
 
-  final ImageProvider cover;
-  final String distance;
+  final ImageProvider? cover;
+  final String? distance;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image(image: cover, fit: BoxFit.cover),
+        if (cover == null)
+          const EventCoverPlaceholder(noteHeight: 60)
+        else
+          Image(image: cover!, fit: BoxFit.cover),
         // Figma: from the card color at the bottom, to nothing at the top, with 60 %
         // in the middle.
         DecoratedBox(
@@ -148,7 +154,7 @@ class _Cover extends StatelessWidget {
 class _LiveBadge extends StatelessWidget {
   const _LiveBadge({required this.distance});
 
-  final String distance;
+  final String? distance;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +181,7 @@ class _LiveBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'Live now · $distance away',
+              distance == null ? 'Live now' : 'Live now · $distance away',
               style: AppText.body12Medium.copyWith(
                 height: 16 / 12,
                 letterSpacing: 0.24,

@@ -1,6 +1,7 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/events/event_cover_placeholder.dart';
 import 'package:app/features/events/live_near_you_card.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:flutter/material.dart';
@@ -569,4 +570,63 @@ void main() {
       handle.dispose();
     },
   );
+
+  group('with no photo and no distance (what the backend gives today)', () {
+    testWidgets('the photo is the dark tile with a muted note in the middle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          const LiveNearYouCard(
+            title: 'Sunday Rooftop Session',
+            hostName: 'Maya Lin',
+          ),
+        ),
+      );
+
+      final tile = find.byType(EventCoverPlaceholder);
+      expect(tester.getRect(tile), const Rect.fromLTWH(0, 0, 350, 176));
+      expect(find.byType(Image), findsNothing);
+      final note = iconNamed('music_note_13.svg');
+      expect(tester.getCenter(note), tester.getCenter(tile));
+      expectSize(tester, note, 40, 60);
+      // The fade and the badge are on it like on a photo.
+      expect(find.text('Live now'), findsOneWidget);
+    });
+
+    testWidgets('no distance: the badge says only "Live now"', (tester) async {
+      await tester.pumpWidget(
+        cardPage(const LiveNearYouCard(title: 'Title', hostName: 'Host')),
+      );
+
+      expect(find.text('Live now'), findsOneWidget);
+      expect(find.textContaining('away'), findsNothing);
+      final badge = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Live now'),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(badge.left, 12);
+      expect(badge.top, 12);
+      expect(badge.height, 24);
+      // The signal is still 6 after the text.
+      expect(
+        tester.getRect(iconNamed('signal_14.svg')).left -
+            tester.getRect(find.text('Live now')).right,
+        closeTo(6, 0.01),
+      );
+    });
+
+    testWidgets('no track and no photo: 160 + 16 + 52 + 16 + 52 + 16 = 312 '
+        'high', (tester) async {
+      await tester.pumpWidget(
+        cardPage(const LiveNearYouCard(title: 'Title', hostName: 'Host')),
+      );
+
+      expect(tester.getSize(find.byType(LiveNearYouCard)).height, 312);
+    });
+  });
 }

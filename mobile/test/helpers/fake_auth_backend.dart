@@ -20,6 +20,43 @@ ResponseBody jsonAnswer(String body, int status) {
   );
 }
 
+/// One event as `GET events/` of the real backend answers it (read on 2026-10-25;
+/// the default is the seed event *42 School Rooftop Party*). A test gives the values
+/// that it needs.
+Map<String, Object?> sampleEvent({
+  String id = '1e684429-2d40-4da5-8f23-37ad4b691cf7',
+  String title = '42 School Rooftop Party',
+  String description = 'Live collaborative queue for the weekend party at 42!',
+  String creator = '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
+  String creatorName = 'Alice Wonder',
+  bool isPublic = true,
+  bool requiresInviteLicense = false,
+  bool requiresGeoTimeLicense = false,
+  double? latitude = 48.8966,
+  double? longitude = 2.3184,
+  double? radius = 300.0,
+  String? windowStart,
+  String? windowEnd,
+  int tracks = 3,
+  String createdAt = '2026-10-18T17:33:58.525824Z',
+}) => {
+  'id': id,
+  'title': title,
+  'description': description,
+  'creator': creator,
+  'creator_name': creatorName,
+  'is_public': isPublic,
+  'requires_invite_license': requiresInviteLicense,
+  'requires_geo_time_license': requiresGeoTimeLicense,
+  'geo_latitude': latitude,
+  'geo_longitude': longitude,
+  'geo_radius_meters': radius,
+  'time_window_start': windowStart,
+  'time_window_end': windowEnd,
+  'tracks_count': tracks,
+  'created_at': createdAt,
+};
+
 /// A profile as `GET users/me/` of the real backend answers it (the shape was
 /// read on the real backend in 2.8). It is the person of the Figma frame of the
 /// Profile page: the tests of the Profile page use it.
@@ -291,6 +328,22 @@ class FakeAuthBackend {
   /// Changes how `GET users/friendships/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? friendshipsAnswer;
 
+  /// What `GET events/` answers: the events that the user can see. A test changes
+  /// it. It starts with the seed event of the real backend.
+  List<Map<String, Object?>> events = [sampleEvent()];
+
+  /// What `GET events/invitations/` answers. A test changes it.
+  List<Map<String, Object?>> invitations = [];
+
+  /// How many times `GET events/` and `GET events/invitations/` were called.
+  int eventsCalls = 0;
+  int invitationsCalls = 0;
+
+  /// Change how `GET events/` and `GET events/invitations/` answer (to make them
+  /// slow or to make them fail).
+  Future<ResponseBody> Function(RequestOptions options)? eventsAnswer;
+  Future<ResponseBody> Function(RequestOptions options)? invitationsAnswer;
+
   /// The other users that `GET users/search/` can find (by name; never the user
   /// who is logged in). A test changes it.
   List<Map<String, Object?>> people = samplePeople();
@@ -425,6 +478,28 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(friendships), 200);
+    }
+
+    // The events of the user and the invitations: plain lists, a good access token
+    // needed.
+    if ((options.path == 'events/' || options.path == 'events/invitations/') &&
+        options.method == 'GET') {
+      final isList = options.path == 'events/';
+      if (isList) {
+        eventsCalls++;
+      } else {
+        invitationsCalls++;
+      }
+      final custom = isList ? eventsAnswer : invitationsAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      return jsonAnswer(jsonEncode(isList ? events : invitations), 200);
     }
 
     // The search of songs: like the real backend, an empty text gives an empty list,

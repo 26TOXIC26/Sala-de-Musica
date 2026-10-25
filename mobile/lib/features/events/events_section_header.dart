@@ -17,7 +17,7 @@ class EventsSectionHeader extends StatelessWidget {
   const EventsSectionHeader({
     super.key,
     required this.title,
-    required this.label,
+    this.label,
     this.labelColor = AppColors.textSoft,
     this.leadingIconAsset,
     this.showChevron = false,
@@ -27,8 +27,8 @@ class EventsSectionHeader extends StatelessWidget {
   /// The name of the section.
   final String title;
 
-  /// The word on the right.
-  final String label;
+  /// The word on the right. `null` shows nothing there.
+  final String? label;
 
   /// Its color: cyan for *Radar active* and *See all*, soft for *1 pending*.
   final Color labelColor;
@@ -44,42 +44,46 @@ class EventsSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final word = Text(
-      label,
-      style: AppText.body12Medium.copyWith(
-        color: labelColor,
-        height: 16 / 12,
-        letterSpacing: 0.24,
-      ),
-    );
-    Widget right = showChevron
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              word,
-              const SizedBox(width: 2),
-              SvgPicture.asset(
-                'assets/icons/chevron_right_7.svg',
-                width: 4.3167,
-                height: 7,
-                colorFilter: ColorFilter.mode(labelColor, BlendMode.srcIn),
-              ),
-            ],
-          )
-        : word;
-    if (onLabelTap != null) {
-      right = Semantics(
-        container: true,
-        button: true,
-        label: label,
-        child: ExcludeSemantics(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onLabelTap,
-            child: right,
-          ),
+    final text = label;
+    Widget? right;
+    if (text != null) {
+      final word = Text(
+        text,
+        style: AppText.body12Medium.copyWith(
+          color: labelColor,
+          height: 16 / 12,
+          letterSpacing: 0.24,
         ),
       );
+      right = showChevron
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                word,
+                const SizedBox(width: 2),
+                SvgPicture.asset(
+                  'assets/icons/chevron_right_7.svg',
+                  width: 4.3167,
+                  height: 7,
+                  colorFilter: ColorFilter.mode(labelColor, BlendMode.srcIn),
+                ),
+              ],
+            )
+          : word;
+      if (onLabelTap != null) {
+        right = Semantics(
+          container: true,
+          button: true,
+          label: text,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onLabelTap,
+              child: right,
+            ),
+          ),
+        );
+      }
     }
 
     return SizedBox(
@@ -117,7 +121,7 @@ class EventsSectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          right,
+          ?right,
         ],
       ),
     );

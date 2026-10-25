@@ -1,6 +1,7 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
 import 'package:app/app/theme/app_text.dart';
+import 'package:app/features/events/event_cover_placeholder.dart';
 import 'package:app/features/events/popular_event_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -398,5 +399,66 @@ void main() {
     expect(value.style!.fontWeight, FontWeight.w500);
     expect(value.style!.height, closeTo(18 / 12, 0.001));
     expect(value.style!.letterSpacing, 0.12);
+  });
+
+  group('with no photo', () {
+    testWidgets('the photo is a dark tile of 64 with a muted note, corners of '
+        '12', (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          PopularEventCard(
+            isPublic: true,
+            title: 'Title',
+            hostName: 'Host',
+            info: PopularEventInfo.queue(3),
+          ),
+        ),
+      );
+
+      final tile = find.byType(EventCoverPlaceholder);
+      expect(tester.getRect(tile), const Rect.fromLTWH(16, 16, 64, 64));
+      expect(find.byType(Image), findsNothing);
+      final clip = tester.widget<ClipRRect>(
+        find.ancestor(of: tile, matching: find.byType(ClipRRect)).first,
+      );
+      expect(clip.borderRadius, BorderRadius.circular(12));
+      final note = iconNamed('music_note_13.svg');
+      expect(tester.getCenter(note), tester.getCenter(tile));
+      expectSize(tester, note, 14, 21);
+    });
+  });
+
+  group('PopularEventInfo.queue', () {
+    test('says the length of the queue', () {
+      final none = PopularEventInfo.queue(0);
+      final one = PopularEventInfo.queue(1);
+      final many = PopularEventInfo.queue(12);
+
+      expect(none.value, 'empty');
+      expect(one.value, '1 track');
+      expect(many.value, '12 tracks');
+      expect(many.label, 'Queue: ');
+      expect(many.iconAsset, 'assets/icons/queue_13.svg');
+      expect(many.iconColor, AppColors.textMuted);
+    });
+
+    testWidgets('the card draws "Queue: 3 tracks" with the list icon', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          PopularEventCard(
+            image: _image,
+            isPublic: true,
+            title: 'Title',
+            hostName: 'Host',
+            info: PopularEventInfo.queue(3),
+          ),
+        ),
+      );
+
+      expect(find.text('Queue: 3 tracks', findRichText: true), findsOneWidget);
+      expect(iconNamed('queue_13.svg'), findsOneWidget);
+    });
   });
 }
