@@ -91,6 +91,17 @@ class AppText {
     tracking: -0.5,
   );
 
+  /// The words of the big button of the review page (*Launch Room & Open Queue*). Raw
+  /// value of the Create Room Review frame, like [body16]: Plus Jakarta Sans SemiBold 16,
+  /// a line of 24, tracking -0.45. It is not in [all].
+  static TextStyle get title16 => _make(
+    font: titleFont,
+    weight: FontWeight.w600,
+    size: 16,
+    line: 24,
+    tracking: -0.45,
+  );
+
   // --- Body texts: Inter ---------------------------------------------------
 
   /// The normal text. Figma: `Body/14/Regular — 22`.

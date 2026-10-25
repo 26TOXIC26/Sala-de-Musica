@@ -198,4 +198,40 @@ void main() {
       expect(shadow.color, AppColors.backgroundPage);
     });
   });
+
+  group('the shadows of the review page (4.11)', () {
+    test('reviewHero is Figma 0 4 20, spread -2, at 50% black', () {
+      final shadow = AppShadows.reviewHero.single;
+
+      expect(shadow.offset, const Offset(0, 4));
+      expect(shadow.blurSigma, closeTo(20 / 2, 0.01));
+      expect(shadow.spreadRadius, -2);
+      expect(shadow.color.a, closeTo(0.50, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test('reviewBottomBar is Figma 0 -4 10 at 40% black', () {
+      final shadow = AppShadows.reviewBottomBar.single;
+
+      expect(shadow.offset, const Offset(0, -4));
+      expect(shadow.blurSigma, closeTo(10 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.40, 0.005));
+      expect(shadow.color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+    });
+
+    test('launchButtonGlow is Figma 0 4 8 in the main cyan at 35%', () {
+      final shadow = AppShadows.launchButtonGlow.single;
+
+      expect(shadow.offset, const Offset(0, 4));
+      expect(shadow.blurSigma, closeTo(8 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.35, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
+    });
+  });
 }

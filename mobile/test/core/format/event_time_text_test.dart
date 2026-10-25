@@ -292,4 +292,54 @@ void main() {
       expect(timeOfDayText(DateTime(2026, 1, 1, 23, 59)), '11:59 PM');
     });
   });
+
+  group('weekdayText (4.11)', () {
+    test('the name of the weekday, Monday to Sunday', () {
+      // 19 to 25 October 2026 is Monday to Sunday.
+      const names = [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+      ];
+      for (var i = 0; i < 7; i++) {
+        expect(weekdayText(DateTime(2026, 10, 19 + i, 21)), names[i]);
+      }
+    });
+
+    test('the day of the phone, not another zone', () {
+      expect(weekdayText(DateTime(2026, 10, 25, 0, 30)), 'Sunday');
+      expect(weekdayText(DateTime(2026, 10, 25, 23, 59)), 'Sunday');
+    });
+  });
+
+  group('durationText (4.11)', () {
+    test('under an hour: minutes', () {
+      expect(durationText(const Duration(minutes: 45)), '45 Minutes');
+      expect(durationText(const Duration(minutes: 1)), '1 Minute');
+      expect(durationText(Duration.zero), '0 Minutes');
+    });
+
+    test('whole hours: Hour or Hours', () {
+      expect(durationText(const Duration(hours: 1)), '1 Hour');
+      expect(durationText(const Duration(hours: 5)), '5 Hours');
+      expect(durationText(const Duration(hours: 26)), '26 Hours');
+    });
+
+    test('hours and minutes: 5 h 30 m', () {
+      expect(durationText(const Duration(hours: 5, minutes: 30)), '5 h 30 m');
+      expect(durationText(const Duration(hours: 1, minutes: 1)), '1 h 1 m');
+    });
+
+    test('seconds are cut, and a negative length is nothing', () {
+      expect(
+        durationText(const Duration(minutes: 59, seconds: 59)),
+        '59 Minutes',
+      );
+      expect(durationText(const Duration(hours: -2)), '0 Minutes');
+    });
+  });
 }

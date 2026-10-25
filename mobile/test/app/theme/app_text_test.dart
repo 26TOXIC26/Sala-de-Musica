@@ -150,6 +150,19 @@ void main() {
     },
   );
 
+  test('the raw style of the button Launch Room has its numbers (4.11)', () {
+    final style = AppText.title16;
+
+    expect(AppText.all.map((entry) => entry.style), isNot(contains(style)));
+    expect(style.fontFamily, AppText.titleFont);
+    expect(style.fontWeight, FontWeight.w600);
+    expect(style.fontSize, 16);
+    expect(style.height! * style.fontSize!, closeTo(24, 0.001));
+    expect(style.letterSpacing, -0.45);
+    expect(style.color, AppColors.textPrimary);
+    expect(style.inherit, isFalse);
+  });
+
   test('every text style stands alone and has a color of the design', () {
     for (final entry in AppText.all) {
       final style = entry.style;

@@ -1,0 +1,261 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_shadows.dart';
+import '../../app/theme/app_text.dart';
+
+/// The bar at the bottom of the review page: one short sentence, and two buttons, *Edit*
+/// (back to the form) and *Launch Room & Open Queue*.
+///
+/// Figma: `1:473`, 390 wide: the page color at 95 percent over a blur of 12, a shadow
+/// above it, 12 above and 16 under the content, 20 on the sides. The sentence is 6 from a
+/// small green dot and is centered; 8 under it the row of buttons (48 high, 8 apart).
+/// *Edit* is as wide as its content (a chip-colored button with a thin line, an arrow
+/// and the word); *Launch* takes the rest, in cyan with a glow.
+///
+/// The page puts it at the bottom of a `Stack`, over the content that scrolls under it.
+class ReviewActionBar extends StatelessWidget {
+  const ReviewActionBar({
+    super.key,
+    required this.note,
+    required this.onEdit,
+    this.onLaunch,
+    this.launchLabel = 'Launch Room & Open Queue',
+  });
+
+  /// The sentence above the buttons.
+  final String note;
+
+  /// *Edit*: back to the form.
+  final VoidCallback onEdit;
+
+  /// *Launch*. `null` means that it does nothing yet.
+  final VoidCallback? onLaunch;
+
+  /// The words of the big button.
+  final String launchLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      // The shadow is outside of the clip below, so the clip does not cut it.
+      decoration: BoxDecoration(boxShadow: AppShadows.reviewBottomBar),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: ColoredBox(
+            color: AppColors.backgroundPage.withValues(alpha: 0.95),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                // 16 under the buttons, and the home bar of the phone.
+                16 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Note(text: note),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _EditButton(onPressed: onEdit),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _LaunchButton(
+                          label: launchLabel,
+                          onPressed: onLaunch,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The green dot and the sentence, in the middle.
+class _Note extends StatelessWidget {
+  const _Note({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(
+            width: 5.73,
+            height: 6,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.statusSuccess,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9.66),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                // Inter Regular 12, a line of 18, tracking 0.12, soft.
+                style: AppText.body12.copyWith(
+                  color: AppColors.textSoft,
+                  letterSpacing: 0.12,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditButton extends StatelessWidget {
+  const _EditButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: AppColors.surfaceRaised.withValues(alpha: 0.3)),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: 'Edit',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(shape: shape, shadows: AppShadows.subtle),
+          child: Material(
+            color: AppColors.surfaceChip,
+            shape: shape,
+            child: InkWell(
+              onTap: onPressed,
+              customBorder: shape,
+              child: SizedBox(
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 17),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/icons/arrow_left_12.svg',
+                        width: 12,
+                        height: 12,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.textPrimary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Edit',
+                        // Inter Medium 14, a line of 20, tracking -0.35.
+                        style: AppText.body14Medium.copyWith(
+                          height: 20 / 14,
+                          letterSpacing: -0.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LaunchButton extends StatelessWidget {
+  const _LaunchButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(12);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            boxShadow: AppShadows.launchButtonGlow,
+          ),
+          child: Material(
+            color: AppColors.actionPrimary,
+            borderRadius: borderRadius,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: borderRadius,
+              child: SizedBox(
+                height: 48,
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // Plus Jakarta Sans SemiBold 16, a line of 24, tracking
+                            // -0.45, in the page color.
+                            style: AppText.title16.copyWith(
+                              color: AppColors.textOnPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SvgPicture.asset(
+                        // The arrow of the button of the form, a little bigger.
+                        'assets/icons/arrow_right_12.svg',
+                        width: 13.3333,
+                        height: 13.3333,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.textOnPrimary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -53,6 +53,21 @@ String? closeDayText(DateTime start, DateTime end) {
   return days == 1 ? '+1 Day' : '+$days Days';
 }
 
+/// The name of the weekday of [when]: `Sunday`. The day is the one of the phone.
+String weekdayText(DateTime when) => _weekdays[when.toLocal().weekday - 1];
+
+/// How long an event lasts, for the review page: `45 Minutes`, `1 Hour`, `5 Hours`,
+/// `5 h 30 m`. [length] is rounded down to whole minutes; nothing or less is `0
+/// Minutes`.
+String durationText(Duration length) {
+  final minutes = length.inMinutes < 0 ? 0 : length.inMinutes;
+  if (minutes < 60) return minutes == 1 ? '1 Minute' : '$minutes Minutes';
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  if (rest != 0) return '$hours h $rest m';
+  return hours == 1 ? '1 Hour' : '$hours Hours';
+}
+
 /// The hour on a 12 hours clock: `10:00 PM`, `9:05 AM`, `12:30 PM`, `12:00 AM`. The
 /// hour is the one of the phone.
 String timeOfDayText(DateTime time) {
@@ -70,6 +85,16 @@ int _daysBetween(DateTime from, DateTime to) {
     to.day,
   ).difference(DateTime(from.year, from.month, from.day)).inDays;
 }
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
 
 const _months = [
   'Jan',

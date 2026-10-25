@@ -34,6 +34,9 @@ class AppShadows {
   /// Black at 5%: the light shadow of the small buttons of the Profile page.
   static const Color _black05 = Color(0x0D000000);
 
+  /// Black at 50%: the big card of the review page.
+  static const Color _black50 = Color(0x80000000);
+
   /// Turns the blur of Figma into the `blurRadius` of Flutter.
   static double _radius(double figmaBlur) => (figmaBlur / 2 - 0.5) / 0.57735;
 
@@ -152,6 +155,37 @@ class AppShadows {
       color: AppColors.actionPrimary.withValues(alpha: 0.25),
       offset: const Offset(0, 2),
       blurRadius: _radius(4),
+    ),
+  ];
+
+  /// The first card of the review page (Create Room, step 2). Figma: `0 4 20` with a
+  /// spread of -2, at 50% black. (The other cards of the page use [playerHeader].)
+  static List<BoxShadow> get reviewHero => [
+    BoxShadow(
+      color: _black50,
+      offset: const Offset(0, 4),
+      blurRadius: _radius(20),
+      spreadRadius: -2,
+    ),
+  ];
+
+  /// The shadow above the bottom bar of the review page. Figma: `0 -4 10` at 40%
+  /// black.
+  static List<BoxShadow> get reviewBottomBar => [
+    BoxShadow(
+      color: _black40,
+      offset: const Offset(0, -4),
+      blurRadius: _radius(10),
+    ),
+  ];
+
+  /// The glow under the button *Launch Room* of the review page. Figma: `0 4 8` in the
+  /// main cyan at 35%.
+  static List<BoxShadow> get launchButtonGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.35),
+      offset: const Offset(0, 4),
+      blurRadius: _radius(8),
     ),
   ];
 

@@ -275,16 +275,13 @@ void main() {
     });
 
     testWidgets(
-      'Edit of a review page that was opened by its address goes to the '
-      'form',
+      'a review page that was opened by its address with an empty draft goes '
+      'to the form: there is nothing to review',
       (tester) async {
         final page = await _open(tester, location: AppRoutes.createRoomReview);
-        expect(find.byType(CreateRoomReviewPage), findsOneWidget);
-
-        await tester.tap(find.text('Edit'));
-        await tester.pumpAndSettle();
 
         expect(find.byType(CreateRoomPage), findsOneWidget);
+        expect(find.byType(CreateRoomReviewPage), findsNothing);
         expect(_where(page), AppRoutes.createRoom);
       },
     );

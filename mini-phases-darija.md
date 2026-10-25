@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.10)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.11)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -79,7 +79,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.7 | Create Room 1: l-hawiya dyal l-room (look) | `0d48593` | 2632 (w 89 f backend) |
 | 4.8 | Create Room 1: l-wa9t w l-blasa (look) | `81b2dd5` | 2683 (w 89 f backend) |
 | 4.9 | Create Room 1: qawanin t-tasswit (look) | `fbc47a1` | 2771 (w 89 f backend) |
-| 4.10 | Create Room 1: qawanin d l-form | «4.10 Create Room 1 form rules» (chof `git log`) | 2896 (w 89 f backend) |
+| 4.10 | Create Room 1: qawanin d l-form | `12d5875` | 2896 (w 89 f backend) |
+| 4.11 | Create Room 2: s-safha dyal l-review (look) | «4.11 Create Room 2 review look» (chof `git log`) | 3049 (w 89 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2463,6 +2464,35 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.11: Create Room 2, s-safha dyal l-review (look)
+
+**Chno bghina**: mli t-dghet 3la **Review Room** f l-form, t-tl3 s-safha dyal **l-review** (Figma `1:286`): kat-chof kolchi li ktebti qbel ma-t-launchi l-room. **L-looks ghir**: **Launch** ma-kayderch walou (f 4.12 kay-sift l-room l l-backend). **Edit** kay-rjjak l l-form w kolchi mazal.
+
+**Achno tzad**
+- `ReviewStepHeader`: *STEP 2 OF 2*, *Review & Broadcast*, barra kamla, 3enwan *Review Room Architecture* w jomla wa7da.
+- `ReviewHeroCard`: l-cover (176) 7it ma-3ndnach tswira kayban sndoq ghamo9 b nota w fade, pill *Public Room* (wla *Private Room*), w pill *50 m Perimeter* (ghir mli l-qa3ida hiya *Location + Time*), s-satr s-sghir b l-nhar (*SUNDAY SESSION*), l-3enwan, sndoq sghir b waveform, satr dyal l-host (wjh dayr b awa2il l-7rouf w check khdar) *Hosted by Smiytek (You)*, w l-description binn l-ma3qofat b italic.
+- `ReviewGovernanceCard`: *Voting & Democratic Governance*, pill khdar (*Open* / *Curated* / *Geofence*), jouj dyal s-sanadiq (*Voting Rule* w *Visibility*), w sndoq ghamo9 kay-qol achno kat-dir l-qa3ida.
+- `ReviewWindowCard`: *Broadcast Window*, *5 Hours Live* w *Broadcast Period* b7al `Tonight · 9:00 PM — 2:00 AM +1 Day`.
+- `ReviewActionBar`: l-bar li t7t (blur + 95 f l-mya mn loun s-safha): jomla w zorrin **Edit** w **Launch Room & Open Queue**.
+- Jdid: `AppText.title16`, 3 dyal l-dwa2 (shadows), 6 dyal l-icons, w `weekdayText` + `durationText`.
+- **Ma-rsmnahomch** 7it l-backend ma-3ndoch: *Sound Node Hardware Anchor*, *12 Nearby Audiophiles*, *Promotion Mark*, crossfade, *Crate Library*, *Master Host*, w tswira dyal l-cover.
+- Ila l-draft fih mochkil (mthl ila fta7ti l-address b yddk), s-safha kat-rje3k l l-form.
+- Tests: **3049** (men 2896): 153 jdad. Kssra: **468**; 358 tfshlo 3ada, w men l-baqi 49 kano 3youb 7a9i9iya f t-tests (dwa2, fraghat, style dyal text, jomla kamla...): kol wa7da 3titha test; l-baqiyin ma-kay-bddlo walou f l-chacha.
+
+**Kifach tchecki**
+1. `make up` w `make mobile-run` (Chrome), login b alice, `/events/create`.
+2. Kteb smiya w description, khtar **Location + Time Restricted**, dghet **Use my position** (semah l-location), w dghet **Review Room**.
+3. Chouf s-safha: l-3enwan, l-pills, l-bitaqat. Dghet **Edit** → kolchi mazal f l-form. Dghet **Review Room** mn jdid, w mn ba3d s-sahm li foq-lli-isar → kat-rje3 l Events.
+4. Fta7 `/events/create/review` b yddk (reload) → kat-rje3k l l-form (l-draft khawi).
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i b l-backend l-7a9i9i, **32 of 32 mn 32 of 32**): l-klam w l-pills w t-tlata dyal l-bitaqat kaygolo li fl-form, l-bar li foq w ssatr dyal l-header w saff z-zorrin b7al Figma (l-far9 7addo 6 l 12 mn 255 7it l-klam f Chrome tqil), **Edit** kay-rjje3 kolchi, s-sahm kay-khrej l Events, w l-address b yddk kay-rje3 l l-form.
+
+**Kelmat jdad**
+- **review**: l-mora9aba l-akhira 9bel ma-t-launchi.
+- **perimeter**: s-sewar (radius) 7awl l-blasa.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2540,7 +2570,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `0d48593` | 4.7 Create Room 1 identity |
 | `81b2dd5` | 4.8 Create Room 1 time and place |
 | `fbc47a1` | 4.9 Create Room 1 voting rules |
-| (had l-commit) | 4.10 Create Room 1 form rules |
+| `12d5875` | 4.10 Create Room 1 form rules |
+| (had l-commit) | 4.11 Create Room 2 review look |
 
 ---
 
