@@ -23,12 +23,16 @@ Widget _card({
   double progress = 0.48,
   VoidCallback? onHeart,
   VoidCallback? onPlay,
+  bool isPlaying = false,
+  bool isPreparing = false,
 }) {
   return LiveRoomNowCard(
     title: title,
     artist: artist,
     cover: cover,
     progress: progress,
+    isPlaying: isPlaying,
+    isPreparing: isPreparing,
     onHeart: onHeart,
     onPlay: onPlay,
   );
@@ -648,4 +652,97 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('the play button plays the preview (4.19)', () {
+    testWidgets(
+      'while the preview plays the button shows a pause of 14 in the page color, and says Pause',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(cardPage(_card(isPlaying: true)));
+
+        expect(iconNamed('pause_14.svg'), findsOneWidget);
+        expect(iconNamed('play_14.svg'), findsNothing);
+        expectSize(tester, iconNamed('pause_14.svg'), 14, 14);
+        expect(
+          iconColor(tester, 'pause_14.svg'),
+          const ColorFilter.mode(AppColors.textOnPrimary, BlendMode.srcIn),
+        );
+        expect(find.bySemanticsLabel('Pause'), findsOneWidget);
+        expect(find.bySemanticsLabel('Play'), findsNothing);
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'when it does not play the button shows a play, and says Play',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(cardPage(_card()));
+
+        expect(iconNamed('play_14.svg'), findsOneWidget);
+        expect(iconNamed('pause_14.svg'), findsNothing);
+        expect(find.bySemanticsLabel('Play'), findsOneWidget);
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'while the preview is fetched the button shows a small dark spinner and no icon',
+      (tester) async {
+        await tester.pumpWidget(cardPage(_card(isPreparing: true)));
+
+        final spinner = find.descendant(
+          of: find.byType(LiveRoomNowCard),
+          matching: find.byType(CircularProgressIndicator),
+        );
+        expect(spinner, findsOneWidget);
+        expectSize(tester, spinner, 16, 16);
+        final indicator = tester.widget<CircularProgressIndicator>(spinner);
+        expect(indicator.strokeWidth, 2);
+        expect(indicator.color, AppColors.textOnPrimary);
+        expect(iconNamed('play_14.svg'), findsNothing);
+        expect(iconNamed('pause_14.svg'), findsNothing);
+        // The spinner is in the middle of the round button of 48.
+        final button = tester.getRect(
+          find.ancestor(of: spinner, matching: find.byType(InkWell)).first,
+        );
+        expect(button.size, const Size(48, 48));
+        expect(tester.getCenter(spinner), button.center);
+      },
+    );
+
+    testWidgets('a tap on the button calls onPlay in each state', (
+      tester,
+    ) async {
+      var plays = 0;
+      for (final card in [
+        _card(onPlay: () => plays++),
+        _card(isPlaying: true, onPlay: () => plays++),
+        _card(isPreparing: true, onPlay: () => plays++),
+      ]) {
+        await tester.pumpWidget(cardPage(card));
+        await tester.tap(find.byType(InkWell).last);
+      }
+
+      expect(plays, 3);
+    });
+  });
+  testWidgets(
+    'a card made with no isPlaying and no isPreparing shows a play, no pause, no spinner',
+    (tester) async {
+      await tester.pumpWidget(
+        cardPage(const LiveRoomNowCard(title: 'T', artist: 'A')),
+      );
+
+      expect(iconNamed('play_14.svg'), findsOneWidget);
+      expect(iconNamed('pause_14.svg'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(LiveRoomNowCard),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+    },
+  );
 }

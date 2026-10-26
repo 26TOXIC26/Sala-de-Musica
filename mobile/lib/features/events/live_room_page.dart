@@ -8,11 +8,16 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
+import '../../core/format/duration_text.dart';
 import '../../data/live_room_controller.dart';
 import '../../data/live_room_link.dart';
+import '../../data/live_room_playback.dart';
 import '../../data/my_profile_controller.dart';
+import '../../data/player_controller.dart';
+import '../../data/track.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../player/mini_player_bar.dart';
 import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
 import 'live_room_data.dart';
@@ -51,6 +56,11 @@ import 'live_room_top_bar.dart';
 /// added, and one that somebody suggested a moment ago gets the warning banner *This track
 /// is already in the queue*. The heart and the play button do nothing yet: 4.19 plays the
 /// preview.
+///
+/// **The top song plays** (4.19, decision D1: every phone plays the 30 second preview of the
+/// top song, alone): see [LiveRoomPlayback]. The round button of the big card plays and
+/// pauses it, the line and the times follow it, and the mini player is at the bottom (its
+/// card opens Now Playing). A preview that cannot be played is told under the bar.
 ///
 /// **The host can invite friends** (4.18): in a room that needs invitations (a private room,
 /// or one where only invited people vote) the host sees a second button, *Invite*, next to
@@ -171,6 +181,11 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     }
   }
 
+  /// The round button of the big card: plays the preview of the top song, or pauses it.
+  void _play(Track song) {
+    ref.read(playerControllerProvider.notifier).toggle(song);
+  }
+
   /// A tap on the vote button of a song.
   Future<void> _vote(String rowId) async {
     final message = await ref
@@ -184,6 +199,16 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     final room = ref.watch(liveRoomProvider(eventId));
     final link = ref.watch(liveRoomLinkProvider(eventId));
     final myId = ref.watch(myProfileProvider.select((p) => p.value?.id));
+    // What plays in this room: the top song (decision D1). Watching it starts it.
+    ref.watch(liveRoomPlaybackProvider(eventId));
+    final player = ref.watch(playerControllerProvider);
+    // A preview that cannot be played is told under the bar (the player only says it).
+    ref.listen(playerControllerProvider.select((state) => state.problem), (
+      previous,
+      problem,
+    ) {
+      if (problem != null && mounted) _showToast(problem);
+    });
     final now = ref.watch(clockProvider)();
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
@@ -195,6 +220,11 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                 data: LiveRoomData.fromRoom(state.event, state.queue, now: now),
                 onVote: _vote,
                 onSuggest: _suggest,
+                player: player,
+                topSong: state.queue.isEmpty
+                    ? null
+                    : state.queue.first.toTrack(),
+                onPlay: _play,
                 // Only the host can invite (the backend refuses anybody else), and only
                 // a room that needs invitations has a use for it.
                 onInvite:
@@ -228,6 +258,15 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                 ),
               ),
             ),
+          ),
+          // The mini player: the same one as in the tabs, so the preview that plays can be
+          // paused or opened (Now Playing) from the room too. It is there only while a song
+          // is loaded.
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: inset.bottom + 4,
+            child: const MiniPlayerBar(),
           ),
           if (_toast != null || link == RoomLinkStatus.reconnecting)
             Positioned(
@@ -269,10 +308,23 @@ class _Room extends StatelessWidget {
     required this.data,
     required this.onVote,
     required this.onSuggest,
+    required this.player,
+    required this.topSong,
+    required this.onPlay,
     this.onInvite,
   });
 
   final LiveRoomData data;
+
+  /// What the player of the app does now.
+  final PlayerState player;
+
+  /// The top song of the queue (the one of the big card), or `null` when the queue is
+  /// empty.
+  final Track? topSong;
+
+  /// A tap on the round button of the big card, for the top song.
+  final void Function(Track song) onPlay;
 
   /// A tap on *Invite*. `null`: the user cannot invite, and there is no button.
   final VoidCallback? onInvite;
@@ -287,11 +339,15 @@ class _Room extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = data.top;
     final inset = MediaQuery.paddingOf(context);
+    // Is the preview in the player the one of the top song?
+    final onTop = topSong != null && player.track?.id == topSong!.id;
     return SingleChildScrollView(
       // 64 for the bar (and the notch), then a little air; 32 at the end.
       padding: EdgeInsets.only(
         top: 64 + inset.top + 16,
-        bottom: 32 + inset.bottom,
+        // The mini player (64 and 4 under it, 4 above the foot) hides the end of the page
+        // while a song is loaded.
+        bottom: 32 + inset.bottom + (player.track == null ? 0 : 76),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -315,6 +371,18 @@ class _Room extends StatelessWidget {
                 title: top.title,
                 artist: top.artist,
                 cover: top.cover,
+                // The line, the times and the button follow the preview when it is the
+                // one of the top song; otherwise the card waits for a tap on play.
+                progress: onTop ? player.progress : 0,
+                elapsed: onTop
+                    ? durationText(player.position.inSeconds)
+                    : '0:00',
+                length: onTop
+                    ? durationText(player.duration.inSeconds)
+                    : '0:30',
+                isPlaying: onTop && player.status == PlayStatus.playing,
+                isPreparing: onTop && player.status == PlayStatus.loading,
+                onPlay: topSong == null ? null : () => onPlay(topSong!),
               ),
             ),
             const SizedBox(height: 24),

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.18)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.19)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -87,7 +87,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.15 | Live room (vote) | `445c8da` | 3359 (w 89 f backend) |
 | 4.16 | Live room (real time) | `e06c2b6` | 3449 (w 89 f backend) |
 | 4.17 | Live room (suggest a track) | `fbc78ea` | 3471 (w 95 f backend) |
-| 4.18 | Invite friends (room) | «4.18 Invite friends» (chof `git log`) | 3554 (w 95 f backend) |
+| 4.18 | Invite friends (room) | `789016b` | 3554 (w 95 f backend) |
+| 4.19 | Live room (play the top song) | «4.19 Live room plays» (chof `git log`) | 3605 (w 95 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2709,6 +2710,34 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.19: L-ghnia l-fougania kat-khdem f l-room (Play the top track)
+
+**Chno bghina**: decision D1(b): **kol telefon kay-khddem l-preview dyal 30 tanya dyal l-ghnia li f l-lowl dyal l-queue, bohdo** (mchi m-synchronisi m3a l-akhrin). Mli kat-7ell room, l-ghnia l-fougania **kat-bda** w kat-ban f **mini player** t-t7t. Zorr d play f l-card l-kbira kay-khddem w kay-oqf.
+
+**Achno tzad**
+- `LiveRoomPlayback` (`liveRoomPlaybackProvider(id)`): **mli l-room kat-t-7ml l-lowla**, l-ghnia l-fougania kat-bda (ila 3ndha preview). *Try again*, wla ghnia lowla li kat-ji l-room khawya mn ba3d, **ma-kat-bdach** moussika (l-user ma-talabha). **Kat-tb3 l-fougania**: ila ghnia okhra dkhlat l-lowl **w l-ghnia l-9dima kat-khddem (wla kat-t-7ml)**, l-jdida kat-7et blastha f l-player. Preview li l-user **w9fha**, wla li sala, wla li l-player t-9te3 (stop), wla ghnia mn t-search li kat-khddem: **kat-b9a b7alha**. Ila l-ghnia l-jdida ma-3ndhach preview, l-9dima kat-kml. Mli kat-khrj mn l-room, l-preview **ma-kat-wq3-ch** (l-player dyal l-app kolha; l-mini player dyal tabs kay-ban).
+- F l-player: `ensurePlaying(song)` (ila hiya khddama wla kat-t-7ml = walo; mchi b7al `toggle` li kay-w9f) w **bda sakta** (`_quiet`): ila ma-9dratch t-khddem (**browser ma-kay-3tich s-sout ila ma-lmst-ch s-safha**, wla ma-kayn internet) l-player kay-rje3 l walo b **bla `problem`** (l-user ma-talab walo). Dghta 3la zorr (`toggle`) ma-hich sakta. `QueueTrack.toTrack()` kat-3ti l-ghnia l l-player.
+- **L-card l-kbira**: zorr play daba kay-khddem: `isPlaying` (pause), `isPreparing` (spinner sghir), w l-khat w l-wa9t kay-tb3o l-preview ila l-player 3ndo l-ghnia l-fougania. **Mini player** (nfs lli f tabs) daba t-t7t f s-safha dyal l-room (20 mn j-jnab, 8 mn l-qa3) mli kayn ghnia; dghta 3la l-carta kat-7ell Now Playing. Ila preview ma-t-khddmat mn ba3d dghta kat-ban jomla taht l-bar. Zorr *Vote* dyal mini player w l-qalb mazal ma-kay-dirou walou.
+- **3youb l9ithom**: (1) **break run l9a bug 7a9i9i**: ila l-room kant m7mla 9bl ma-t-bda l-playback, l-listener kan kay-bddl l-player w l-provider mazal kay-t-bni (Riverpod ma-kay-ssmah-ch); daba l-nadra l-lowla kat-t-dar f microtask mn ba3d l-build. (2) **F Chrome 7a9i9i ma-khddem walo** mli 7mlt s-safha b l-3enwan: l-browser ma-kay-3ti s-sout l s-safha li ma-lmsha 7ta wa7d (`hasBeenActive` = false). L-user li kay-7ell l-room b dghta f l-app l-msa s-safha, donc kat-khddem; mn ba3d refresh l-card kat-bqa b *Play* (bla khta) w dghta kat-khddemha. Hadchi 3lach l-bda sakta. (3) l-probe dyali kan kay-9llb 3la `<audio>` f s-safha, w `just_audio` kay-khbbi-h; daba l-check kay-tfkker kol element kay-t-lb mno play.
+- Tests: **3605** (men 3554): 51 jdad. Kssra: **45** (39 tfshlo 3ada; l-baqi kano l-bug li fo9 w 4 3youb f t-tests, kol wa7da 3titha test).
+
+**Kifach tchecki**
+1. `make up`, `make mobile-run` (Chrome). Dkhol b alice. **Mn l-app** (tab Events → dghet 3la room) 7ell room fiha ghnayat b preview (b7al li sawwatna f 4.17).
+2. L-ghnia l-fougania kat-bda (sma3 s-sout): f l-card zorr **pause**, l-khat w l-wa9t kay-t-7rko, w t-t7t **mini player** b smiyt l-ghnia.
+3. Dghet zorr dyal l-card → kat-w9f; dghet tani → kat-kml mn nfs l-blasa.
+4. B bob (window akhor) sawwet 3la ghnia t-tania hta t-wlli hiya l-lowla → **l-preview kat-t-bddl l-ghnia t-tania** f window dyal alice.
+5. W9ef l-preview (pause), mn ba3d l-ghnia l-lowla trje3 l-fo9: **ma-kat-t-bddl-ch** (kat-b9a mw9fa); l-card kat-gol *Play*. Dghta 3la *Play* kat-khddem l-ghnia dyal l-card.
+6. Dghet s-sahm (back): l-preview **kat-kml** w l-mini player kay-ban f tabs.
+7. 3awd 7ell l-3enwan dyal l-room (refresh): ma-kat-khddem walo (l-browser), bla khta; dghta 3la *Play* kat-khddem.
+
+**Natija dyal t-jriba dyali** (Chrome 7a9i9i + l-backend w previews d Deezer l-7a9i9in, **29 mn 29**): l-room li t-7llat mn dakhl l-app kat-khddem l-ghnia l-fougania (l-wa9t kay-mchi mn 7.2 l 9.8 tanya), l-mini player t-t7t (350 x 64, 20 mn j-jnab, 8 mn l-qa3); zorr d l-card kay-w9f w kay-kml mn nfs l-blasa; ila bob sawwat 3la ghnia t-tania hta wlat l-lowla, **l-preview dyalha kat-akhod blast l-lowla**; preview li w9fha l-user ma-kat-t-bddl-ch; s-sahm kay-khrjk mn l-room w **l-preview kat-kml**; room m7mla b l-3enwan ma-kat-khddem walo bla khta, w dghta 3la *Play* kat-khddemha; kol room sawwatha t-msset7, w ma-b9ach ghir l-event dyal l-seed.
+
+**Kelmat jdad**
+- **autoplay policy**: l-browser ma-kay-3ti s-sout l s-safha 7ta wa7d lms-ha (dghta).
+- **quiet start**: bda li ila fshl ma-kay-gol walo l l-user.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2794,7 +2823,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `445c8da` | 4.15 Live room vote |
 | `e06c2b6` | 4.16 Live room real time |
 | `fbc78ea` | 4.17 Live room suggest |
-| (had l-commit) | 4.18 Invite friends |
+| `789016b` | 4.18 Invite friends |
+| (had l-commit) | 4.19 Live room plays |
 
 ---
 

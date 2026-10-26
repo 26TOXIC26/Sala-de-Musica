@@ -10,6 +10,10 @@ import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/events/invite_friend_row.dart';
 import 'package:app/features/events/live_room_header.dart';
+import 'package:app/app/music_room_app.dart';
+import 'package:app/data/player_controller.dart';
+import 'package:app/data/track.dart';
+import 'package:app/shared/widgets/mini_player.dart';
 import 'package:app/features/events/live_room_invite_button.dart';
 import 'package:app/features/events/live_room_now_card.dart';
 import 'package:app/features/events/live_room_page.dart';
@@ -29,6 +33,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers/events_card_helpers.dart';
+import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_location_service.dart';
 import '../../helpers/fake_room_socket.dart';
@@ -60,6 +65,7 @@ Future<_Room> _open(
   FakeLocationService? fakeLocation,
   FakeRoomSockets? sockets,
   FakeWait? wait,
+  FakeAudioEngine? engine,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -82,6 +88,7 @@ Future<_Room> _open(
     ],
     roomSockets: sockets,
     roomWait: wait,
+    audioEngine: engine,
   );
   return _Room(router, backend);
 }
@@ -2132,6 +2139,332 @@ void main() {
         AppColors.textError,
       );
       await tester.pump(LiveRoomPage.toastTime);
+    });
+  });
+
+  group('the top song plays (4.19)', () {
+    Map<String, Object?> song(
+      String id,
+      int score, {
+      String? preview,
+      String addedAt = '2026-10-18T10:00:00Z',
+    }) => sampleQueueRow(
+      id: id,
+      trackId: 'deezer-$id',
+      title: 'Song $id',
+      score: score,
+      preview: preview ?? 'https://p.test/$id.mp3',
+      addedAt: addedAt,
+    );
+
+    /// Two songs with a preview: A (12, added second) and B (11, added first).
+    List<Map<String, Object?>> two() => [
+      song('a', 12, addedAt: '2026-10-18T10:05:00Z'),
+      song('b', 11),
+    ];
+
+    Future<_Room> openPlaying(
+      WidgetTester tester,
+      FakeAudioEngine engine, {
+      List<Map<String, Object?>>? queue,
+      Size size = const Size(390, 1400),
+    }) {
+      return _open(
+        tester,
+        engine: engine,
+        size: size,
+        setUp: (backend) => backend.queues[_seedId] = queue ?? two(),
+      );
+    }
+
+    ProviderContainer containerOf(WidgetTester tester) {
+      return ProviderScope.containerOf(
+        tester.element(find.byType(MusicRoomApp)),
+        listen: false,
+      );
+    }
+
+    /// The round play button of the big card (the last button of the card; the heart is
+    /// the first).
+    Finder roundPlay() => find
+        .descendant(
+          of: find.byType(LiveRoomNowCard),
+          matching: find.byType(InkWell),
+        )
+        .last;
+
+    String cardTitle(WidgetTester tester) =>
+        tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title;
+
+    testWidgets('opening the room plays the preview of the top song', (
+      tester,
+    ) async {
+      final engine = FakeAudioEngine();
+      await openPlaying(tester, engine);
+
+      expect(engine.loads, ['https://p.test/a.mp3']);
+      expect(engine.isPlaying, isTrue);
+      expect(cardTitle(tester), 'Song a');
+    });
+
+    testWidgets(
+      'the mini player is at the bottom with the song, 20 from the sides and 8 from the foot',
+      (tester) async {
+        await openPlaying(tester, FakeAudioEngine());
+
+        final mini = tester.getRect(find.byType(MiniPlayer));
+        expect(mini, const Rect.fromLTWH(20, 1400 - 8 - 64, 350, 64));
+        expect(
+          find.descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.text('Song a'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'the card and the mini player both show a pause while it plays',
+      (tester) async {
+        await openPlaying(tester, FakeAudioEngine());
+
+        expect(iconNamed('pause_14.svg'), findsNWidgets(2));
+        expect(iconNamed('play_14.svg'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a room whose top song has no preview plays nothing and has no mini player',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await _open(tester, engine: engine);
+
+        expect(engine.loads, isEmpty);
+        expect(find.byType(MiniPlayer), findsNothing);
+        expect(iconNamed('play_14.svg'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the round button of the card pauses the preview, and plays it again',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine);
+
+        await tester.tap(roundPlay());
+        await tester.pumpAndSettle();
+
+        expect(engine.pauses, 1);
+        expect(iconNamed('play_14.svg'), findsNWidgets(2));
+        expect(iconNamed('pause_14.svg'), findsNothing);
+
+        await tester.tap(roundPlay());
+        await tester.pumpAndSettle();
+
+        expect(engine.plays, 2);
+        expect(iconNamed('pause_14.svg'), findsNWidgets(2));
+      },
+    );
+
+    testWidgets('the line and the two times of the card follow the preview', (
+      tester,
+    ) async {
+      final engine = FakeAudioEngine();
+      await openPlaying(tester, engine);
+      expect(find.text('0:00'), findsOneWidget);
+
+      engine.emitPosition(const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+
+      final card = find.byType(LiveRoomNowCard);
+      expect(
+        find.descendant(of: card, matching: find.text('0:15')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('0:30')),
+        findsOneWidget,
+      );
+      final line = tester.widget<FractionallySizedBox>(
+        find.descendant(of: card, matching: find.byType(FractionallySizedBox)),
+      );
+      expect(line.widthFactor, closeTo(0.5, 0.001));
+    });
+
+    testWidgets('the card waits at 0:00 when the player holds another song', (
+      tester,
+    ) async {
+      final engine = FakeAudioEngine();
+      await openPlaying(tester, engine);
+
+      await containerOf(tester)
+          .read(playerControllerProvider.notifier)
+          .toggle(
+            const Track(
+              id: 'x',
+              title: 'Other',
+              artist: 'Somebody',
+              previewUrl: 'https://p.test/x.mp3',
+            ),
+          );
+      engine.emitPosition(const Duration(seconds: 12));
+      await tester.pumpAndSettle();
+
+      final card = find.byType(LiveRoomNowCard);
+      expect(
+        find.descendant(of: card, matching: find.byType(MiniPlayer)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('0:12')),
+        findsNothing,
+      );
+      final line = tester.widget<FractionallySizedBox>(
+        find.descendant(of: card, matching: find.byType(FractionallySizedBox)),
+      );
+      expect(line.widthFactor, 0);
+      expect(
+        find.descendant(of: card, matching: iconNamed('play_14.svg')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MiniPlayer),
+          matching: find.text('Other'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'a song that takes the first place by a vote takes the place of the preview',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine);
+        expect(cardTitle(tester), 'Song a');
+
+        // B has 11 and was added first: one vote makes it 12, level with A, and it comes first.
+        await tester.tap(find.text('11'));
+        await tester.pumpAndSettle();
+
+        expect(cardTitle(tester), 'Song b');
+        expect(engine.loads, ['https://p.test/a.mp3', 'https://p.test/b.mp3']);
+        expect(
+          find.descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.text('Song b'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'a preview that was paused is not replaced when another song takes the first place',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine);
+        await containerOf(tester)
+            .read(playerControllerProvider.notifier)
+            .pause();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('11'));
+        await tester.pumpAndSettle();
+
+        expect(cardTitle(tester), 'Song b');
+        expect(engine.loads, ['https://p.test/a.mp3']);
+        expect(
+          find.descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.text('Song a'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'a tap on the round button when the top song has no preview tells it under the bar',
+      (tester) async {
+        await _open(tester, engine: FakeAudioEngine());
+
+        await tester.tap(roundPlay());
+        await tester.pumpAndSettle();
+
+        expect(find.text('This song has no preview.'), findsOneWidget);
+        expect(find.byType(LiveRoomToast), findsOneWidget);
+        await tester.pump(LiveRoomPage.toastTime);
+        expect(find.byType(LiveRoomToast), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a preview that cannot be played when the room opens is not told (the user asked for nothing)',
+      (tester) async {
+        final engine = FakeAudioEngine()..loadError = 'no network';
+        await openPlaying(tester, engine);
+
+        expect(find.byType(LiveRoomToast), findsNothing);
+        expect(find.byType(MiniPlayer), findsNothing);
+        expect(iconNamed('play_14.svg'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a tap on the round button that cannot be played is told under the bar',
+      (tester) async {
+        final engine = FakeAudioEngine()..loadError = 'no network';
+        await openPlaying(tester, engine);
+
+        await tester.tap(roundPlay());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('This preview cannot be played right now.'),
+          findsOneWidget,
+        );
+        expect(find.byType(MiniPlayer), findsNothing);
+        await tester.pump(LiveRoomPage.toastTime);
+      },
+    );
+
+    testWidgets('a tap on the mini player opens Now Playing', (tester) async {
+      final room = await openPlaying(tester, FakeAudioEngine());
+
+      await tester.tap(find.text('Song a').last);
+      await tester.pumpAndSettle();
+
+      expect(_where(room.router), AppRoutes.player);
+    });
+
+    testWidgets(
+      'the preview goes on when the room is left: the mini player is in the tabs',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        final room = await openPlaying(tester, engine);
+
+        room.router.go(AppRoutes.events);
+        await tester.pumpAndSettle();
+
+        expect(engine.stops, 0);
+        expect(engine.isPlaying, isTrue);
+        expect(find.byType(MiniPlayer), findsOneWidget);
+      },
+    );
+
+    testWidgets('the end of the page is above the mini player', (tester) async {
+      await openPlaying(tester, FakeAudioEngine(), size: const Size(390, 620));
+
+      await tester.dragFrom(const Offset(195, 400), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+
+      final last = tester.getRect(find.byType(LiveRoomTrackRow).last);
+      final mini = tester.getRect(find.byType(MiniPlayer));
+      // 32 under the list, and 76 for the mini player (64 and 4 under it, 8 above).
+      expect(last.bottom, 620 - 32 - 76);
+      expect(last.bottom, lessThanOrEqualTo(mini.top - 16));
     });
   });
 }

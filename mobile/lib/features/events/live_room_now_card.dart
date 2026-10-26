@@ -22,8 +22,10 @@ import 'event_cover_placeholder.dart';
 ///
 /// **Not drawn, because the backend has nothing for them:** the badge *ON AIR*, the
 /// button *Suggest Skip 2/5* (no skip votes), *LIVE SYNC* (nothing is synced), and the
-/// button with the three dots. **The buttons do nothing yet** (the heart votes in 4.15,
-/// the play button plays the preview in 4.19).
+/// button with the three dots. **The heart does nothing yet** (nothing in the backend
+/// stores a like). **The play button plays the preview of the song** (4.19): it shows a
+/// pause while the preview plays and a small spinner while it is fetched, and the line and
+/// the two times follow the preview.
 class LiveRoomNowCard extends StatelessWidget {
   const LiveRoomNowCard({
     super.key,
@@ -33,6 +35,8 @@ class LiveRoomNowCard extends StatelessWidget {
     this.progress = 0,
     this.elapsed = '0:00',
     this.length = '0:30',
+    this.isPlaying = false,
+    this.isPreparing = false,
     this.onHeart,
     this.onPlay,
   });
@@ -49,6 +53,12 @@ class LiveRoomNowCard extends StatelessWidget {
   /// The two times under the line.
   final String elapsed;
   final String length;
+
+  /// `true`: the preview plays, so the round button shows *pause*.
+  final bool isPlaying;
+
+  /// `true`: the preview is being fetched, so the round button shows a small spinner.
+  final bool isPreparing;
 
   /// The heart. `null` means that it does nothing yet.
   final VoidCallback? onHeart;
@@ -94,7 +104,12 @@ class LiveRoomNowCard extends StatelessWidget {
                     length: length,
                   ),
                   const SizedBox(height: 16),
-                  _Buttons(onHeart: onHeart, onPlay: onPlay),
+                  _Buttons(
+                    onHeart: onHeart,
+                    onPlay: onPlay,
+                    isPlaying: isPlaying,
+                    isPreparing: isPreparing,
+                  ),
                 ],
               ),
             ),
@@ -339,10 +354,17 @@ class _Progress extends StatelessWidget {
 
 /// The heart (44) and the play button (48), on the right, in a row of 52 (4 above).
 class _Buttons extends StatelessWidget {
-  const _Buttons({required this.onHeart, required this.onPlay});
+  const _Buttons({
+    required this.onHeart,
+    required this.onPlay,
+    required this.isPlaying,
+    required this.isPreparing,
+  });
 
   final VoidCallback? onHeart;
   final VoidCallback? onPlay;
+  final bool isPlaying;
+  final bool isPreparing;
 
   @override
   Widget build(BuildContext context) {
@@ -373,17 +395,30 @@ class _Buttons extends StatelessWidget {
               size: 48,
               color: AppColors.actionPrimary,
               shadows: AppShadows.floating,
-              label: 'Play',
+              label: isPlaying ? 'Pause' : 'Play',
               onPressed: onPlay,
-              child: SvgPicture.asset(
-                'assets/icons/play_14.svg',
-                width: 14,
-                height: 14,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.textOnPrimary,
-                  BlendMode.srcIn,
-                ),
-              ),
+              child: isPreparing
+                  // Figma has no look for the wait: a small dark spinner where the icon
+                  // is (the mini player does the same).
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.textOnPrimary,
+                      ),
+                    )
+                  : SvgPicture.asset(
+                      isPlaying
+                          ? 'assets/icons/pause_14.svg'
+                          : 'assets/icons/play_14.svg',
+                      width: 14,
+                      height: 14,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.textOnPrimary,
+                        BlendMode.srcIn,
+                      ),
+                    ),
             ),
           ],
         ),

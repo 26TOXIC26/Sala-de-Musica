@@ -209,4 +209,39 @@ void main() {
       expect(track.withVote(score: 1, myVote: 1).addedAt, track.addedAt);
     });
   });
+
+  group('toTrack (4.19)', () {
+    test('gives the song for the player: the Deezer id, the texts, the cover, the length and the preview', () {
+      final row = QueueTrack.fromAnswer(
+        sampleQueueRow(
+          id: 'row-1',
+          trackId: '3135556',
+          title: 'Harder, Better, Faster, Stronger',
+          artist: 'Daft Punk',
+          art: 'https://e-cdns-images.dzcdn.net/a.jpg',
+          duration: 224,
+          preview: 'https://p.test/a.mp3',
+          score: 15,
+          myVote: 1,
+        ),
+      )!;
+
+      final track = row.toTrack();
+
+      expect(track.id, '3135556');
+      expect(track.title, 'Harder, Better, Faster, Stronger');
+      expect(track.artist, 'Daft Punk');
+      expect(track.artworkUrl, 'https://e-cdns-images.dzcdn.net/a.jpg');
+      expect(track.durationSec, 224);
+      expect(track.previewUrl, 'https://p.test/a.mp3');
+      expect(track.album, '');
+    });
+
+    test('a song with no cover and no preview keeps them null', () {
+      final track = QueueTrack.fromAnswer(sampleQueueRow())!.toTrack();
+
+      expect(track.artworkUrl, isNull);
+      expect(track.previewUrl, isNull);
+    });
+  });
 }

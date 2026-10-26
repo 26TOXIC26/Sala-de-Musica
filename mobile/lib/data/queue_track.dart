@@ -1,3 +1,5 @@
+import 'track.dart';
+
 /// One song of the queue of an event, as `GET events/{id}/queue/` gives it.
 ///
 /// The backend gives the queue already ranked (the highest score first). The score is
@@ -51,6 +53,19 @@ class QueueTrack {
 
   /// Did the user vote *up* for this song?
   bool get isMine => myVote == 1;
+
+  /// The same song for the player and the mini player (the id is the Deezer one; the
+  /// queue has no album).
+  Track toTrack() {
+    return Track(
+      id: trackId,
+      title: title,
+      artist: artist,
+      artworkUrl: artworkUrl,
+      durationSec: durationSec,
+      previewUrl: previewUrl,
+    );
+  }
 
   /// The same song with another score and another vote of the user (after a vote).
   QueueTrack withVote({required int score, required int myVote}) {

@@ -848,4 +848,137 @@ void main() {
       );
     });
   });
+
+  group('ensurePlaying (4.19)', () {
+    test('starts a song when nothing plays', () async {
+      final app = _start();
+
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+
+      expect(app.engine.loads, [_getLucky.previewUrl]);
+      expect(app.player.track, _getLucky);
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test(
+      'does nothing for a song that plays already (toggle would pause it)',
+      () async {
+        final app = _start();
+        await app.controller.ensurePlaying(_getLucky);
+        await app.settle();
+
+        await app.controller.ensurePlaying(_getLucky);
+        await app.settle();
+
+        expect(app.engine.loads, hasLength(1));
+        expect(app.engine.pauses, 0);
+        expect(app.player.status, PlayStatus.playing);
+      },
+    );
+
+    test('does nothing for a song that is being fetched', () async {
+      final app = _start();
+      app.engine.loadGate = Completer<void>();
+      final first = app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+      expect(app.player.status, PlayStatus.loading);
+
+      await app.controller.ensurePlaying(_getLucky);
+
+      expect(app.engine.loads, hasLength(1));
+      expect(app.player.status, PlayStatus.loading);
+      app.engine.loadGate!.complete();
+      await first;
+      await app.settle();
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test('a song that is paused starts again from the beginning', () async {
+      final app = _start();
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+      await app.controller.pause();
+      await app.settle();
+      expect(app.player.status, PlayStatus.paused);
+
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+
+      expect(app.engine.loads, hasLength(2));
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test('another song replaces the one that plays', () async {
+      final app = _start();
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+
+      await app.controller.ensurePlaying(_oneMoreTime);
+      await app.settle();
+
+      expect(app.engine.loads, [_getLucky.previewUrl, _oneMoreTime.previewUrl]);
+      expect(app.player.track, _oneMoreTime);
+    });
+
+    test('a preview that cannot be loaded goes back to nothing and says no problem (the user did not ask)', () async {
+      final app = _start();
+      app.engine.loadError = 'no network';
+
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+
+      expect(app.player.problem, isNull);
+      expect(app.player.track, isNull);
+      expect(app.player.status, PlayStatus.idle);
+    });
+
+    test(
+      'a browser that refuses the sound (play fails) is quiet too',
+      () async {
+        final app = _start();
+        app.engine.playError = 'NotAllowedError: play() failed';
+
+        await app.controller.ensurePlaying(_getLucky);
+        await app.settle();
+
+        expect(app.player.problem, isNull);
+        expect(app.player.track, isNull);
+        expect(app.engine.stops, greaterThan(0));
+      },
+    );
+
+    test('a tap (toggle) on the same song still tells the problem', () async {
+      final app = _start();
+      app.engine.loadError = 'no network';
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      expect(app.player.problem, 'This preview cannot be played right now.');
+    });
+
+    test('after a quiet start a tap that fails is not quiet: each start has its own rule', () async {
+      final app = _start();
+      await app.controller.ensurePlaying(_getLucky);
+      await app.settle();
+      app.engine.loadError = 'no network';
+
+      await app.controller.toggle(_oneMoreTime);
+      await app.settle();
+
+      expect(app.player.problem, 'This preview cannot be played right now.');
+    });
+
+    test('a song with no preview gives the problem, like toggle', () async {
+      final app = _start();
+
+      await app.controller.ensurePlaying(_noPreview);
+
+      expect(app.player.problem, 'This song has no preview.');
+      expect(app.engine.loads, isEmpty);
+    });
+  });
 }
