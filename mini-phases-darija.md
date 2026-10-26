@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.2)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -91,7 +91,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.19 | Live room (play the top song) | `ca000af` | 3605 (w 95 f backend) |
 | 4.20 | Phase 4 check | `3ccce0c` | 3605 (w 95 f backend) |
 | 5.1 | [BACKEND] Playlist tracks list (G8) | `1ae05c6` | 3605 (w 115 f backend) |
-| 5.2 | [BACKEND] Playlist members (G9) | «5.2 Playlist members» (chof `git log`) | 3605 (w 151 f backend) |
+| 5.2 | [BACKEND] Playlist members (G9) | `f258b9b` | 3605 (w 151 f backend) |
+| 5.3 | [BACKEND] Tracks added_by_name (G10) | «5.3 Tracks added_by_name» (chof `git log`) | 3605 (w 172 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2796,6 +2797,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.3: [BACKEND] `added_by_name` 3la l-ghnayat (G10)
+
+**Chno bghina**: l-ghnayat dyal events w playlists kano kay-goulo chkoun zadhom **ghir b id** (`added_by`). Daba 3ndhom `added_by_name` (smiya dyal l-moustakhdim): l-app t9der tktb *Added by Alice*.
+
+**Achno tbddel (f `backend/apps/events/` w `backend/apps/playlists/`, bla migration)**
+- `EventTrackSerializer` w `PlaylistTrackSerializer`: `added_by_name` jnb `added_by`: `display_name` **dyal lyoum** (ila bddl smiytou, l-ghnayat l-9dam kat-tbddl m3ah), wla **`null`** ila l-compte tmssa7 (l-ghnia kat-b9a).
+- Kayn f kol jawab fih ghnayat: l-queue, jawab dyal suggestion, l-ghnayat dyal playlist (lista, detail, lista dyal playlists, add, update) w **f messages dyal joj WebSockets** (7it kay-st3mlo nfs serializers).
+- **Bla query l kol ghnia**: `select_related('added_by')` f l-queue w f l-lista dyal l-ghnayat w f messages dyal sockets; `Prefetch` dyal l-ghnayat l `list`, `retrieve`, `update` w `partial_update` dyal playlists (mchi l calls dyal members). **L9ito b test 3eyb**: mn ba3d `PATCH playlists/{id}/` l-jawab kan kay-dir **query l kol ghnia** (DRF kay-mssa7 l-prefetch mn ba3d update): daba `perform_update` kat-7ml l-playlist mn jdid m3a l-ghnayat.
+- **Tests**: **172** f l-backend (men 151): 21 jdad. **13 mn l-20 lowlin kay-fshlo** 3la l-code l-9dim (lokhrin kay-7miw t-tkalfa: 3 ghnayat wla 30 = nfs l-queries). **Kssra**: 16 jdad, kolhom tfshlo.
+- Jrrabtha 3la backend w sockets 7a9i9in (**12 mn 12**): queue dyal l-seed = *Alice Wonder* x3, playlist l-seed = *Bob Dylan*; bob kay-zid ghnia f event: l-jawab, l-queue **w message `QUEUE_UPDATED` mn l-socket l-7a9i9i** fihom *Bob Dylan*; nfs chi l playlist (add, message dyal socket, lista, detail, lista dyal playlists, update); Swagger fih l-field.
+
+**Kifach tchecki**: `make test` (172 OK); f Swagger (`/api/docs/`) b token: `GET /api/events/<id>/queue/` → kol star fih `added_by_name`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2885,7 +2901,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `ca000af` | 4.19 Live room plays |
 | `3ccce0c` | 4.20 Phase 4 check |
 | `1ae05c6` | 5.1 Playlist tracks list |
-| (had l-commit) | 5.2 Playlist members |
+| `f258b9b` | 5.2 Playlist members |
+| (had l-commit) | 5.3 Tracks added_by_name |
 
 ---
 

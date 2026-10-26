@@ -1,16 +1,24 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import EventRoom, EventTrack, TrackVote, EventInvite
 
 class EventTrackSerializer(serializers.ModelSerializer):
     my_vote = serializers.SerializerMethodField()
+    added_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = EventTrack
         fields = [
             'id', 'track_id', 'title', 'artist', 'album_art_url',
             'duration_sec', 'preview_audio_url', 'score',
-            'added_by', 'added_at', 'my_vote'
+            'added_by', 'added_by_name', 'added_at', 'my_vote'
         ]
+
+    @extend_schema_field({'type': 'string', 'nullable': True})
+    def get_added_by_name(self, track):
+        """The name of the person who suggested the song, or null when their account is gone (gap G10).
+        The places that list tracks use `select_related('added_by')`, so this is no query per track."""
+        return track.added_by.display_name if track.added_by_id else None
 
     def get_my_vote(self, obj):
         request = self.context.get('request')

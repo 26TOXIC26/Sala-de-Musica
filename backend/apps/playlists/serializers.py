@@ -4,13 +4,21 @@ from .models import Playlist, PlaylistMember, PlaylistTrack
 from .services import playlist_roles
 
 class PlaylistTrackSerializer(serializers.ModelSerializer):
+    added_by_name = serializers.SerializerMethodField()
+
     class Meta:
         model = PlaylistTrack
         fields = [
             'id', 'track_id', 'title', 'artist', 'album_art_url',
             'preview_audio_url', 'duration_sec', 'position',
-            'added_by', 'added_at'
+            'added_by', 'added_by_name', 'added_at'
         ]
+
+    @extend_schema_field({'type': 'string', 'nullable': True})
+    def get_added_by_name(self, track):
+        """The name of the person who added the song, or null when their account is gone (gap G10).
+        The places that list tracks use `select_related('added_by')`, so this is no query per track."""
+        return track.added_by.display_name if track.added_by_id else None
 
 class PlaylistMemberSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.display_name', read_only=True)

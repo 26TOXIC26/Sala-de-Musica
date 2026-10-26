@@ -35,7 +35,7 @@ class EventRoomViewSet(viewsets.ModelViewSet):
     def queue(self, request, pk=None):
         """Get the live ranked queue of tracks for this event."""
         event = self.get_object()
-        tracks = event.tracks.all().order_by('-score', 'added_at')
+        tracks = event.tracks.select_related('added_by').order_by('-score', 'added_at')
         serializer = EventTrackSerializer(tracks, many=True, context={'request': request})
         return Response(serializer.data)
 

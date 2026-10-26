@@ -1,4 +1,6 @@
+from django.db import connection
 from django.test import TestCase, TransactionTestCase
+from django.test.utils import CaptureQueriesContext
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
@@ -401,3 +403,93 @@ class SuggestTrackLongTextTests(TestCase):
     def test_a_song_with_no_cover_and_no_preview_is_still_fine(self):
         res = self.client.post(f'/api/events/{self.event.id}/tracks/', {'track_id': '7', 'title': 'Plain', 'artist': 'Nobody'})
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+
+class EventTrackAddedByNameTests(TestCase):
+    """Gap G10 (mini phase 5.3): the songs of an event said who added them only as an id
+    (`added_by`), so the app could not write *Added by Alice*. They say `added_by_name` now."""
+
+    def setUp(self):
+        self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
+        self.guest = User.objects.create_user(email='guest@42.fr', password='Password123!', display_name='Guest Dancer', is_email_verified=True)
+        self.event = EventRoom.objects.create(title='Open Jukebox', creator=self.host, is_public=True)
+        EventTrack.objects.create(event=self.event, track_id='1', title='By host', artist='A', added_by=self.host, score=3)
+        EventTrack.objects.create(event=self.event, track_id='2', title='By guest', artist='A', added_by=self.guest, score=2)
+        EventTrack.objects.create(event=self.event, track_id='3', title='By nobody', artist='A', added_by=None, score=1)
+
+    def client_of(self, user):
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def queue(self, user=None):
+        return self.client_of(user or self.host).get(f'/api/events/{self.event.id}/queue/')
+
+    def test_the_queue_says_who_added_each_song(self):
+        names = {row['title']: row['added_by_name'] for row in self.queue().data}
+
+        self.assertEqual(names, {'By host': 'Host', 'By guest': 'Guest Dancer', 'By nobody': None})
+
+    def test_a_row_has_the_new_field_next_to_added_by(self):
+        row = self.queue().data[0]
+
+        self.assertEqual(
+            set(row.keys()),
+            {'id', 'track_id', 'title', 'artist', 'album_art_url', 'duration_sec', 'preview_audio_url',
+             'score', 'added_by', 'added_by_name', 'added_at', 'my_vote'},
+        )
+        self.assertEqual(str(row['added_by']), str(self.host.id))
+
+    def test_a_song_whose_account_is_gone_is_still_listed_with_a_null_name(self):
+        self.guest.delete()
+
+        rows = {row['title']: row for row in self.queue().data}
+
+        self.assertEqual(len(rows), 3)
+        self.assertIsNone(rows['By guest']['added_by'])
+        self.assertIsNone(rows['By guest']['added_by_name'])
+
+    def test_the_name_is_the_one_of_today(self):
+        self.host.display_name = 'Host Renamed'
+        self.host.save(update_fields=['display_name'])
+
+        names = {row['title']: row['added_by_name'] for row in self.queue().data}
+
+        self.assertEqual(names['By host'], 'Host Renamed')
+
+    def test_the_answer_of_a_suggestion_has_the_name_of_who_suggested(self):
+        res = self.client_of(self.guest).post(f'/api/events/{self.event.id}/tracks/', {'track_id': '9', 'title': 'New one', 'artist': 'B'})
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['added_by_name'], 'Guest Dancer')
+
+    def test_the_message_of_the_socket_has_the_names_in_plain_json(self):
+        from apps.events.services import get_serialized_queue
+
+        rows = get_serialized_queue(self.event.id)
+
+        self.assertEqual({row['title']: row['added_by_name'] for row in rows}, {'By host': 'Host', 'By guest': 'Guest Dancer', 'By nobody': None})
+        self.assertIsInstance(rows[0]['added_by'], str)
+
+    def test_the_message_of_the_socket_is_one_query_whatever_the_number_of_songs(self):
+        from apps.events.services import get_serialized_queue
+
+        for number in range(10, 16):
+            EventTrack.objects.create(event=self.event, track_id=str(number), title=f'More {number}', artist='A', added_by=self.guest)
+
+        with self.assertNumQueries(1):
+            get_serialized_queue(self.event.id)
+
+    def test_a_song_more_costs_one_query_in_the_queue_and_it_is_the_vote_of_the_user_not_the_name(self):
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                self.queue()
+            return len(queries)
+
+        before = count()
+        for number in range(20, 23):
+            EventTrack.objects.create(event=self.event, track_id=str(number), title=f'More {number}', artist='A', added_by=self.guest)
+
+        # 3 songs more: 3 queries more (`my_vote` of each song, which was already so).
+        self.assertEqual(count() - before, 3)
+

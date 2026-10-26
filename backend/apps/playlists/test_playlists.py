@@ -1,4 +1,6 @@
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
@@ -180,7 +182,7 @@ class PlaylistTracksListTests(TestCase):
         self.assertEqual(
             set(res.data[0].keys()),
             {'id', 'track_id', 'title', 'artist', 'album_art_url', 'preview_audio_url',
-             'duration_sec', 'position', 'added_by', 'added_at'},
+             'duration_sec', 'position', 'added_by', 'added_by_name', 'added_at'},
         )
 
     def test_it_is_the_same_list_as_the_tracks_of_the_playlist_detail(self):
@@ -646,6 +648,146 @@ class PlaylistMembersTests(TestCase):
         fields = schema['components']['schemas']['Playlist']['properties']
         self.assertIn('my_role', fields)
         self.assertIn('members_count', fields)
+
+
+class PlaylistTrackAddedByNameTests(TestCase):
+    """Gap G10 (mini phase 5.3): the songs of a playlist said who added them only as an id
+    (`added_by`). They say `added_by_name` now, in the list of songs, in the playlist, in
+    the answer of an add and in the message of the socket, with no query per song."""
+
+    def setUp(self):
+        self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True)
+        self.editor = User.objects.create_user(email='editor@42.fr', password='Password123!', display_name='Editor', is_email_verified=True)
+        self.playlist = Playlist.objects.create(title='Shared Set', creator=self.owner, is_public=True)
+        PlaylistTrack.objects.create(playlist=self.playlist, track_id='1', title='By owner', artist='A', position=1000.0, added_by=self.owner)
+        PlaylistTrack.objects.create(playlist=self.playlist, track_id='2', title='By editor', artist='A', position=2000.0, added_by=self.editor)
+        PlaylistTrack.objects.create(playlist=self.playlist, track_id='3', title='By nobody', artist='A', position=3000.0, added_by=None)
+
+    def client_of(self, user):
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def tracks(self):
+        return self.client_of(self.owner).get(f'/api/playlists/{self.playlist.id}/tracks/')
+
+    def names(self, rows):
+        return {row['title']: row['added_by_name'] for row in rows}
+
+    def more_songs(self, how_many):
+        start = self.playlist.tracks.count()
+        for number in range(start, start + how_many):
+            PlaylistTrack.objects.create(playlist=self.playlist, track_id=f'm{number}', title=f'More {number}', artist='A', position=1000.0 * (number + 1), added_by=self.editor)
+
+    def queries(self, call):
+        with CaptureQueriesContext(connection) as queries:
+            call()
+        return len(queries)
+
+    def test_the_list_of_songs_says_who_added_each_one(self):
+        self.assertEqual(self.names(self.tracks().data), {'By owner': 'Owner', 'By editor': 'Editor', 'By nobody': None})
+
+    def test_a_row_has_the_new_field_next_to_added_by(self):
+        row = self.tracks().data[0]
+
+        self.assertEqual(
+            set(row.keys()),
+            {'id', 'track_id', 'title', 'artist', 'album_art_url', 'preview_audio_url', 'duration_sec',
+             'position', 'added_by', 'added_by_name', 'added_at'},
+        )
+
+    def test_the_playlist_and_its_detail_have_the_names_too(self):
+        detail = self.client_of(self.owner).get(f'/api/playlists/{self.playlist.id}/')
+        listed = self.client_of(self.owner).get('/api/playlists/')
+        in_list = next(p for p in listed.data if p['id'] == str(self.playlist.id))
+
+        expected = {'By owner': 'Owner', 'By editor': 'Editor', 'By nobody': None}
+        self.assertEqual(self.names(detail.data['tracks']), expected)
+        self.assertEqual(self.names(in_list['tracks']), expected)
+        self.assertEqual(detail.data['tracks'], self.tracks().data)
+
+    def test_the_answer_of_an_add_has_the_name_of_who_added(self):
+        res = self.client_of(self.editor).post(f'/api/playlists/{self.playlist.id}/tracks/', {'track_id': '9', 'title': 'New one', 'artist': 'B'})
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['added_by_name'], 'Editor')
+
+    def test_a_song_whose_account_is_gone_is_still_listed_with_a_null_name(self):
+        self.editor.delete()
+
+        rows = {row['title']: row for row in self.tracks().data}
+
+        self.assertEqual(len(rows), 3)
+        self.assertIsNone(rows['By editor']['added_by'])
+        self.assertIsNone(rows['By editor']['added_by_name'])
+
+    def test_the_name_is_the_one_of_today(self):
+        self.owner.display_name = 'Owner Renamed'
+        self.owner.save(update_fields=['display_name'])
+
+        self.assertEqual(self.names(self.tracks().data)['By owner'], 'Owner Renamed')
+
+    def test_the_message_of_the_socket_has_the_names_in_plain_json(self):
+        from apps.playlists.services import get_serialized_playlist_tracks
+
+        rows = get_serialized_playlist_tracks(self.playlist.id)
+
+        self.assertEqual(self.names(rows), {'By owner': 'Owner', 'By editor': 'Editor', 'By nobody': None})
+        self.assertIsInstance(rows[0]['added_by'], str)
+
+    def test_the_message_of_the_socket_is_one_query_whatever_the_number_of_songs(self):
+        from apps.playlists.services import get_serialized_playlist_tracks
+
+        self.more_songs(8)
+
+        with self.assertNumQueries(1):
+            get_serialized_playlist_tracks(self.playlist.id)
+
+    def test_the_list_of_songs_costs_the_same_with_3_songs_or_30(self):
+        client = self.client_of(self.owner)
+        url = f'/api/playlists/{self.playlist.id}/tracks/'
+        before = self.queries(lambda: client.get(url))
+
+        self.more_songs(27)
+
+        self.assertEqual(self.queries(lambda: client.get(url)), before)
+
+    def test_the_detail_costs_the_same_with_3_songs_or_30(self):
+        client = self.client_of(self.owner)
+        url = f'/api/playlists/{self.playlist.id}/'
+        before = self.queries(lambda: client.get(url))
+
+        self.more_songs(27)
+
+        self.assertEqual(self.queries(lambda: client.get(url)), before)
+
+    def test_an_update_costs_the_same_with_3_songs_or_30_and_gives_the_names(self):
+        client = self.client_of(self.owner)
+        url = f'/api/playlists/{self.playlist.id}/'
+        answer = client.patch(url, {'title': 'Renamed'}, format='json')
+        self.assertEqual(self.names(answer.data['tracks']), {'By owner': 'Owner', 'By editor': 'Editor', 'By nobody': None})
+        before = self.queries(lambda: client.patch(url, {'title': 'Renamed again'}, format='json'))
+
+        self.more_songs(27)
+
+        self.assertEqual(self.queries(lambda: client.patch(url, {'title': 'And again'}, format='json')), before)
+
+    def test_the_list_of_playlists_costs_the_same_with_3_songs_or_30(self):
+        client = self.client_of(self.owner)
+        before = self.queries(lambda: client.get('/api/playlists/'))
+
+        self.more_songs(27)
+
+        self.assertEqual(self.queries(lambda: client.get('/api/playlists/')), before)
+
+    def test_the_calls_about_members_do_not_load_the_songs(self):
+        self.more_songs(5)
+        client = self.client_of(self.owner)
+
+        with CaptureQueriesContext(connection) as queries:
+            client.get(f'/api/playlists/{self.playlist.id}/members/')
+
+        self.assertFalse([q for q in queries if 'playlists_playlisttrack' in q['sql']])
 
 
 class ModelsAndMigrationsAgreeTests(TestCase):

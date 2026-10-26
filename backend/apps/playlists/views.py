@@ -2,7 +2,7 @@ from rest_framework import viewsets, views, permissions, status
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Max
+from django.db.models import Q, Max, Prefetch
 from django.contrib.auth import get_user_model
 from drf_spectacular.utils import extend_schema, OpenApiResponse
 from .models import Playlist, PlaylistMember, PlaylistTrack
@@ -24,11 +24,25 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return playlists_visible_to(self.request.user)
+        playlists = playlists_visible_to(self.request.user)
+        if self.action in ('list', 'retrieve', 'update', 'partial_update'):
+            # These answers show the songs: they come all at once, with the name of who
+            # added them (no query per song). The calls about members do not need them.
+            playlists = playlists.prefetch_related(
+                Prefetch('tracks', queryset=PlaylistTrack.objects.select_related('added_by').order_by('position'))
+            )
+        return playlists
 
     def perform_create(self, serializer):
         playlist = serializer.save(creator=self.request.user)
         PlaylistMember.objects.create(playlist=playlist, user=self.request.user, role='OWNER')
+
+    def perform_update(self, serializer):
+        playlist = serializer.save()
+        # After an update, `UpdateModelMixin` empties the prefetched songs of the playlist that
+        # it loaded, and the answer shows the songs: load the playlist again, with its songs, all
+        # at once (the names of who added them come with them).
+        serializer.instance = self.get_queryset().get(pk=playlist.pk)
 
     @extend_schema(methods=['GET'], responses={200: PlaylistMemberSerializer(many=True)})
     @extend_schema(methods=['POST'], request=InviteMemberSerializer, responses={200: OpenApiResponse(description='The person is in the playlist with that role.')})
@@ -128,7 +142,7 @@ class AddTrackToPlaylistView(views.APIView):
         # private one, or one that does not exist) is a 404, so nobody learns that a
         # private playlist exists.
         playlist = get_object_or_404(playlists_visible_to(request.user), id=playlist_id)
-        tracks = playlist.tracks.all().order_by('position')
+        tracks = playlist.tracks.select_related('added_by').order_by('position')
         return Response(PlaylistTrackSerializer(tracks, many=True).data)
 
     @extend_schema(request=AddTrackSerializer, responses={201: PlaylistTrackSerializer})
