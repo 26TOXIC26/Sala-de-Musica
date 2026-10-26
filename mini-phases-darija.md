@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -89,7 +89,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.17 | Live room (suggest a track) | `fbc78ea` | 3471 (w 95 f backend) |
 | 4.18 | Invite friends (room) | `789016b` | 3554 (w 95 f backend) |
 | 4.19 | Live room (play the top song) | `ca000af` | 3605 (w 95 f backend) |
-| 4.20 | Phase 4 check | «4.20 Phase 4 check» (chof `git log`) | 3605 (w 95 f backend) |
+| 4.20 | Phase 4 check | `3ccce0c` | 3605 (w 95 f backend) |
+| 5.1 | [BACKEND] Playlist tracks list (G8) | «5.1 Playlist tracks list» (chof `git log`) | 3605 (w 115 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2760,6 +2761,23 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.1: [BACKEND] `GET playlists/{id}/tracks/` kat-khdem (G8)
+
+**Chno bghina**: `GET playlists/{id}/tracks/` kan kay-3ti **405**. Daba kay-3ti l-lista dyal l-ghnayat m-rattba b `position`. W bghit n-sl7 **G24 3la playlists**: ila zedti ghnia 7a9i9ia (preview dyal Deezer 266 7arf) l playlist, l-backend kan kay-3ti **500** 7it l-column kant 200.
+
+**3lach 405**: l-lista kant `@action` f `PlaylistViewSet`, walakin f `urls.py` route `<uuid:playlist_id>/tracks/` (li hiya `AddTrackToPlaylistView` w 3ndha ghir `post`) **qbel** l-router, donc l-`GET` kan kay-wsl dima l-view li ma-3ndhach `get`.
+
+**Achno tbddel (f `backend/apps/playlists/`)**
+- `AddTrackToPlaylistView` t-zad fiha `get` (l-lista m-rattba b `position`), w `@action tracks` l-m-9tou3a (ma-kan-ch t-wsl 7ta wa7d) t-mssa7t. **Chkoun y9der y9ra**: b nfs l-qa3ida dyal `GET playlists/{id}/`: l-playlist l-public, li sawwatha, wla li nta member fiha. Playlist **private** li ma-kaychoufha ch (wla ma-kaynach) = **404** (7ta wa7d ma-kay-3rf bli kayna); bla login = 401; `PUT`/`PATCH`/`DELETE` mazal 405.
+- `PlaylistTrack`: `album_art_url` w `preview_audio_url` wllaw `max_length=1000` (migration `0002`), w `AddTrackSerializer` fih l-7doud d l-columns (`track_id` 100, `title` w `artist` 255, l-3nawin 1000): l-klam t-twil = **400** b jomla, mchi 500.
+- Test jdid li kay-9ol ila bddlti model bla migration (`ModelsAndMigrationsAgreeTests`): bla hadchi `max_length` mktoub ghir f `models.py` kay-douz kol l-tests w kay-b9a 500 f l-database l-7a9i9ia.
+- **Tests**: **115** f l-backend (men 95): 20 jdad (19 + 1). **15 mn l-19 lowlin kay-fshlo** 3la l-code l-9dim (l-4 lokhrin kay-9olo ach ma-khassch y-tbddel). **Kssra**: 10 jdad f l-code jdid, kolhom tfshlo.
+- Jrrabtha 3la backend 7a9i9i (**19 mn 19**): playlist l-seed *Late Night Coding Radio* kat-3ti 3 ghnayat (*Resonance*, *Midnight City*, *Strobe*) l alice w bob; playlist private ma-kat-bano-ch l bob (404) 7ta kat-dir-o viewer; ghnia 7a9i9ia (preview 266 7arf) kat-t-zad b 201 (kant 500); title b 256 7arf = 400; mn ba3d reorder l-lista kat-tbddl.
+
+**Kifach tchecki**: `make test` (115 OK); f Swagger (`/api/docs/`) b token dyal alice: `GET /api/playlists/<id>/tracks/` → 200 m3a l-ghnayat.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2847,7 +2865,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `fbc78ea` | 4.17 Live room suggest |
 | `789016b` | 4.18 Invite friends |
 | `ca000af` | 4.19 Live room plays |
-| (had l-commit) | 4.20 Phase 4 check |
+| `3ccce0c` | 4.20 Phase 4 check |
+| (had l-commit) | 5.1 Playlist tracks list |
 
 ---
 

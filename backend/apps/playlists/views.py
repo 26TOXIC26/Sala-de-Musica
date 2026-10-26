@@ -30,15 +30,6 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         playlist = serializer.save(creator=self.request.user)
         PlaylistMember.objects.create(playlist=playlist, user=self.request.user, role='OWNER')
 
-    @action(detail=True, methods=['get'])
-    def tracks(self, request, pk=None):
-        playlist = self.get_object()
-        allowed, msg = validate_playlist_access(playlist, request.user)
-        if not allowed:
-            return Response({'error': msg}, status=status.HTTP_403_FORBIDDEN)
-        tracks = playlist.tracks.all().order_by('position')
-        return Response(PlaylistTrackSerializer(tracks, many=True).data)
-
     @action(detail=True, methods=['post'])
     def members(self, request, pk=None):
         playlist = self.get_object()
@@ -60,9 +51,22 @@ class PlaylistViewSet(viewsets.ModelViewSet):
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class AddTrackToPlaylistView(views.APIView):
     """
-    Append a song to the collaborative playlist.
+    The songs of a playlist: `GET` lists them in their order, `POST` appends one.
+
+    Both are at the same address, `playlists/{id}/tracks/`. (The list used to be an
+    `@action` of the viewset at this same address, but this route comes first in
+    `urls.py`, so the `GET` always reached this view, which had no `get`: a 405.)
     """
     permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(responses={200: PlaylistTrackSerializer(many=True)})
+    def get(self, request, playlist_id):
+        # The same rule as `GET playlists/{id}/`: a playlist that the user cannot see (a
+        # private one, or one that does not exist) is a 404, so nobody learns that a
+        # private playlist exists.
+        playlist = get_object_or_404(playlists_visible_to(request.user), id=playlist_id)
+        tracks = playlist.tracks.all().order_by('position')
+        return Response(PlaylistTrackSerializer(tracks, many=True).data)
 
     @extend_schema(request=AddTrackSerializer, responses={201: PlaylistTrackSerializer})
     def post(self, request, playlist_id):
