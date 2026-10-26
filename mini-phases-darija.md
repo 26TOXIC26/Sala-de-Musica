@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -90,7 +90,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.18 | Invite friends (room) | `789016b` | 3554 (w 95 f backend) |
 | 4.19 | Live room (play the top song) | `ca000af` | 3605 (w 95 f backend) |
 | 4.20 | Phase 4 check | `3ccce0c` | 3605 (w 95 f backend) |
-| 5.1 | [BACKEND] Playlist tracks list (G8) | «5.1 Playlist tracks list» (chof `git log`) | 3605 (w 115 f backend) |
+| 5.1 | [BACKEND] Playlist tracks list (G8) | `1ae05c6` | 3605 (w 115 f backend) |
+| 5.2 | [BACKEND] Playlist members (G9) | «5.2 Playlist members» (chof `git log`) | 3605 (w 151 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2778,6 +2779,23 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.2: [BACKEND] L-members dyal playlist (G9)
+
+**Chno bghina**: l-members dyal playlist ma-kano ch kay-t-zado ghir. Daba t9der: **t-chouf l-lista** (`GET playlists/{id}/members/`), **t-bddl role** (`PATCH playlists/{id}/members/{user_id}/` b `{role}`), **t-7yed wa7ed** (`DELETE playlists/{id}/members/{user_id}/`). W l-playlist kat-3ti `my_role` (dyali) w `members_count`. Hadchi houwa li ghadi y-khalli "Shared with you", "5 members" w ikhfi z-zorran dyal edit.
+
+**Achno tbddel (f `backend/apps/playlists/`, bla migration)**
+- **Lista**: l-owner lowl, mn ba3d l-editors, mn ba3d l-viewers (l-9dam lowl f nfs r-role). Kol wa7d kay-chouf l-playlist y9der y9raha (public wla member); playlist private li ma-kaychoufha ch = 404.
+- **Role**: l-creator ghir (`EDITOR` wla `VIEWER`; `OWNER` = 400). L-owner role dyalo **ma-kay-tbddl ch**. Ila ma-howa ch member = 404.
+- **7yed**: l-creator y9der y-7yed ay wa7d; **member y9der y-7yed rasso** (kay-khrj: *You left the playlist.*); lokhrin 403. L-owner **ma-kay-t-7yd ch** (400). Jawab 200 b message (b7al 7yd ghnia).
+- **Invite**: ila 3awdti t-invity l-owner, kan `update_or_create` kay-ktb `EDITOR` 3la star dyalo (3eyb); daba 400 (*The owner is already in the playlist.*).
+- `my_role`: `OWNER` / `EDITOR` / `VIEWER` / **`null`** (playlist public li ghir kat-chofha: mchi viewer) w `members_count` (m3a l-owner). Joj mn dalla wa7da `playlist_roles()`: l-creator **dima OWNER** (7ta ila ma-3ndo ch star, b7al playlist mn l-shell), b7al `validate_playlist_access`. Chi `GET` ma-kaykteb walou.
+- **Tests**: **151** f l-backend (men 115): 36 jdad. **29 mn l-33 lowlin kay-fshlo** 3la l-code l-9dim. **Kssra**: 19 jdad, kolhom tfshlo (wa7da fatet lowla: l-serializer bla request, w 3titha test).
+- Jrrabtha 3la backend 7a9i9i (**28 mn 28**): playlist l-seed: *Bob Dylan* OWNER, *Alice Wonder* EDITOR; playlist jdida: 1 member, mn ba3d alice t-invity bob (2), bob VIEWER → EDITOR; bob ma-y9der ybddl role dyalo wla y-7yd l-owner (403), 7ta wa7d ma-y9der y-7yd l-owner (400); alice kat-7yd bob, w bob kay-khrj b rasso; mn ba3d ma-khrj, playlist private = 404; f playlist b license: viewer 403, editor 201, mn ba3d ma-t-7yd 403; Swagger fih l-calls w l-fields.
+
+**Kifach tchecki**: `make test` (151 OK); f Swagger (`/api/docs/`) b token dyal bob (owner dyal playlist l-seed): `GET /api/playlists/<id>/members/` → *Bob Dylan* OWNER, *Alice Wonder* EDITOR.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2866,7 +2884,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `789016b` | 4.18 Invite friends |
 | `ca000af` | 4.19 Live room plays |
 | `3ccce0c` | 4.20 Phase 4 check |
-| (had l-commit) | 5.1 Playlist tracks list |
+| `1ae05c6` | 5.1 Playlist tracks list |
+| (had l-commit) | 5.2 Playlist members |
 
 ---
 

@@ -1,5 +1,7 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import Playlist, PlaylistMember, PlaylistTrack
+from .services import playlist_roles
 
 class PlaylistTrackSerializer(serializers.ModelSerializer):
     class Meta:
@@ -22,15 +24,37 @@ class PlaylistSerializer(serializers.ModelSerializer):
     creator_name = serializers.CharField(source='creator.display_name', read_only=True)
     tracks_count = serializers.IntegerField(source='tracks.count', read_only=True)
     tracks = PlaylistTrackSerializer(many=True, read_only=True)
+    my_role = serializers.SerializerMethodField()
+    members_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Playlist
         fields = [
             'id', 'title', 'description', 'creator', 'creator_name',
             'is_public', 'requires_license', 'version', 'tracks_count',
+            'my_role', 'members_count',
             'tracks', 'created_at', 'updated_at'
         ]
         read_only_fields = ['creator', 'version', 'created_at', 'updated_at']
+
+    def _roles(self, playlist):
+        # One query for both fields of one playlist.
+        if not hasattr(playlist, '_roles_cache'):
+            playlist._roles_cache = playlist_roles(playlist)
+        return playlist._roles_cache
+
+    @extend_schema_field({'type': 'string', 'enum': ['OWNER', 'EDITOR', 'VIEWER'], 'nullable': True})
+    def get_my_role(self, playlist):
+        """The role of the user who asks: OWNER, EDITOR, VIEWER, or null (not a member: a public playlist that they only see)."""
+        request = self.context.get('request')
+        if request is None or not request.user.is_authenticated:
+            return None
+        return self._roles(playlist).get(request.user.id)
+
+    @extend_schema_field(serializers.IntegerField())
+    def get_members_count(self, playlist):
+        """How many people are in the playlist, the owner included."""
+        return len(self._roles(playlist))
 
 class AddTrackSerializer(serializers.Serializer):
     # The limits are the ones of the columns of `PlaylistTrack` (gap G24): a longer text
@@ -51,3 +75,7 @@ class ReorderTrackSerializer(serializers.Serializer):
 class InviteMemberSerializer(serializers.Serializer):
     user_id = serializers.UUIDField()
     role = serializers.ChoiceField(choices=['EDITOR', 'VIEWER'], default='EDITOR')
+
+class ChangeRoleSerializer(serializers.Serializer):
+    # OWNER is not a role that can be given: the owner is the creator.
+    role = serializers.ChoiceField(choices=['EDITOR', 'VIEWER'])

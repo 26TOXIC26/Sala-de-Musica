@@ -4,12 +4,12 @@ from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Max
 from django.contrib.auth import get_user_model
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 from .models import Playlist, PlaylistMember, PlaylistTrack
 from .serializers import (
-    PlaylistSerializer, PlaylistTrackSerializer,
+    PlaylistSerializer, PlaylistTrackSerializer, PlaylistMemberSerializer,
     AddTrackSerializer, ReorderTrackSerializer,
-    InviteMemberSerializer
+    InviteMemberSerializer, ChangeRoleSerializer
 )
 from .services import (
     validate_playlist_access, reorder_playlist_track_atomic,
@@ -30,9 +30,19 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         playlist = serializer.save(creator=self.request.user)
         PlaylistMember.objects.create(playlist=playlist, user=self.request.user, role='OWNER')
 
-    @action(detail=True, methods=['post'])
+    @extend_schema(methods=['GET'], responses={200: PlaylistMemberSerializer(many=True)})
+    @extend_schema(methods=['POST'], request=InviteMemberSerializer, responses={200: OpenApiResponse(description='The person is in the playlist with that role.')})
+    @action(detail=True, methods=['get', 'post'])
     def members(self, request, pk=None):
+        """
+        `GET`: who is in the playlist (the owner first, then the editors, then the viewers),
+        for anybody who can see the playlist. `POST`: invite somebody (or change their role
+        with the same call), for the creator only.
+        """
         playlist = self.get_object()
+        if request.method == 'GET':
+            return Response(self._members_of(playlist))
+
         if playlist.creator != request.user:
             return Response({'error': 'Only the playlist creator can invite members.'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -41,12 +51,65 @@ class PlaylistViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         target_user = get_object_or_404(User, id=serializer.validated_data['user_id'])
+        if target_user.id == playlist.creator_id:
+            # `update_or_create` would write EDITOR or VIEWER on the row of the owner.
+            return Response({'error': 'The owner is already in the playlist.'}, status=status.HTTP_400_BAD_REQUEST)
         member, _ = PlaylistMember.objects.update_or_create(
             playlist=playlist,
             user=target_user,
             defaults={'role': serializer.validated_data['role']}
         )
         return Response({'message': f'{target_user.display_name} added to playlist with role {member.role}.'})
+
+    @extend_schema(methods=['PATCH'], request=ChangeRoleSerializer, responses={200: PlaylistMemberSerializer})
+    @extend_schema(methods=['DELETE'], responses={200: OpenApiResponse(description='The member is out of the playlist.')})
+    @action(detail=True, methods=['patch', 'delete'], url_path=r'members/(?P<user_id>[0-9a-fA-F-]{36})', url_name='member')
+    def member(self, request, pk=None, user_id=None):
+        """
+        One member of the playlist. `PATCH {role}`: change the role to EDITOR or VIEWER (the
+        creator only). `DELETE`: remove the member (the creator can remove anybody, and a
+        member can remove themselves: they leave). The owner can be neither changed nor
+        removed.
+        """
+        playlist = self.get_object()
+        is_creator = playlist.creator == request.user
+        target_is_owner = str(playlist.creator_id) == str(user_id).lower()
+
+        if request.method == 'PATCH':
+            if not is_creator:
+                return Response({'error': 'Only the playlist creator can change roles.'}, status=status.HTTP_403_FORBIDDEN)
+            serializer = ChangeRoleSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            if target_is_owner:
+                return Response({'error': 'The role of the owner cannot be changed.'}, status=status.HTTP_400_BAD_REQUEST)
+            member = get_object_or_404(PlaylistMember, playlist=playlist, user_id=user_id)
+            member.role = serializer.validated_data['role']
+            member.save(update_fields=['role'])
+            return Response(PlaylistMemberSerializer(member).data)
+
+        leaving = str(request.user.id) == str(user_id).lower()
+        if not is_creator and not leaving:
+            return Response({'error': 'Only the playlist creator can remove other members.'}, status=status.HTTP_403_FORBIDDEN)
+        if target_is_owner:
+            return Response({'error': 'The owner cannot be removed from the playlist.'}, status=status.HTTP_400_BAD_REQUEST)
+        member = get_object_or_404(PlaylistMember, playlist=playlist, user_id=user_id)
+        name = member.user.display_name
+        member.delete()
+        return Response({'message': 'You left the playlist.' if leaving else f'{name} removed from the playlist.'})
+
+    def _members_of(self, playlist):
+        """The members for the list: the owner first, then the editors, then the viewers (the oldest first)."""
+        rows = list(playlist.members.select_related('user'))
+        for row in rows:
+            if row.user_id == playlist.creator_id:
+                row.role = 'OWNER'
+        if all(row.user_id != playlist.creator_id for row in rows):
+            # No row for the creator (see `playlist_roles`): the list shows them anyway.
+            rows.append(PlaylistMember(id=None, playlist=playlist, user=playlist.creator, role='OWNER', joined_at=playlist.created_at))
+        rank = {'OWNER': 0, 'EDITOR': 1, 'VIEWER': 2}
+        rows.sort(key=lambda row: (rank.get(row.role, 3), row.joined_at))
+        return PlaylistMemberSerializer(rows, many=True).data
 
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class AddTrackToPlaylistView(views.APIView):

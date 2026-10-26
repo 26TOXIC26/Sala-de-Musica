@@ -333,6 +333,321 @@ class PlaylistTrackLongTextTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
 
 
+class PlaylistMembersTests(TestCase):
+    """Gap G9 (mini phase 5.2): the members of a playlist could only be added. Now they can be
+    listed (`GET .../members/`), their role changed (`PATCH .../members/{user_id}/`) and they
+    can be removed (`DELETE .../members/{user_id}/`); the playlist says `my_role` and
+    `members_count`."""
+
+    def setUp(self):
+        self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True)
+        self.editor = User.objects.create_user(email='editor@42.fr', password='Password123!', display_name='Editor', is_email_verified=True)
+        self.viewer = User.objects.create_user(email='viewer@42.fr', password='Password123!', display_name='Viewer', is_email_verified=True)
+        self.stranger = User.objects.create_user(email='stranger@42.fr', password='Password123!', display_name='Stranger', is_email_verified=True)
+        self.playlist = Playlist.objects.create(title='Shared Set', creator=self.owner, is_public=True)
+        # The viewer joined before the editor: the list is by role, then by time.
+        PlaylistMember.objects.create(playlist=self.playlist, user=self.owner, role='OWNER')
+        PlaylistMember.objects.create(playlist=self.playlist, user=self.viewer, role='VIEWER')
+        PlaylistMember.objects.create(playlist=self.playlist, user=self.editor, role='EDITOR')
+        self.private = Playlist.objects.create(title='Private Set', creator=self.owner, is_public=False)
+        PlaylistMember.objects.create(playlist=self.private, user=self.owner, role='OWNER')
+        PlaylistMember.objects.create(playlist=self.private, user=self.editor, role='EDITOR')
+
+    def client_of(self, user=None):
+        client = APIClient()
+        if user is not None:
+            client.force_authenticate(user=user)
+        return client
+
+    def members_url(self, playlist=None):
+        return f'/api/playlists/{(playlist or self.playlist).id}/members/'
+
+    def member_url(self, user, playlist=None):
+        return f'/api/playlists/{(playlist or self.playlist).id}/members/{user.id}/'
+
+    def role_of(self, user, playlist=None):
+        row = PlaylistMember.objects.filter(playlist=playlist or self.playlist, user=user).first()
+        return row.role if row else None
+
+    # ---- the list
+
+    def test_the_list_has_the_owner_first_then_the_editors_then_the_viewers(self):
+        res = self.client_of(self.owner).get(self.members_url())
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual([(m['user_name'], m['role']) for m in res.data], [('Owner', 'OWNER'), ('Editor', 'EDITOR'), ('Viewer', 'VIEWER')])
+
+    def test_members_with_the_same_role_are_listed_oldest_first(self):
+        second_editor = User.objects.create_user(email='editor2@42.fr', password='Password123!', display_name='Second Editor', is_email_verified=True)
+        PlaylistMember.objects.create(playlist=self.playlist, user=second_editor, role='EDITOR')
+
+        res = self.client_of(self.owner).get(self.members_url())
+
+        self.assertEqual([m['user_name'] for m in res.data], ['Owner', 'Editor', 'Second Editor', 'Viewer'])
+
+    def test_an_id_written_in_capital_letters_is_the_same_user(self):
+        shout = lambda user: f'/api/playlists/{self.playlist.id}/members/{str(user.id).upper()}/'
+
+        change = self.client_of(self.owner).patch(shout(self.owner), {'role': 'VIEWER'})
+        remove = self.client_of(self.owner).delete(shout(self.owner))
+        leave = self.client_of(self.viewer).delete(shout(self.viewer))
+
+        self.assertEqual(change.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(remove.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(leave.status_code, status.HTTP_200_OK)
+        self.assertEqual(leave.data['message'], 'You left the playlist.')
+
+    def test_a_row_has_the_fields_of_a_member(self):
+        res = self.client_of(self.owner).get(self.members_url())
+
+        self.assertEqual(set(res.data[0].keys()), {'id', 'user', 'user_name', 'user_avatar', 'role', 'joined_at'})
+        self.assertEqual(str(res.data[0]['user']), str(self.owner.id))
+
+    def test_a_member_with_a_picture_shows_it_and_one_without_shows_null(self):
+        self.editor.avatar_url = 'https://example.com/editor.png'
+        self.editor.save(update_fields=['avatar_url'])
+
+        res = self.client_of(self.owner).get(self.members_url())
+
+        pictures = {m['user_name']: m['user_avatar'] for m in res.data}
+        self.assertEqual(pictures['Editor'], 'https://example.com/editor.png')
+        self.assertIsNone(pictures['Owner'])
+
+    def test_the_creator_is_in_the_list_even_with_no_row(self):
+        lonely = Playlist.objects.create(title='Made in the shell', creator=self.owner, is_public=True)
+        PlaylistMember.objects.create(playlist=lonely, user=self.editor, role='EDITOR')
+
+        res = self.client_of(self.owner).get(self.members_url(lonely))
+
+        self.assertEqual([(m['user_name'], m['role']) for m in res.data], [('Owner', 'OWNER'), ('Editor', 'EDITOR')])
+        self.assertIsNone(res.data[0]['id'])
+        self.assertEqual(PlaylistMember.objects.filter(playlist=lonely).count(), 1, 'a GET writes nothing')
+
+    def test_a_row_of_the_creator_that_says_another_role_is_shown_as_owner(self):
+        PlaylistMember.objects.filter(playlist=self.playlist, user=self.owner).update(role='EDITOR')
+
+        res = self.client_of(self.owner).get(self.members_url())
+
+        self.assertEqual(res.data[0]['role'], 'OWNER')
+        self.assertEqual(len(res.data), 3)
+
+    def test_anybody_who_can_see_the_playlist_can_list_its_members(self):
+        for user in (self.stranger, self.viewer, self.editor):
+            self.assertEqual(self.client_of(user).get(self.members_url()).status_code, status.HTTP_200_OK, user.email)
+
+    def test_a_stranger_gets_a_404_for_the_members_of_a_private_playlist(self):
+        res = self.client_of(self.stranger).get(self.members_url(self.private))
+
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client_of(self.editor).get(self.members_url(self.private)).status_code, status.HTTP_200_OK)
+
+    def test_the_list_needs_a_login_and_a_playlist_that_exists(self):
+        self.assertEqual(self.client_of().get(self.members_url()).status_code, status.HTTP_401_UNAUTHORIZED)
+        res = self.client_of(self.owner).get('/api/playlists/6a2f41a3-c0f3-4e8f-9d3a-1f4f2f8f2a11/members/')
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    # ---- the invitation (the POST that was already there)
+
+    def test_the_owner_cannot_be_invited_again_and_keeps_the_role_owner(self):
+        res = self.client_of(self.owner).post(self.members_url(), {'user_id': str(self.owner.id), 'role': 'VIEWER'})
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['error'], 'The owner is already in the playlist.')
+        self.assertEqual(self.role_of(self.owner), 'OWNER')
+
+    def test_an_invitation_still_adds_a_member_and_a_guest_cannot_invite(self):
+        ok = self.client_of(self.owner).post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'VIEWER'})
+        no = self.client_of(self.editor).post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'EDITOR'})
+
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.role_of(self.stranger), 'VIEWER')
+        self.assertEqual(no.status_code, status.HTTP_403_FORBIDDEN)
+
+    # ---- change a role
+
+    def test_the_owner_changes_a_role_and_gets_the_member_back(self):
+        res = self.client_of(self.owner).patch(self.member_url(self.editor), {'role': 'VIEWER'})
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual((str(res.data['user']), res.data['role']), (str(self.editor.id), 'VIEWER'))
+        self.assertEqual(self.role_of(self.editor), 'VIEWER')
+        self.client_of(self.owner).patch(self.member_url(self.editor), {'role': 'EDITOR'})
+        self.assertEqual(self.role_of(self.editor), 'EDITOR')
+
+    def test_only_the_owner_can_change_a_role(self):
+        for user in (self.editor, self.viewer, self.stranger):
+            res = self.client_of(user).patch(self.member_url(self.viewer), {'role': 'EDITOR'})
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, user.email)
+            self.assertEqual(res.data['error'], 'Only the playlist creator can change roles.')
+        self.assertEqual(self.role_of(self.viewer), 'VIEWER')
+
+    def test_a_role_that_is_not_editor_or_viewer_is_a_400(self):
+        for body in ({'role': 'OWNER'}, {'role': 'ADMIN'}, {}):
+            res = self.client_of(self.owner).patch(self.member_url(self.editor), body)
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, body)
+        self.assertEqual(self.role_of(self.editor), 'EDITOR')
+
+    def test_the_role_of_the_owner_cannot_be_changed(self):
+        res = self.client_of(self.owner).patch(self.member_url(self.owner), {'role': 'VIEWER'})
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['error'], 'The role of the owner cannot be changed.')
+        self.assertEqual(self.role_of(self.owner), 'OWNER')
+
+    def test_the_role_of_somebody_who_is_not_a_member_is_a_404(self):
+        res = self.client_of(self.owner).patch(self.member_url(self.stranger), {'role': 'VIEWER'})
+
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertIsNone(self.role_of(self.stranger))
+
+    def test_a_viewer_who_becomes_editor_can_edit_a_licensed_playlist(self):
+        licensed = Playlist.objects.create(title='Licensed', creator=self.owner, is_public=True, requires_license=True)
+        PlaylistMember.objects.create(playlist=licensed, user=self.owner, role='OWNER')
+        PlaylistMember.objects.create(playlist=licensed, user=self.viewer, role='VIEWER')
+        add = lambda: self.client_of(self.viewer).post(f'/api/playlists/{licensed.id}/tracks/', {'track_id': 'x', 'title': 'X', 'artist': 'Y'})
+        self.assertEqual(add().status_code, status.HTTP_403_FORBIDDEN)
+        self.client_of(self.owner).patch(self.member_url(self.viewer, licensed), {'role': 'EDITOR'})
+        self.assertEqual(add().status_code, status.HTTP_201_CREATED)
+
+    # ---- remove a member
+
+    def test_the_owner_removes_a_member(self):
+        res = self.client_of(self.owner).delete(self.member_url(self.editor))
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['message'], 'Editor removed from the playlist.')
+        self.assertIsNone(self.role_of(self.editor))
+        names = [m['user_name'] for m in self.client_of(self.owner).get(self.members_url()).data]
+        self.assertEqual(names, ['Owner', 'Viewer'])
+
+    def test_a_member_can_leave(self):
+        res = self.client_of(self.viewer).delete(self.member_url(self.viewer))
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['message'], 'You left the playlist.')
+        self.assertIsNone(self.role_of(self.viewer))
+
+    def test_somebody_who_left_a_private_playlist_cannot_see_it_any_more(self):
+        self.client_of(self.editor).delete(self.member_url(self.editor, self.private))
+
+        self.assertEqual(self.client_of(self.editor).get(f'/api/playlists/{self.private.id}/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client_of(self.editor).get(f'/api/playlists/{self.private.id}/tracks/').status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_a_member_cannot_remove_another_member_and_a_stranger_cannot_either(self):
+        for user in (self.editor, self.stranger):
+            res = self.client_of(user).delete(self.member_url(self.viewer))
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, user.email)
+            self.assertEqual(res.data['error'], 'Only the playlist creator can remove other members.')
+        self.assertEqual(self.role_of(self.viewer), 'VIEWER')
+
+    def test_a_stranger_cannot_even_see_a_private_playlist_to_remove_from_it(self):
+        res = self.client_of(self.stranger).delete(self.member_url(self.editor, self.private))
+
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.role_of(self.editor, self.private), 'EDITOR')
+
+    def test_the_owner_cannot_be_removed_not_even_by_the_owner(self):
+        res = self.client_of(self.owner).delete(self.member_url(self.owner))
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['error'], 'The owner cannot be removed from the playlist.')
+        self.assertEqual(self.role_of(self.owner), 'OWNER')
+
+    def test_removing_somebody_who_is_not_a_member_is_a_404(self):
+        res = self.client_of(self.owner).delete(self.member_url(self.stranger))
+
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_a_removed_editor_cannot_edit_a_licensed_playlist_any_more(self):
+        licensed = Playlist.objects.create(title='Licensed', creator=self.owner, is_public=True, requires_license=True)
+        PlaylistMember.objects.create(playlist=licensed, user=self.owner, role='OWNER')
+        PlaylistMember.objects.create(playlist=licensed, user=self.editor, role='EDITOR')
+        add = lambda: self.client_of(self.editor).post(f'/api/playlists/{licensed.id}/tracks/', {'track_id': 'x', 'title': 'X', 'artist': 'Y'})
+        self.assertEqual(add().status_code, status.HTTP_201_CREATED)
+
+        self.client_of(self.owner).delete(self.member_url(self.editor, licensed))
+
+        self.assertEqual(add().status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_the_address_of_a_member_needs_a_login_and_a_user_id_that_looks_like_one(self):
+        self.assertEqual(self.client_of().delete(self.member_url(self.editor)).status_code, status.HTTP_401_UNAUTHORIZED)
+        res = self.client_of(self.owner).delete(f'/api/playlists/{self.playlist.id}/members/not-an-id/')
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_other_methods_on_a_member_are_refused(self):
+        for method in ('get', 'post', 'put'):
+            res = getattr(self.client_of(self.owner), method)(self.member_url(self.editor))
+            self.assertEqual(res.status_code, status.HTTP_405_METHOD_NOT_ALLOWED, method)
+
+    # ---- my_role and members_count
+
+    def test_each_user_sees_their_own_role_in_the_list_of_playlists(self):
+        expected = {self.owner: 'OWNER', self.editor: 'EDITOR', self.viewer: 'VIEWER', self.stranger: None}
+        for user, role in expected.items():
+            res = self.client_of(user).get('/api/playlists/')
+            row = next(p for p in res.data if p['id'] == str(self.playlist.id))
+            self.assertEqual(row['my_role'], role, user.email)
+            self.assertEqual(row['members_count'], 3, user.email)
+
+    def test_the_detail_and_the_update_say_it_too(self):
+        detail = self.client_of(self.editor).get(f'/api/playlists/{self.playlist.id}/')
+        self.assertEqual((detail.data['my_role'], detail.data['members_count']), ('EDITOR', 3))
+
+    def test_a_new_playlist_has_one_member_and_the_creator_is_the_owner(self):
+        res = self.client_of(self.stranger).post('/api/playlists/', {'title': 'Brand new', 'is_public': True})
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual((res.data['my_role'], res.data['members_count']), ('OWNER', 1))
+
+    def test_a_creator_with_no_row_is_the_owner_and_is_counted(self):
+        lonely = Playlist.objects.create(title='Made in the shell', creator=self.owner, is_public=True)
+        PlaylistMember.objects.create(playlist=lonely, user=self.editor, role='EDITOR')
+
+        row = next(p for p in self.client_of(self.owner).get('/api/playlists/').data if p['id'] == str(lonely.id))
+
+        self.assertEqual((row['my_role'], row['members_count']), ('OWNER', 2))
+
+    def test_the_count_follows_an_invitation_and_a_removal(self):
+        owner = self.client_of(self.owner)
+        count = lambda: owner.get(f'/api/playlists/{self.playlist.id}/').data['members_count']
+        self.assertEqual(count(), 3)
+
+        owner.post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'VIEWER'})
+        self.assertEqual(count(), 4)
+        owner.delete(self.member_url(self.stranger))
+        self.assertEqual(count(), 3)
+
+    def test_the_serializer_used_without_a_request_has_no_role_but_has_the_count(self):
+        from apps.playlists.serializers import PlaylistSerializer
+
+        data = PlaylistSerializer(self.playlist).data
+
+        self.assertIsNone(data['my_role'])
+        self.assertEqual(data['members_count'], 3)
+
+    def test_a_playlist_that_nobody_joined_counts_only_its_creator(self):
+        alone = Playlist.objects.create(title='Alone', creator=self.owner, is_public=True)
+
+        row = next(p for p in self.client_of(self.owner).get('/api/playlists/').data if p['id'] == str(alone.id))
+
+        self.assertEqual(row['members_count'], 1)
+
+    # ---- Swagger
+
+    def test_swagger_shows_the_new_calls_and_fields(self):
+        schema = self.client_of(self.owner).get('/api/schema/?format=json').data
+
+        members = schema['paths']['/api/playlists/{id}/members/']
+        self.assertIn('get', members)
+        self.assertIn('post', members)
+        member = schema['paths']['/api/playlists/{id}/members/{user_id}/']
+        self.assertIn('patch', member)
+        self.assertIn('delete', member)
+        fields = schema['components']['schemas']['Playlist']['properties']
+        self.assertIn('my_role', fields)
+        self.assertIn('members_count', fields)
+
+
 class ModelsAndMigrationsAgreeTests(TestCase):
     """The columns of the tests come from the migrations, so a model that was changed
     without a migration (for example `max_length=1000` written in `models.py` only) would
@@ -341,4 +656,3 @@ class ModelsAndMigrationsAgreeTests(TestCase):
     def test_no_model_of_events_or_playlists_is_waiting_for_a_migration(self):
         # `check=True` makes `makemigrations` exit with an error when it has something to do.
         call_command('makemigrations', 'events', 'playlists', check=True, dry_run=True, verbosity=0)
-
