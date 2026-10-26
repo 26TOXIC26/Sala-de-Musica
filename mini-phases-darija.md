@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.3)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -92,7 +92,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.20 | Phase 4 check | `3ccce0c` | 3605 (w 95 f backend) |
 | 5.1 | [BACKEND] Playlist tracks list (G8) | `1ae05c6` | 3605 (w 115 f backend) |
 | 5.2 | [BACKEND] Playlist members (G9) | `f258b9b` | 3605 (w 151 f backend) |
-| 5.3 | [BACKEND] Tracks added_by_name (G10) | «5.3 Tracks added_by_name» (chof `git log`) | 3605 (w 172 f backend) |
+| 5.3 | [BACKEND] Tracks added_by_name (G10) | `92258fb` | 3605 (w 172 f backend) |
+| 5.4 | Library look (top) | «5.4 Library look top» (chof `git log`) | 3676 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2812,6 +2813,24 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.4: Library, l-look dyal foq (title, tabs, w card)
+
+**Chno bghina**: tab *Playlists* kant page khawia. Daba katban b look dyal Figma `1:2093` (l-foq): l-header, *Crate Library* m3a l-button *New Playlist*, l-tabs, w l-card dyal l-playlist li t-bddlat lakhra (*Late Night Synthesis*).
+
+**Achno tzad (f `mobile/lib/features/playlists/`)**
+- `LibraryIntro` (title + sater tht-ha + `NewPlaylistButton`), `LibraryTabs` (kat-scrolli 3la l-janb, tab m-fet7a = cyan m3a khat dyal 2), `LibrarySectionHeading` (icon + klam kbir), `PlaylistCollage` (80x80: 4 covers f carré, ila ma-kaynch cover kayban l-note), `RecentlyEditedCard` (350x228: collage, title m3a l-cadenas, l-bar, w joj buttons *Edit Tracks* / *Play Crate*) w `playlists_page.dart` jdida.
+- 6 icons jdad w 4 swar sghar (`library_collage_1..4`).
+- **Data fake** (`library_sample.dart`): 5.6 ghadi t-ldi l-playlists l-7a9i9ia. L-tabs kay-tbddlo l-cyan ghir; l-buttons ma-kay-dirou walou (7ta 5.7, 5.10, 5.14).
+- **Ma-rsmnach** li ma-3ndo-ch l-backend: *Live Session*, l-wjouh w *+2 tuning*; *Synced 2m ago* wlla *Edited 2m ago* w *& ACTIVE SYNC* tħyed.
+- **Tests**: **3676** (men 3605): 71 jdad. Tbddlo joj tests 9dam dyal route li kano kay-golo "Playlists ma-kat-3ayet 3la walou" (daba kat-3ayet 3la `users/me/` 3la 9bl s-soura).
+- **Kssra**: 209 mn kssra; 164 tfshlo mn lowl, 27 kano 3youb f tests w tzado lihom tests (w tfshlo), w 18 ma-kay-tbddlo walou f l-ecran.
+- **3youb li l9ina**: tile dyal collage kan 0 f l-3ali wst-ma l-soura kat-tchargea (tests l9at-ha); joj buttons jdad ma-kan-ch lihom `tap` l screen reader (tsla7); l-4 swar lowlin kano ghalta (Chrome l9ahom: l-far9 mn 25.95 wlla 1.25). W **`EventButton` (4.5) 3ndo nfs l-3eyb** (ma-tsla7ch daba: m-ktoub f plan.md).
+- Chrome 7a9i9i + backend 7a9i9i (**35 mn 35**): kol 7aja f blastha dyal Figma, l-far9 m3a s-soura 5.08 / 1.25 / 9.72 / 2.35 mn 255, tab kat-tbddl, l-bottom bar kat-khdem, w l-audit log fih ghir `auth/me` w `users/me`.
+
+**Kifach tchecki**: `make mobile-run-phone` (wlla Chrome), tab *Playlists*: ghadi tchouf *Crate Library*, l-tabs (jrr-hom 3la l-janb), w l-card.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2902,7 +2921,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `3ccce0c` | 4.20 Phase 4 check |
 | `1ae05c6` | 5.1 Playlist tracks list |
 | `f258b9b` | 5.2 Playlist members |
-| (had l-commit) | 5.3 Tracks added_by_name |
+| `92258fb` | 5.3 Tracks added_by_name |
+| (had l-commit) | 5.4 Library look top |
 
 ---
 

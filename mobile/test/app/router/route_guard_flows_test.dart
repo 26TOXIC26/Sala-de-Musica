@@ -217,16 +217,25 @@ void main() {
 
       expect(find.byType(PlaylistsPage), findsOneWidget);
       expect(_address(router), AppRoutes.playlists);
-      // The login was checked first, here too. (Playlists makes no call of its own: the
-      // page of Events loads the picture of the user.)
-      expect(adapter.requests.single.path, 'auth/me/');
+      // The login was checked first, here too; then the picture of the user in the
+      // header (the Library has no call of its own yet: 5.6 adds them).
+      expect(adapter.requests.map((request) => request.path), [
+        'auth/me/',
+        'users/me/',
+      ]);
     });
 
     testWidgets('sees the splash page while the backend has not answered', (
       tester,
     ) async {
       final answer = Completer<ResponseBody>();
-      final adapter = FakeHttpAdapter((options) => answer.future);
+      // The first call (the login check) waits; the picture of the user in the header
+      // is answered at once.
+      final adapter = FakeHttpAdapter(
+        (options) => options.path == 'auth/me/'
+            ? answer.future
+            : Future.value(jsonAnswer('{"id": "a3b3"}', 200)),
+      );
       final router = await pumpApp(
         tester,
         location: AppRoutes.playlists,
