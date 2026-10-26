@@ -1,11 +1,15 @@
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/features/events/event_cover_placeholder.dart';
+import 'package:app/features/playlists/create_playlist_prompt.dart';
 import 'package:app/features/playlists/library_intro.dart';
 import 'package:app/features/playlists/library_tabs.dart';
+import 'package:app/features/playlists/library_view_all.dart';
 import 'package:app/features/playlists/new_playlist_button.dart';
+import 'package:app/features/playlists/playlist_grid_card.dart';
 import 'package:app/features/playlists/playlists_page.dart';
 import 'package:app/features/playlists/recently_edited_card.dart';
+import 'package:app/features/playlists/shared_playlist_card.dart';
 import 'package:app/features/profile/my_avatar.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_header.dart';
@@ -135,6 +139,154 @@ void main() {
     });
   });
 
+  group('the sections under the first card (mini phase 5.5)', () {
+    testWidgets('YOUR PLAYLISTS: the heading is 24 under the first card; View '
+        'all (10) is at the right edge', (tester) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      final heading = tester.getRect(find.text('YOUR PLAYLISTS'));
+      expect(heading.left, 20);
+      expect(heading.top, 478);
+      expect(heading.height, 20);
+      final link = tester.getRect(find.byType(LibraryViewAll));
+      expect(link.right, 370);
+      expect(link.center.dy, closeTo(488, 0.001));
+      expect(find.text('View all (10)'), findsOneWidget);
+    });
+
+    testWidgets('the grid: two cards of 171, 8 apart, 8 under the heading, '
+        'each as high as its content', (tester) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      final cards = find.byType(PlaylistGridCard);
+      expect(cards, findsNWidgets(2));
+      expect(
+        tester.getRect(cards.at(0)),
+        const Rect.fromLTWH(20, 506, 171, 239),
+      );
+      expect(
+        tester.getRect(cards.at(1)),
+        const Rect.fromLTWH(199, 506, 171, 259),
+      );
+      expect(find.text('Morning Pour Over'), findsOneWidget);
+      expect(find.text('Deep Focus & Minimal Synths'), findsOneWidget);
+      expect(find.text('Private'), findsOneWidget);
+      expect(find.text('Public'), findsOneWidget);
+      expect(find.text('Acoustic · Solo'), findsOneWidget);
+      expect(find.text('Modular Ambient'), findsOneWidget);
+      expect(find.text('42 tracks · 2h 10m'), findsOneWidget);
+      expect(find.text('65 tracks · 3h 48m'), findsOneWidget);
+    });
+
+    testWidgets('no pill with the likes: the backend has no likes', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      expect(find.text('128'), findsNothing);
+      expect(iconNamed('heart_17.svg'), findsNothing);
+    });
+
+    testWidgets('SHARED WITH YOU: 24 under the grid, with a green icon of 15; '
+        '3 crates at the right edge', (tester) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      final heading = tester.getRect(find.text('SHARED WITH YOU'));
+      expect(heading.top, 789);
+      expect(heading.height, 20);
+      final icon = tester.getRect(iconNamed('users_15.svg'));
+      expect(icon.left, 20);
+      expectSize(tester, iconNamed('users_15.svg'), 15, 15);
+      expect(heading.left - icon.right, closeTo(4, 0.001));
+      expect(
+        iconColor(tester, 'users_15.svg'),
+        const ColorFilter.mode(AppColors.statusSuccess, BlendMode.srcIn),
+      );
+      final count = tester.getRect(find.text('3 crates'));
+      expect(count.right, 370);
+      expect(count.height, 16);
+      final style = styleOf(tester, '3 crates');
+      expect(style.color, AppColors.textSoft);
+      expect(style.fontSize, 12);
+      expect(style.fontWeight, FontWeight.w500);
+      expect(style.height, closeTo(16 / 12, 0.0001));
+      expect(style.letterSpacing, 0.24);
+    });
+
+    testWidgets('the wide card is 350 x 135, 8 under its heading', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      expect(
+        tester.getRect(find.byType(SharedPlaylistCard)),
+        const Rect.fromLTWH(20, 817, 350, 135),
+      );
+      expect(find.text('Brooklyn Loft Crate'), findsOneWidget);
+      expect(find.text('Everyone can edit'), findsOneWidget);
+      expect(find.text('54 tracks · 3h 12m'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Curated by Julian K. · 3 collaborators',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nothing about offline: the backend cannot download', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      expect(find.textContaining('offline'), findsNothing);
+    });
+
+    testWidgets('the card that asks for a playlist is 24 under, 350 x 236', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      expect(
+        tester.getRect(find.byType(CreatePlaylistPrompt)),
+        const Rect.fromLTWH(20, 976, 350, 236),
+      );
+      expect(find.text('Start a collaborative crate'), findsOneWidget);
+      expect(find.text('Create Playlist'), findsOneWidget);
+    });
+
+    testWidgets('the icon of RECENTLY EDITED is the light blue of the file, '
+        'not the main cyan', (tester) async {
+      await _open(tester);
+
+      expect(
+        iconColor(tester, 'laptop_check_17.svg'),
+        const ColorFilter.mode(AppColors.statusWarning, BlendMode.srcIn),
+      );
+    });
+
+    testWidgets('the new buttons and cards can be tapped and do nothing yet', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(390, 1300));
+
+      for (final target in [
+        find.text('View all (10)'),
+        find.text('Morning Pour Over'),
+        iconNamed('play_9.svg').first,
+        find.text('Brooklyn Loft Crate'),
+        iconNamed('dots_13.svg'),
+        find.text('Create Playlist'),
+      ]) {
+        await tester.tap(target);
+        await tester.pump();
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(PlaylistsPage), findsOneWidget);
+    });
+  });
+
   group('the pictures', () {
     testWidgets('the 4 pictures of the collage are loaded: no music note in '
         'the card', (tester) async {
@@ -155,6 +307,32 @@ void main() {
         find.descendant(of: card, matching: find.byType(EventCoverPlaceholder)),
         findsNothing,
       );
+    });
+
+    testWidgets('the 2 covers of the grid and the picture of the wide card '
+        'are loaded: no music note on the page', (tester) async {
+      await _open(tester, size: const Size(390, 1300));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.descendant(
+          of: find.byType(PlaylistGridCard),
+          matching: find.byType(Image),
+        ),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SharedPlaylistCard),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(EventCoverPlaceholder), findsNothing);
     });
   });
 
@@ -253,16 +431,16 @@ void main() {
       expect(tester.getTopLeft(find.text('Crate Library')).dy, lessThan(80));
     });
 
-    testWidgets('at the end of the page there are 24 pixels between the card '
-        'and the bottom bar', (tester) async {
+    testWidgets('at the end of the page there are 24 pixels between the last '
+        'card and the bottom bar', (tester) async {
       await _open(tester, size: const Size(390, 300));
       final bar = tester.getRect(find.byType(AppBottomBar));
 
-      await tester.drag(find.text('Crate Library'), const Offset(0, -3000));
+      await tester.drag(find.text('Crate Library'), const Offset(0, -5000));
       await tester.pumpAndSettle();
 
       expect(
-        bar.top - tester.getRect(find.byType(RecentlyEditedCard)).bottom,
+        bar.top - tester.getRect(find.byType(CreatePlaylistPrompt)).bottom,
         closeTo(24, 0.5),
       );
     });
@@ -272,6 +450,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.byType(RecentlyEditedCard)).width, 280);
+      // The two cards of the grid share the 280 (136 each).
+      expect(tester.getRect(find.byType(PlaylistGridCard).first).width, 136);
     });
   });
 }
