@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.19)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -88,7 +88,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 4.16 | Live room (real time) | `e06c2b6` | 3449 (w 89 f backend) |
 | 4.17 | Live room (suggest a track) | `fbc78ea` | 3471 (w 95 f backend) |
 | 4.18 | Invite friends (room) | `789016b` | 3554 (w 95 f backend) |
-| 4.19 | Live room (play the top song) | «4.19 Live room plays» (chof `git log`) | 3605 (w 95 f backend) |
+| 4.19 | Live room (play the top song) | `ca000af` | 3605 (w 95 f backend) |
+| 4.20 | Phase 4 check | «4.20 Phase 4 check» (chof `git log`) | 3605 (w 95 f backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2738,6 +2739,27 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 4.20: Phase 4 check
+
+**Chno dernah**: 3awdt **Phase 4 kamla** b Chrome 7a9i9i (**2 windows**: alice l-host w bob s-sa7ab dyalha, joj profiles) + backend 7a9i9i (m3a Redis, bach t-khddem l-WebSocket) + Deezer 7a9i9i. L-9a3ida dyal l-phase: **"Joj dyal l-7sabat kay-sawtou 3la nfs l-queue w ymchiw-ha b3d f nfs l-wa9t. L-9awa3id dyal private, invite-only w location kay-khddmou."** Script jdid (`check420`, **23 mn 23**) kay-dir:
+
+1. **Queue wa7da, joj 7sabat**: room fiha 3 ghnayat. Alice kat-sawwet 3la Gamma, Bob 3la Beta, Alice kat-rje3 t-tswit dyalha. Mora **kol tswit** l-window joj kay-chouf nfs t-tartib (bla refresh): Gamma, Alpha, Beta → Beta, Gamma, Alpha (nfs s-score: l-9dima lowla) → Beta, Alpha, Gamma. L-backend 3ndo nfs t-tartib.
+2. **Room private**: Bob (ma-t-invitach) ma-kay-chouf-ha-ch f lista, w l-3enwan dyalha kay-3ti *This room does not exist, or it is private...*. Alice kat-7ell **Invite friends**, kat-khtar Bob, kat-sift: *Invited 1 friend.* Bob kay-7ellha w **kay-9der y-sawwet**.
+3. **Invite-only**: room 7orra b l-license *only invited users can vote*: Bob kay-chouf-ha walakin t-tswit dyalo **m-rfoda** b jomla d l-backend (*Voting on this event requires an invitation license.*), w l-ghnia kat-rje3 l 0. Mli Alice kat-invitih, t-tswit **kat-khdem**.
+4. **Location w wa9t**: room b 50 m: mn 665 km t-tswit m-rfoda (*outside the event perimeter*); f l-blasa kat-khdem. Room li sala l-wa9t dyalha: **ENDED** w *Voting closed*, w t-tswit kat-3ti *Voting is only permitted between ...*.
+
+**Scripts l-9dam, b3d-ma 3awdt-hom 3la l-build l-akhir**: 4.11 **32/32**, 4.12 **23/23**, 4.14 **30/30**, 4.15 **24/24**, 4.16 **32/32**, 4.17 **28/28**, 4.18 **26/26**, 4.19 **29/29** (b sout 7a9i9i). **4 scripts tbddlo** w ma-kan ta wa7d bug f l-app: dyal 4.11 w 4.12 (kano kay-tsnaw mn Launch ma-ydir walou / y-7ell tab Events, w daba kay-sift l-room w kay-7ell l-room l-jdida), w dyal 4.17 w 4.18 (kanu kay-9rao blayss l-zorran dyal sheet w hiya mazal kat-t-7rrek; daba kay-tsnaw tanya). Script dyal **4.13** (l-look dyal l-room b ghnayat sample) ma-b9ach y-khddem 7it mn 4.14 l-room kat-t-7ml mn l-backend (l-look t-t9ad b script dyal 4.14 w l-tests). Scripts dyal 4.4 → 4.10 tmssa7o m3a l-temporary folder (chof 4.11); l-tests dyalhom mazalin kay-nja7o.
+
+**Arqam**: **3605 tests** f l-app w **95 tests** f l-backend (6 jdad f had l-phase: G24), `flutter analyze` w `dart format` nqiyyin; l-apk release (m3a `web_socket_channel`) **69.2 MB**; ghir `.env.example` f git (ma-kayn `.env` wla secret), ma-kayn `print` wla `TODO` f `lib/`; alice w bob rjjo3 l data dyalhom (l-event dyal l-seed b queue 15/12/7 bla tswit, sa7bthom `ACCEPTED`, bla invitation), kol room sawwatha l-scripts t-msset7.
+
+**Ma-jerrebtch**: f t-telifoun (emulator): ma-sma3tch s-sout, w ma-jerrebtch GPS wla WebSocket 3la Android/iOS; `wss` (https); l-ping kol 20 tanya w 50 tanya d s-skoot (f l-tests b wa9t m-zyyf, mchi b wa9t 7a9i9i); l-intidar mn 4 l 30 tanya bin l-m7awlat; aktar mn 2 users 3la queue; room fiha m2at d l-ghnayat.
+
+**Nta2ij**: **Phase 4 salat**; l-check ma-l9a ta bug jdid f l-app. **Mochkil mohim l-7ayat l-jaya**: `PlaylistTrack` 3ndo nfs l-7ad dyal G24 (200 7arf l l-cover w l-preview, w l-preview dyal Deezer 266), donc Phase 5 (zid ghnia l playlist) ghadi t-3ti 500 7ta y-t-sl7 b nfs t-tbdil (`max_length=1000` + migration + 7doud f l-serializer): khassha t-dkhl f 5.1 wla 5.3. Nqat okhra (jomla technical d invite-only, l-wjouh d l-room li ma-kaynch f l-backend, s-sout f l-web 7ta lms l-safha) mktoubin f l-ta9rir.
+
+**L-9adiya li jaya**: Phase 5 (Playlists). L-merhala **5.1** hiya backend (`GET playlists/{id}/tracks/`, gap G8).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2824,7 +2846,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `e06c2b6` | 4.16 Live room real time |
 | `fbc78ea` | 4.17 Live room suggest |
 | `789016b` | 4.18 Invite friends |
-| (had l-commit) | 4.19 Live room plays |
+| `ca000af` | 4.19 Live room plays |
+| (had l-commit) | 4.20 Phase 4 check |
 
 ---
 
