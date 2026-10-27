@@ -12,6 +12,73 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 const _id = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
 void main() {
+  group('playlistSocketAddress (mini phase 5.13)', () {
+    test('the path is /ws/playlists/<id>/ with the slash at the end', () {
+      final address = playlistSocketAddress(
+        serverAddress: 'http://localhost:8000',
+        playlistId: _id,
+        token: 'abc',
+      );
+
+      expect(address.path, '/ws/playlists/$_id/');
+      expect(
+        address.toString(),
+        'ws://localhost:8000/ws/playlists/$_id/?token=abc',
+      );
+    });
+
+    test('http becomes ws, https becomes wss, and the port is kept', () {
+      final plain = playlistSocketAddress(
+        serverAddress: 'http://192.168.1.20:8000',
+        playlistId: _id,
+        token: 'abc',
+      );
+      final secure = playlistSocketAddress(
+        serverAddress: 'https://music.example.com',
+        playlistId: _id,
+        token: 'abc',
+      );
+
+      expect(plain.scheme, 'ws');
+      expect(plain.port, 8000);
+      expect(secure.scheme, 'wss');
+      expect(
+        secure.toString(),
+        'wss://music.example.com/ws/playlists/$_id/?token=abc',
+      );
+    });
+
+    test('the token is written safely in the address', () {
+      final address = playlistSocketAddress(
+        serverAddress: 'http://localhost:8000',
+        playlistId: _id,
+        token: 'a b&c=d',
+      );
+
+      expect(address.queryParameters, {'token': 'a b&c=d'});
+    });
+
+    test(
+      'a room and a playlist with the same id do not have the same address',
+      () {
+        expect(
+          playlistSocketAddress(
+            serverAddress: 'http://h',
+            playlistId: _id,
+            token: 't',
+          ),
+          isNot(
+            roomSocketAddress(
+              serverAddress: 'http://h',
+              eventId: _id,
+              token: 't',
+            ),
+          ),
+        );
+      },
+    );
+  });
+
   group('roomSocketAddress', () {
     test('http becomes ws, and the port is kept', () {
       final address = roomSocketAddress(

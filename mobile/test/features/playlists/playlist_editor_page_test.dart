@@ -21,9 +21,9 @@ import '../../helpers/pump_app.dart';
 // The editor of a playlist (mini phases 5.8 and 5.9), with the playlist of the Figma frame
 // "Collaborative Playlist Editor" (`1:2`), 390 wide, loaded from the fake backend. The frame has
 // more than the app can fill (*Sara is editing*, the bar of the pending sync, the notes on two
-// songs, the card *Order Conflict Resolved*), and the bar *Real-time sync active* waits for the
-// socket (5.13): the page does not draw them, so everything under the card is higher in the
-// page than in the frame.
+// songs): the page does not draw them, so the songs are higher in the page than in the frame
+// (the bar of the live link, 5.13, is there: it is the frame without the bar of the pending
+// sync, so the heading is where Figma has it and everything under the last song too).
 
 const _id = 'figma-playlist';
 const _address = '/playlists/$_id';
@@ -245,12 +245,23 @@ void main() {
       },
     );
 
-    testWidgets('the heading of the list is 16 under the card', (tester) async {
+    testWidgets('the bar of the live link is 8 under the card, 350 x 40', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      expect(
+        tester.getRect(find.byType(EditorSyncBanner)),
+        const Rect.fromLTWH(20, 216, 350, 40),
+      );
+    });
+
+    testWidgets('the heading of the list is 16 under the bar', (tester) async {
       await _open(tester);
 
       expect(
         tester.getRect(find.byType(EditorQueueHeading)),
-        const Rect.fromLTWH(20, 224, 350, 20),
+        const Rect.fromLTWH(20, 272, 350, 20),
       );
     });
 
@@ -263,19 +274,19 @@ void main() {
         expect(rows, findsNWidgets(4));
         expect(
           tester.getRect(rows.at(0)),
-          const Rect.fromLTWH(20, 248, 350, 74),
+          const Rect.fromLTWH(20, 296, 350, 74),
         );
         expect(
           tester.getRect(rows.at(1)),
-          const Rect.fromLTWH(20, 326, 350, 72),
+          const Rect.fromLTWH(20, 374, 350, 72),
         );
         expect(
           tester.getRect(rows.at(2)),
-          const Rect.fromLTWH(20, 402, 350, 72),
+          const Rect.fromLTWH(20, 450, 350, 72),
         );
         expect(
           tester.getRect(rows.at(3)),
-          const Rect.fromLTWH(20, 478, 350, 72),
+          const Rect.fromLTWH(20, 526, 350, 72),
         );
       },
     );
@@ -287,20 +298,9 @@ void main() {
 
       expect(
         tester.getRect(find.byType(EditorCommandBar)),
-        const Rect.fromLTWH(20, 574, 350, 48),
+        const Rect.fromLTWH(20, 622, 350, 48),
       );
     });
-
-    testWidgets(
-      'the bar Real-time sync active is not drawn: it waits for the socket (5.13)',
-      (tester) async {
-        await _open(tester);
-
-        expect(find.byType(EditorSyncBanner), findsNothing);
-        expect(find.text('Real-time sync active'), findsNothing);
-        expect(find.text('Live'), findsNothing);
-      },
-    );
   });
 
   group('the words come from the backend', () {

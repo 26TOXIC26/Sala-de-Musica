@@ -10,7 +10,9 @@ import '../../core/format/duration_text.dart';
 import '../../core/format/time_ago.dart';
 import '../../data/my_profile_controller.dart';
 import '../../data/playlist.dart';
+import '../../core/realtime/socket_link.dart';
 import '../../data/playlist_detail_controller.dart';
+import '../../data/playlist_link.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../profile/my_avatar.dart';
@@ -20,6 +22,7 @@ import 'editor_command_bar.dart';
 import 'editor_conflict_card.dart';
 import 'editor_header_card.dart';
 import 'editor_queue_heading.dart';
+import 'editor_sync_banner.dart';
 import 'editor_text.dart';
 import 'editor_track_row.dart';
 import 'playlist_text.dart';
@@ -37,10 +40,11 @@ import 'remove_track_sheet.dart';
 /// (no network, a playlist that is not there) shows a banner with *Try again*. A playlist
 /// with no song says so.
 ///
-/// **Not drawn, because the backend or the app has nothing for them yet:** the bar
-/// *Real-time sync active* (it comes with the socket, 5.13), *Sara is editing*, the pending
-/// sync, the notes on two songs, and the album. The card *Order Conflict Resolved* is drawn
-/// with the words of the app (see [EditorConflictCard]).
+/// **Not drawn, because the backend or the app has nothing for them yet:** *Sara is editing*,
+/// the pending sync, the notes on two songs, and the album. The card *Order Conflict Resolved*
+/// is drawn with the words of the app (see [EditorConflictCard]). The bar under the header card
+/// tells the state of the live link (see [EditorSyncBanner] and [playlistLinkProvider]): while it
+/// is live, what the others do shows by itself.
 /// **What works:** *Add Track* (the search sheet, then the song goes to the end of the list),
 /// the three dots of a song (the sheet *Remove song*) and the handle of a song (hold it and
 /// drag: the row moves at once), for the users who may change the songs (see `canChange`
@@ -58,6 +62,8 @@ class PlaylistEditorPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(playlistDetailProvider(playlistId));
+    // The live link lives as long as the page: it opens when the playlist is loaded.
+    final link = ref.watch(playlistLinkProvider(playlistId));
     return SafeArea(
       // The bottom bar (see `MainShell`) is under the page: the page scrolls behind it, and
       // keeps its own space at the end.
@@ -72,7 +78,7 @@ class PlaylistEditorPage extends ConsumerWidget {
             child: CustomScrollView(
               slivers: [
                 ...detail.when(
-                  data: (data) => _content(context, ref, data),
+                  data: (data) => _content(context, ref, data, link),
                   loading: () => [
                     _padded(
                       const Padding(
@@ -127,6 +133,7 @@ class PlaylistEditorPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     PlaylistDetail data,
+    RoomLinkStatus link,
   ) {
     final playlist = data.playlist;
     final members = data.members;
@@ -178,6 +185,8 @@ class PlaylistEditorPage extends ConsumerWidget {
               moreCount: members.length > 4 ? members.length - 4 : 0,
               membersText: membersButtonText(members.length),
             ),
+            const SizedBox(height: 8),
+            EditorSyncBanner(status: link),
             const SizedBox(height: 16),
             EditorQueueHeading(
               hint: canChange ? 'Press & drag handles to reorder' : '',
@@ -194,6 +203,8 @@ class PlaylistEditorPage extends ConsumerWidget {
               ? SliverReorderableList(
                   itemCount: tracks.length,
                   itemBuilder: (context, i) => row(i),
+                  onReorderStart: controller.dragStarted,
+                  onReorderEnd: controller.dragEnded,
                   onReorderItem: controller.move,
                   proxyDecorator: _liftedRow,
                 )

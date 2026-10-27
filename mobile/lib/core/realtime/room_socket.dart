@@ -14,13 +14,27 @@ Uri roomSocketAddress({
   required String eventId,
   required String token,
 }) {
+  return _socketAddress(serverAddress, 'events', eventId, token);
+}
+
+/// The address of the socket of one playlist: `ws://host:8000/ws/playlists/<id>/?token=<access>`
+/// (see [roomSocketAddress]).
+Uri playlistSocketAddress({
+  required String serverAddress,
+  required String playlistId,
+  required String token,
+}) {
+  return _socketAddress(serverAddress, 'playlists', playlistId, token);
+}
+
+Uri _socketAddress(String serverAddress, String kind, String id, String token) {
   final base = Uri.parse(cleanServerAddress(serverAddress));
   return Uri(
     scheme: base.scheme == 'https' ? 'wss' : 'ws',
     host: base.host,
     port: base.hasPort ? base.port : null,
     // The last empty part is the `/` at the end: the backend needs it.
-    pathSegments: ['ws', 'events', eventId, ''],
+    pathSegments: ['ws', kind, id, ''],
     queryParameters: {'token': token},
   );
 }

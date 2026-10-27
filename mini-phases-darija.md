@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.12)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.13)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -101,7 +101,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.9 | Editor live read | `089adbf` | 4142 |
 | 5.10 | Editor add and remove | `5cfd8e6` | 4203 |
 | 5.11 | Editor drag to reorder | `0087ff5` | 4261 |
-| 5.12 | Editor save the order | «5.12 Editor save the order» (chof `git log`) | 4344 |
+| 5.12 | Editor save the order | `7c21e16` | 4344 |
+| 5.13 | Editor real time | «5.13 Editor real time» (chof `git log`) | 4430 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2971,6 +2972,23 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.13: Editor, real time (WebSocket)
+
+**Chno bghina**: l-editor kay-sm3 l-socket dyal l-playlist (`/ws/playlists/<id>/`) w **li kay-dir l-nass l-akhrin kay-banlk b rasso**: drag, ghnya mzyoda wlla m7yda.
+
+**Achno tzad**
+- **Backend (sghir)**: `PlaylistConsumer` daba kay-jawb `ping` b `pong` (b7al l-events): l-app kat-sddd connection li ska-t 50 s, w had socket ma-kan-ch kay-hder b rasso.
+- **L-link**: l-loop dyal l-live room (connect, ping kol 20 s, sdd mn b3d 50 s dyal skat, tsna 1, 2, 4, 8, 16, 30 s w 9ra l-data mn jdid 9bl kol m7awla) **tnqlat** l class wa7da `SocketLink` (`core/realtime/socket_link.dart`); l-room w l-playlist kay-st3mlo-ha. `PlaylistLink` kat-bda mnin l-playlist kat-t7ml w kat-3ti kol `PLAYLIST_SYNCED` (l-version w **kol** l-ghnayat) l `applySynced`.
+- **Achno katdir l-lista b l-message**: kat-bddl l-ghnayat, l-version w l-3dad f nafs l-wa9t (w l-Library); **message dyal version a9dam mn li 3ndna kat-t-jahl**; **mnin kayn move dyalna f s-save, wlla l-lista kat-t7ml mn b3d conflict, wlla l-user 7ass ghnya f ydo, l-lista ma-kat-tbddlch: a7dth message kat-tsna w kat-banlk mnin kat-sali l-khdma**. `catchUp()` kat-9ra l-playlist bla spinner 9bl kol m7awla jdida.
+- **L-7ass dyal ghnya**: `dragStarted` w `dragEnded`; drop li kayrj3 l blastou kay-7rrr l-lista, w drop li kay-7rrk l-ghnya kay-7rrrha mnin kay-tssal `move`; drag li ma-b9a-ch 3ndo nihaya (system 9tt3o) kay-sali mn b3d 30 s; **drop li l-lista tbddlat mnin kan l-user 7ass l-ghnya kat-t-jahl** (l-blasa l-9dima kat-chir l ghnya akhra).
+- **L-bar**: `EditorSyncBanner(status)` kay-ban f nfs l-blasa f t-tlat 7alat (*Connecting…*, *Real-time sync active* + *Live*, *Reconnecting…*), bla ma-t-qfz s-s-fha. L-bar 8 t7t l-card, 350 x 40; l-heading f y 272 (blasto f Figma); l-buttons f y 622.
+- **3eyb li l9ina**: bla pong l-app kant ghadi t-sdd w t-7ll l-socket kol 50 s; **lista li kat-tbddl t7t ghnya m7bousa kat-7rrk ghnya ghalta** f l-drop (Flutter kay-7bs l-blasa dyal l-bdaya) → l-messages kay-tsnaw; f test drag kay-bda ghir mnin l-ssba3 kat-douz l-slop (7ta 36 pixel); l-window t-tania dyal Chrome khasha **profile folder dyalha**; l-kalimat dyal row dyal mover kaynin f `flt-semantics-img` (l-helper dyal checks ma-kay-chofouch) — s-semantics tree s7i7.
+- **Tests**: **4430** (86 jdad). **Kssra**: 99; 91 tfshlo w 8 ma-kay-tbddlo walou f l-ecran; 3 kano 3youb f tests (zdna tests) w 5 s-tour zaydin t7yydo. **Chrome 7a9i9i (joj nwafd, Bob w Alice)**: 20 mn 20 (l-bar live f joj; drag dyal wa7d kayban 3nd t-tani; ghnya mzyoda/m7yda; Bob 7ass ghnya w Alice t-bddl: l-lista dyal Bob ma-t-qfzch, drop → 409 + l-card; joj drags f nfs l-wa9t → nfs tartib; backend restart: *Reconnecting…* ba3d *Real-time sync active*).
+
+**Kifach tchecki**: `docker compose up -d`, fte7 joj Chrome (wa7d normal w wa7d incognito) f `/playlists/<id>`: login b `bob@42.fr` w `alice@42.fr`; jerr ghnya f wa7d: tbdl f t-tani b rasha. 7bs `docker restart musicroom_backend`: l-bar kat-qoul *Reconnecting…* w trj3 *Real-time sync active*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3070,7 +3088,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `089adbf` | 5.9 Editor live read |
 | `5cfd8e6` | 5.10 Editor add and remove |
 | `0087ff5` | 5.11 Editor drag to reorder |
-| (had l-commit) | 5.12 Editor save the order |
+| `7c21e16` | 5.12 Editor save the order |
+| (had l-commit) | 5.13 Editor real time |
 
 ---
 

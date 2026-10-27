@@ -231,8 +231,8 @@ void main() {
       );
       expect(box.left, 20);
       expect(box.width, 350);
-      expect(box.top, 248);
-      expect(tester.getRect(find.text('No songs yet')).top, 248 + 24);
+      expect(box.top, 296);
+      expect(tester.getRect(find.text('No songs yet')).top, 296 + 24);
       final decoration = decorationAround(tester, find.text('No songs yet'));
       expect(decoration.color, AppColors.surfaceCard);
       expect(decoration.borderRadius, BorderRadius.circular(12));

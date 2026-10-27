@@ -45,11 +45,16 @@ class _App {
   }
 }
 
-Future<_App> _start({FakeAuthBackend? backend, DateTime? now}) async {
+Future<_App> _start({
+  FakeAuthBackend? backend,
+  DateTime? now,
+  DateTime Function()? clock,
+}) async {
   final fake = backend ?? FakeAuthBackend();
   final container = ProviderContainer(
     overrides: [
       if (now != null) clockProvider.overrideWithValue(() => now),
+      if (clock != null) clockProvider.overrideWithValue(clock),
       sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
       clientInfoProvider.overrideWithValue(fakeClientInfo),
       httpClientAdapterProvider.overrideWithValue(fake.adapter),
@@ -1278,6 +1283,556 @@ void main() {
           await settle();
         },
       );
+    });
+  });
+
+  group('the songs from the socket and the catch up (mini phase 5.13)', () {
+    const rowA = '44367cf3-231f-426b-b85d-ef740149aec4';
+    const rowB = '31d85db2-0639-4edc-863b-329f623c1a43';
+    const rowC = '3eddcd93-8c37-495a-8bce-9064163d27d6';
+    final noon = DateTime.utc(2026, 10, 27, 12);
+
+    PlaylistTrack row(String id, String title, double position) =>
+        PlaylistTrack(
+          id: id,
+          trackId: id,
+          title: title,
+          artist: 'Artist',
+          position: position,
+        );
+
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend, now: noon);
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+      return app;
+    }
+
+    PlaylistDetailController notifierOf(_App app) =>
+        app.container.read(playlistDetailProvider(_seed).notifier);
+
+    List<String> ids(_App app) =>
+        app.detail().value!.playlist.tracks.map((t) => t.id).toList();
+
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await pumpEventQueue();
+      }
+    }
+
+    group('applySynced', () {
+      test(
+        'shows the songs, the version and the count of the message',
+        () async {
+          final app = await loadedApp();
+
+          notifierOf(app).applySynced([
+            row(rowC, 'Strobe', 500),
+            row(rowA, 'Resonance', 1000),
+            row('x', 'New', 2000),
+            row(rowB, 'Midnight City', 3000),
+          ], 3);
+
+          final playlist = app.detail().value!.playlist;
+          expect(playlist.tracks.map((t) => t.id), [rowC, rowA, 'x', rowB]);
+          expect(playlist.tracksCount, 4);
+          expect(playlist.version, 3);
+          expect(playlist.title, 'Late Night Coding Radio');
+          expect(app.detail().value!.members, hasLength(2));
+          expect(app.backend.playlistDetailCalls, 1);
+        },
+      );
+
+      test('the Library gets the songs too', () async {
+        final app = await loadedApp();
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.container.read(playlistsProvider.future);
+
+        notifierOf(app).applySynced([row('x', 'Only one', 1000)], 2);
+
+        final library = app.container.read(playlistsProvider).value!.single;
+        expect(library.tracks.map((t) => t.id), ['x']);
+        expect(library.tracksCount, 1);
+        expect(library.version, 2);
+      });
+
+      test('the notices stay', () async {
+        final app = await loadedApp();
+        app.backend.anotherUserMoves(_seed, rowC, 500.0);
+        notifierOf(app).move(0, 1);
+        await settle();
+        expect(app.detail().value!.conflictAt, noon);
+
+        notifierOf(app).applySynced([row('x', 'Only one', 1000)], 9);
+
+        expect(app.detail().value!.conflictAt, noon);
+      });
+
+      test('an older version is ignored, the same version and a newer one are shown', () async {
+        final backend = FakeAuthBackend()
+          ..playlists = [samplePlaylist(version: 5)];
+        final app = await loadedApp(backend: backend);
+
+        notifierOf(app).applySynced([row('old', 'Old', 1000)], 4);
+        expect(ids(app), [rowA, rowB, rowC]);
+
+        notifierOf(app).applySynced([row('same', 'Same', 1000)], 5);
+        expect(ids(app), ['same']);
+
+        notifierOf(app).applySynced([row('new', 'New', 1000)], 6);
+        expect(ids(app), ['new']);
+        expect(app.detail().value!.playlist.version, 6);
+      });
+
+      test('nothing happens while the playlist is not loaded', () async {
+        final backend = FakeAuthBackend()..playlistDetailAnswer = _serverIsOff;
+        final app = await loadedApp(backend: backend);
+
+        notifierOf(app).applySynced([row('x', 'X', 1000)], 2);
+
+        expect(app.detail().hasError, isTrue);
+      });
+
+      test(
+        'a page that is closed: it does nothing and does not break',
+        () async {
+          final app = await _start(now: noon);
+          final subscription = app.container.listen(
+            playlistDetailProvider(_seed),
+            (_, _) {},
+          );
+          await app.loaded();
+          final notifier = notifierOf(app);
+
+          subscription.close();
+          await pumpEventQueue();
+          notifier.applySynced([row('x', 'X', 1000)], 2);
+          await pumpEventQueue();
+        },
+      );
+
+      test(
+        'a move that fails goes back to the order of the last message',
+        () async {
+          final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+          final app = await loadedApp(backend: backend);
+          notifierOf(app).applySynced([
+            row(rowC, 'Strobe', 500),
+            row(rowA, 'Resonance', 1000),
+            row(rowB, 'Midnight City', 2000),
+          ], 2);
+
+          notifierOf(app).move(0, 2);
+          await settle();
+
+          expect(ids(app), [rowC, rowA, rowB]);
+        },
+      );
+    });
+
+    group('while a move is being saved', () {
+      test('the list is not replaced; the message waits and is shown after the save', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()..holdReorders = gate.future;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app).move(0, 2);
+        expect(ids(app), [rowB, rowC, rowA]);
+
+        notifierOf(app).applySynced([
+          row(rowB, 'Midnight City', 2000),
+          row(rowC, 'Strobe', 3000),
+          row(rowA, 'Resonance', 4000),
+          row('x', 'Added by somebody', 5000),
+        ], 2);
+
+        expect(ids(app), [rowB, rowC, rowA]);
+        gate.complete();
+        await settle();
+
+        expect(ids(app), [rowB, rowC, rowA, 'x']);
+        expect(app.detail().value!.playlist.version, 2);
+      });
+
+      test('only the newest message that waited is shown', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()..holdReorders = gate.future;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app).move(0, 2);
+
+        notifierOf(app).applySynced([row('first', 'First', 1000)], 2);
+        notifierOf(app).applySynced([row('second', 'Second', 1000)], 2);
+        gate.complete();
+        await settle();
+
+        expect(ids(app), ['second']);
+      });
+
+      test('after two moves it waits for both', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()..holdReorders = gate.future;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app)
+          ..move(0, 2)
+          ..move(2, 0);
+
+        notifierOf(app).applySynced([row('waits', 'Waits', 1000)], 3);
+        expect(ids(app), [rowA, rowB, rowC]);
+        gate.complete();
+        await settle();
+
+        expect(ids(app), ['waits']);
+      });
+
+      test('a message that is older than the saved version is ignored when the save is done', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()..holdReorders = gate.future;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app).move(0, 2);
+
+        // Made before the move (version 1): the move gives the version 2.
+        notifierOf(app).applySynced([row('old', 'Old', 1000)], 1);
+        gate.complete();
+        await settle();
+
+        expect(ids(app), [rowB, rowC, rowA]);
+        expect(app.detail().value!.playlist.version, 2);
+      });
+
+      test(
+        'a message that waits is dropped by a conflict: the load is newer',
+        () async {
+          final gate = Completer<void>();
+          final backend = FakeAuthBackend()..holdReorders = gate.future;
+          final app = await loadedApp(backend: backend);
+          app.backend.anotherUserMoves(_seed, rowC, 500.0);
+          notifierOf(app).move(0, 1);
+          notifierOf(app).applySynced([row('stale', 'Stale', 1000)], 2);
+
+          gate.complete();
+          await settle();
+
+          expect(ids(app), [rowC, rowA, rowB]);
+        },
+      );
+
+      test('a message that waits is dropped by Try again', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()..holdReorders = gate.future;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app).move(0, 2);
+        notifierOf(app).applySynced([row('stale', 'Stale', 1000)], 2);
+        backend.holdReorders = null;
+
+        await notifierOf(app).reload();
+        gate.complete();
+        await settle();
+
+        expect(ids(app), [rowA, rowB, rowC]);
+      });
+
+      test('a move that fails: the message that waited is shown', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..holdReorders = gate.future
+          ..reorderAnswer = _serverIsOff;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app).move(0, 2);
+        notifierOf(app).applySynced([
+          row(rowC, 'Strobe', 500),
+          row(rowA, 'Resonance', 1000),
+          row(rowB, 'Midnight City', 2000),
+        ], 2);
+
+        gate.complete();
+        await settle();
+
+        expect(ids(app), [rowC, rowA, rowB]);
+        expect(app.detail().value!.problem, isNotNull);
+      });
+    });
+
+    group('while the user holds a song', () {
+      test('what the socket brings waits, and shows when the song is let go where it was', () async {
+        final app = await loadedApp();
+        final notifier = notifierOf(app);
+
+        notifier.dragStarted(1);
+        notifier.applySynced([row('x', 'New', 1000)], 2);
+        expect(ids(app), [rowA, rowB, rowC]);
+
+        notifier.dragEnded(1);
+
+        expect(ids(app), ['x']);
+      });
+
+      test('going back down to the place it had (the number one higher) frees the list too', () async {
+        final app = await loadedApp();
+        final notifier = notifierOf(app);
+
+        notifier.dragStarted(1);
+        notifier.applySynced([row('x', 'New', 1000)], 2);
+        notifier.dragEnded(2);
+
+        expect(ids(app), ['x']);
+      });
+
+      test(
+        'when the song goes somewhere else the list stays held until it lands',
+        () async {
+          final gate = Completer<void>();
+          final backend = FakeAuthBackend()..holdReorders = gate.future;
+          final app = await loadedApp(backend: backend);
+          final notifier = notifierOf(app);
+
+          notifier.dragStarted(0);
+          notifier.applySynced([row('x', 'Waits', 1000)], 2);
+          notifier.dragEnded(2);
+          expect(ids(app), [rowA, rowB, rowC]);
+
+          notifier.move(0, 1);
+          expect(ids(app), [rowB, rowA, rowC]);
+          gate.complete();
+          await settle();
+
+          expect(ids(app), ['x']);
+        },
+      );
+
+      test('only the newest message that waited is shown', () async {
+        final app = await loadedApp();
+        final notifier = notifierOf(app);
+
+        notifier.dragStarted(0);
+        notifier.applySynced([row('first', 'First', 1000)], 2);
+        notifier.applySynced([row('second', 'Second', 1000)], 3);
+        notifier.dragEnded(0);
+
+        expect(ids(app), ['second']);
+      });
+
+      test('a catch up waits too', () async {
+        final app = await loadedApp();
+        final notifier = notifierOf(app);
+        app.backend.playlists = [
+          samplePlaylist(
+            version: 4,
+            tracks: [samplePlaylistTrack(id: 'only', title: 'Only')],
+          ),
+        ];
+
+        notifier.dragStarted(0);
+        await notifier.catchUp();
+        expect(ids(app), [rowA, rowB, rowC]);
+        notifier.dragEnded(0);
+
+        expect(ids(app), ['only']);
+      });
+
+      test('a drag that nobody ended (the system cancelled it) is over after 30 seconds', () async {
+        var now = noon;
+        final app = await _start(clock: () => now);
+        app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+        await app.loaded();
+        final notifier = notifierOf(app);
+
+        notifier.dragStarted(0);
+        now = noon.add(const Duration(seconds: 29));
+        notifier.applySynced([row('early', 'Early', 1000)], 2);
+        expect(ids(app), [rowA, rowB, rowC]);
+
+        // Exactly 30 seconds is long enough: the song is not held any more.
+        now = noon.add(const Duration(seconds: 30));
+        notifier.applySynced([row('late', 'Late', 1000)], 3);
+
+        expect(ids(app), ['late']);
+      });
+
+      test('when the list was replaced while the song was held, the drop is ignored', () async {
+        final app = await loadedApp();
+        final notifier = notifierOf(app);
+
+        notifier.dragStarted(1);
+        await notifier.reload();
+        notifier.move(1, 0);
+        await settle();
+
+        expect(ids(app), [rowA, rowB, rowC]);
+        expect(app.backend.reorders, isEmpty);
+      });
+
+      test('a conflict that loads the list while the song is held also makes the drop old news', () async {
+        final app = await loadedApp();
+        final notifier = notifierOf(app);
+        app.backend.anotherUserMoves(_seed, rowC, 500.0);
+        notifier.move(0, 1);
+        notifier.dragStarted(1);
+        await settle();
+        expect(ids(app), [rowC, rowA, rowB]);
+
+        notifier.move(1, 0);
+        await settle();
+
+        // The drop belongs to the old order: nothing was moved or sent.
+        expect(ids(app), [rowC, rowA, rowB]);
+        expect(app.backend.reorders, hasLength(1));
+      });
+
+      test(
+        'a move that is not a drag (a screen reader) is never old news',
+        () async {
+          final app = await loadedApp();
+          final notifier = notifierOf(app);
+          notifier.dragStarted(1);
+          notifier.dragEnded(1);
+
+          notifier.move(2, 0);
+          await settle();
+
+          expect(ids(app), [rowC, rowA, rowB]);
+          expect(app.backend.reorders, hasLength(1));
+        },
+      );
+
+      test('the end of a drag that did not start does nothing', () async {
+        final app = await loadedApp();
+        final before = app.detail().value;
+
+        notifierOf(app).dragEnded(0);
+        notifierOf(app).dragEnded(5);
+
+        expect(identical(app.detail().value, before), isTrue);
+      });
+
+      test('a page that is closed: the two calls do not break', () async {
+        final app = await _start(now: noon);
+        final subscription = app.container.listen(
+          playlistDetailProvider(_seed),
+          (_, _) {},
+        );
+        await app.loaded();
+        final notifier = notifierOf(app);
+
+        subscription.close();
+        await pumpEventQueue();
+        notifier.dragStarted(0);
+        notifier.dragEnded(0);
+        await pumpEventQueue();
+      });
+    });
+
+    group('catchUp', () {
+      test(
+        'reads the playlist and the people again, with no spinner',
+        () async {
+          final app = await loadedApp();
+          final states = <bool>[];
+          app.container.listen(playlistDetailProvider(_seed), (_, next) {
+            states.add(next.isLoading);
+          });
+          app.backend.playlists = [
+            samplePlaylist(
+              title: 'Renamed',
+              tracks: [samplePlaylistTrack(id: 'only', title: 'Only')],
+            ),
+          ];
+
+          await notifierOf(app).catchUp();
+
+          final detail = app.detail().value!;
+          expect(detail.playlist.title, 'Renamed');
+          expect(detail.playlist.tracks.map((t) => t.id), ['only']);
+          expect(states, isNot(contains(true)));
+          expect(app.backend.playlistDetailCalls, 2);
+          expect(app.backend.playlistMembersCalls, 2);
+        },
+      );
+
+      test('the notices stay', () async {
+        final app = await loadedApp();
+        app.backend.anotherUserMoves(_seed, rowC, 500.0);
+        notifierOf(app).move(0, 1);
+        await settle();
+
+        await notifierOf(app).catchUp();
+
+        expect(app.detail().value!.conflictAt, noon);
+      });
+
+      test('a problem is not told: the page keeps what it has', () async {
+        final app = await loadedApp();
+        app.backend.playlistDetailAnswer = _serverIsOff;
+
+        await notifierOf(app).catchUp();
+
+        expect(app.detail().hasValue, isTrue);
+        expect(app.detail().hasError, isFalse);
+        expect(ids(app), [rowA, rowB, rowC]);
+      });
+
+      test('while a move is being saved the songs wait', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()..holdReorders = gate.future;
+        final app = await loadedApp(backend: backend);
+        notifierOf(app).move(0, 2);
+        app.backend.playlists = [
+          samplePlaylist(
+            version: 3,
+            tracks: [samplePlaylistTrack(id: 'only', title: 'Only')],
+          ),
+        ];
+
+        await notifierOf(app).catchUp();
+        expect(ids(app), [rowB, rowC, rowA]);
+        gate.complete();
+        await settle();
+
+        expect(ids(app), ['only']);
+      });
+
+      test('a page that is closed while it reads does not break', () async {
+        final gate = Completer<void>();
+        final app = await _start(now: noon);
+        final subscription = app.container.listen(
+          playlistDetailProvider(_seed),
+          (_, _) {},
+        );
+        await app.loaded();
+        app.backend.playlistDetailAnswer = (options) async {
+          await gate.future;
+          return jsonAnswer(jsonEncode(app.backend.playlists.single), 200);
+        };
+        final reading = notifierOf(app).catchUp();
+
+        subscription.close();
+        await pumpEventQueue();
+        gate.complete();
+        await reading;
+        await pumpEventQueue();
+      });
+
+      test('the numbers of the backend are the new ones: a move that fails goes back to them', () async {
+        final app = await loadedApp();
+        app.backend.playlists = [
+          samplePlaylist(
+            tracks: [
+              samplePlaylistTrack(id: rowC, title: 'Strobe', position: 500),
+              samplePlaylistTrack(id: rowA, title: 'Resonance', position: 1000),
+              samplePlaylistTrack(
+                id: rowB,
+                title: 'Midnight City',
+                position: 2000,
+              ),
+            ],
+          ),
+        ];
+        await notifierOf(app).catchUp();
+        app.backend.reorderAnswer = _serverIsOff;
+
+        notifierOf(app).move(0, 2);
+        await settle();
+
+        expect(ids(app), [rowC, rowA, rowB]);
+      });
     });
   });
 

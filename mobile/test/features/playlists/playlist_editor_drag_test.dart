@@ -161,7 +161,7 @@ void main() {
             4,
           );
         }
-        expect(tester.getRect(rows.first).top, 248);
+        expect(tester.getRect(rows.first).top, 296);
         expect(
           tester.getRect(find.text('Add Track')).top,
           greaterThan(tester.getRect(rows.last).bottom + 24),

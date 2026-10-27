@@ -1,5 +1,6 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
+import 'package:app/core/realtime/socket_link.dart';
 import 'package:app/features/playlists/editor_sync_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +151,160 @@ void main() {
           )
           .length;
       expect(shapes, 3);
+    });
+  });
+
+  group('the state of the live link (mini phase 5.13)', () {
+    Widget bannerFor(RoomLinkStatus status) => cardPage(
+      Align(
+        alignment: Alignment.topLeft,
+        child: EditorSyncBanner(status: status),
+      ),
+    );
+
+    testWidgets('live is the state of Figma: green words and the Live badge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(bannerFor(RoomLinkStatus.live));
+
+      expect(find.text('Real-time sync active'), findsOneWidget);
+      expect(find.text('Live'), findsOneWidget);
+      expect(
+        styleOf(tester, 'Real-time sync active').color,
+        AppColors.statusSuccess,
+      );
+    });
+
+    testWidgets(
+      'connecting: Connecting…, in the warning color, no Live badge',
+      (tester) async {
+        await tester.pumpWidget(bannerFor(RoomLinkStatus.connecting));
+
+        expect(find.text('Connecting…'), findsOneWidget);
+        expect(find.text('Real-time sync active'), findsNothing);
+        expect(find.text('Live'), findsNothing);
+        expect(styleOf(tester, 'Connecting…').color, AppColors.statusWarning);
+      },
+    );
+
+    testWidgets(
+      'reconnecting: Reconnecting…, in the warning color, no Live badge',
+      (tester) async {
+        await tester.pumpWidget(bannerFor(RoomLinkStatus.reconnecting));
+
+        expect(find.text('Reconnecting…'), findsOneWidget);
+        expect(find.text('Live'), findsNothing);
+        expect(styleOf(tester, 'Reconnecting…').color, AppColors.statusWarning);
+      },
+    );
+
+    testWidgets('the bar has the same size and place in every state', (
+      tester,
+    ) async {
+      for (final status in RoomLinkStatus.values) {
+        await tester.pumpWidget(bannerFor(status));
+
+        expect(
+          tester.getRect(find.byType(EditorSyncBanner)),
+          const Rect.fromLTWH(0, 0, 350, 40),
+          reason: '$status',
+        );
+        expect(
+          tester.getRect(find.byType(Text).first).left,
+          40,
+          reason: '$status',
+        );
+      }
+    });
+
+    testWidgets('the pulse has the color of the words, in every state', (
+      tester,
+    ) async {
+      for (final (status, color) in [
+        (RoomLinkStatus.live, AppColors.statusSuccess),
+        (RoomLinkStatus.connecting, AppColors.statusWarning),
+        (RoomLinkStatus.reconnecting, AppColors.statusWarning),
+      ]) {
+        await tester.pumpWidget(bannerFor(status));
+
+        final dots = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byType(EditorSyncBanner),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .where((d) => d.shape == BoxShape.circle)
+            .map((d) => d.color)
+            .toList();
+        expect(dots.first, color, reason: '$status');
+        expect(dots[1], color, reason: '$status');
+      }
+    });
+
+    testWidgets('the bar is a node of its own for a screen reader (350 x 40)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(bannerFor(RoomLinkStatus.live));
+
+      final node = tester.getSemantics(find.text('Real-time sync active'));
+      expect(node.rect.size, const Size(350, 40));
+      handle.dispose();
+    });
+
+    testWidgets('a parent with its own words does not swallow the bar', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        cardPage(
+          SizedBox(
+            width: 350,
+            height: 200,
+            child: Semantics(
+              label: 'The page',
+              child: const Column(
+                children: [EditorSyncBanner(), SizedBox(height: 100)],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final node = tester.getSemantics(find.text('Real-time sync active'));
+      expect(node.rect.size, const Size(350, 40));
+      handle.dispose();
+    });
+
+    testWidgets('a screen reader is told when the state changes', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(bannerFor(RoomLinkStatus.live));
+
+      final node = tester.getSemantics(find.text('Real-time sync active'));
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('given words win over the words of the state', (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: EditorSyncBanner(
+              status: RoomLinkStatus.connecting,
+              text: 'Other words',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Other words'), findsOneWidget);
+      expect(find.text('Connecting…'), findsNothing);
     });
   });
 }
