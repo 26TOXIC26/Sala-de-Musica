@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'new_playlist.dart';
+import 'playlist_changes.dart';
 import 'playlist.dart';
 import 'playlist_member.dart';
 import 'track.dart';
@@ -111,6 +112,28 @@ class PlaylistsRepository {
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
     }
+  }
+
+  /// Saves new settings: `PATCH playlists/{id}/` with only what changed (see
+  /// [PlaylistChanges]). Gives the playlist as the backend has it now (the backend answers
+  /// 200 with it). A bad value (a 400: *This field may not be blank.*) is an `ApiException`
+  /// with the sentence of the backend for each field in `fieldErrors`; a 403 and a 404 are
+  /// an `ApiException` too.
+  Future<Playlist> updatePlaylist(String id, PlaylistChanges changes) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.patch<Object?>(
+        'playlists/${Uri.encodeComponent(id)}/',
+        data: changes.toJson(),
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final fresh = Playlist.fromAnswer(response.data);
+    if (fresh == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return fresh;
   }
 
   /// Saves a move: `PUT playlists/{id}/reorder/`. [rowId] is the song that moved;

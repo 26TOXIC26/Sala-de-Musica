@@ -562,6 +562,20 @@ class FakeAuthBackend {
   /// the first one) and adds 1 to the version.
   final List<Map<String, Object?>> reorders = [];
 
+  /// The bodies that `PATCH playlists/{id}/` received, in order (the sheet *Playlist
+  /// settings*). The fake changes the fields that came (`title`, `description`, `is_public`,
+  /// `requires_license`), sets `updated_at` to [patchedPlaylistAt], and answers 200 with the
+  /// playlist. Like the real backend after mini phase 5.17, only the owner may (a 403 for the
+  /// others); a blank title and a title of more than 200 characters are a 400, and an id that
+  /// is not in [playlists] is a 404.
+  final List<Map<String, Object?>> patchedPlaylists = [];
+
+  /// The time that the fake gives to a playlist that it changed.
+  String patchedPlaylistAt = '2026-10-27T12:30:00Z';
+
+  /// Changes how `PATCH playlists/{id}/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? patchPlaylistAnswer;
+
   /// Changes how `PUT playlists/{id}/reorder/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? reorderAnswer;
 
@@ -1045,6 +1059,67 @@ class FakeAuthBackend {
             row,
       ];
       return jsonAnswer(jsonEncode(answer), status);
+    }
+
+    // New settings: `PATCH playlists/{id}/` (see [patchedPlaylists]).
+    final patchPath = RegExp(r'^playlists/([^/]+)/$').firstMatch(options.path);
+    if (patchPath != null && options.method == 'PATCH') {
+      final id = patchPath.group(1)!;
+      final body = Map<String, Object?>.of(
+        options.data as Map<String, Object?>,
+      );
+      patchedPlaylists.add(body);
+      final custom = patchPlaylistAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = playlists.where((row) => row['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No Playlist matches the given query."}',
+          404,
+        );
+      }
+      if (found.first['my_role'] != 'OWNER') {
+        return jsonAnswer(
+          '{"detail": "You do not have permission to perform this action."}',
+          403,
+        );
+      }
+      if (body.containsKey('title')) {
+        final title = '${body['title']}';
+        if (title.trim().isEmpty) {
+          return jsonAnswer('{"title": ["This field may not be blank."]}', 400);
+        }
+        if (title.length > 200) {
+          return jsonAnswer(
+            '{"title": ["Ensure this field has no more than 200 '
+            'characters."]}',
+            400,
+          );
+        }
+      }
+      final changed = {
+        ...found.first,
+        for (final key in const [
+          'title',
+          'description',
+          'is_public',
+          'requires_license',
+        ])
+          if (body.containsKey(key)) key: body[key],
+        'updated_at': patchedPlaylistAt,
+      };
+      playlists = [
+        for (final row in playlists)
+          if (row['id'] == id) changed else row,
+      ];
+      return jsonAnswer(jsonEncode(changed), 200);
     }
 
     // A new playlist: `POST playlists/`, a good access token needed.

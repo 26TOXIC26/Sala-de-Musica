@@ -4,6 +4,7 @@ import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
 import 'package:app/data/new_playlist.dart';
 import 'package:app/data/playlist.dart';
+import 'package:app/data/playlist_changes.dart';
 import 'package:app/data/playlists_repository.dart';
 import 'package:app/data/track.dart';
 import 'package:dio/dio.dart';
@@ -758,6 +759,120 @@ void main() {
           nextPosition: null,
           expectedVersion: 1,
         ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('updatePlaylist', () {
+    FakeHttpAdapter answering(int status, Object body) {
+      return FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(body), status),
+      );
+    }
+
+    test('asks PATCH playlists/{id}/ with only what changed, and gives the playlist', () async {
+      final adapter = answering(
+        200,
+        samplePlaylist(id: 'p-1', title: 'New title', isPublic: false),
+      );
+
+      final fresh = await _repositoryWith(adapter).updatePlaylist(
+        'p-1',
+        const PlaylistChanges(title: ' New title ', isPublic: false),
+      );
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PATCH');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/playlists/p-1/',
+      );
+      expect(request.data, {'title': 'New title', 'is_public': false});
+      expect(fresh.id, 'p-1');
+      expect(fresh.title, 'New title');
+      expect(fresh.isPublic, isFalse);
+    });
+
+    test('the id of the playlist is put in the address safely', () async {
+      final adapter = answering(200, samplePlaylist(id: 'a b'));
+
+      await _repositoryWith(adapter)
+          .updatePlaylist('a b/c', const PlaylistChanges(title: 'x'));
+
+      expect(adapter.requests.single.uri.path, '/api/playlists/a%20b%2Fc/');
+    });
+
+    test('a refused title (400) is an ApiException with the sentence of the backend', () async {
+      final adapter = answering(400, {
+        'title': ['This field may not be blank.'],
+      });
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .updatePlaylist('p-1', const PlaylistChanges(title: ' ')),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.fieldErrors['title'],
+                'title',
+                'This field may not be blank.',
+              ),
+        ),
+      );
+    });
+
+    test('a 403 and a 404 are ApiExceptions of their kind', () async {
+      await expectLater(
+        _repositoryWith(answering(403, {'detail': 'No.'}))
+            .updatePlaylist('p-1', const PlaylistChanges(title: 'x')),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.forbidden,
+          ),
+        ),
+      );
+      await expectLater(
+        _repositoryWith(answering(404, {'detail': 'Not found.'}))
+            .updatePlaylist('p-1', const PlaylistChanges(title: 'x')),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not a playlist is an ApiException', () async {
+      await expectLater(
+        _repositoryWith(answering(200, {'oops': true}))
+            .updatePlaylist('p-1', const PlaylistChanges(title: 'x')),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('a server that is off is noNetwork', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'off',
+        ),
+      );
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .updatePlaylist('p-1', const PlaylistChanges(title: 'x')),
         throwsA(
           isA<ApiException>().having(
             (e) => e.kind,

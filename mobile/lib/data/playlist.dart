@@ -216,6 +216,29 @@ class Playlist {
     );
   }
 
+  /// The same playlist with the settings of [fresh], the answer of `PATCH playlists/{id}/`:
+  /// the title, the description, the two rules and the time of the change. The songs, the
+  /// version and the people stay (the answer has the songs of its own moment, and the live
+  /// link keeps them current).
+  Playlist withSettingsOf(Playlist fresh) {
+    return Playlist(
+      id: id,
+      title: fresh.title,
+      description: fresh.description,
+      creatorId: creatorId,
+      creatorName: creatorName,
+      isPublic: fresh.isPublic,
+      requiresLicense: fresh.requiresLicense,
+      version: version,
+      tracksCount: tracksCount,
+      myRole: myRole,
+      membersCount: membersCount,
+      tracks: tracks,
+      createdAt: createdAt,
+      updatedAt: fresh.updatedAt ?? updatedAt,
+    );
+  }
+
   /// The user is the creator or an editor.
   bool get canEdit =>
       myRole == PlaylistRole.owner || myRole == PlaylistRole.editor;

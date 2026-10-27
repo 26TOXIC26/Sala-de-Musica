@@ -295,6 +295,81 @@ void main() {
     });
   });
 
+  group('withSettingsOf', () {
+    final mine = Playlist.fromAnswer(
+      samplePlaylist(
+        id: 'p1',
+        title: 'Old',
+        description: 'Old words',
+        creator: 'u-1',
+        creatorName: 'Maya',
+        isPublic: true,
+        requiresLicense: false,
+        myRole: 'OWNER',
+        members: 3,
+        version: 7,
+        createdAt: '2026-10-01T10:00:00Z',
+        updatedAt: '2026-10-02T10:00:00Z',
+      ),
+    )!;
+    final fresh = Playlist.fromAnswer(
+      samplePlaylist(
+        id: 'p1',
+        title: 'New',
+        description: 'New words',
+        isPublic: false,
+        requiresLicense: true,
+        version: 99,
+        tracks: [],
+        members: 1,
+        updatedAt: '2026-10-27T12:30:00Z',
+      ),
+    )!;
+
+    test('takes the settings and the time of the answer', () {
+      final changed = mine.withSettingsOf(fresh);
+
+      expect(changed.title, 'New');
+      expect(changed.description, 'New words');
+      expect(changed.isPublic, isFalse);
+      expect(changed.requiresLicense, isTrue);
+      expect(changed.updatedAt, DateTime.utc(2026, 10, 27, 12, 30));
+    });
+
+    test('keeps the songs, the version, the people and the rest', () {
+      final changed = mine.withSettingsOf(fresh);
+
+      expect(changed.id, 'p1');
+      expect(changed.tracks, same(mine.tracks));
+      expect(changed.tracksCount, 3);
+      expect(changed.version, 7);
+      expect(changed.membersCount, 3);
+      expect(changed.myRole, PlaylistRole.owner);
+      expect(changed.creatorId, 'u-1');
+      expect(changed.creatorName, 'Maya');
+      expect(changed.createdAt, DateTime.utc(2026, 10, 1, 10));
+    });
+
+    test('an answer with no time keeps the old time', () {
+      final noTime = Playlist.fromAnswer({
+        ...samplePlaylist(id: 'p1', title: 'New'),
+        'updated_at': null,
+      })!;
+
+      expect(
+        mine.withSettingsOf(noTime).updatedAt,
+        DateTime.utc(2026, 10, 2, 10),
+      );
+    });
+
+    test('the old playlist does not change', () {
+      mine.withSettingsOf(fresh);
+
+      expect(mine.title, 'Old');
+      expect(mine.isPublic, isTrue);
+    });
+  });
+
   group('PlaylistTrack.withPosition', () {
     test('has the new number and keeps everything else', () {
       final track = PlaylistTrack.fromAnswer(

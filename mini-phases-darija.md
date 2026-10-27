@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.13)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.14)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -102,7 +102,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.10 | Editor add and remove | `5cfd8e6` | 4203 |
 | 5.11 | Editor drag to reorder | `0087ff5` | 4261 |
 | 5.12 | Editor save the order | `7c21e16` | 4344 |
-| 5.13 | Editor real time | «5.13 Editor real time» (chof `git log`) | 4430 |
+| 5.13 | Editor real time | `e9b5491` | 4430 |
+| 5.14 | Playlist settings | «5.14 Playlist settings» (chof `git log`) | 4504 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2989,6 +2990,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.14: Settings dyal l-playlist (sheet, l-owner ghir)
+
+**Chno bghina**: l-gear dyal l-header card f l-editor kay-7el sheet **Playlist settings** (Figma `17:49986`) **l-owner ghir**: l-title, l-description w joj switches (*Public playlist*, *Only invited people can edit*), w button **Save changes** (`PATCH playlists/{id}/`).
+
+**Achno tzad**
+- **L-sheet** howa sheet *New playlist* dyal 5.7 b l-qiyam dyal l-playlist; l-ma3lomat kat-bda b li kayn db. L-title darouri (l-button pale ila khawi wlla > 200). **Kat-tsift ghir li tbddl**; *Save changes* bla ma-tbddl chi 7aja kat-sdd l-sheet w ma-kat-sift walou. Title li l-backend ka-ydrbo kayban t7t l-title; ay mochkil akhor (ma-kayn-ch net, 403) banner 7mer f l-sheet w kat-b9a mft7a.
+- **Data**: `PlaylistChanges` (null = ma-tbddlch; description khawya kat-tmse7), `updatePlaylist` (PATCH), `Playlist.withSettingsOf(fresh)` (kat-akhod title/description/joj 9awa3id/l-wa9t w **kat-khlli l-ghnayat w l-version w n-nas**), `saveSettings` f l-controller (l-editor w l-Library kay-bano b nfs l-wa9t).
+- **Ghir l-owner**: `EditorHeaderCard.showSettings` kat-5bi l-gear 3nd l-akhrin.
+- **3eyb li l9ina**: **l-backend ma-kay-mn3ch PATCH dyal wa7d ma-howa-ch l-owner (200)**: hadi G1 (5.17); l-app kat-5bi l-gear walakin editor y9der y-bddl b call → l-fake dyal tests kay-goul 403 dyal daba kima ghadi ydir 5.17; mutants dyal l-hints, l-6 d-s-tour, l-32 t7t l-button, w default dyal `showSettings` kano 3youb f tests; `true` li kay-rj3 l-sheet ma-kan kay-st3mlo hta wa7d → t7ydat; f Chrome l-input dyal Flutter ma-3ndo-ch value f l-DOM ila ma-kan-ch focus → l-check kay-qaren l-screenshots.
+- **Tests**: **4504** (74 jdad). **Kssra**: 55; 47 tfshlo mn lowl; 5 3youb f tests (zdna tests), 1 result ma-msta3mel (t7yd), 2 ma-kay-tbddlo walou. **Chrome 7a9i9i**: 28 mn 28 (l-sheet = Figma: top bar 4.6, title 3.1, description 7.5, switches 3.3, button 1.1; Bob kay-bddl l-ga3 w kay-sjl: l-editor, l-Library w l-backend; title khawi; backend paused → banner; Alice (editor) ma-3ndha-ch l-gear).
+
+**Kifach tchecki**: login b `bob@42.fr`, Playlists > l-playlist dyalk > l-gear (l-icon dyal l-sliders): bddl l-title, l-description w l-switches > *Save changes*; chouf l-title f l-editor w f l-Library.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3089,7 +3105,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `5cfd8e6` | 5.10 Editor add and remove |
 | `0087ff5` | 5.11 Editor drag to reorder |
 | `7c21e16` | 5.12 Editor save the order |
-| (had l-commit) | 5.13 Editor real time |
+| `e9b5491` | 5.13 Editor real time |
+| (had l-commit) | 5.14 Playlist settings |
 
 ---
 

@@ -8,6 +8,7 @@ import 'package:app/core/config/server_address_provider.dart';
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/playlist.dart';
+import 'package:app/data/playlist_changes.dart';
 import 'package:app/data/playlist_detail_controller.dart';
 import 'package:app/data/playlists_controller.dart';
 import 'package:app/data/track.dart';
@@ -1834,6 +1835,178 @@ void main() {
         expect(ids(app), [rowC, rowA, rowB]);
       });
     });
+  });
+
+  group('saveSettings (mini phase 5.14)', () {
+    const rowA = '44367cf3-231f-426b-b85d-ef740149aec4';
+    final noon = DateTime.utc(2026, 10, 27, 12);
+
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend, now: noon);
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+      return app;
+    }
+
+    PlaylistDetailController notifierOf(_App app) =>
+        app.container.read(playlistDetailProvider(_seed).notifier);
+
+    test(
+      'sends only what changed, and the editor shows the new settings',
+      () async {
+        final app = await loadedApp();
+
+        await notifierOf(app).saveSettings(
+          const PlaylistChanges(title: 'Renamed', isPublic: false),
+        );
+
+        expect(app.backend.patchedPlaylists, [
+          {'title': 'Renamed', 'is_public': false},
+        ]);
+        final playlist = app.detail().value!.playlist;
+        expect(playlist.title, 'Renamed');
+        expect(playlist.isPublic, isFalse);
+        expect(playlist.requiresLicense, isFalse);
+        expect(playlist.updatedAt, DateTime.utc(2026, 10, 27, 12, 30));
+      },
+    );
+
+    test('the songs, the version and the people stay', () async {
+      final app = await loadedApp();
+      final before = app.detail().value!;
+
+      await notifierOf(app).saveSettings(const PlaylistChanges(title: 'X'));
+
+      final after = app.detail().value!;
+      expect(after.playlist.tracks, same(before.playlist.tracks));
+      expect(after.playlist.version, before.playlist.version);
+      expect(after.members, same(before.members));
+      expect(app.backend.playlistDetailCalls, 1);
+    });
+
+    test('a song that came by the socket while the call was on its way is not lost', () async {
+      final gate = Completer<void>();
+      final backend = FakeAuthBackend()
+        ..patchPlaylistAnswer = (options) async {
+          await gate.future;
+          return jsonAnswer(
+            jsonEncode(samplePlaylist(title: 'Renamed', myRole: 'OWNER')),
+            200,
+          );
+        };
+      final app = await loadedApp(backend: backend);
+
+      final saving = notifierOf(app)
+          .saveSettings(const PlaylistChanges(title: 'Renamed'));
+      notifierOf(app).applySynced([
+        PlaylistTrack(
+          id: 'x',
+          trackId: 'x',
+          title: 'New song',
+          artist: 'a',
+          position: 500,
+        ),
+      ], 1);
+      gate.complete();
+      await saving;
+
+      final playlist = app.detail().value!.playlist;
+      expect(playlist.title, 'Renamed');
+      expect(playlist.tracks.map((t) => t.id), ['x']);
+    });
+
+    test(
+      'the Library shows the new title in the same place, without asking again',
+      () async {
+        final backend = FakeAuthBackend()
+          ..playlists = [
+            samplePlaylist(id: 'other', title: 'Another one'),
+            samplePlaylist(),
+          ];
+        final app = await loadedApp(backend: backend);
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.container.read(playlistsProvider.future);
+
+        await notifierOf(app)
+            .saveSettings(const PlaylistChanges(title: 'Renamed'));
+
+        final library = app.container.read(playlistsProvider).value!;
+        expect(library.map((p) => p.title), ['Another one', 'Renamed']);
+        expect(app.backend.playlistsCalls, 1);
+      },
+    );
+
+    test('the notices stay', () async {
+      final app = await loadedApp();
+      app.backend.anotherUserMoves(_seed, rowA, 9000.0);
+      notifierOf(app).move(0, 1);
+      for (var i = 0; i < 6; i++) {
+        await pumpEventQueue();
+      }
+      expect(app.detail().value!.conflictAt, noon);
+
+      await notifierOf(app).saveSettings(const PlaylistChanges(title: 'X'));
+
+      expect(app.detail().value!.conflictAt, noon);
+    });
+
+    test(
+      'a refused title is thrown with the sentence, and nothing changes',
+      () async {
+        final app = await loadedApp();
+
+        await expectLater(
+          notifierOf(app).saveSettings(const PlaylistChanges(title: ' ')),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.fieldErrors['title'],
+              'title',
+              'This field may not be blank.',
+            ),
+          ),
+        );
+
+        expect(app.detail().value!.playlist.title, 'Late Night Coding Radio');
+      },
+    );
+
+    test('a problem of the network is thrown and nothing changes', () async {
+      final backend = FakeAuthBackend()..patchPlaylistAnswer = _serverIsOff;
+      final app = await loadedApp(backend: backend);
+
+      await expectLater(
+        notifierOf(app).saveSettings(const PlaylistChanges(title: 'X')),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(app.detail().value!.playlist.title, 'Late Night Coding Radio');
+    });
+
+    test(
+      'a page that is closed while the backend answers does not break',
+      () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..patchPlaylistAnswer = (options) async {
+            await gate.future;
+            return jsonAnswer(jsonEncode(samplePlaylist(title: 'X')), 200);
+          };
+        final app = await _start(backend: backend, now: noon);
+        final subscription = app.container.listen(
+          playlistDetailProvider(_seed),
+          (_, _) {},
+        );
+        await app.loaded();
+        final saving = notifierOf(app)
+            .saveSettings(const PlaylistChanges(title: 'X'));
+
+        subscription.close();
+        await pumpEventQueue();
+        gate.complete();
+        await saving;
+        await pumpEventQueue();
+      },
+    );
   });
 
   group('PlaylistDetail', () {

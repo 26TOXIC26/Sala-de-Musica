@@ -40,6 +40,7 @@ class EditorHeaderCard extends StatelessWidget {
     required this.membersText,
     this.onShare,
     this.onSettings,
+    this.showSettings = true,
     this.onMembers,
   });
 
@@ -71,6 +72,10 @@ class EditorHeaderCard extends StatelessWidget {
   /// What the buttons do. `null` means that it does nothing yet.
   final VoidCallback? onShare;
   final VoidCallback? onSettings;
+
+  /// `false`: the button *Playlist settings* is not drawn (only the owner may change the
+  /// settings). The title then has the room of the button.
+  final bool showSettings;
   final VoidCallback? onMembers;
 
   @override
@@ -268,13 +273,15 @@ class _Details extends StatelessWidget {
                       iconSize: const Size(13.5, 15),
                       onPressed: card.onShare,
                     ),
-                    const SizedBox(width: 4),
-                    _RoundButton(
-                      label: 'Playlist settings',
-                      iconAsset: 'assets/icons/sliders_14.svg',
-                      iconSize: const Size(13.5, 13.5),
-                      onPressed: card.onSettings,
-                    ),
+                    if (card.showSettings) ...[
+                      const SizedBox(width: 4),
+                      _RoundButton(
+                        label: 'Playlist settings',
+                        iconAsset: 'assets/icons/sliders_14.svg',
+                        iconSize: const Size(13.5, 13.5),
+                        onPressed: card.onSettings,
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 2),

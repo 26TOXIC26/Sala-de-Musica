@@ -36,6 +36,7 @@ Widget _card({
   VoidCallback? onShare,
   VoidCallback? onSettings,
   VoidCallback? onMembers,
+  bool showSettings = true,
 }) {
   return cardPage(
     Align(
@@ -53,6 +54,7 @@ Widget _card({
         onShare: onShare,
         onSettings: onSettings,
         onMembers: onMembers,
+        showSettings: showSettings,
       ),
     ),
   );
@@ -335,6 +337,107 @@ void main() {
       expect(tester.getRect(title).right, closeTo(266 - 11.52, 0.01));
       expect(tester.getSize(find.byType(EditorHeaderCard)).height, 128);
     });
+  });
+
+  group('the button Playlist settings (mini phase 5.14)', () {
+    testWidgets(
+      'is drawn by default: the two round buttons are 32 wide, 4 apart',
+      (tester) async {
+        await tester.pumpWidget(_card());
+
+        final share = tester.getRect(iconNamed('share_15.svg'));
+        final settings = tester.getRect(iconNamed('sliders_14.svg'));
+        // The centers of two buttons of 32 with 4 between them are 36 apart.
+        expect(settings.center.dx - share.center.dx, closeTo(36, 0.01));
+      },
+    );
+
+    testWidgets('a card made with no options has the gear', (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          Align(
+            alignment: Alignment.topLeft,
+            child: EditorHeaderCard(
+              title: 'x',
+              isPublic: true,
+              curatorName: 'Maya',
+              tracksText: '1 track',
+              cover: _pixel,
+              initials: const ['M'],
+              moreCount: 0,
+              membersText: '1 Member',
+            ),
+          ),
+        ),
+      );
+
+      expect(iconNamed('sliders_14.svg'), findsOneWidget);
+    });
+
+    testWidgets(
+      'the gear: an icon of 13.5 in a round button of 32, at the right end',
+      (tester) async {
+        await tester.pumpWidget(_card());
+
+        expectSize(tester, iconNamed('sliders_14.svg'), 13.5, 13.5);
+        expect(
+          tester.getRect(iconNamed('sliders_14.svg')).center.dx,
+          closeTo(334 - 16, 0.6),
+        );
+      },
+    );
+
+    testWidgets(
+      'showSettings off: the gear is not drawn, the share button stays',
+      (tester) async {
+        await tester.pumpWidget(_card(showSettings: false));
+
+        expect(iconNamed('sliders_14.svg'), findsNothing);
+        expect(iconNamed('share_15.svg'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'showSettings off: the share button is at the right end, and the card is 128 high',
+      (tester) async {
+        await tester.pumpWidget(_card(showSettings: false));
+
+        // The right part of the card ends 16 before the edge: 350 - 16 = 334.
+        expect(
+          tester.getRect(iconNamed('share_15.svg')).center.dx,
+          closeTo(334 - 16, 0.6),
+        );
+        expect(
+          tester.getRect(find.byType(EditorHeaderCard)),
+          const Rect.fromLTWH(0, 0, 350, 128),
+        );
+      },
+    );
+
+    testWidgets('showSettings off: the title has more room', (tester) async {
+      final long = 'Late Night Synthesis for the long long evening';
+      await tester.pumpWidget(_card(title: long));
+      final withGear = tester.getRect(find.text(long)).width;
+
+      await tester.pumpWidget(_card(title: long, showSettings: false));
+
+      expect(tester.getRect(find.text(long)).width, withGear + 36);
+    });
+
+    testWidgets(
+      'a tap on the gear calls onSettings; with none it does nothing',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(_card(onSettings: () => taps++));
+        await tester.tap(iconNamed('sliders_14.svg'));
+        expect(taps, 1);
+
+        await tester.pumpWidget(_card());
+        await tester.tap(iconNamed('sliders_14.svg'));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('the line under the title', () {

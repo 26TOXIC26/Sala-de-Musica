@@ -25,6 +25,7 @@ import 'editor_queue_heading.dart';
 import 'editor_sync_banner.dart';
 import 'editor_text.dart';
 import 'editor_track_row.dart';
+import 'playlist_settings_sheet.dart';
 import 'playlist_text.dart';
 import 'remove_track_sheet.dart';
 
@@ -48,11 +49,12 @@ import 'remove_track_sheet.dart';
 /// **What works:** *Add Track* (the search sheet, then the song goes to the end of the list),
 /// the three dots of a song (the sheet *Remove song*) and the handle of a song (hold it and
 /// drag: the row moves at once), for the users who may change the songs (see `canChange`
-/// below). A move is saved (`PUT playlists/{id}/reorder/` with the version that the phone has
-/// seen): the row stays where it was dropped, and goes back if the backend refuses. When
-/// somebody else saved a move first (409) the list is loaded again and the card *Order
-/// Conflict Resolved* shows. Sharing, the settings, the people and *Collaborator Settings* do
-/// nothing yet (5.13 and after).
+/// below). The owner changes the title, the description and the two rules with the gear of the
+/// header card (the sheet *Playlist settings*). A move is saved (`PUT playlists/{id}/reorder/`
+/// with the version that the phone has seen): the row stays where it was dropped, and goes
+/// back if the backend refuses. When somebody else saved a move first (409) the list is loaded
+/// again and the card *Order Conflict Resolved* shows. Sharing, the people and *Collaborator
+/// Settings* do nothing yet (5.15 and after).
 class PlaylistEditorPage extends ConsumerWidget {
   const PlaylistEditorPage({super.key, required this.playlistId});
 
@@ -184,6 +186,13 @@ class PlaylistEditorPage extends ConsumerWidget {
               initials: [for (final member in members.take(4)) member.initial],
               moreCount: members.length > 4 ? members.length - 4 : 0,
               membersText: membersButtonText(members.length),
+              // Only the owner changes the settings (the backend refuses the others, 5.17).
+              showSettings: playlist.isMine,
+              onSettings: () => showPlaylistSettingsSheet(
+                context,
+                playlist: playlist,
+                onSave: controller.saveSettings,
+              ),
             ),
             const SizedBox(height: 8),
             EditorSyncBanner(status: link),
