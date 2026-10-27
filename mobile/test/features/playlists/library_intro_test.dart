@@ -92,6 +92,14 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('an empty line (while the playlists load) keeps the block 42 '
+        'high: the page does not move when the words come', (tester) async {
+      await tester.pumpWidget(_intro(subtitle: ''));
+
+      expect(tester.getSize(find.byType(LibraryIntro)).height, 42);
+      expect(tester.getRect(find.byType(NewPlaylistButton)).top, 3);
+    });
+
     testWidgets('long words are cut with … and nothing overflows', (
       tester,
     ) async {

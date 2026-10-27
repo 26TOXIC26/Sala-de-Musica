@@ -1,0 +1,46 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'auth_controller.dart';
+import 'playlist.dart';
+import 'playlists_repository.dart';
+
+/// The playlists that the user can see: loaded the first time that somebody asks, kept in
+/// memory, and loaded again by *Try again* ([reload]) and when who is logged in changes.
+/// Like the events, the state is an `AsyncValue`.
+class PlaylistsController extends AsyncNotifier<List<Playlist>> {
+  /// How many times [build] ran (see `EventsController._builds`: an answer that comes late
+  /// for the first user must not reach the second one).
+  int _builds = 0;
+
+  @override
+  Future<List<Playlist>> build() {
+    _builds++;
+    // Only *who is logged in* matters: a renewed token must not load the playlists
+    // again, but a log out and a new log in must (the private playlists of the first user
+    // must never be shown to the second one).
+    ref.watch(
+      authControllerProvider.select((session) => session.value != null),
+    );
+    // The address of the server can change in Settings: the repository follows.
+    return ref.watch(playlistsRepositoryProvider).fetchPlaylists();
+  }
+
+  /// Loads the playlists again (the button *Try again*).
+  Future<void> reload() async {
+    final build = _builds;
+    final repository = ref.read(playlistsRepositoryProvider);
+    state = const AsyncLoading();
+    final result = await AsyncValue.guard(repository.fetchPlaylists);
+    // The user may have logged out while we waited.
+    if (!ref.mounted || build != _builds) return;
+    state = result;
+  }
+}
+
+/// The playlists of the user, for a page to watch (`ref.watch(playlistsProvider)`).
+/// `retry: null` as for the events: the user sees the problem at once.
+final playlistsProvider =
+    AsyncNotifierProvider<PlaylistsController, List<Playlist>>(
+      PlaylistsController.new,
+      retry: (retryCount, error) => null,
+    );

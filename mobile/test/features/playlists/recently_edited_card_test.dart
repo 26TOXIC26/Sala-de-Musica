@@ -179,6 +179,29 @@ void main() {
       expect(tester.getSize(find.byType(RecentlyEditedCard)).height, 228 - 52);
     });
 
+    testWidgets('no length: only the count, no dot and no second number', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: RecentlyEditedCard(
+              covers: [],
+              title: 'No length',
+              subtitle: 'Solo crate',
+              tracksText: '1 track',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('1 track'), findsOneWidget);
+      expect(find.text('·'), findsNothing);
+      expect(find.textContaining('min'), findsNothing);
+      expect(tester.getSize(find.byType(RecentlyEditedCard)).height, 228 - 52);
+    });
+
     testWidgets('a closed playlist has no padlock', (tester) async {
       await tester.pumpWidget(_card(isOpen: false));
 

@@ -217,10 +217,11 @@ void main() {
 
       expect(find.byType(PlaylistsPage), findsOneWidget);
       expect(_address(router), AppRoutes.playlists);
-      // The login was checked first, here too; then the picture of the user in the
-      // header (the Library has no call of its own yet: 5.6 adds them).
+      // The login was checked first, here too; then the page asks for the playlists, and
+      // the header for the picture of the user.
       expect(adapter.requests.map((request) => request.path), [
         'auth/me/',
+        'playlists/',
         'users/me/',
       ]);
     });

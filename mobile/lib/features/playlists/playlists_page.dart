@@ -1,41 +1,63 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/clock/clock.dart';
+import '../../core/format/duration_text.dart';
+import '../../data/playlist.dart';
+import '../../data/playlists_controller.dart';
+import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
+import '../../shared/widgets/empty_state.dart';
 import '../profile/my_avatar.dart';
 import 'create_playlist_prompt.dart';
 import 'library_intro.dart';
-import 'library_sample.dart';
 import 'library_section_heading.dart';
 import 'library_tabs.dart';
+import 'library_view.dart';
 import 'library_view_all.dart';
+import 'playlist_grid.dart';
 import 'playlist_grid_card.dart';
+import 'playlist_text.dart';
 import 'recently_edited_card.dart';
 import 'shared_playlist_card.dart';
 
 /// The Playlists tab, the Library: the header, the title with the button *New Playlist*,
 /// the tabs that scroll sideways, and under them the sections, 24 apart.
 ///
-/// Figma: the frame "Music Room — Playlists Library" (`1:2093`). **5.4 drew the top:** the
-/// title block, the tabs and the card of the playlist that was edited last. **5.5 draws the
-/// rest:** the grid *Your Playlists* (two cards), *Shared With You* (one wide card) and the
-/// card that asks the user to make a playlist. All of it shows the words and the pictures of
-/// Figma ([LibrarySample]); the real playlists come in 5.6. The tabs open and close (a tap
-/// changes the cyan one) but show the same sections for now; every button and every card do
-/// nothing yet.
-class PlaylistsPage extends StatefulWidget {
+/// Figma: the frame "Music Room — Playlists Library" (`1:2093`). **The playlists are the
+/// real ones** (`GET playlists/`, see [playlistsProvider]); [LibraryView] sorts them into
+/// the sections. **The first tab** has the Figma page: the big card of the playlist that
+/// was edited last, *Your Playlists* (the first 4, and *View all* for the others), *Shared
+/// With You* and the card that asks for a playlist. The other tabs show one section each:
+/// *Shared With You*, *Recently Edited* (every playlist of the user, the newest first) and
+/// *Public Crates* (every public playlist). A tab with nothing in it says so.
+///
+/// Every button and every card do nothing yet (*New Playlist*: 5.7; the editor: 5.8 and
+/// after). The first tab does not repeat the playlist of the big card in the grid and in
+/// *Shared With You*.
+class PlaylistsPage extends ConsumerStatefulWidget {
   const PlaylistsPage({super.key});
 
   @override
-  State<PlaylistsPage> createState() => _PlaylistsPageState();
+  ConsumerState<PlaylistsPage> createState() => _PlaylistsPageState();
 }
 
-class _PlaylistsPageState extends State<PlaylistsPage> {
-  int _tab = 0;
+class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
+  LibraryTab _tab = LibraryTab.yours;
+
+  /// *View all* was tapped: the grid of *Your Playlists* shows every playlist.
+  bool _showAllMine = false;
+
+  /// How many playlists the grid of the first tab shows before *View all*.
+  static const _gridLimit = 4;
 
   @override
   Widget build(BuildContext context) {
+    final playlists = ref.watch(playlistsProvider);
+    final data = playlists.value;
     return SafeArea(
       // The bottom bar (see `MainShell`) is under the page: the page scrolls behind it,
       // and keeps its own space at the end.
@@ -53,110 +75,45 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 16),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: LibraryIntro(
-                      title: LibrarySample.title,
-                      subtitle: LibrarySample.subtitle,
+                      title: 'Crate Library',
+                      subtitle: data == null
+                          ? ''
+                          : _subtitle(LibraryView(data)),
                     ),
                   ),
                   const SizedBox(height: 16),
                   LibraryTabs(
-                    labels: LibrarySample.tabs,
-                    selectedIndex: _tab,
-                    onSelected: (index) => setState(() => _tab = index),
+                    labels: [for (final tab in LibraryTab.values) tab.label],
+                    selectedIndex: _tab.index,
+                    onSelected: (index) =>
+                        setState(() => _tab = LibraryTab.values[index]),
                   ),
                   const SizedBox(height: 24),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: LibrarySectionHeading(
-                      text: 'RECENTLY EDITED',
-                      iconAsset: 'assets/icons/laptop_check_17.svg',
-                      iconSize: Size(16.5, 13.5),
-                      // The light blue of the icon file (not the main cyan).
-                      iconColor: AppColors.statusWarning,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: RecentlyEditedCard(
-                      covers: LibrarySample.recentCovers,
-                      title: LibrarySample.recentTitle,
-                      isOpen: true,
-                      subtitle: LibrarySample.recentSubtitle,
-                      tracksText: LibrarySample.recentTracks,
-                      durationText: LibrarySample.recentDuration,
-                      editedText: LibrarySample.recentEdited,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: LibrarySectionHeading(
-                      text: 'YOUR PLAYLISTS',
-                      trailing: LibraryViewAll(text: LibrarySample.viewAll),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
-                      // Each card is as high as its content (a title of 2 lines makes one
-                      // card higher than the other).
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final (index, playlist)
-                            in LibrarySample.yourPlaylists.indexed) ...[
-                          if (index > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: PlaylistGridCard(
-                              title: playlist.title,
-                              subtitle: playlist.subtitle,
-                              metricsText: playlist.metrics,
-                              isPublic: playlist.isPublic,
-                              cover: playlist.cover,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: LibrarySectionHeading(
-                      text: 'SHARED WITH YOU',
-                      iconAsset: 'assets/icons/users_15.svg',
-                      iconSize: const Size(15, 15),
-                      iconColor: AppColors.statusSuccess,
-                      trailing: Text(
-                        LibrarySample.sharedCount,
-                        maxLines: 1,
-                        style: AppText.body12Medium.copyWith(
-                          color: AppColors.textSoft,
-                          height: 16 / 12,
-                          letterSpacing: 0.24,
+                  playlists.when(
+                    data: (list) => _content(LibraryView(list)),
+                    loading: () => const Padding(
+                      padding: EdgeInsets.only(top: 32),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.accentCyan,
+                          semanticsLabel: 'Loading playlists',
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: SharedPlaylistCard(
-                      title: LibrarySample.sharedTitle,
-                      curatorName: LibrarySample.sharedCurator,
-                      collaborators: LibrarySample.sharedCollaborators,
-                      everyoneCanEdit: true,
-                      metricsText: LibrarySample.sharedMetrics,
-                      thumbnail: LibrarySample.sharedThumbnail,
+                    error: (error, stackTrace) => Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: AppBanner(
+                        kind: AppBannerKind.error,
+                        message: ApiException.from(error).message,
+                        linkLabel: 'Try again',
+                        onLinkPressed: ref
+                            .read(playlistsProvider.notifier)
+                            .reload,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: CreatePlaylistPrompt(),
                   ),
                 ],
               ),
@@ -165,5 +122,200 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         ],
       ),
     );
+  }
+
+  /// *14 curated lists · 4 collaborative*.
+  String _subtitle(LibraryView view) {
+    final count = view.libraryCount;
+    if (count == 0) return 'No playlists yet';
+    return '$count curated ${count == 1 ? 'list' : 'lists'} · '
+        '${view.collaborativeCount} collaborative';
+  }
+
+  /// The sections of the open tab.
+  Widget _content(LibraryView view) {
+    final sections = switch (_tab) {
+      LibraryTab.yours => _yours(view),
+      LibraryTab.shared => _sharedTab(view),
+      LibraryTab.recent => _recentTab(view),
+      LibraryTab.public => _publicTab(view),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < sections.length; i++) ...[
+            if (i > 0) const SizedBox(height: 24),
+            ...sections[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ the first tab
+
+  List<List<Widget>> _yours(LibraryView view) {
+    final now = ref.watch(clockProvider)();
+    final card = view.featured;
+    final others = view.mineWithoutFeatured;
+    final shared = view.sharedWithoutFeatured;
+    final shown = _showAllMine ? others : others.take(_gridLimit).toList();
+    return [
+      if (card != null)
+        [
+          const LibrarySectionHeading(
+            text: 'RECENTLY EDITED',
+            iconAsset: 'assets/icons/laptop_check_17.svg',
+            iconSize: Size(16.5, 13.5),
+            // The light blue of the icon file (not the main cyan).
+            iconColor: AppColors.statusWarning,
+          ),
+          const SizedBox(height: 8),
+          RecentlyEditedCard(
+            covers: playlistCovers(card),
+            title: card.title,
+            isOpen: !card.requiresLicense,
+            subtitle: card.isCollaborative
+                ? 'Collaborative crate · ${card.membersCount} members'
+                : 'Solo crate',
+            tracksText: tracksCountText(card.tracksCount),
+            durationText: card.totalSeconds > 0
+                ? longDurationText(card.totalSeconds)
+                : null,
+            editedText: editedAgoText(card, now),
+          ),
+        ],
+      if (others.isNotEmpty)
+        [
+          LibrarySectionHeading(
+            text: 'YOUR PLAYLISTS',
+            trailing: others.length > _gridLimit && !_showAllMine
+                ? LibraryViewAll(
+                    text: 'View all (${others.length})',
+                    onTap: () => setState(() => _showAllMine = true),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 8),
+          PlaylistGrid(children: [for (final p in shown) _gridCard(p)]),
+        ],
+      if (shared.isNotEmpty) _sharedSection(shared),
+      const [CreatePlaylistPrompt()],
+    ];
+  }
+
+  // ---------------------------------------------------------- the other tabs
+
+  List<List<Widget>> _sharedTab(LibraryView view) {
+    if (view.shared.isEmpty) {
+      return const [
+        [
+          EmptyState(
+            iconAsset: 'assets/icons/users_40.svg',
+            title: 'Nothing shared yet',
+            message: 'Playlists that friends let you edit show up here.',
+          ),
+        ],
+      ];
+    }
+    return [_sharedSection(view.shared)];
+  }
+
+  List<List<Widget>> _recentTab(LibraryView view) {
+    if (view.recent.isEmpty) {
+      return const [
+        [
+          EmptyState(
+            iconAsset: 'assets/icons/search_x_40.svg',
+            title: 'Nothing edited yet',
+            message: 'Make a playlist and it shows up here.',
+          ),
+        ],
+      ];
+    }
+    return [
+      [
+        const LibrarySectionHeading(
+          text: 'RECENTLY EDITED',
+          iconAsset: 'assets/icons/laptop_check_17.svg',
+          iconSize: Size(16.5, 13.5),
+          iconColor: AppColors.statusWarning,
+        ),
+        const SizedBox(height: 8),
+        PlaylistGrid(children: [for (final p in view.recent) _gridCard(p)]),
+      ],
+    ];
+  }
+
+  List<List<Widget>> _publicTab(LibraryView view) {
+    if (view.public.isEmpty) {
+      return const [
+        [
+          EmptyState(
+            iconAsset: 'assets/icons/search_x_40.svg',
+            title: 'No public crates',
+            message: 'Public playlists show up here.',
+          ),
+        ],
+      ];
+    }
+    return [
+      [
+        const LibrarySectionHeading(text: 'PUBLIC CRATES'),
+        const SizedBox(height: 8),
+        PlaylistGrid(children: [for (final p in view.public) _gridCard(p)]),
+      ],
+    ];
+  }
+
+  // ------------------------------------------------------------- the pieces
+
+  Widget _gridCard(Playlist playlist) {
+    return PlaylistGridCard(
+      title: playlist.title,
+      subtitle: playlistLine(playlist),
+      metricsText: playlistMetricsText(playlist),
+      isPublic: playlist.isPublic,
+      cover: playlistCover(playlist),
+    );
+  }
+
+  /// *SHARED WITH YOU*, the number of crates, and one wide card for each.
+  List<Widget> _sharedSection(List<Playlist> list) {
+    return [
+      LibrarySectionHeading(
+        text: 'SHARED WITH YOU',
+        iconAsset: 'assets/icons/users_15.svg',
+        iconSize: const Size(15, 15),
+        iconColor: AppColors.statusSuccess,
+        trailing: Text(
+          '${list.length} ${list.length == 1 ? 'crate' : 'crates'}',
+          maxLines: 1,
+          style: AppText.body12Medium.copyWith(
+            color: AppColors.textSoft,
+            height: 16 / 12,
+            letterSpacing: 0.24,
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      for (var i = 0; i < list.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        SharedPlaylistCard(
+          title: list[i].title,
+          curatorName: list[i].creatorName,
+          // The creator is not a collaborator of their own playlist.
+          collaborators: list[i].membersCount > 1
+              ? list[i].membersCount - 1
+              : null,
+          everyoneCanEdit: !list[i].requiresLicense,
+          metricsText: playlistMetricsText(list[i]),
+          thumbnail: playlistCover(list[i]),
+        ),
+      ],
+    ];
   }
 }

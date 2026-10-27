@@ -1,0 +1,385 @@
+import 'package:app/data/playlist.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_auth_backend.dart';
+
+// A playlist and its songs, as `GET playlists/` gives them (mini phase 5.6). The rows are
+// the ones of the real backend (`samplePlaylist` is the seed playlist).
+
+void main() {
+  group('Playlist.fromAnswer', () {
+    test('reads the seed playlist of the real backend', () {
+      final playlist = Playlist.fromAnswer(samplePlaylist())!;
+
+      expect(playlist.id, 'bc1cc07a-3f31-418b-8019-ea0094138a6c');
+      expect(playlist.title, 'Late Night Coding Radio');
+      expect(
+        playlist.description,
+        'Real-time collaborative playlist for coding sessions',
+      );
+      expect(playlist.creatorId, 'f6b3ed2d-f61d-49e6-876f-12e40ce11556');
+      expect(playlist.creatorName, 'Bob Dylan');
+      expect(playlist.isPublic, isTrue);
+      expect(playlist.requiresLicense, isFalse);
+      expect(playlist.version, 1);
+      expect(playlist.tracksCount, 3);
+      expect(playlist.myRole, PlaylistRole.owner);
+      expect(playlist.membersCount, 2);
+      expect(playlist.tracks.map((track) => track.title), [
+        'Resonance',
+        'Midnight City',
+        'Strobe',
+      ]);
+      expect(
+        playlist.createdAt,
+        DateTime.utc(2026, 10, 18, 17, 33, 58, 542, 38),
+      );
+      expect(playlist.updatedAt?.isUtc, isTrue);
+    });
+
+    test('the songs keep the order of the answer', () {
+      final playlist = Playlist.fromAnswer(
+        samplePlaylist(
+          tracks: [
+            samplePlaylistTrack(id: 'b', title: 'Second', position: 2000),
+            samplePlaylistTrack(id: 'a', title: 'First', position: 1000),
+          ],
+        ),
+      )!;
+
+      expect(playlist.tracks.map((track) => track.id), ['b', 'a']);
+    });
+
+    test(
+      'a row with no id is not a playlist; neither is a row of the wrong type',
+      () {
+        expect(Playlist.fromAnswer(null), isNull);
+        expect(Playlist.fromAnswer('text'), isNull);
+        expect(Playlist.fromAnswer([]), isNull);
+        expect(Playlist.fromAnswer({'title': 'No id'}), isNull);
+        expect(Playlist.fromAnswer({'id': '   '}), isNull);
+        expect(Playlist.fromAnswer({'id': 7}), isNull);
+      },
+    );
+
+    test('what is missing gets a plain value', () {
+      final playlist = Playlist.fromAnswer({'id': 'p1'})!;
+
+      expect(playlist.title, 'Untitled playlist');
+      expect(playlist.description, '');
+      expect(playlist.creatorId, '');
+      expect(playlist.creatorName, 'Someone');
+      expect(playlist.isPublic, isTrue);
+      expect(playlist.requiresLicense, isFalse);
+      expect(playlist.version, 1);
+      expect(playlist.tracksCount, 0);
+      expect(playlist.myRole, isNull);
+      expect(playlist.membersCount, 0);
+      expect(playlist.tracks, isEmpty);
+      expect(playlist.createdAt, isNull);
+      expect(playlist.updatedAt, isNull);
+    });
+
+    test('a count that is missing is the number of songs that came', () {
+      final playlist = Playlist.fromAnswer({
+        'id': 'p1',
+        'tracks': [
+          samplePlaylistTrack(id: 't1'),
+          samplePlaylistTrack(id: 't2'),
+        ],
+      })!;
+
+      expect(playlist.tracksCount, 2);
+    });
+
+    test('the count of the backend wins over the songs that came', () {
+      final playlist = Playlist.fromAnswer(
+        samplePlaylist(tracksCount: 28, tracks: [samplePlaylistTrack()]),
+      )!;
+
+      expect(playlist.tracksCount, 28);
+      expect(playlist.tracks, hasLength(1));
+    });
+
+    test('blank words are cleaned and empty names are replaced', () {
+      final playlist = Playlist.fromAnswer({
+        'id': ' p1 ',
+        'title': '   ',
+        'description': '  A line  ',
+        'creator_name': ' ',
+      })!;
+
+      expect(playlist.id, 'p1');
+      expect(playlist.title, 'Untitled playlist');
+      expect(playlist.description, 'A line');
+      expect(playlist.creatorName, 'Someone');
+    });
+
+    test('only false makes a playlist private, only true makes it need the '
+        'license', () {
+      expect(
+        Playlist.fromAnswer({'id': 'a', 'is_public': false})!.isPublic,
+        isFalse,
+      );
+      expect(
+        Playlist.fromAnswer({'id': 'a', 'is_public': 'no'})!.isPublic,
+        isTrue,
+      );
+      expect(
+        Playlist.fromAnswer({'id': 'a', 'is_public': null})!.isPublic,
+        isTrue,
+      );
+      expect(
+        Playlist.fromAnswer({'id': 'a', 'requires_license': true})!
+            .requiresLicense,
+        isTrue,
+      );
+      expect(
+        Playlist.fromAnswer({'id': 'a', 'requires_license': 'yes'})!
+            .requiresLicense,
+        isFalse,
+      );
+    });
+
+    test('numbers and dates of the wrong type are ignored', () {
+      final playlist = Playlist.fromAnswer({
+        'id': 'p1',
+        'version': 'two',
+        'tracks_count': '3',
+        'members_count': null,
+        'created_at': 5,
+        'updated_at': 'not a date',
+        'tracks': 'none',
+      })!;
+
+      expect(playlist.version, 1);
+      expect(playlist.tracksCount, 0);
+      expect(playlist.membersCount, 0);
+      expect(playlist.createdAt, isNull);
+      expect(playlist.updatedAt, isNull);
+      expect(playlist.tracks, isEmpty);
+    });
+
+    test('a number with a fraction is cut (a version of 2.0 is 2)', () {
+      expect(Playlist.fromAnswer({'id': 'p', 'version': 2.0})!.version, 2);
+      expect(
+        Playlist.fromAnswer({'id': 'p', 'members_count': 5.0})!.membersCount,
+        5,
+      );
+    });
+
+    test('a row of songs that is not a song is left out', () {
+      final playlist = Playlist.fromAnswer({
+        'id': 'p1',
+        'tracks': [
+          samplePlaylistTrack(id: 't1'),
+          {'title': 'No id'},
+          'x',
+          null,
+        ],
+      })!;
+
+      expect(playlist.tracks.map((track) => track.id), ['t1']);
+    });
+  });
+
+  group('a playlist made by hand', () {
+    test('has plain values for everything that is not given', () {
+      const playlist = Playlist(id: 'p', title: 'T');
+
+      expect(playlist.description, '');
+      expect(playlist.creatorId, '');
+      expect(playlist.creatorName, 'Someone');
+      expect(playlist.isPublic, isTrue);
+      expect(playlist.requiresLicense, isFalse);
+      expect(playlist.version, 1);
+      expect(playlist.tracksCount, 0);
+      expect(playlist.myRole, isNull);
+      expect(playlist.membersCount, 0);
+      expect(playlist.tracks, isEmpty);
+      expect(playlist.createdAt, isNull);
+      expect(playlist.updatedAt, isNull);
+    });
+
+    test('a song made by hand has plain values too', () {
+      const track = PlaylistTrack(
+        id: 't',
+        trackId: 'x',
+        title: 'T',
+        artist: 'A',
+      );
+
+      expect(track.artworkUrl, isNull);
+      expect(track.previewUrl, isNull);
+      expect(track.durationSec, 0);
+      expect(track.position, 0);
+      expect(track.addedById, '');
+      expect(track.addedByName, isNull);
+    });
+  });
+
+  group('the role', () {
+    test('OWNER, EDITOR and VIEWER; anything else is nobody', () {
+      expect(PlaylistRole.fromAnswer('OWNER'), PlaylistRole.owner);
+      expect(PlaylistRole.fromAnswer('EDITOR'), PlaylistRole.editor);
+      expect(PlaylistRole.fromAnswer('VIEWER'), PlaylistRole.viewer);
+      expect(PlaylistRole.fromAnswer(null), isNull);
+      expect(PlaylistRole.fromAnswer('owner'), isNull);
+      expect(PlaylistRole.fromAnswer('ADMIN'), isNull);
+      expect(PlaylistRole.fromAnswer(1), isNull);
+    });
+
+    Playlist roleOf(String? role) =>
+        Playlist.fromAnswer(samplePlaylist(myRole: role))!;
+
+    test('the owner: mine, in the library, can edit', () {
+      final playlist = roleOf('OWNER');
+      expect(playlist.isMine, isTrue);
+      expect(playlist.isShared, isFalse);
+      expect(playlist.inLibrary, isTrue);
+      expect(playlist.canEdit, isTrue);
+    });
+
+    test('an editor: shared, in the library, can edit', () {
+      final playlist = roleOf('EDITOR');
+      expect(playlist.isMine, isFalse);
+      expect(playlist.isShared, isTrue);
+      expect(playlist.inLibrary, isTrue);
+      expect(playlist.canEdit, isTrue);
+    });
+
+    test('a viewer: shared, in the library, cannot edit', () {
+      final playlist = roleOf('VIEWER');
+      expect(playlist.isMine, isFalse);
+      expect(playlist.isShared, isTrue);
+      expect(playlist.inLibrary, isTrue);
+      expect(playlist.canEdit, isFalse);
+    });
+
+    test('no role (a public playlist that the user only sees): not in the '
+        'library at all', () {
+      final playlist = roleOf(null);
+      expect(playlist.isMine, isFalse);
+      expect(playlist.isShared, isFalse);
+      expect(playlist.inLibrary, isFalse);
+      expect(playlist.canEdit, isFalse);
+    });
+  });
+
+  group('what a playlist works out', () {
+    test('collaborative: more than one person', () {
+      expect(
+        Playlist.fromAnswer(samplePlaylist(members: 1))!.isCollaborative,
+        isFalse,
+      );
+      expect(
+        Playlist.fromAnswer(samplePlaylist(members: 2))!.isCollaborative,
+        isTrue,
+      );
+      expect(Playlist.fromAnswer({'id': 'p'})!.isCollaborative, isFalse);
+    });
+
+    test('totalSeconds adds the length of every song', () {
+      final playlist = Playlist.fromAnswer(
+        samplePlaylist(
+          tracks: [
+            samplePlaylistTrack(id: 'a', duration: 240),
+            samplePlaylistTrack(id: 'b', duration: 243),
+            samplePlaylistTrack(id: 'c', duration: 630),
+          ],
+        ),
+      )!;
+
+      expect(playlist.totalSeconds, 1113);
+      expect(Playlist.fromAnswer(samplePlaylist(tracks: []))!.totalSeconds, 0);
+    });
+  });
+
+  group('PlaylistTrack.fromAnswer', () {
+    test('reads a song of the real backend', () {
+      final track = PlaylistTrack.fromAnswer(samplePlaylistTrack())!;
+
+      expect(track.id, '44367cf3-231f-426b-b85d-ef740149aec4');
+      expect(track.trackId, '101');
+      expect(track.title, 'Resonance');
+      expect(track.artist, 'HOME');
+      expect(track.artworkUrl, isNull);
+      expect(track.previewUrl, isNull);
+      expect(track.durationSec, 240);
+      expect(track.position, 1000.0);
+      expect(track.addedById, 'f6b3ed2d-f61d-49e6-876f-12e40ce11556');
+      expect(track.addedByName, 'Bob Dylan');
+    });
+
+    test('the cover and the preview are kept when they are there', () {
+      final track = PlaylistTrack.fromAnswer(
+        samplePlaylistTrack(
+          art: 'https://img.test/cover.jpg',
+          preview: 'https://audio.test/preview.mp3',
+        ),
+      )!;
+
+      expect(track.artworkUrl, 'https://img.test/cover.jpg');
+      expect(track.previewUrl, 'https://audio.test/preview.mp3');
+    });
+
+    test('an empty address is no address', () {
+      final track = PlaylistTrack.fromAnswer(
+        samplePlaylistTrack(art: '  ', preview: ''),
+      )!;
+
+      expect(track.artworkUrl, isNull);
+      expect(track.previewUrl, isNull);
+    });
+
+    test('a position can have a fraction', () {
+      final track = PlaylistTrack.fromAnswer(
+        samplePlaylistTrack(position: 1500.5),
+      )!;
+
+      expect(track.position, 1500.5);
+    });
+
+    test('a person who is gone has no name (added_by_name is null)', () {
+      final track = PlaylistTrack.fromAnswer(
+        samplePlaylistTrack(addedBy: '', addedByName: null),
+      )!;
+
+      expect(track.addedById, '');
+      expect(track.addedByName, isNull);
+      expect(
+        PlaylistTrack.fromAnswer(samplePlaylistTrack(addedByName: '  '))!
+            .addedByName,
+        isNull,
+      );
+    });
+
+    test('what is missing gets a plain value', () {
+      final track = PlaylistTrack.fromAnswer({'id': 't1'})!;
+
+      expect(track.trackId, '');
+      expect(track.title, 'Untitled');
+      expect(track.artist, 'Unknown artist');
+      expect(track.durationSec, 0);
+      expect(track.position, 0);
+    });
+
+    test('a row with no id is not a song', () {
+      expect(PlaylistTrack.fromAnswer(null), isNull);
+      expect(PlaylistTrack.fromAnswer('x'), isNull);
+      expect(PlaylistTrack.fromAnswer({'title': 'No id'}), isNull);
+      expect(PlaylistTrack.fromAnswer({'id': ''}), isNull);
+    });
+
+    test('numbers of the wrong type are 0', () {
+      final track = PlaylistTrack.fromAnswer({
+        'id': 't1',
+        'duration_sec': '240',
+        'position': 'first',
+      })!;
+
+      expect(track.durationSec, 0);
+      expect(track.position, 0);
+    });
+  });
+}

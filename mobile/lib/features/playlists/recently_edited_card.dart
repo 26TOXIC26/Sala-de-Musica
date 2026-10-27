@@ -32,7 +32,7 @@ class RecentlyEditedCard extends StatelessWidget {
     this.isOpen = false,
     required this.subtitle,
     required this.tracksText,
-    required this.durationText,
+    this.durationText,
     this.editedText,
     this.onEdit,
     this.onPlay,
@@ -50,9 +50,10 @@ class RecentlyEditedCard extends StatelessWidget {
   /// The line under the title.
   final String subtitle;
 
-  /// For example *28 tracks*, and *1 hr 42 min*.
+  /// For example *28 tracks*, and *1 hr 42 min*. Without [durationText] (the songs have no
+  /// length) there is no dot and no second number.
   final String tracksText;
-  final String durationText;
+  final String? durationText;
 
   /// What the bar says, for example *Edited 2m ago*. `null` hides the bar.
   final String? editedText;
@@ -134,6 +135,7 @@ class _Metadata extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = card.durationText;
     final numbers = AppText.body14SemiBold.copyWith(
       height: 16 / 14,
       letterSpacing: 0.28,
@@ -191,17 +193,19 @@ class _Metadata extends StatelessWidget {
                 maxLines: 1,
                 style: numbers.copyWith(color: AppColors.textSoft),
               ),
-              const SizedBox(width: 4),
-              Text('·', style: numbers.copyWith(color: AppColors.textMuted)),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  card.durationText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: numbers.copyWith(color: AppColors.textSoft),
+              if (duration != null) ...[
+                const SizedBox(width: 4),
+                Text('·', style: numbers.copyWith(color: AppColors.textMuted)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    duration,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: numbers.copyWith(color: AppColors.textSoft),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

@@ -58,6 +58,91 @@ Map<String, Object?> sampleEvent({
   'created_at': createdAt,
 };
 
+/// One song of a playlist, as the `tracks` of `GET playlists/` of the real backend answer it
+/// (read on 2026-10-27; the defaults are the first song of the seed playlist).
+Map<String, Object?> samplePlaylistTrack({
+  String id = '44367cf3-231f-426b-b85d-ef740149aec4',
+  String trackId = '101',
+  String title = 'Resonance',
+  String artist = 'HOME',
+  String? art,
+  String? preview,
+  int duration = 240,
+  double position = 1000.0,
+  String addedBy = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556',
+  String? addedByName = 'Bob Dylan',
+  String addedAt = '2026-10-18T17:33:58.555022Z',
+}) => {
+  'id': id,
+  'track_id': trackId,
+  'title': title,
+  'artist': artist,
+  'album_art_url': art,
+  'preview_audio_url': preview,
+  'duration_sec': duration,
+  'position': position,
+  'added_by': addedBy,
+  'added_by_name': addedByName,
+  'added_at': addedAt,
+};
+
+/// One playlist as `GET playlists/` of the real backend answers it (read on 2026-10-27).
+/// The default is the seed playlist *Late Night Coding Radio* **for Bob** (he made it; for
+/// Alice `myRole` is `EDITOR`): `tracks` is the list of songs, and `tracksCount` is
+/// the number that the backend counts (a test may give a number and fewer songs).
+Map<String, Object?> samplePlaylist({
+  String id = 'bc1cc07a-3f31-418b-8019-ea0094138a6c',
+  String title = 'Late Night Coding Radio',
+  String? description = 'Real-time collaborative playlist for coding sessions',
+  String creator = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556',
+  String creatorName = 'Bob Dylan',
+  bool isPublic = true,
+  bool requiresLicense = false,
+  int version = 1,
+  int? tracksCount,
+  String? myRole = 'OWNER',
+  int members = 2,
+  List<Map<String, Object?>>? tracks,
+  String createdAt = '2026-10-18T17:33:58.542038Z',
+  String updatedAt = '2026-10-18T17:33:58.542055Z',
+}) {
+  final songs =
+      tracks ??
+      [
+        samplePlaylistTrack(),
+        samplePlaylistTrack(
+          id: '31d85db2-0639-4edc-863b-329f623c1a43',
+          trackId: '102',
+          title: 'Midnight City',
+          artist: 'M83',
+          position: 2000.0,
+        ),
+        samplePlaylistTrack(
+          id: '3eddcd93-8c37-495a-8bce-9064163d27d6',
+          trackId: '103',
+          title: 'Strobe',
+          artist: 'deadmau5',
+          position: 3000.0,
+        ),
+      ];
+  return {
+    'id': id,
+    'title': title,
+    'description': description,
+    'creator': creator,
+    'creator_name': creatorName,
+    'is_public': isPublic,
+    'requires_license': requiresLicense,
+    'version': version,
+    'tracks_count': tracksCount ?? songs.length,
+    'my_role': myRole,
+    'members_count': members,
+    'tracks': songs,
+    'created_at': createdAt,
+    'updated_at': updatedAt,
+  };
+}
+
 /// One row of the queue of an event, as `GET events/{id}/queue/` of the real backend
 /// answers it (read on 2026-10-25; the defaults are the first song of the seed room).
 Map<String, Object?> sampleQueueRow({
@@ -393,6 +478,16 @@ class FakeAuthBackend {
   Future<ResponseBody> Function(RequestOptions options)? eventsAnswer;
   Future<ResponseBody> Function(RequestOptions options)? invitationsAnswer;
 
+  /// What `GET playlists/` answers: the playlists that the user can see. A test changes it.
+  /// It starts with the seed playlist of the real backend (as Bob sees it).
+  List<Map<String, Object?>> playlists = [samplePlaylist()];
+
+  /// How many times `GET playlists/` was called.
+  int playlistsCalls = 0;
+
+  /// Changes how `GET playlists/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? playlistsAnswer;
+
   /// The queues of the events, by id of the event. The seed event has its three songs; an
   /// event that is in [events] and not here has an empty queue. A test changes it.
   late Map<String, List<Map<String, Object?>>> queues = {
@@ -596,6 +691,20 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(isList ? events : invitations), 200);
+    }
+
+    // The playlists of the user: a plain list, a good access token needed.
+    if (options.path == 'playlists/' && options.method == 'GET') {
+      playlistsCalls++;
+      if (playlistsAnswer != null) return playlistsAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      return jsonAnswer(jsonEncode(playlists), 200);
     }
 
     // A vote: `POST events/{id}/tracks/{rowId}/vote/`.

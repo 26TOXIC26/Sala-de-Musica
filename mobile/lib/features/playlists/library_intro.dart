@@ -28,6 +28,10 @@ class LibraryIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final line = AppText.body12.copyWith(
+      color: AppColors.textSoft,
+      letterSpacing: 0.12,
+    );
     return Row(
       children: [
         Expanded(
@@ -48,10 +52,13 @@ class LibraryIntro extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.body12.copyWith(
-                  color: AppColors.textSoft,
-                  letterSpacing: 0.12,
+                // The line is 18 high even when it has no words (while the playlists
+                // load), so the page does not move when the words come.
+                strutStyle: StrutStyle.fromTextStyle(
+                  line,
+                  forceStrutHeight: true,
                 ),
+                style: line,
               ),
             ],
           ),
