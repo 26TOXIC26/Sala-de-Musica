@@ -11,6 +11,7 @@ import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/google_rendered_button.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:app/shared/widgets/social_button.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -126,6 +127,11 @@ Finder _message(_Page page, String text) {
       : find.descendant(of: find.byType(SnackBar), matching: find.text(text));
 }
 
+/// The call of the sign-in. (Since 6.1 the Home page that opens after it loads the profile
+/// too, so the other calls are left out.)
+RequestOptions _socialCall(FakeHttpAdapter adapter) =>
+    adapter.requests.where((request) => request.path == 'auth/social/').single;
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -141,7 +147,7 @@ void main() {
         await _tap(tester, 'Google');
         await tester.pumpAndSettle();
 
-        final request = adapter.requests.single;
+        final request = _socialCall(adapter);
         expect(request.method, 'POST');
         expect(request.path, 'auth/social/');
         expect(request.data, {
@@ -273,7 +279,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(google.signInCalls, 1);
-          expect(adapter.requests.single.data, {
+          expect(_socialCall(adapter).data, {
             'provider': 'google',
             'token': 'real-id-token',
           });
@@ -375,8 +381,8 @@ void main() {
           google.giveToken('id-token-from-the-button');
           await tester.pumpAndSettle();
 
-          expect(adapter.requests.single.path, 'auth/social/');
-          expect(adapter.requests.single.data, {
+          expect(_socialCall(adapter).path, 'auth/social/');
+          expect(_socialCall(adapter).data, {
             'provider': 'google',
             'token': 'id-token-from-the-button',
           });

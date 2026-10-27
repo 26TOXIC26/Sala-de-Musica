@@ -342,11 +342,14 @@ void main() {
     expect(_address(router), AppRoutes.styleGuide);
   });
 
-  testWidgets('the Home page opens the style guide, and the back arrow comes '
-      'back', (tester) async {
+  testWidgets('the style guide opened from Home: the back arrow comes back', (
+    tester,
+  ) async {
     final router = await pumpApp(tester);
+    expect(find.byType(HomePage), findsOneWidget);
 
-    await tester.tap(find.text('Open the style guide (/dev)'));
+    // (6.1: the Home page has no link to it any more; the Welcome page keeps one.)
+    router.go(AppRoutes.styleGuide);
     // Not `pumpAndSettle`: the style guide has spinners that never stop.
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(StyleGuidePage), findsOneWidget);

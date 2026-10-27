@@ -129,6 +129,11 @@ bool _bothFieldsHaveTheErrorLine(WidgetTester tester) {
       );
 }
 
+/// The calls of the login. (Since 6.1 the Home page that opens after it asks for the
+/// profile too, so the other calls are left out.)
+Iterable<RequestOptions> _logins(FakeHttpAdapter adapter) =>
+    adapter.requests.where((request) => request.path == 'auth/login/');
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -199,7 +204,7 @@ void main() {
       await _tapLogIn(tester);
       await tester.pump(const Duration(milliseconds: 50));
 
-      final request = adapter.requests.single;
+      final request = _logins(adapter).single;
       expect(request.method, 'POST');
       expect(request.path, 'auth/login/');
       expect(request.data, {
@@ -229,7 +234,9 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(adapter.requests, hasLength(1));
+      expect(_logins(adapter), hasLength(1));
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
   });
 
@@ -255,12 +262,14 @@ void main() {
       );
       expect(tester.widget<TextField>(_emailBox).enabled, isFalse);
       expect(tester.widget<TextField>(_passwordBox).enabled, isFalse);
-      expect(backend.adapter.requests, hasLength(1));
+      expect(_logins(backend.adapter), hasLength(1));
 
       backend.answerNow.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(backend.adapter.requests, hasLength(1));
+      expect(_logins(backend.adapter), hasLength(1));
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
 
     testWidgets('leaving the page before the answer does not break anything', (
@@ -349,6 +358,8 @@ void main() {
       answerNow.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
   });
 

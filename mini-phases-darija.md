@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -107,7 +107,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.15 | Members page | `8e2d559` | 4607 |
 | 5.16 | Invite friends (playlist) | `782dae8` | 4698 |
 | 5.17 | [BACKEND] Only the creator edits (G1) | `96f424b` | 4698 |
-| 5.18 | Phase 5 check | «5.18 Phase 5 check» (chof `git log`) | 4698 |
+| 5.18 | Phase 5 check | `eb8d20a` | 4698 |
+| 6.1 | Home look top | «6.1 Home look top» (chof `git log`) | 4762 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3071,6 +3072,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.1: Home, l-look dyal l-foq
+
+**Chno bghina**: l-tab Home ma-b9at-ch khawya: l-foq dyal Figma `1:779`: l-greeting (*Good evening, Maya*), l-chip *Synced*, l-card dyal room live (*Live Beacon*) w 3 buttons (*Join Event*, *Create Room*, *New Playlist*).
+
+**Achno tzad**
+- **L-greeting**: noqta khadra w n-nhar dyal t-tilifon (*TUESDAY · 27 OCTOBER*; Figma kat-kteb blasa li ma-kayna-ch f l-backend) w ta7tha *Good morning / afternoon / evening* + smiya l-lowla dyal l-profile. L-chip **Synced** 3la l-imin (w *Offline* wajda l 6.3 w 6.5).
+- **L-card dyal room live**: sample words 7ta l **6.3** (ghadi tweli room 7a9i9iya); *Join* kat-7el l-Events.
+- **3 buttons**: *Join Event* → l-Events; *Create Room* → page *Create Room* (lowel triq liha f l-app); *New Playlist* → sheet, w l-playlist jdida kat-ban f l-Library w kat-t7el l-editor dyalha.
+- **Li l9ina**: les 3 parts kanu kay-kbro l l-height kamla (`MainAxisSize.min` naqes) → tsl7o; Home daba kat-sowl 3la l-profile → tests 9dam dyal login/verify/Google/router wllaw kay-7sbo ghir l-call dyalhom; l-break run: 24 mn 200: 17 3youb f tests (zdna tests) w 7 stour mayta (t7ydo).
+- **Tests**: **4762** (64 jdad). **Kssra**: 193, kamlin tfshlo. **Chrome 7a9i9i**: 29 mn 29 (blays w alwan = Figma; l-buttons kay-7lo s-s7a7).
+
+**Kifach tchecki**: login b `bob@42.fr` → Home: chouf *Good evening, Bob*, *Synced*, l-card w 3 buttons; jreb *Create Room* w *New Playlist*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3176,7 +3192,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `8e2d559` | 5.15 Members page |
 | `782dae8` | 5.16 Invite friends (playlist) |
 | `96f424b` | 5.17 [BACKEND] Only the creator edits (G1) |
-| (had l-commit) | 5.18 Phase 5 check |
+| `eb8d20a` | 5.18 Phase 5 check |
+| (had l-commit) | 6.1 Home look top |
 
 ---
 

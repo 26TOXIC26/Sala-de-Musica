@@ -198,8 +198,11 @@ void main() {
       expect(find.byType(SplashPage), findsNothing);
       expect(_address(router), AppRoutes.home);
 
-      // One call, with the token of the saved login.
-      final request = adapter.requests.single;
+      // One check of the login, with the token of the saved login (since 6.1 the Home
+      // page asks for the profile too).
+      final request = adapter.requests
+          .where((request) => request.path == 'auth/me/')
+          .single;
       expect(request.method, 'GET');
       expect(request.path, 'auth/me/');
       expect(request.headers['Authorization'], 'Bearer test-access-token');

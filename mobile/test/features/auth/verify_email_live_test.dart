@@ -135,6 +135,11 @@ String _address(GoRouter router) {
   return router.routeInformationProvider.value.uri.toString();
 }
 
+/// The calls that send the code. (Since 6.1 the Home page that opens after a good code asks
+/// for the profile too, so the other calls are left out.)
+Iterable<RequestOptions> _verifies(FakeHttpAdapter adapter) =>
+    adapter.requests.where((request) => request.path == 'auth/verify-email/');
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -160,7 +165,7 @@ void main() {
       await tester.tap(find.byType(PrimaryButton));
       await tester.pump();
 
-      expect(adapter.requests, isEmpty);
+      expect(_verifies(adapter), isEmpty);
     });
   });
 
@@ -175,7 +180,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       // What was sent: the code, without the spaces.
-      final request = adapter.requests.single;
+      final request = _verifies(adapter).single;
       expect(request.method, 'POST');
       expect(request.path, 'auth/verify-email/');
       expect(request.data, {'token': 'Xk3-9fT_abc'});
@@ -184,6 +189,8 @@ void main() {
       // And the app opens Home.
       expect(_address(router), AppRoutes.home);
       expect(find.byType(VerifyEmailPage), findsNothing);
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the key *done* sends it too', (tester) async {
@@ -196,9 +203,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(adapter.requests, hasLength(1));
+      expect(_verifies(adapter), hasLength(1));
       expect(store.session, _loggedIn);
       expect(_address(router), AppRoutes.home);
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the key *done* sends nothing when there is no code', (
@@ -211,7 +220,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
 
-      expect(adapter.requests, isEmpty);
+      expect(_verifies(adapter), isEmpty);
     });
 
     testWidgets('an answer without the tokens is a problem, not a sign in', (
@@ -252,12 +261,14 @@ void main() {
 
       await tester.tap(find.byType(PrimaryButton));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(backend.adapter.requests, hasLength(1));
+      expect(_verifies(backend.adapter), hasLength(1));
 
       backend.answerNow.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(backend.adapter.requests, hasLength(1));
+      expect(_verifies(backend.adapter), hasLength(1));
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
 
     testWidgets('two taps before the page is drawn again send the code once', (
@@ -271,11 +282,13 @@ void main() {
       await tester.tap(find.byType(PrimaryButton)); // no frame in between
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(backend.adapter.requests, hasLength(1));
+      expect(_verifies(backend.adapter), hasLength(1));
 
       backend.answerNow.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
 
     testWidgets('leaving the page before the answer does not break anything', (
@@ -389,6 +402,8 @@ void main() {
       answerNow.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      // Home opens and asks for the profile (since 6.1): let it finish.
+      await tester.pumpAndSettle();
     });
   });
 

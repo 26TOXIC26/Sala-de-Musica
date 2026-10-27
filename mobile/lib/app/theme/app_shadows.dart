@@ -292,4 +292,14 @@ class AppShadows {
   static List<BoxShadow> get faceRing => [
     const BoxShadow(color: AppColors.backgroundPage, spreadRadius: 2),
   ];
+
+  /// The glow under the cyan round of *Create Room* on the Home page. Figma: `0 2 3` in
+  /// `effect/teal-glow` (the main cyan at 20%).
+  static List<BoxShadow> get quickActionGlow => [
+    BoxShadow(
+      color: AppColors.effectTealGlow,
+      offset: const Offset(0, 2),
+      blurRadius: _radius(3),
+    ),
+  ];
 }
