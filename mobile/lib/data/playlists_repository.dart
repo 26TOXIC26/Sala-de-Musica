@@ -113,6 +113,45 @@ class PlaylistsRepository {
     }
   }
 
+  /// Saves a move: `PUT playlists/{id}/reorder/`. [rowId] is the song that moved;
+  /// [previousPosition] and [nextPosition] are the numbers of the songs just above and just
+  /// below it after the move (`null` at the top and at the end); [expectedVersion] is the
+  /// version of the order that the phone has seen. Gives the new version and the number that
+  /// the backend gave to the song. A 409 (somebody saved a move first) is an `ApiException`
+  /// of kind `conflict`; a 403 is the same as for [addTrack].
+  Future<ReorderResult> reorderTrack(
+    String playlistId, {
+    required String rowId,
+    required double? previousPosition,
+    required double? nextPosition,
+    required int expectedVersion,
+  }) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.put<Object?>(
+        'playlists/${Uri.encodeComponent(playlistId)}/reorder/',
+        data: {
+          'track_id': rowId,
+          'prev_position': previousPosition,
+          'next_position': nextPosition,
+          'expected_version': expectedVersion,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final body = response.data;
+    final version = body is Map ? body['new_version'] : null;
+    final position = body is Map ? body['new_position'] : null;
+    if (version is! num || position is! num) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return ReorderResult(
+      version: version.toInt(),
+      position: position.toDouble(),
+    );
+  }
+
   /// Makes a playlist: `POST playlists/`. The user becomes its owner. Gives the new
   /// playlist (the backend answers 201 with it: no songs yet, `my_role` OWNER). A bad
   /// value (a 400: *This field may not be blank.*) is an `ApiException` with the

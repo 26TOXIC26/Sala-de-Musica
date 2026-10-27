@@ -554,6 +554,47 @@ class FakeAuthBackend {
   /// row that is not in the playlist is a 404, like the real backend.
   final List<String> removedPlaylistTracks = [];
 
+  /// The bodies that `PUT playlists/{id}/reorder/` received, in order (a saved move). Like the
+  /// real backend, the fake answers 409 when `expected_version` is not the version of the
+  /// playlist, 403 for a licensed playlist where the user is not the owner or an editor, and
+  /// 404 for an id that is not in [playlists]; a good move gives the song the number of the
+  /// rule of the backend (the middle between its neighbours, 1000 after the last one, half of
+  /// the first one) and adds 1 to the version.
+  final List<Map<String, Object?>> reorders = [];
+
+  /// Changes how `PUT playlists/{id}/reorder/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? reorderAnswer;
+
+  /// While this is set, a `PUT playlists/{id}/reorder/` waits for it before the fake works on
+  /// it (a test keeps a save in flight, and lets it go when it wants).
+  Future<void>? holdReorders;
+
+  /// Another user saves a move that this phone does not know about yet: the song gets the
+  /// number [position] and the version goes up by one, so the next move of this phone is a 409.
+  void anotherUserMoves(String playlistId, String rowId, double position) {
+    playlists = [
+      for (final row in playlists)
+        if (row['id'] == playlistId)
+          {
+            ...row,
+            'version': (row['version'] as int) + 1,
+            'tracks':
+                ([
+                  for (final track in row['tracks'] as List)
+                    (track as Map<String, Object?>)['id'] == rowId
+                        ? {...track, 'position': position}
+                        : track,
+                ]..sort(
+                  (a, b) => ((a as Map)['position'] as num).compareTo(
+                    (b as Map)['position'] as num,
+                  ),
+                )),
+          }
+        else
+          row,
+    ];
+  }
+
   /// Change how adding and removing a song of a playlist answer (to make them slow or to
   /// make them fail).
   Future<ResponseBody> Function(RequestOptions options)? addPlaylistTrackAnswer;
@@ -819,6 +860,99 @@ class FakeAuthBackend {
             ),
           ];
       return jsonAnswer(jsonEncode(people), 200);
+    }
+
+    // A move saved: `PUT playlists/{id}/reorder/` (see [reorders]).
+    final reorderPath = RegExp(r'^playlists/([^/]+)/reorder/$')
+        .firstMatch(options.path);
+    if (reorderPath != null && options.method == 'PUT') {
+      final id = reorderPath.group(1)!;
+      final body = Map<String, Object?>.of(
+        options.data as Map<String, Object?>,
+      );
+      reorders.add(body);
+      final hold = holdReorders;
+      if (hold != null) await hold;
+      final custom = reorderAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = playlists.where((row) => row['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No Playlist matches the given query."}',
+          404,
+        );
+      }
+      final playlist = found.first;
+      final role = playlist['my_role'];
+      if (playlist['requires_license'] == true &&
+          role != 'OWNER' &&
+          role != 'EDITOR') {
+        return jsonAnswer(
+          '{"error": "You do not have editor permissions for this licensed '
+          'playlist."}',
+          403,
+        );
+      }
+      final version = playlist['version'] as int;
+      if (body['expected_version'] != version) {
+        return jsonAnswer(
+          jsonEncode({
+            'error':
+                'Concurrent modification detected! Your version: '
+                '${body['expected_version']}, Server version: $version. '
+                'Resyncing.',
+            'conflict': true,
+            'current_server_version': version,
+          }),
+          409,
+        );
+      }
+      final tracks = [
+        for (final row in playlist['tracks'] as List)
+          row as Map<String, Object?>,
+      ];
+      final index = tracks.indexWhere((row) => row['id'] == body['track_id']);
+      if (index < 0) {
+        return jsonAnswer(
+          '{"detail": "No PlaylistTrack matches the given query."}',
+          404,
+        );
+      }
+      final previous = (body['prev_position'] as num?)?.toDouble();
+      final next = (body['next_position'] as num?)?.toDouble();
+      final position = previous != null && next != null
+          ? (previous + next) / 2
+          : previous != null
+          ? previous + 1000
+          : next != null
+          ? next / 2
+          : 1000.0;
+      tracks[index] = {...tracks[index], 'position': position};
+      tracks.sort(
+        (a, b) => (a['position'] as num).compareTo(b['position'] as num),
+      );
+      playlists = [
+        for (final row in playlists)
+          if (row['id'] == id)
+            {...row, 'tracks': tracks, 'version': version + 1}
+          else
+            row,
+      ];
+      return jsonAnswer(
+        jsonEncode({
+          'message': 'Track reordered successfully.',
+          'new_version': version + 1,
+          'new_position': position,
+        }),
+        200,
+      );
     }
 
     // A song added to a playlist: `POST playlists/{id}/tracks/`. A song taken out of it:

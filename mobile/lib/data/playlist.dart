@@ -111,6 +111,15 @@ class PlaylistTrack {
   }
 }
 
+/// What the backend says when it saved a move (`PUT playlists/{id}/reorder/`): the new
+/// version of the order, and the number that it gave to the moved song.
+class ReorderResult {
+  const ReorderResult({required this.version, required this.position});
+
+  final int version;
+  final double position;
+}
+
 /// One playlist, as `GET playlists/` gives it (every playlist has its `tracks`, so the
 /// Library needs no other call).
 ///
@@ -182,8 +191,13 @@ class Playlist {
   bool get inLibrary => myRole != null;
 
   /// The same playlist with another list of songs and another count (a song was added or
-  /// removed here, and the backend did not send the playlist again).
-  Playlist withTracks(List<PlaylistTrack> tracks, {required int count}) {
+  /// removed here, and the backend did not send the playlist again). [version] is the new
+  /// version of the order when the backend gave one (a move was saved); `null` keeps it.
+  Playlist withTracks(
+    List<PlaylistTrack> tracks, {
+    required int count,
+    int? version,
+  }) {
     return Playlist(
       id: id,
       title: title,
@@ -192,7 +206,7 @@ class Playlist {
       creatorName: creatorName,
       isPublic: isPublic,
       requiresLicense: requiresLicense,
-      version: version,
+      version: version ?? this.version,
       tracksCount: count < 0 ? 0 : count,
       myRole: myRole,
       membersCount: membersCount,

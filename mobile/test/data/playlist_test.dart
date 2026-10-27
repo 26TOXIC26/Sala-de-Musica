@@ -376,6 +376,12 @@ void main() {
       expect(base.tracksCount, 3);
     });
 
+    test('keeps the version, or takes a new one', () {
+      expect(base.withTracks(base.tracks, count: 3).version, 7);
+      expect(base.withTracks(base.tracks, count: 3, version: 8).version, 8);
+      expect(base.withTracks(base.tracks, count: 3, version: 0).version, 0);
+    });
+
     test('a count under 0 is 0', () {
       expect(base.withTracks(const [], count: -1).tracksCount, 0);
       expect(base.withTracks(const [], count: 0).tracksCount, 0);

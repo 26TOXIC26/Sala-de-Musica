@@ -6,6 +6,7 @@ import 'package:app/data/new_playlist.dart';
 import 'package:app/data/playlist.dart';
 import 'package:app/data/playlists_repository.dart';
 import 'package:app/data/track.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
@@ -563,6 +564,205 @@ void main() {
             (e) => e.message,
             'message',
             'You do not have editor permissions for this licensed playlist.',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('reorderTrack', () {
+    FakeHttpAdapter answering(int status, Object body) {
+      return FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(body), status),
+      );
+    }
+
+    final saved = {
+      'message': 'Track reordered successfully.',
+      'new_version': 4,
+      'new_position': 3500.0,
+    };
+
+    test(
+      'asks PUT playlists/{id}/reorder/ with the move, and gives the result',
+      () async {
+        final adapter = answering(200, saved);
+
+        final result = await _repositoryWith(adapter).reorderTrack(
+          'p-1',
+          rowId: 'row-9',
+          previousPosition: 3000.0,
+          nextPosition: 4000.0,
+          expectedVersion: 3,
+        );
+
+        final request = adapter.requests.single;
+        expect(request.method, 'PUT');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/playlists/p-1/reorder/',
+        );
+        expect(request.data, {
+          'track_id': 'row-9',
+          'prev_position': 3000.0,
+          'next_position': 4000.0,
+          'expected_version': 3,
+        });
+        expect(result.version, 4);
+        expect(result.position, 3500.0);
+      },
+    );
+
+    test('at the ends the numbers are sent as null', () async {
+      final adapter = answering(200, saved);
+
+      await _repositoryWith(adapter).reorderTrack(
+        'p-1',
+        rowId: 'row-9',
+        previousPosition: null,
+        nextPosition: 1000.0,
+        expectedVersion: 1,
+      );
+      await _repositoryWith(adapter).reorderTrack(
+        'p-1',
+        rowId: 'row-9',
+        previousPosition: 1000.0,
+        nextPosition: null,
+        expectedVersion: 1,
+      );
+
+      expect(adapter.requests[0].data, containsPair('prev_position', null));
+      expect(adapter.requests[0].data, containsPair('next_position', 1000.0));
+      expect(adapter.requests[1].data, containsPair('prev_position', 1000.0));
+      expect(adapter.requests[1].data, containsPair('next_position', null));
+    });
+
+    test('the number can come as a whole number', () async {
+      final adapter = answering(200, {'new_version': 2, 'new_position': 500});
+
+      final result = await _repositoryWith(adapter).reorderTrack(
+        'p-1',
+        rowId: 'r',
+        previousPosition: null,
+        nextPosition: 1000.0,
+        expectedVersion: 1,
+      );
+
+      expect(result.position, 500.0);
+      expect(result.position, isA<double>());
+    });
+
+    test('the id of the playlist is put in the address safely', () async {
+      final adapter = answering(200, saved);
+
+      await _repositoryWith(adapter).reorderTrack(
+        'a b/c',
+        rowId: 'r',
+        previousPosition: null,
+        nextPosition: null,
+        expectedVersion: 1,
+      );
+
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/playlists/a%20b%2Fc/reorder/',
+      );
+    });
+
+    test('a 409 is an ApiException of kind conflict', () async {
+      final adapter = answering(409, {
+        'error': 'Concurrent modification detected!',
+        'conflict': true,
+        'current_server_version': 5,
+      });
+
+      await expectLater(
+        _repositoryWith(adapter).reorderTrack(
+          'p-1',
+          rowId: 'r',
+          previousPosition: null,
+          nextPosition: null,
+          expectedVersion: 3,
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.conflict,
+          ),
+        ),
+      );
+    });
+
+    test('a 403 is an ApiException with the sentence of the backend', () async {
+      final adapter = answering(403, {
+        'error':
+            'You do not have editor permissions for this licensed playlist.',
+      });
+
+      await expectLater(
+        _repositoryWith(adapter).reorderTrack(
+          'p-1',
+          rowId: 'r',
+          previousPosition: null,
+          nextPosition: null,
+          expectedVersion: 3,
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'You do not have editor permissions for this licensed playlist.',
+              ),
+        ),
+      );
+    });
+
+    test('an answer with no version or no number is an ApiException', () async {
+      for (final body in [
+        <String, Object?>{},
+        {'new_version': 2},
+        {'new_position': 5.0},
+        {'new_version': 'x', 'new_position': 5.0},
+        {'new_version': 2, 'new_position': null},
+      ]) {
+        await expectLater(
+          _repositoryWith(answering(200, body)).reorderTrack(
+            'p-1',
+            rowId: 'r',
+            previousPosition: null,
+            nextPosition: null,
+            expectedVersion: 1,
+          ),
+          throwsA(isA<ApiException>()),
+          reason: '$body',
+        );
+      }
+    });
+
+    test('a server that is off is noNetwork', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'off',
+        ),
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).reorderTrack(
+          'p-1',
+          rowId: 'r',
+          previousPosition: null,
+          nextPosition: null,
+          expectedVersion: 1,
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
           ),
         ),
       );

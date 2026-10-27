@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.11)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.12)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -100,7 +100,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.8 | Editor look | `6709751` | 4057 |
 | 5.9 | Editor live read | `089adbf` | 4142 |
 | 5.10 | Editor add and remove | `5cfd8e6` | 4203 |
-| 5.11 | Editor drag to reorder | «5.11 Editor drag to reorder» (chof `git log`) | 4261 |
+| 5.11 | Editor drag to reorder | `0087ff5` | 4261 |
+| 5.12 | Editor save the order | «5.12 Editor save the order» (chof `git log`) | 4344 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2954,6 +2955,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.12: Editor, sjl tartib b l-versions
+
+**Chno bghina**: l-hrka dyal l-drag **kat-t-sjl** f l-backend: `PUT playlists/{id}/reorder/` m3a **l-version li chfna**. L-satr kay-t7rrk f nafs l-wa9t, w ila l-backend 7bs-ha, kayrj3.
+
+**Achno tzad**
+- **L-save**: `reorderTrack` kat-sift `track_id`, `prev_position`, `next_position`, `expected_version` w kat-3ti `new_version` w `new_position`. **L-saves kay-tsnaw b3dhom** (kol wa7d khasso l-version dyal li 9bl-o): joj drags sarii3in kay-tsifto b version 1 w 2.
+- **409 (chi wa7d akhor sjl 9bl-na)**: l-lista kat-t3awd tt7ml **bla spinner**, **tartib dyal l-akhor kay-rbe7**, w kat-ban l-card **Order Conflict Resolved** (Figma `1:188`) b l-icon, l-3nwan, l-wa9t (*Just now*), l-klam w l-button *Acknowledge*. Figma 3ndo klam akhor (smiyat) w button *View History*: l-backend ma-3ndo-ch dok l-ma3lomat, daba l-klam howa *Someone changed the order at the same time. We loaded the latest order.* w kayn ghir *Acknowledge*.
+- **Ay mochkil akhor** (ma-kayn-ch net, 403, timeout): l-ghnayat katrj3o l-tartib dyal l-backend (b `_confirmed`: l-arqam li 3tat l-backend, bla ma-tssawl-o mn jdid), w kat-ban banner 7mer b l-jomla w *Dismiss*. Ghnya zdtiha wlla 7yditha f nafs l-wa9t kat-b9a.
+- L-card/banner kay-**scroll-o l-blasthom** ila kano b3id (l-lista twila) b `Scrollable.ensureVisible`.
+- **3eyb li l9ina**: soura dyal Figma 360 x 162 w l-card f **(5, 1)** machi (5, 5): l-muqarana lowla kant ghalta b 4 pixels (l-icon mn 11.3 l 0.8 mnin sa77na); l-text band kayb9a farqo 9 mn 255 7it anti-aliasing; `Column` f l-card khasso `mainAxisSize.min`; request li tsift w l-backend m-jmmd mumkin y-tnfdh mn b3d (l-satr kayrj3, w drag jay kay-3ti 409 = l-card).
+- **Tests**: **4344** (83 jdad). **Kssra**: 92; 79 tfshlo mn lowl, 13 b9aw: 2 kano 3youb f tests (zdna tests), 5 kano s-tour mayta (7ydna-hom), w 6 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 27 mn 27 (drag kay-t-sjl: l-page w l-backend nfs tartib, version 2, position 3500; joj drags sarii3in; 409 b Alice mn l-API: l-card kat-ban w l-far9 m3a Figma 0.8 / 8.8 / 4.5; Acknowledge; backend paused: l-satr kayrj3 w banner).
+
+**Kifach tchecki**: `make up` (wlla `docker compose up -d`), login b `bob@42.fr`, Edit Tracks, jerr ghnya: 3awd l-page, l-tartib b9a. Bach tchouf l-conflict: fte7 Swagger, `PUT /api/playlists/<id>/reorder/` b token dyal Alice w `expected_version` s7i7, men b3d jerr ghnya f l-app: kat-ban l-card.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3052,7 +3069,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `6709751` | 5.8 Editor look |
 | `089adbf` | 5.9 Editor live read |
 | `5cfd8e6` | 5.10 Editor add and remove |
-| (had l-commit) | 5.11 Editor drag to reorder |
+| `0087ff5` | 5.11 Editor drag to reorder |
+| (had l-commit) | 5.12 Editor save the order |
 
 ---
 

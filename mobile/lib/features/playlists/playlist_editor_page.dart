@@ -7,6 +7,7 @@ import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/duration_text.dart';
+import '../../core/format/time_ago.dart';
 import '../../data/my_profile_controller.dart';
 import '../../data/playlist.dart';
 import '../../data/playlist_detail_controller.dart';
@@ -16,6 +17,7 @@ import '../profile/my_avatar.dart';
 import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
 import 'editor_command_bar.dart';
+import 'editor_conflict_card.dart';
 import 'editor_header_card.dart';
 import 'editor_queue_heading.dart';
 import 'editor_text.dart';
@@ -37,12 +39,16 @@ import 'remove_track_sheet.dart';
 ///
 /// **Not drawn, because the backend or the app has nothing for them yet:** the bar
 /// *Real-time sync active* (it comes with the socket, 5.13), *Sara is editing*, the pending
-/// sync, the notes on two songs, the album, and the card *Order Conflict Resolved* (5.12).
+/// sync, the notes on two songs, and the album. The card *Order Conflict Resolved* is drawn
+/// with the words of the app (see [EditorConflictCard]).
 /// **What works:** *Add Track* (the search sheet, then the song goes to the end of the list),
 /// the three dots of a song (the sheet *Remove song*) and the handle of a song (hold it and
 /// drag: the row moves at once), for the users who may change the songs (see `canChange`
-/// below). A move is not saved yet (5.12). Sharing, the settings, the people and
-/// *Collaborator Settings* do nothing yet (5.13 and after).
+/// below). A move is saved (`PUT playlists/{id}/reorder/` with the version that the phone has
+/// seen): the row stays where it was dropped, and goes back if the backend refuses. When
+/// somebody else saved a move first (409) the list is loaded again and the card *Order
+/// Conflict Resolved* shows. Sharing, the settings, the people and *Collaborator Settings* do
+/// nothing yet (5.13 and after).
 class PlaylistEditorPage extends ConsumerWidget {
   const PlaylistEditorPage({super.key, required this.playlistId});
 
@@ -196,6 +202,34 @@ class PlaylistEditorPage extends ConsumerWidget {
                   itemBuilder: (context, i) => row(i),
                 ),
         ),
+      if (data.problem != null)
+        _padded(
+          _Revealed(
+            key: ValueKey('problem ${data.problem}'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: AppBanner(
+                kind: AppBannerKind.error,
+                message: data.problem!,
+                linkLabel: 'Dismiss',
+                onLinkPressed: controller.dismissProblem,
+              ),
+            ),
+          ),
+        ),
+      if (data.conflictAt != null)
+        _padded(
+          _Revealed(
+            key: ValueKey('conflict ${data.conflictAt}'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: EditorConflictCard(
+                timeText: timeAgo(data.conflictAt, now: now),
+                onAcknowledge: controller.acknowledgeConflict,
+              ),
+            ),
+          ),
+        ),
       _padded(
         Padding(
           padding: const EdgeInsets.only(top: 24),
@@ -263,6 +297,37 @@ class PlaylistEditorPage extends ConsumerWidget {
     final url = track.artworkUrl;
     return url == null ? null : NetworkImage(url);
   }
+}
+
+/// A part of the page that scrolls into view when it appears: a notice (the conflict card, a
+/// problem) comes at the end of the list, where a user who is up in a long list would not
+/// see it. Nothing happens when it is in view already.
+class _Revealed extends StatefulWidget {
+  const _Revealed({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Revealed> createState() => _RevealedState();
+}
+
+class _RevealedState extends State<_Revealed> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// What the list says when the playlist has no song.

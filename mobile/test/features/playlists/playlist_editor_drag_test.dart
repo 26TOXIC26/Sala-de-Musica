@@ -9,6 +9,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/editor_drag_helpers.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
@@ -70,35 +71,6 @@ Future<(FakeAuthBackend, ProviderContainer)> _open(
   return (fake, container);
 }
 
-List<String> _titles(WidgetTester tester) => [
-  for (final row in tester.widgetList<EditorTrackRow>(
-    find.byType(EditorTrackRow),
-  ))
-    row.title,
-];
-
-Finder _row(String title) =>
-    find.ancestor(of: find.text(title), matching: find.byType(EditorTrackRow));
-
-Finder _grip(String title) =>
-    find.descendant(of: _row(title), matching: iconNamed('grip_13.svg'));
-
-/// Holds the handle of the row [title], moves it down by [dy] pixels (up when negative) in
-/// steps, and lets go.
-Future<void> _drag(WidgetTester tester, String title, double dy) async {
-  final gesture = await tester.startGesture(tester.getCenter(_grip(title)));
-  // The list takes 250 ms to lift the row; a finger is slower than that.
-  await tester.pump(const Duration(milliseconds: 300));
-  const steps = 8;
-  for (var i = 0; i < steps; i++) {
-    await gesture.moveBy(Offset(0, dy / steps));
-    await tester.pump(const Duration(milliseconds: 30));
-  }
-  await tester.pump(const Duration(milliseconds: 100));
-  await gesture.up();
-  await tester.pumpAndSettle();
-}
-
 void main() {
   setUpAll(loadAppFonts);
 
@@ -108,9 +80,9 @@ void main() {
     ) async {
       await _open(tester);
 
-      await _drag(tester, 'Song A', 90);
+      await dragRow(tester, 'Song A', 90);
 
-      expect(_titles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
+      expect(rowTitles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
     });
 
     testWidgets('one place up: the last song goes above the third', (
@@ -118,9 +90,9 @@ void main() {
     ) async {
       await _open(tester);
 
-      await _drag(tester, 'Song D', -90);
+      await dragRow(tester, 'Song D', -90);
 
-      expect(_titles(tester), ['Song A', 'Song B', 'Song D', 'Song C']);
+      expect(rowTitles(tester), ['Song A', 'Song B', 'Song D', 'Song C']);
     });
 
     testWidgets('to the end: the first song goes under the last', (
@@ -128,9 +100,9 @@ void main() {
     ) async {
       await _open(tester);
 
-      await _drag(tester, 'Song A', 320);
+      await dragRow(tester, 'Song A', 320);
 
-      expect(_titles(tester), ['Song B', 'Song C', 'Song D', 'Song A']);
+      expect(rowTitles(tester), ['Song B', 'Song C', 'Song D', 'Song A']);
     });
 
     testWidgets('to the top: the last song goes above the first', (
@@ -138,17 +110,17 @@ void main() {
     ) async {
       await _open(tester);
 
-      await _drag(tester, 'Song D', -300);
+      await dragRow(tester, 'Song D', -300);
 
-      expect(_titles(tester), ['Song D', 'Song A', 'Song B', 'Song C']);
+      expect(rowTitles(tester), ['Song D', 'Song A', 'Song B', 'Song C']);
     });
 
     testWidgets('two places, in the middle of the list', (tester) async {
       await _open(tester, playlist: _playlist(songs: 5));
 
-      await _drag(tester, 'Song B', 160);
+      await dragRow(tester, 'Song B', 160);
 
-      expect(_titles(tester), [
+      expect(rowTitles(tester), [
         'Song A',
         'Song C',
         'Song D',
@@ -160,18 +132,18 @@ void main() {
     testWidgets('a tiny move leaves the song where it was', (tester) async {
       await _open(tester);
 
-      await _drag(tester, 'Song B', 10);
+      await dragRow(tester, 'Song B', 10);
 
-      expect(_titles(tester), ['Song A', 'Song B', 'Song C', 'Song D']);
+      expect(rowTitles(tester), ['Song A', 'Song B', 'Song C', 'Song D']);
     });
 
     testWidgets('two drags in a row', (tester) async {
       await _open(tester);
 
-      await _drag(tester, 'Song A', 90);
-      await _drag(tester, 'Song D', -170);
+      await dragRow(tester, 'Song A', 90);
+      await dragRow(tester, 'Song D', -170);
 
-      expect(_titles(tester), ['Song B', 'Song D', 'Song A', 'Song C']);
+      expect(rowTitles(tester), ['Song B', 'Song D', 'Song A', 'Song C']);
     });
 
     testWidgets(
@@ -179,7 +151,7 @@ void main() {
       (tester) async {
         await _open(tester);
 
-        await _drag(tester, 'Song A', 90);
+        await dragRow(tester, 'Song A', 90);
 
         final rows = find.byType(EditorTrackRow);
         for (var i = 1; i < 4; i++) {
@@ -209,20 +181,57 @@ void main() {
           .toPlainText();
       final before = line();
 
-      await _drag(tester, 'Song A', 90);
+      await dragRow(tester, 'Song A', 90);
 
       expect(line(), before);
       expect(line(), 'Curated by Maya · 4 tracks · 16 min');
     });
 
-    testWidgets('nothing is sent to the backend (5.12 saves the order)', (
-      tester,
-    ) async {
+    testWidgets(
+      'the move is saved: one call with the song, its neighbours and the '
+      'version',
+      (tester) async {
+        final (backend, _) = await _open(tester);
+
+        await dragRow(tester, 'Song A', 90);
+
+        expect(backend.reorders, [
+          {
+            'track_id': 'row-0',
+            'prev_position': 2000.0,
+            'next_position': 3000.0,
+            'expected_version': 1,
+          },
+        ]);
+      },
+    );
+
+    testWidgets('a tiny move sends nothing', (tester) async {
       final (backend, _) = await _open(tester);
 
-      await _drag(tester, 'Song A', 90);
+      await dragRow(tester, 'Song B', 10);
 
-      expect(backend.log.where((line) => !line.startsWith('GET')), isEmpty);
+      expect(backend.reorders, isEmpty);
+    });
+
+    testWidgets('after the answer the list keeps the new order and the new '
+        'version', (tester) async {
+      final (_, container) = await _open(tester);
+
+      await dragRow(tester, 'Song A', 90);
+
+      final playlist = container
+          .read(playlistDetailProvider(_id))
+          .value!
+          .playlist;
+      expect(playlist.version, 2);
+      expect(playlist.tracks.map((t) => t.title), [
+        'Song B',
+        'Song A',
+        'Song C',
+        'Song D',
+      ]);
+      expect(rowTitles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
     });
 
     testWidgets('the row that is held is above the others and has a shadow', (
@@ -230,7 +239,7 @@ void main() {
     ) async {
       await _open(tester);
       final gesture = await tester.startGesture(
-        tester.getCenter(_grip('Song B')),
+        tester.getCenter(gripOf('Song B')),
       );
       await tester.pump(const Duration(milliseconds: 50));
       await gesture.moveBy(const Offset(0, 30));
@@ -267,7 +276,7 @@ void main() {
       (tester) async {
         final handle = tester.ensureSemantics();
         await _open(tester);
-        await _drag(tester, 'Song A', 90);
+        await dragRow(tester, 'Song A', 90);
 
         await tester.tap(find.bySemanticsLabel('More options for Song A'));
         await tester.pumpAndSettle();
@@ -298,7 +307,7 @@ void main() {
       expect(position().pixels, 0);
 
       final gesture = await tester.startGesture(
-        tester.getCenter(_grip('Song A')),
+        tester.getCenter(gripOf('Song A')),
       );
       await tester.pump(const Duration(milliseconds: 50));
       await gesture.moveBy(const Offset(0, 250));
@@ -311,7 +320,7 @@ void main() {
       expect(position().pixels, greaterThan(100));
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(_titles(tester).first, isNot('Song A'));
+      expect(rowTitles(tester).first, isNot('Song A'));
     });
   });
 
@@ -335,9 +344,9 @@ void main() {
         playlist: _playlist(role: 'EDITOR', requiresLicense: true),
       );
 
-      await _drag(tester, 'Song A', 90);
+      await dragRow(tester, 'Song A', 90);
 
-      expect(_titles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
+      expect(rowTitles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
     });
 
     testWidgets('a viewer of a playlist with no license can drag too', (
@@ -345,9 +354,9 @@ void main() {
     ) async {
       await _open(tester, playlist: _playlist(role: 'VIEWER'));
 
-      await _drag(tester, 'Song A', 90);
+      await dragRow(tester, 'Song A', 90);
 
-      expect(_titles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
+      expect(rowTitles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
     });
 
     testWidgets('a viewer of a playlist with the license has no handle and '
@@ -361,7 +370,7 @@ void main() {
       expect(find.byType(ReorderableDragStartListener), findsNothing);
       expect(find.byType(SliverReorderableList), findsNothing);
       expect(find.text('Press & drag handles to reorder'), findsNothing);
-      expect(_titles(tester), ['Song A', 'Song B', 'Song C', 'Song D']);
+      expect(rowTitles(tester), ['Song A', 'Song B', 'Song C', 'Song D']);
       // The rows start 8 from the edge now, and they are still 4 apart.
       final rows = find.byType(EditorTrackRow);
       expect(tester.getRect(rows.first).left, 20);
@@ -375,7 +384,7 @@ void main() {
   group('a screen reader', () {
     /// The names of the actions that the row of [title] offers.
     List<String> actionsOf(WidgetTester tester, String title) {
-      final node = tester.getSemantics(_row(title));
+      final node = tester.getSemantics(rowOf(title));
       final data = node.getSemanticsData();
       return [
         for (final id in data.customSemanticsActionIds ?? <int>[])
@@ -419,7 +428,7 @@ void main() {
     testWidgets('Move down changes the order', (tester) async {
       final handle = tester.ensureSemantics();
       await _open(tester);
-      final node = tester.getSemantics(_row('Song A'));
+      final node = tester.getSemantics(rowOf('Song A'));
       final id = node.getSemanticsData().customSemanticsActionIds!.firstWhere(
         (id) => CustomSemanticsAction.getAction(id)!.label == 'Move down',
       );
@@ -431,7 +440,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(_titles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
+      expect(rowTitles(tester), ['Song B', 'Song A', 'Song C', 'Song D']);
       handle.dispose();
     });
 
@@ -444,7 +453,7 @@ void main() {
         playlist: _playlist(role: 'VIEWER', requiresLicense: true),
       );
 
-      final data = tester.getSemantics(_row('Song B')).getSemanticsData();
+      final data = tester.getSemantics(rowOf('Song B')).getSemanticsData();
 
       expect(data.customSemanticsActionIds ?? <int>[], isEmpty);
       handle.dispose();
@@ -456,7 +465,7 @@ void main() {
       final (_, container) = await _open(tester);
       await container.read(playlistsProvider.future);
 
-      await _drag(tester, 'Song A', 90);
+      await dragRow(tester, 'Song A', 90);
 
       final library = container.read(playlistsProvider).value!;
       expect(library.single.tracks.map((t) => t.title), [
