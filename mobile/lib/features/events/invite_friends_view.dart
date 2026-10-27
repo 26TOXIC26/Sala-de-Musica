@@ -38,6 +38,10 @@ class InviteFriendsBody extends StatelessWidget {
     required this.intro,
     required this.controller,
     required this.phase,
+    this.leading,
+    this.emptyTitle = 'No friends yet',
+    this.emptyMessage =
+        'Add friends in the Friends tab, then invite them here.',
     this.friends = const [],
     this.totalFriends = 0,
     this.selectedIds = const {},
@@ -56,6 +60,15 @@ class InviteFriendsBody extends StatelessWidget {
   final TextEditingController controller;
 
   final InviteListPhase phase;
+
+  /// A part between the red banner and the sentence (the sheet *Invite friends* of a playlist
+  /// has the choice *Editor* | *Viewer* here). `null`: nothing.
+  final Widget? leading;
+
+  /// What the empty state says when there is nobody to show at all ([totalFriends] is 0): the
+  /// title and the sentence under it.
+  final String emptyTitle;
+  final String emptyMessage;
 
   /// The friends to show, in order.
   final List<Person> friends;
@@ -88,6 +101,7 @@ class InviteFriendsBody extends StatelessWidget {
     final parts = <Widget>[
       if (problemMessage != null)
         AppBanner(kind: AppBannerKind.error, message: problemMessage!),
+      ?leading,
       Text(
         intro,
         // Inter Regular 14, a line of 22, in the soft color.
@@ -136,10 +150,10 @@ class InviteFriendsBody extends StatelessWidget {
         );
       case InviteListPhase.ready:
         if (totalFriends == 0) {
-          return const EmptyState(
+          return EmptyState(
             iconAsset: 'assets/icons/users_40.svg',
-            title: 'No friends yet',
-            message: 'Add friends in the Friends tab, then invite them here.',
+            title: emptyTitle,
+            message: emptyMessage,
           );
         }
         if (friends.isEmpty) {
@@ -181,12 +195,21 @@ class InviteFriendsFooter extends StatelessWidget {
   const InviteFriendsFooter({
     super.key,
     required this.selectedCount,
+    this.label = 'Send invites',
+    this.idleText = 'Select the friends to invite.',
     this.isBusy = false,
     this.onSend,
   });
 
   /// How many friends are chosen.
   final int selectedCount;
+
+  /// The words of the button; a number of friends in brackets follows them (*Send invites
+  /// (3)*).
+  final String label;
+
+  /// The line above the button when nobody is chosen.
+  final String idleText;
 
   /// `true`: the invitations are on their way (a spinner on the button).
   final bool isBusy;
@@ -201,17 +224,13 @@ class InviteFriendsFooter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          selectedCount == 0
-              ? 'Select the friends to invite.'
-              : '$selectedCount selected',
+          selectedCount == 0 ? idleText : '$selectedCount selected',
           // Inter Regular 12, a line of 18, in the soft color.
           style: AppText.body12.copyWith(color: AppColors.textSoft),
         ),
         const SizedBox(height: 12),
         PrimaryButton(
-          label: selectedCount == 0
-              ? 'Send invites'
-              : 'Send invites ($selectedCount)',
+          label: selectedCount == 0 ? label : '$label ($selectedCount)',
           isLoading: isBusy,
           onPressed: selectedCount == 0 ? null : onSend,
         ),

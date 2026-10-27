@@ -571,6 +571,18 @@ class FakeAuthBackend {
   final List<Map<String, Object?>> changedRoles = [];
   final List<String> removedMembers = [];
 
+  /// The bodies that `POST playlists/{id}/members/` received, in order (the sheet *Invite
+  /// friends*): `{user_id, role, playlist}`. Like the real backend: only the creator may (a
+  /// 403), the role must be `EDITOR` or `VIEWER` (a 400), a person that is not known is a
+  /// 404, the owner cannot be added again (a 400), and a person who is in already takes the
+  /// new role. The answer is a sentence only. The people stay in the order of the real
+  /// backend (the owner, the editors, the viewers; the oldest first) and `members_count`
+  /// changes. The fake knows the people of [friendships] and the user.
+  final List<Map<String, Object?>> invitedMembers = [];
+
+  /// Changes how `POST playlists/{id}/members/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? inviteMemberAnswer;
+
   /// Change how changing a role and removing a person answer (to make them slow or to make
   /// them fail).
   Future<ResponseBody> Function(RequestOptions options)? changeRoleAnswer;
@@ -735,6 +747,23 @@ class FakeAuthBackend {
   final List<String> log = [];
 
   late final FakeHttpAdapter adapter = FakeHttpAdapter(_answer);
+
+  /// The name and the picture of a person that the fake knows: the user, and the people of
+  /// [friendships]. `null` for anybody else.
+  Map<String, Object?>? _personById(String id) {
+    if ('${profile['id']}' == id) {
+      return {'name': profile['display_name'], 'avatar': profile['avatar_url']};
+    }
+    for (final row in friendships) {
+      if (row['sender'] == id) {
+        return {'name': row['sender_name'], 'avatar': row['sender_avatar']};
+      }
+      if (row['receiver'] == id) {
+        return {'name': row['receiver_name'], 'avatar': row['receiver_avatar']};
+      }
+    }
+    return null;
+  }
 
   Future<ResponseBody> _answer(RequestOptions options) async {
     final token = options.headers['Authorization'];
@@ -1183,6 +1212,114 @@ class FakeAuthBackend {
           'message': leaving
               ? 'You left the playlist.'
               : '$name removed from the playlist.',
+        }),
+        200,
+      );
+    }
+
+    // Somebody invited: `POST playlists/{id}/members/` (see [invitedMembers]).
+    final inviteMemberPath = RegExp(r'^playlists/([^/]+)/members/$')
+        .firstMatch(options.path);
+    if (inviteMemberPath != null && options.method == 'POST') {
+      final id = inviteMemberPath.group(1)!;
+      final body = Map<String, Object?>.of(
+        options.data as Map<String, Object?>,
+      );
+      invitedMembers.add({...body, 'playlist': id});
+      final custom = inviteMemberAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = playlists.where((row) => row['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No Playlist matches the given query."}',
+          404,
+        );
+      }
+      final playlist = found.first;
+      if (playlist['my_role'] != 'OWNER') {
+        return jsonAnswer(
+          '{"error": "Only the playlist creator can invite members."}',
+          403,
+        );
+      }
+      final userId = body['user_id'];
+      final role = body['role'];
+      if (userId == null) {
+        return jsonAnswer('{"user_id": ["This field is required."]}', 400);
+      }
+      if (role != 'EDITOR' && role != 'VIEWER') {
+        return jsonAnswer(
+          '{"role": ["\\"$role\\" is not a valid choice."]}',
+          400,
+        );
+      }
+      if ('${playlist['creator']}' == userId) {
+        return jsonAnswer(
+          '{"error": "The owner is already in the playlist."}',
+          400,
+        );
+      }
+      final person = _personById('$userId');
+      if (person == null) {
+        return jsonAnswer(
+          '{"detail": "No User matches the given query."}',
+          404,
+        );
+      }
+      final people = [
+        ...(playlistMembers[id] ??
+            [
+              samplePlaylistMember(
+                user: '${playlist['creator']}',
+                userName: '${playlist['creator_name']}',
+              ),
+            ]),
+      ];
+      final index = people.indexWhere((row) => row['user'] == userId);
+      if (index >= 0) {
+        people[index] = {...people[index], 'role': role};
+      } else {
+        people.add(
+          samplePlaylistMember(
+            id: 'row-$userId',
+            user: '$userId',
+            userName: '${person['name']}',
+            avatar: person['avatar'] as String?,
+            role: '$role',
+            joinedAt: DateTime.utc(
+              2026,
+              10,
+              27,
+              12,
+            ).add(Duration(minutes: people.length)).toIso8601String(),
+          ),
+        );
+      }
+      const rank = {'OWNER': 0, 'EDITOR': 1, 'VIEWER': 2};
+      people.sort((a, b) {
+        final byRole = rank['${a['role']}']!.compareTo(rank['${b['role']}']!);
+        return byRole != 0
+            ? byRole
+            : '${a['joined_at']}'.compareTo('${b['joined_at']}');
+      });
+      playlistMembers = {...playlistMembers, id: people};
+      playlists = [
+        for (final row in playlists)
+          if (row['id'] == id)
+            {...row, 'members_count': people.length}
+          else
+            row,
+      ];
+      return jsonAnswer(
+        jsonEncode({
+          'message': '${person['name']} added to playlist with role $role.',
         }),
         200,
       );

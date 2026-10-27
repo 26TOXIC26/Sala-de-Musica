@@ -5,7 +5,9 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
 import 'package:app/core/clock/clock.dart';
 import 'package:app/features/events/event_cover_placeholder.dart';
+import 'package:app/data/playlist.dart';
 import 'package:app/features/playlists/member_row.dart';
+import 'package:app/features/playlists/playlist_invite_sheet.dart';
 import 'package:app/features/playlists/playlist_editor_page.dart';
 import 'package:app/features/playlists/playlist_members_page.dart';
 import 'package:app/features/profile/profile_page.dart';
@@ -680,20 +682,29 @@ void main() {
   });
 
   group('who sees what', () {
-    testWidgets('an editor sees the people and the pills, and no dots', (
-      tester,
-    ) async {
-      await _open(tester, role: 'EDITOR');
+    testWidgets(
+      'an editor sees the people and the pills, and no dots and no button Invite a friend',
+      (tester) async {
+        await _open(tester, role: 'EDITOR');
 
-      expect(find.byType(MemberRow), findsNWidgets(5));
-      expect(iconNamed('ellipsis_16.svg'), findsNothing);
-      expect(find.text('Invite a friend'), findsOneWidget);
-    });
+        expect(find.byType(MemberRow), findsNWidgets(5));
+        expect(iconNamed('ellipsis_16.svg'), findsNothing);
+        expect(find.text('Invite a friend'), findsNothing);
+        expect(find.byType(PrimaryButton), findsNothing);
+        // Without the button the label is 24 under the summary card (84 + 138).
+        expect(tester.getRect(find.text('5 MEMBERS')).top, 84 + 138 + 24);
+        expect(
+          tester.getRect(find.byType(MemberRow).first).top,
+          222 + 24 + 18 + 24,
+        );
+      },
+    );
 
-    testWidgets('a viewer sees no dots either', (tester) async {
+    testWidgets('a viewer sees no dots and no button either', (tester) async {
       await _open(tester, role: 'VIEWER');
 
       expect(iconNamed('ellipsis_16.svg'), findsNothing);
+      expect(find.text('Invite a friend'), findsNothing);
     });
 
     testWidgets(
@@ -703,6 +714,7 @@ void main() {
 
         expect(find.byType(MemberRow), findsNWidgets(5));
         expect(iconNamed('ellipsis_16.svg'), findsNothing);
+        expect(find.text('Invite a friend'), findsNothing);
         expect(find.text('Public'), findsOneWidget);
       },
     );
@@ -834,17 +846,207 @@ void main() {
         expect(find.text('5 Members'), findsNothing);
       },
     );
+  });
+
+  group('Invite a friend (mini phase 5.16)', () {
+    // The fake backend has two friends of the user: Bob Dylan and dina Lopez.
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.text('Invite a friend'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> addFriends(WidgetTester tester, List<String> names) async {
+      for (final name in names) {
+        await tester.tap(find.text(name));
+        await tester.pump();
+      }
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PlaylistInviteHost),
+          matching: find.byType(PrimaryButton),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a tap on the button opens the sheet Invite friends', (
+      tester,
+    ) async {
+      await _open(tester);
+
+      await openSheet(tester);
+
+      expect(find.byType(PlaylistInviteHost), findsOneWidget);
+      expect(find.text('Invite friends'), findsOneWidget);
+      expect(find.byType(PlaylistMembersPage), findsOneWidget);
+    });
 
     testWidgets(
-      'the button Invite a friend does nothing yet and does not break',
+      'friends that are added: the sheet closes, they are in the list, the label counts them and a green line says how many',
+      (tester) async {
+        final (backend, _) = await _open(tester);
+        await openSheet(tester);
+
+        await addFriends(tester, ['Bob Dylan', 'dina Lopez']);
+
+        expect(backend.invitedMembers.map((body) => body['user_id']), [
+          'u-bob',
+          'u-dina',
+        ]);
+        expect(find.byType(PlaylistInviteHost), findsNothing);
+        expect(find.text('7 MEMBERS'), findsOneWidget);
+        expect(find.byType(MemberRow), findsNWidgets(7));
+        expect(find.text('Bob Dylan'), findsOneWidget);
+        final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+        expect(banner.kind, AppBannerKind.success);
+        expect(banner.message, 'Added 2 collaborators.');
+        expect(banner.linkLabel, 'Dismiss');
+      },
+    );
+
+    testWidgets(
+      'the new people are editors by default, 24 under the button, and the green line is 24 above the label',
       (tester) async {
         await _open(tester);
+        await openSheet(tester);
 
-        await tester.tap(find.text('Invite a friend'));
-        await tester.pump();
+        await addFriends(tester, ['Bob Dylan']);
 
-        expect(tester.takeException(), isNull);
-        expect(find.byType(PlaylistMembersPage), findsOneWidget);
+        final rows = tester
+            .widgetList<MemberRow>(find.byType(MemberRow))
+            .toList();
+        // The owner, then the editors (the new one after the old ones), then the viewers.
+        expect(rows[3].name, 'Bob Dylan');
+        expect(rows[3].role, PlaylistRole.editor);
+        expect(tester.getRect(find.byType(AppBanner)).top, 246 + 52 + 24);
+        expect(
+          tester.getRect(find.text('6 MEMBERS')).top,
+          tester.getRect(find.byType(AppBanner)).bottom + 24,
+        );
+        expect(find.text('Added 1 collaborator.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('closing the sheet without adding changes nothing', (
+      tester,
+    ) async {
+      final (backend, _) = await _open(tester);
+      await openSheet(tester);
+
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlaylistInviteHost), findsNothing);
+      expect(find.byType(AppBanner), findsNothing);
+      expect(find.text('5 MEMBERS'), findsOneWidget);
+      expect(backend.invitedMembers, isEmpty);
+    });
+
+    testWidgets('Dismiss takes the green line away', (tester) async {
+      await _open(tester);
+      await openSheet(tester);
+      await addFriends(tester, ['Bob Dylan']);
+
+      await tester.tap(find.text('Dismiss'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppBanner), findsNothing);
+      expect(tester.getRect(find.text('6 MEMBERS')).top, 322);
+    });
+
+    testWidgets('a second invitation tells its own number', (tester) async {
+      await _open(tester);
+      await openSheet(tester);
+      await addFriends(tester, ['Bob Dylan']);
+      await openSheet(tester);
+
+      await addFriends(tester, ['dina Lopez']);
+
+      expect(find.text('Added 1 collaborator.'), findsOneWidget);
+      expect(find.byType(AppBanner), findsOneWidget);
+      expect(find.text('7 MEMBERS'), findsOneWidget);
+    });
+
+    testWidgets('a friend who is added is not in the list of the next sheet', (
+      tester,
+    ) async {
+      await _open(tester);
+      await openSheet(tester);
+      await addFriends(tester, ['Bob Dylan']);
+
+      await openSheet(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(PlaylistInviteHost),
+          matching: find.text('Bob Dylan'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PlaylistInviteHost),
+          matching: find.text('dina Lopez'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a new action takes the green line away', (tester) async {
+      await _open(tester);
+      await openSheet(tester);
+      await addFriends(tester, ['Bob Dylan']);
+      expect(find.text('Added 1 collaborator.'), findsOneWidget);
+
+      await _openMenu(tester, 'Devon Vance');
+      await _choose(tester, 'Make editor');
+
+      expect(find.text('Added 1 collaborator.'), findsNothing);
+    });
+
+    testWidgets('opening the sheet takes the old red banner away', (
+      tester,
+    ) async {
+      final backend = FakeAuthBackend()..changeRoleAnswer = _serverIsOff;
+      await _open(tester, backend: backend);
+      await _openMenu(tester, 'Sara Chen');
+      await _choose(tester, 'Make viewer');
+      expect(find.byType(AppBanner), findsOneWidget);
+
+      await openSheet(tester);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppBanner), findsNothing);
+    });
+
+    testWidgets('opening the sheet closes an open menu', (tester) async {
+      await _open(tester);
+      await _openMenu(tester, 'Sara Chen');
+      expect(find.text('Make viewer'), findsOneWidget);
+
+      await openSheet(tester);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Make viewer'), findsNothing);
+    });
+
+    testWidgets(
+      'the invited friends show in the editor too: the number of Members',
+      (tester) async {
+        await _open(tester, location: '/playlists/$_id');
+        await tester.tap(find.text('5 Members'));
+        await tester.pumpAndSettle();
+        await openSheet(tester);
+        await addFriends(tester, ['Bob Dylan', 'dina Lopez']);
+
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('7 Members'), findsOneWidget);
       },
     );
   });

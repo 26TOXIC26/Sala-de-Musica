@@ -2276,6 +2276,292 @@ void main() {
     });
   });
 
+  group('invite (mini phase 5.16)', () {
+    const alice = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
+
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+      return app;
+    }
+
+    PlaylistDetailController notifierOf(_App app) =>
+        app.container.read(playlistDetailProvider(_seed).notifier);
+
+    List<(String, PlaylistRole)> people(_App app) => [
+      for (final m in app.detail().value!.members) (m.name, m.role),
+    ];
+
+    test('sends one call for each person, in order, with the role', () async {
+      final app = await loadedApp();
+
+      final added = await notifierOf(app)
+          .invite(['u-dina', 'u-cara'], PlaylistRole.viewer);
+
+      expect(added, 2);
+      expect(app.backend.invitedMembers, [
+        {'user_id': 'u-dina', 'role': 'VIEWER', 'playlist': _seed},
+        {'user_id': 'u-cara', 'role': 'VIEWER', 'playlist': _seed},
+      ]);
+    });
+
+    test('the people are read again: the new ones show, in the order of the backend', () async {
+      final app = await loadedApp();
+
+      await notifierOf(app).invite(['u-dina', 'u-cara'], PlaylistRole.viewer);
+
+      expect(people(app), [
+        ('Bob Dylan', PlaylistRole.owner),
+        ('Alice Wonder', PlaylistRole.editor),
+        ('dina Lopez', PlaylistRole.viewer),
+        ('Cara Nel', PlaylistRole.viewer),
+      ]);
+      // The first load, and one reading after all the calls (not one after each).
+      expect(app.backend.playlistMembersCalls, 2);
+      expect(app.backend.playlistDetailCalls, 1);
+    });
+
+    test('an editor is added as an editor', () async {
+      final app = await loadedApp();
+
+      await notifierOf(app).invite(['u-dina'], PlaylistRole.editor);
+
+      expect(app.backend.invitedMembers.single['role'], 'EDITOR');
+      expect(people(app).last, ('dina Lopez', PlaylistRole.editor));
+    });
+
+    test(
+      'the count of the playlist goes up, and the Library gets it',
+      () async {
+        final app = await loadedApp();
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.container.read(playlistsProvider.future);
+
+        await notifierOf(app).invite(['u-dina', 'u-cara'], PlaylistRole.viewer);
+
+        expect(app.detail().value!.playlist.membersCount, 4);
+        expect(
+          app.container.read(playlistsProvider).value!.single.membersCount,
+          4,
+        );
+        expect(app.backend.playlistsCalls, 1);
+      },
+    );
+
+    test('there is no spinner: the data never goes away while the people are read again', () async {
+      final app = await loadedApp();
+      final states = <AsyncValue<PlaylistDetail>>[];
+      app.container.listen(playlistDetailProvider(_seed), (_, next) {
+        states.add(next);
+      });
+
+      await notifierOf(app).invite(['u-dina'], PlaylistRole.viewer);
+
+      expect(states, isNotEmpty);
+      expect(
+        states.every((state) => state.hasValue && !state.isLoading),
+        isTrue,
+      );
+    });
+
+    test('the songs, the version and the notices stay as they were', () async {
+      final app = await loadedApp();
+      final before = app.detail().value!.playlist;
+
+      await notifierOf(app).invite(['u-dina'], PlaylistRole.viewer);
+
+      final after = app.detail().value!.playlist;
+      expect(after.tracks, same(before.tracks));
+      expect(after.version, before.version);
+      expect(after.title, before.title);
+    });
+
+    test('nobody to add: no call, no reading, 0', () async {
+      final app = await loadedApp();
+
+      final added = await notifierOf(app)
+          .invite(const <String>[], PlaylistRole.viewer);
+
+      expect(added, 0);
+      expect(app.backend.invitedMembers, isEmpty);
+      expect(app.backend.playlistMembersCalls, 1);
+    });
+
+    test('a person who is in already shows with the new role', () async {
+      final app = await loadedApp();
+
+      await notifierOf(app).invite([alice], PlaylistRole.viewer);
+
+      expect(people(app), [
+        ('Bob Dylan', PlaylistRole.owner),
+        ('Alice Wonder', PlaylistRole.viewer),
+      ]);
+      expect(app.detail().value!.playlist.membersCount, 2);
+    });
+
+    test('a call that fails: the people before it stay in, and the problem is thrown', () async {
+      final app = await loadedApp();
+
+      await expectLater(
+        notifierOf(app)
+            .invite(['u-dina', 'nobody', 'u-cara'], PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+
+      // The first person was added; the third was never tried.
+      expect(app.backend.invitedMembers.map((body) => body['user_id']), [
+        'u-dina',
+        'nobody',
+      ]);
+      expect(people(app).last, ('dina Lopez', PlaylistRole.viewer));
+      expect(people(app), hasLength(3));
+      expect(app.detail().value!.playlist.membersCount, 3);
+    });
+
+    test('a first call that fails: nothing is read again', () async {
+      final app = await loadedApp();
+
+      await expectLater(
+        notifierOf(app).invite(['nobody'], PlaylistRole.viewer),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(app.backend.playlistMembersCalls, 1);
+      expect(people(app), hasLength(2));
+    });
+
+    test('somebody who is not the owner is refused with the sentence of the backend', () async {
+      final backend = FakeAuthBackend()
+        ..playlists = [samplePlaylist(myRole: 'EDITOR')];
+      final app = await loadedApp(backend: backend);
+
+      await expectLater(
+        notifierOf(app).invite(['u-dina'], PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'Only the playlist creator can invite members.',
+              ),
+        ),
+      );
+
+      expect(people(app), hasLength(2));
+    });
+
+    test('a server that is off is thrown, and nothing changes', () async {
+      final backend = FakeAuthBackend()..inviteMemberAnswer = _serverIsOff;
+      final app = await loadedApp(backend: backend);
+
+      await expectLater(
+        notifierOf(app).invite(['u-dina'], PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+
+      expect(people(app), hasLength(2));
+    });
+
+    test('people that cannot be read again are not told: the call worked, and the count is given', () async {
+      final app = await loadedApp();
+      app.backend.playlistMembersAnswer = _serverIsOff;
+
+      final added = await notifierOf(app)
+          .invite(['u-dina'], PlaylistRole.viewer);
+
+      expect(added, 1);
+      expect(people(app), hasLength(2));
+    });
+
+    test(
+      'a page that is closed while the backend answers does not break',
+      () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..inviteMemberAnswer = (options) async {
+            await gate.future;
+            return jsonAnswer('{"message": "ok"}', 200);
+          };
+        final app = await _start(backend: backend);
+        final subscription = app.container.listen(
+          playlistDetailProvider(_seed),
+          (_, _) {},
+        );
+        await app.loaded();
+        final inviting = notifierOf(app)
+            .invite(['u-dina'], PlaylistRole.viewer);
+
+        subscription.close();
+        await pumpEventQueue();
+        gate.complete();
+        expect(await inviting, 1);
+        await pumpEventQueue();
+      },
+    );
+
+    test('a reading that comes after the list was loaded again is not put in the new list', () async {
+      final app = await loadedApp();
+      final late = Completer<void>();
+      var calls = 0;
+      app.backend.playlistMembersAnswer = (options) async {
+        calls++;
+        // The first reading waits and has three people; the next ones have the two of the seed.
+        if (calls == 1) {
+          await late.future;
+          return jsonAnswer(
+            jsonEncode([
+              samplePlaylistMember(),
+              samplePlaylistMember(
+                user: alice,
+                userName: 'Alice Wonder',
+                role: 'EDITOR',
+              ),
+              samplePlaylistMember(
+                user: 'u-dina',
+                userName: 'dina Lopez',
+                role: 'VIEWER',
+              ),
+            ]),
+            200,
+          );
+        }
+        return jsonAnswer(
+          jsonEncode([
+            samplePlaylistMember(),
+            samplePlaylistMember(
+              user: alice,
+              userName: 'Alice Wonder',
+              role: 'EDITOR',
+            ),
+          ]),
+          200,
+        );
+      };
+      final inviting = notifierOf(app).invite(['u-dina'], PlaylistRole.viewer);
+      await pumpEventQueue();
+
+      await notifierOf(app).reload();
+      late.complete();
+      await inviting;
+
+      expect(people(app), hasLength(2));
+    });
+  });
+
   group('PlaylistDetail', () {
     final playlist = Playlist.fromAnswer(samplePlaylist())!;
     final other = Playlist.fromAnswer(samplePlaylist(title: 'Other'))!;

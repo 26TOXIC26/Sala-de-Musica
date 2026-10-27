@@ -114,6 +114,27 @@ class PlaylistsRepository {
     }
   }
 
+  /// Puts a person in the playlist with a role: `POST playlists/{id}/members/` with
+  /// `{user_id, role}` (`EDITOR` or `VIEWER`). Only the owner may. The backend answers a
+  /// sentence only, so the caller reads the people again. A person who is in already takes
+  /// the new role (the same call does both). A 403 (*Only the playlist creator can invite
+  /// members.*), a 404 (the person does not exist) and a 400 (*The owner is already in the
+  /// playlist.*) are an `ApiException` with the sentence of the backend.
+  Future<void> inviteMember(
+    String playlistId,
+    String userId,
+    PlaylistRole role,
+  ) async {
+    try {
+      await _dio.post<Object?>(
+        'playlists/${Uri.encodeComponent(playlistId)}/members/',
+        data: {'user_id': userId, 'role': role.apiName},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   /// Changes the role of a person of the playlist: `PATCH playlists/{id}/members/{userId}/`
   /// with `{role}` (`EDITOR` or `VIEWER`). Only the owner may; the owner's own role cannot
   /// change. Gives the person with the new role. A 403 and a 400 are an `ApiException` with

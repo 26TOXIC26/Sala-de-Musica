@@ -17,6 +17,7 @@ import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../events/event_cover_placeholder.dart';
 import 'member_row.dart';
+import 'playlist_invite_sheet.dart';
 import 'playlist_text.dart';
 
 /// The Members page of a playlist (`/playlists/<id>/members`): who is in it and with which
@@ -37,9 +38,12 @@ import 'playlist_text.dart';
 ///   editor) or *Make editor* (a viewer) changes the role (`PATCH`), *Remove from playlist*
 ///   takes the person out (`DELETE`). One menu is open at a time; it opens under its row.
 /// - The row of the user says *(You)* after the name.
+/// - *Invite a friend* (the owner only, like the dots) opens the sheet *Invite friends*
+///   ([showPlaylistInviteSheet]); the friends that it adds show in the list at once, and a
+///   green line under the button says how many (*Dismiss* takes it away).
 /// - A problem (a refusal, no network) shows in a red banner under the button *Invite a
-///   friend*, with *Dismiss*; the people stay as they were.
-/// - **Not done yet:** *Invite a friend* (mini phase 5.16).
+///   friend*, with *Dismiss*; the people stay as they were. A new action takes the green line
+///   and the red banner away.
 class PlaylistMembersPage extends ConsumerStatefulWidget {
   const PlaylistMembersPage({super.key, required this.playlistId});
 
@@ -57,8 +61,11 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
   /// The people for whom a call is on its way: a second tap on them does nothing.
   final Set<String> _busy = {};
 
-  /// The sentence of the last problem, for the banner.
+  /// The sentence of the last problem, for the red banner.
   String? _problem;
+
+  /// What the last invitation did (*Added 2 collaborators.*), for the green line.
+  String? _notice;
 
   PlaylistDetailController get _controller =>
       ref.read(playlistDetailProvider(widget.playlistId).notifier);
@@ -77,6 +84,7 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     setState(() {
       _menuOf = null;
       _problem = null;
+      _notice = null;
       _busy.add(member.userId);
     });
     try {
@@ -87,6 +95,26 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     } finally {
       if (mounted) setState(() => _busy.remove(member.userId));
     }
+  }
+
+  /// *Invite a friend*: the sheet opens; when friends were added, the green line says how
+  /// many.
+  Future<void> _invite() async {
+    setState(() {
+      _menuOf = null;
+      _problem = null;
+      _notice = null;
+    });
+    final added = await showPlaylistInviteSheet(
+      context,
+      playlistId: widget.playlistId,
+    );
+    if (added == null || !mounted) return;
+    setState(() {
+      _notice = added == 1
+          ? 'Added 1 collaborator.'
+          : 'Added $added collaborators.';
+    });
   }
 
   @override
@@ -142,13 +170,24 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SummaryCard(playlist: playlist),
-        const SizedBox(height: 24),
-        // *Invite a friend* does nothing yet (mini phase 5.16).
-        PrimaryButton(
-          label: 'Invite a friend',
-          iconAsset: 'assets/icons/user_round_plus.svg',
-          onPressed: () {},
-        ),
+        // Only the owner may invite: the backend refuses the others.
+        if (iAmOwner) ...[
+          const SizedBox(height: 24),
+          PrimaryButton(
+            label: 'Invite a friend',
+            iconAsset: 'assets/icons/user_round_plus.svg',
+            onPressed: _invite,
+          ),
+        ],
+        if (_notice != null) ...[
+          const SizedBox(height: 24),
+          AppBanner(
+            kind: AppBannerKind.success,
+            message: _notice!,
+            linkLabel: 'Dismiss',
+            onLinkPressed: () => setState(() => _notice = null),
+          ),
+        ],
         if (_problem != null) ...[
           const SizedBox(height: 24),
           AppBanner(

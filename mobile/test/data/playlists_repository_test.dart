@@ -884,6 +884,126 @@ void main() {
     });
   });
 
+  group('inviteMember', () {
+    FakeHttpAdapter answering(int status, Object body) {
+      return FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(body), status),
+      );
+    }
+
+    test(
+      'asks POST playlists/{id}/members/ with the person and the role',
+      () async {
+        final adapter = answering(200, {
+          'message': 'Sara Chen added to playlist with role VIEWER.',
+        });
+
+        await _repositoryWith(adapter)
+            .inviteMember('p-1', 'u-7', PlaylistRole.viewer);
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/playlists/p-1/members/',
+        );
+        expect(request.data, {'user_id': 'u-7', 'role': 'VIEWER'});
+      },
+    );
+
+    test('an editor is sent as EDITOR', () async {
+      final adapter = answering(200, {'message': 'ok'});
+
+      await _repositoryWith(adapter)
+          .inviteMember('p-1', 'u-7', PlaylistRole.editor);
+
+      expect(adapter.requests.single.data, {
+        'user_id': 'u-7',
+        'role': 'EDITOR',
+      });
+    });
+
+    test('the id of the playlist is put in the address safely', () async {
+      final adapter = answering(200, {'message': 'ok'});
+
+      await _repositoryWith(adapter)
+          .inviteMember('a b/c', 'u-7', PlaylistRole.viewer);
+
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/playlists/a%20b%2Fc/members/',
+      );
+    });
+
+    test('a 403 is an ApiException with the sentence of the backend', () async {
+      final adapter = answering(403, {
+        'error': 'Only the playlist creator can invite members.',
+      });
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .inviteMember('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'Only the playlist creator can invite members.',
+              ),
+        ),
+      );
+    });
+
+    test('a 400 and a 404 are ApiExceptions of their kind', () async {
+      await expectLater(
+        _repositoryWith(
+          answering(400, {'error': 'The owner is already in the playlist.'}),
+        ).inviteMember('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'The owner is already in the playlist.',
+          ),
+        ),
+      );
+      await expectLater(
+        _repositoryWith(
+          answering(404, {'detail': 'No User matches the given query.'}),
+        ).inviteMember('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('a server that is off is noNetwork', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'off',
+        ),
+      );
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .inviteMember('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
+
   group('changeMemberRole', () {
     FakeHttpAdapter answering(int status, Object body) {
       return FakeHttpAdapter(

@@ -487,4 +487,145 @@ void main() {
       },
     );
   });
+
+  group('the options of the sheet of a playlist (mini phase 5.16)', () {
+    Widget body({
+      Widget? leading,
+      String? problemMessage,
+      List<Person> friends = const [_julian],
+      int? totalFriends,
+      String? emptyTitle,
+      String? emptyMessage,
+      String query = '',
+    }) {
+      final box = TextEditingController();
+      addTearDown(box.dispose);
+      return cardPage(
+        SingleChildScrollView(
+          child: InviteFriendsBody(
+            intro: _intro,
+            controller: box,
+            phase: InviteListPhase.ready,
+            leading: leading,
+            emptyTitle: emptyTitle ?? 'No friends yet',
+            emptyMessage:
+                emptyMessage ??
+                'Add friends in the Friends tab, then invite them here.',
+            friends: friends,
+            totalFriends: totalFriends ?? friends.length,
+            problemMessage: problemMessage,
+            query: query,
+          ),
+        ),
+      );
+    }
+
+    testWidgets('a leading part comes first, 20 above the sentence', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        body(leading: const SizedBox(height: 48, child: Text('LEADING'))),
+      );
+
+      final leading = tester.getRect(find.text('LEADING'));
+      expect(leading.top, 0);
+      expect(tester.getRect(find.text(_intro)).top, 48 + 20);
+    });
+
+    testWidgets('a problem is above the leading part, 20 apart', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        body(
+          problemMessage: 'It did not work.',
+          leading: const SizedBox(height: 48, child: Text('LEADING')),
+        ),
+      );
+
+      final banner = tester.getRect(find.byType(AppBanner));
+      expect(banner.top, 0);
+      expect(tester.getRect(find.text('LEADING')).top, banner.bottom + 20);
+    });
+
+    testWidgets('with no leading part the sentence is at the top', (
+      tester,
+    ) async {
+      await tester.pumpWidget(body());
+
+      expect(tester.getRect(find.text(_intro)).top, 0);
+    });
+
+    testWidgets('own words for the empty state', (tester) async {
+      await tester.pumpWidget(
+        body(
+          friends: const [],
+          emptyTitle: 'Everybody is in',
+          emptyMessage: 'All your friends are in this playlist.',
+        ),
+      );
+
+      expect(find.text('Everybody is in'), findsOneWidget);
+      expect(
+        find.text('All your friends are in this playlist.'),
+        findsOneWidget,
+      );
+      expect(find.text('No friends yet'), findsNothing);
+    });
+
+    testWidgets('a search that finds nobody keeps its own words', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        body(
+          friends: const [],
+          totalFriends: 2,
+          query: 'zed',
+          emptyTitle: 'Everybody is in',
+          emptyMessage: 'All your friends are in this playlist.',
+        ),
+      );
+
+      expect(find.text('No friends found'), findsOneWidget);
+      expect(find.text('Everybody is in'), findsNothing);
+    });
+
+    testWidgets('the footer takes its own words', (tester) async {
+      Widget footer(int count) => cardPage(
+        Align(
+          alignment: Alignment.topLeft,
+          child: InviteFriendsFooter(
+            selectedCount: count,
+            label: 'Add collaborators',
+            idleText: 'Select the friends to add.',
+            onSend: () {},
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(footer(0));
+      expect(find.text('Select the friends to add.'), findsOneWidget);
+      expect(find.text('Add collaborators'), findsOneWidget);
+
+      await tester.pumpWidget(footer(3));
+      expect(find.text('3 selected'), findsOneWidget);
+      expect(find.text('Add collaborators (3)'), findsOneWidget);
+      expect(find.text('Select the friends to add.'), findsNothing);
+    });
+
+    testWidgets('the footer keeps the words of the invitations by default', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          Align(
+            alignment: Alignment.topLeft,
+            child: InviteFriendsFooter(selectedCount: 0, onSend: () {}),
+          ),
+        ),
+      );
+
+      expect(find.text('Select the friends to invite.'), findsOneWidget);
+      expect(find.text('Send invites'), findsOneWidget);
+    });
+  });
 }

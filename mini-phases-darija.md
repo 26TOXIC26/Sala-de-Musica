@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.15)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.16)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -104,7 +104,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.12 | Editor save the order | `7c21e16` | 4344 |
 | 5.13 | Editor real time | `e9b5491` | 4430 |
 | 5.14 | Playlist settings | `50eb112` | 4504 |
-| 5.15 | Members page | «5.15 Members page» (chof `git log`) | 4607 |
+| 5.15 | Members page | `8e2d559` | 4607 |
+| 5.16 | Invite friends (playlist) | «5.16 Invite friends (playlist)» (chof `git log`) | 4698 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3021,6 +3022,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.16: Invite friends l-playlist (Editor wlla Viewer)
+
+**Chno bghina**: l-button *Invite a friend* f l-Members page (l-owner ghir) kay-7el sheet **Invite friends** (Figma `17:49856`): kat-khtar friends w role (*Editor* wlla *Viewer*), w *Add collaborators (3)* kat-zidhom f l-playlist (`POST playlists/{id}/members/`).
+
+**Achno tzad**
+- **Sheet** howa sheet dyal l-room (4.18) + **l-khiyar *Editor* | *Viewer*** foq (widget jdid `AppSegmentedControl`, Figma Tabs `17:51395`), jomla *Editors can add, remove and reorder tracks. Viewers can only listen.*, search, ro9owat dyal friends, w t7t *3 selected* + button *Add collaborators (3)*. L-role wa7d l-kol friends li khtarti f nfs l-merra.
+- **Friend li deja f l-playlist ma-kayban-ch f l-list**: nfs l-call kat-bddl role dyalo b-ssmt; w l-role kay-tbddl mn l-Members page (menu dyal 5.15). Ila kamlin friends dakhlin: *Everybody is in*.
+- **Data**: `inviteMember` (POST) w `invite(ids, role)` f l-controller: call l-kol wa7d, wa7da mn ba3d wa7da, mn ba3d kat-3awd t9ra n-nas **bla spinner**: l-page, l-editor w l-Library kay-bano f nfs l-wa9t. Ila wa7d l-call tfshl, li 9blo kay-b9aw dakhlin.
+- **Sheet**: mochkil (403, ma-kayn-ch net) banner 7mer, l-sheet kat-b9a w l-khtiyarat kat-b9a; waqt l-calls ma-kay-khdm walou w ma-kat-tsedd-ch; l-friends li tzado 9bl l-mochkil kay-tle3o mn l-list. L-page: **ster khder** *Added 3 collaborators.* (b *Dismiss*).
+- **3eyb/lmlahadat**: **l-backend kay-zid ay wa7d b-id, friend wlla la** (gap **G25**, l-app kat-3ti ghir friends); l-break run: 5 mn 75 ma-tfshlch: 2 3youb f tests (zdna tests: 744 w 20 t7t l-list) w 3 stour mayta (7ydnahom: `HitTestBehavior.opaque`, l-guard dyal `_send`, `added < 1`); ila b9aw friends 9lal l-sheet katsghar l 744.
+- **Tests**: **4698** (91 jdad). **Kssra**: 75 (70 mn ba3d t7yd l-stour); kamlin tfshlo. **Chrome 7a9i9i**: 41 mn 41 (l-sheet = Figma f window 390 x 978; 3 friends viewers, Alice t9der tft7 w ma-t9derch tzid ghnia, Bob kay-dirha editor w t9der; backend paused → banner w ba3d kat-khdm; Alice ma-3ndha-ch l-button).
+
+**Kifach tchecki**: login b `bob@42.fr`, Playlists > l-playlist dyalk > *N Members* > *Invite a friend*: khtar friend w role > *Add collaborators*; chouf l-friend f l-list w *Added 1 collaborator.*
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3123,7 +3140,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `7c21e16` | 5.12 Editor save the order |
 | `e9b5491` | 5.13 Editor real time |
 | `50eb112` | 5.14 Playlist settings |
-| (had l-commit) | 5.15 Members page |
+| `8e2d559` | 5.15 Members page |
+| (had l-commit) | 5.16 Invite friends (playlist) |
 
 ---
 
