@@ -341,6 +341,20 @@ void main() {
       expect([taps, plays], [0, 1]);
     });
 
+    testWidgets(
+      'a play button that does nothing yet takes its tap: the card does not '
+      'hear it',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(_card(onTap: () => taps++));
+
+        await tester.tap(iconNamed('play_9.svg'));
+        await tester.pump();
+
+        expect(taps, 0);
+      },
+    );
+
     testWidgets('the ripple of a tap has the corners of the card (12)', (
       tester,
     ) async {

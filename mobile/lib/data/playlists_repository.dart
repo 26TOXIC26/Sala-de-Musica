@@ -5,6 +5,7 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'new_playlist.dart';
 import 'playlist.dart';
+import 'playlist_member.dart';
 
 /// The calls about playlists. Like [EventsRepository], a page does not talk to Dio: it
 /// asks this class, and a call that fails throws an `ApiException`.
@@ -28,6 +29,43 @@ class PlaylistsRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return [for (final row in body) ?Playlist.fromAnswer(row)];
+  }
+
+  /// Loads one playlist with its songs: `GET playlists/{id}/`. A playlist that does not
+  /// exist, or a private one that the user cannot see, is a 404 (an `ApiException`, kind
+  /// `notFound`).
+  Future<Playlist> fetchPlaylist(String id) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>(
+        'playlists/${Uri.encodeComponent(id)}/',
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final playlist = Playlist.fromAnswer(response.data);
+    if (playlist == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return playlist;
+  }
+
+  /// Loads the people of a playlist: `GET playlists/{id}/members/` (the creator first, then
+  /// the editors, then the viewers). Anybody who can see the playlist can read it.
+  Future<List<PlaylistMember>> fetchMembers(String id) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>(
+        'playlists/${Uri.encodeComponent(id)}/members/',
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final body = response.data;
+    if (body is! List) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return [for (final row in body) ?PlaylistMember.fromAnswer(row)];
   }
 
   /// Makes a playlist: `POST playlists/`. The user becomes its owner. Gives the new

@@ -332,6 +332,20 @@ void main() {
       expect(track.previewUrl, isNull);
     });
 
+    test(
+      'when the song was added is read, and a missing or wrong time is null',
+      () {
+        final track = PlaylistTrack.fromAnswer(samplePlaylistTrack())!;
+
+        expect(track.addedAt, DateTime.utc(2026, 10, 18, 17, 33, 58, 555, 22));
+        expect(PlaylistTrack.fromAnswer({'id': 't'})!.addedAt, isNull);
+        expect(
+          PlaylistTrack.fromAnswer({'id': 't', 'added_at': 'later'})!.addedAt,
+          isNull,
+        );
+      },
+    );
+
     test('a position can have a fraction', () {
       final track = PlaylistTrack.fromAnswer(
         samplePlaylistTrack(position: 1500.5),

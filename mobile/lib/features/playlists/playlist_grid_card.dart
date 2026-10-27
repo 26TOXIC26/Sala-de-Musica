@@ -207,7 +207,8 @@ class _PlayButton extends StatelessWidget {
             color: AppColors.actionPrimary,
             shape: const CircleBorder(),
             child: InkWell(
-              onTap: onPressed,
+              // A button that does nothing yet still takes the tap: it must not reach the card.
+              onTap: onPressed ?? () {},
               customBorder: const CircleBorder(),
               child: SizedBox(
                 width: 32,

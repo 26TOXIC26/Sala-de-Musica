@@ -26,7 +26,7 @@ class EditorTrackRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.artist,
-    required this.lengthText,
+    this.lengthText,
     this.addedText,
     this.isRecent = false,
     this.cover,
@@ -36,8 +36,8 @@ class EditorTrackRow extends StatelessWidget {
   final String title;
   final String artist;
 
-  /// The length of the song, for example *4:18*.
-  final String lengthText;
+  /// The length of the song, for example *4:18*. `null` draws no box for it.
+  final String? lengthText;
 
   /// The line about who added the song, for example *Added by Sara 2m ago*. `null` draws no
   /// line.
@@ -55,6 +55,7 @@ class EditorTrackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = addedText;
+    final length = lengthText;
     final soft = AppText.body12.copyWith(
       color: AppColors.textSoft,
       letterSpacing: 0.12,
@@ -109,17 +110,19 @@ class EditorTrackRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundPage,
-                          borderRadius: BorderRadius.circular(4),
+                      if (length != null) ...[
+                        const SizedBox(width: 4),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.backgroundPage,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(length, maxLines: 1, style: soft),
+                          ),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(lengthText, maxLines: 1, style: soft),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                   Text(

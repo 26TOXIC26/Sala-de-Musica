@@ -41,6 +41,7 @@ class PlaylistTrack {
     this.position = 0,
     this.addedById = '',
     this.addedByName,
+    this.addedAt,
   });
 
   final String id;
@@ -64,6 +65,9 @@ class PlaylistTrack {
   final String addedById;
   final String? addedByName;
 
+  /// When the song was added, or `null` when the answer has no time.
+  final DateTime? addedAt;
+
   /// Reads one song. Gives `null` when the row has no id. A title or an artist that is
   /// missing is *Untitled* and *Unknown artist*; an empty cover or preview address is
   /// `null`; a number of the wrong type is 0.
@@ -85,6 +89,7 @@ class PlaylistTrack {
       position: _number(body['position']) ?? 0,
       addedById: _text(body['added_by']).trim(),
       addedByName: name.isEmpty ? null : name,
+      addedAt: _date(body['added_at']),
     );
   }
 }

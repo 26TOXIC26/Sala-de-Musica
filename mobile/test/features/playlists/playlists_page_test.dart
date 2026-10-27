@@ -469,18 +469,16 @@ void main() {
 
   group('what does nothing yet', () {
     testWidgets(
-      'the other buttons and the cards can be tapped and do nothing',
+      'the play buttons and the three dots can be tapped and do nothing',
       (tester) async {
         await _open(tester, size: const Size(390, 1300));
 
         // (*New Playlist* and *Create Playlist* open the sheet: see
-        // `new_playlist_sheet_test.dart`.)
+        // `new_playlist_sheet_test.dart`; the cards and *Edit Tracks* open the editor: see
+        // `library_opens_editor_test.dart`.)
         for (final target in [
-          find.text('Edit Tracks'),
           find.text('Play Crate'),
-          find.text('Morning Pour Over'),
           iconNamed('play_9.svg').first,
-          find.text('Brooklyn Loft Crate'),
           iconNamed('dots_13.svg'),
         ]) {
           await tester.tap(target);

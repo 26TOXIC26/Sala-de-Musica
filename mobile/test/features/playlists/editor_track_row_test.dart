@@ -191,6 +191,29 @@ void main() {
       },
     );
 
+    testWidgets('a song with no length has no box for it', (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: EditorTrackRow(title: 'Nightcall', artist: 'Kavinsky'),
+          ),
+        ),
+      );
+
+      expect(find.text('Nightcall'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              (widget.decoration as BoxDecoration).color ==
+                  AppColors.backgroundPage,
+        ),
+        findsNothing,
+      );
+      expect(tester.getSize(find.byType(EditorTrackRow)).height, 64);
+    });
+
     testWidgets('the artist: right under the title, 18 high, soft', (
       tester,
     ) async {

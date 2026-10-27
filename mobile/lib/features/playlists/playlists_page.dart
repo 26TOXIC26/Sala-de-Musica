@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
@@ -36,9 +38,10 @@ import 'shared_playlist_card.dart';
 /// *Shared With You*, *Recently Edited* (every playlist of the user, the newest first) and
 /// *Public Crates* (every public playlist). A tab with nothing in it says so.
 ///
-/// *New Playlist* and *Create Playlist* open the sheet *New playlist* (5.7); every other
-/// button and every card do nothing yet (the editor: 5.8 and after). The first tab does
-/// not repeat the playlist of the big card in the grid and in *Shared With You*.
+/// *New Playlist* and *Create Playlist* open the sheet *New playlist* (5.7); a tap on a card
+/// or on *Edit Tracks* opens the editor of the playlist (5.9); the play buttons and the three
+/// dots do nothing yet. The first tab does not repeat the playlist of the big card in the
+/// grid and in *Shared With You*.
 class PlaylistsPage extends ConsumerStatefulWidget {
   const PlaylistsPage({super.key});
 
@@ -54,6 +57,13 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
 
   /// How many playlists the grid of the first tab shows before *View all*.
   static const _gridLimit = 4;
+
+  /// A tap on a card, or on *Edit Tracks*: the editor of the playlist opens (a page over this
+  /// one, in the same tab: the back button of the phone comes back). It is `go`, not `push`,
+  /// so that the address of the browser is `/playlists/<id>` too.
+  void _openEditor(Playlist playlist) {
+    context.go(AppRoutes.playlistEditorFor(playlist.id));
+  }
 
   /// *New Playlist* and *Create Playlist*: the sheet opens. A playlist that is made goes
   /// first in the list, and the first tab opens (that is where the new playlist is).
@@ -197,6 +207,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
                 ? longDurationText(card.totalSeconds)
                 : null,
             editedText: editedAgoText(card, now),
+            onEdit: () => _openEditor(card),
           ),
         ],
       if (others.isNotEmpty)
@@ -291,6 +302,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
       metricsText: playlistMetricsText(playlist),
       isPublic: playlist.isPublic,
       cover: playlistCover(playlist),
+      onTap: () => _openEditor(playlist),
     );
   }
 
@@ -325,6 +337,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
           everyoneCanEdit: !list[i].requiresLicense,
           metricsText: playlistMetricsText(list[i]),
           thumbnail: playlistCover(list[i]),
+          onTap: () => _openEditor(list[i]),
         ),
       ],
     ];

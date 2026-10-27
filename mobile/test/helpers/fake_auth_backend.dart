@@ -86,6 +86,24 @@ Map<String, Object?> samplePlaylistTrack({
   'added_at': addedAt,
 };
 
+/// One person of a playlist, as `GET playlists/{id}/members/` of the real backend answers it
+/// (read on 2026-10-27; the default is the creator of the seed playlist).
+Map<String, Object?> samplePlaylistMember({
+  String id = 'd2bb89c0-104b-465b-acf0-7ab27b908db3',
+  String user = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556',
+  String userName = 'Bob Dylan',
+  String? avatar,
+  String role = 'OWNER',
+  String joinedAt = '2026-10-18T17:33:58.545000Z',
+}) => {
+  'id': id,
+  'user': user,
+  'user_name': userName,
+  'user_avatar': avatar,
+  'role': role,
+  'joined_at': joinedAt,
+};
+
 /// One playlist as `GET playlists/` of the real backend answers it (read on 2026-10-27).
 /// The default is the seed playlist *Late Night Coding Radio* **for Bob** (he made it; for
 /// Alice `myRole` is `EDITOR`): `tracks` is the list of songs, and `tracksCount` is
@@ -485,6 +503,31 @@ class FakeAuthBackend {
   /// How many times `GET playlists/` was called.
   int playlistsCalls = 0;
 
+  /// The people of each playlist, by id of the playlist, as `GET playlists/{id}/members/`
+  /// answers. A playlist that is in [playlists] and not here has its creator only. A test
+  /// changes it.
+  Map<String, List<Map<String, Object?>>> playlistMembers = {
+    'bc1cc07a-3f31-418b-8019-ea0094138a6c': [
+      samplePlaylistMember(),
+      samplePlaylistMember(
+        id: '7a0d1b5e-5cbb-4f2c-9d0e-0b9d3a1c9e11',
+        user: '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
+        userName: 'Alice Wonder',
+        role: 'EDITOR',
+        joinedAt: '2026-10-18T17:33:58.560000Z',
+      ),
+    ],
+  };
+
+  /// How many times `GET playlists/{id}/` and `GET playlists/{id}/members/` were called.
+  int playlistDetailCalls = 0;
+  int playlistMembersCalls = 0;
+
+  /// Change how `GET playlists/{id}/` and `GET playlists/{id}/members/` answer (to make them
+  /// slow or to make them fail).
+  Future<ResponseBody> Function(RequestOptions options)? playlistDetailAnswer;
+  Future<ResponseBody> Function(RequestOptions options)? playlistMembersAnswer;
+
   /// The bodies that `POST playlists/` received, in order (the sheet *New playlist*). The
   /// fake makes a playlist from the values of the body (the user is its owner, with no
   /// song) and puts it first in [playlists]; it answers 400 for a blank title, like the
@@ -714,6 +757,48 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(playlists), 200);
+    }
+
+    // One playlist and its people: `GET playlists/{id}/` and `GET playlists/{id}/members/`.
+    // Like the real backend, an id that is not in [playlists] is a 404.
+    final playlistPath = RegExp(r'^playlists/([^/]+)/(members/)?$')
+        .firstMatch(options.path);
+    if (playlistPath != null && options.method == 'GET') {
+      final isMembers = playlistPath.group(2) != null;
+      if (isMembers) {
+        playlistMembersCalls++;
+        final custom = playlistMembersAnswer;
+        if (custom != null) return custom(options);
+      } else {
+        playlistDetailCalls++;
+        final custom = playlistDetailAnswer;
+        if (custom != null) return custom(options);
+      }
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final id = playlistPath.group(1)!;
+      final found = playlists.where((row) => row['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No Playlist matches the given query."}',
+          404,
+        );
+      }
+      if (!isMembers) return jsonAnswer(jsonEncode(found.first), 200);
+      final people =
+          playlistMembers[id] ??
+          [
+            samplePlaylistMember(
+              user: '${found.first['creator']}',
+              userName: '${found.first['creator_name']}',
+            ),
+          ];
+      return jsonAnswer(jsonEncode(people), 200);
     }
 
     // A new playlist: `POST playlists/`, a good access token needed.

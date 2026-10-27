@@ -238,4 +238,159 @@ void main() {
       );
     });
   });
+
+  group('fetchPlaylist', () {
+    test(
+      'asks GET playlists/{id}/ and gives the playlist with its songs',
+      () async {
+        final adapter = FakeHttpAdapter(
+          (options) async => jsonAnswer(jsonEncode(samplePlaylist()), 200),
+        );
+
+        final playlist = await _repositoryWith(adapter)
+            .fetchPlaylist('bc1cc07a-3f31-418b-8019-ea0094138a6c');
+
+        final request = adapter.requests.single;
+        expect(request.method, 'GET');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/playlists/bc1cc07a-3f31-418b-8019-ea0094138a6c/',
+        );
+        expect(playlist.title, 'Late Night Coding Radio');
+        expect(playlist.tracks, hasLength(3));
+        expect(playlist.version, 1);
+      },
+    );
+
+    test('an id with a slash is written safely', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(samplePlaylist()), 200),
+      );
+
+      await _repositoryWith(adapter).fetchPlaylist('a/b');
+
+      expect(adapter.requests.single.uri.path, '/api/playlists/a%2Fb/');
+    });
+
+    test(
+      'a playlist that is not there (404) is an ApiException, notFound',
+      () async {
+        final repository = _repositoryWith(
+          FakeHttpAdapter.answers(
+            404,
+            '{"detail": "No Playlist matches the given query."}',
+          ),
+        );
+
+        await expectLater(
+          repository.fetchPlaylist('x'),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.notFound,
+            ),
+          ),
+        );
+      },
+    );
+
+    test('an answer that is not a playlist is a problem', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.answers(200, '[]'));
+
+      await expectLater(
+        repository.fetchPlaylist('x'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('a server that is off is noNetwork', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      await expectLater(
+        repository.fetchPlaylist('x'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('fetchMembers', () {
+    test(
+      'asks GET playlists/{id}/members/ and keeps the order of the answer',
+      () async {
+        final adapter = FakeHttpAdapter(
+          (options) async => jsonAnswer(
+            jsonEncode([
+              samplePlaylistMember(),
+              samplePlaylistMember(
+                id: 'm2',
+                userName: 'Alice Wonder',
+                role: 'EDITOR',
+              ),
+            ]),
+            200,
+          ),
+        );
+
+        final members = await _repositoryWith(adapter).fetchMembers('p1');
+
+        final request = adapter.requests.single;
+        expect(request.method, 'GET');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/playlists/p1/members/',
+        );
+        expect(members.map((m) => m.name), ['Bob Dylan', 'Alice Wonder']);
+        expect(members.map((m) => m.role), [
+          PlaylistRole.owner,
+          PlaylistRole.editor,
+        ]);
+      },
+    );
+
+    test('a row that is not a member is left out', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => jsonAnswer(
+          jsonEncode([
+            {'title': 'x'},
+            samplePlaylistMember(),
+            'text',
+            samplePlaylistMember(id: 'm9', role: 'ADMIN'),
+          ]),
+          200,
+        ),
+      );
+
+      expect(await _repositoryWith(adapter).fetchMembers('p1'), hasLength(1));
+    });
+
+    test(
+      'an answer that is not a list is a problem; a 404 is notFound',
+      () async {
+        await expectLater(
+          _repositoryWith(FakeHttpAdapter.answers(200, '{}'))
+              .fetchMembers('p1'),
+          throwsA(isA<ApiException>()),
+        );
+        await expectLater(
+          _repositoryWith(
+            FakeHttpAdapter.answers(404, '{"detail": "Not found."}'),
+          ).fetchMembers('p1'),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.notFound,
+            ),
+          ),
+        );
+      },
+    );
+  });
 }

@@ -339,6 +339,20 @@ void main() {
       expect([taps, menus], [1, 1]);
     });
 
+    testWidgets(
+      'the three dots that do nothing yet take their tap: the card does not '
+      'hear it',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(_card(onTap: () => taps++));
+
+        await tester.tap(iconNamed('dots_13.svg'));
+        await tester.pump();
+
+        expect(taps, 0);
+      },
+    );
+
     testWidgets('the ripple of a tap has the corners of the card (12)', (
       tester,
     ) async {

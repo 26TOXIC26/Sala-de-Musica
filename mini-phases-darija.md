@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.8)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.9)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -97,7 +97,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.5 | Library look (cards) | `4039e8a` | 3750 |
 | 5.6 | Library live | `ad8d4ca` | 3874 |
 | 5.7 | New playlist (sheet) | `f1b8cf6` | 3949 |
-| 5.8 | Editor look | «5.8 Editor look» (chof `git log`) | 4057 |
+| 5.8 | Editor look | `6709751` | 4057 |
+| 5.9 | Editor live read | «5.9 Editor live read» (chof `git log`) | 4142 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2902,6 +2903,23 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.9: Editor, 9ra2a 7ia (`GET playlists/{id}/`)
+
+**Chno bghina**: l-editor ma-b9ach kay-wri data fake: kay-jib l-playlist l-7a9i9ia mn l-backend (`GET playlists/{id}/`) w l-members (`GET playlists/{id}/members/`), w l-cards dyal l-Library kay-7elo l-editor.
+
+**Achno tzad**
+- **Data**: `fetchPlaylist`, `fetchMembers`, `PlaylistMember` (l-7arf l-lowl mn smiya = l-wjh), `PlaylistTrack.addedAt`, `PlaylistDetailController` (kay-jib joj calls m3a b3d, *Try again* kay3awd).
+- **L-klam** (`editor_text.dart`): *2 Members*, *Added by Sara 2m ago* (ghir ila l-ghnya jdida: sa3a), *Added by You* l-ghnayat dyalk, l-modda *4:18*.
+- **L-page**: spinner mnin kat-tle3, banner m3a *Try again* mnin kayn mochkil (*Not found.* l-id li ma-kaynch **w l-playlist private dyal wa7d akhor**), l-card dyal foq b l-title, *Public/Private*, *Curated by ... · 3 tracks · 12 min*, 4 wjouh w *+N*, w l-ghnayat b tartib dyal l-backend. Ila ma-kaynch ghnya: card *No songs yet*. L-hint *Press & drag handles to reorder* kay-ban ghir ila l-user y9der y-bddl tartib.
+- **L-Library**: dghta 3la card (grid, *Shared With You*) wlla 3la *Edit Tracks* kat-7el l-editor. Zr *play* w joj noqat dyal l-card daba kay-akhdo l-dghta dyalhom (9bl kano kay-khlliw l-dghta tousal l-card).
+- **Ma-rsmnach**: l-bar *Real-time sync active* (5.13, 7it khasso l-socket).
+- **3eyb li l9ina f Chrome**: `context.push` ma-kay-bddl-ch l-adress dyal l-browser (kay-b9a `/playlists`), w test ma-kay-chofouch. Daba l-cards kay-khdmo b `context.go` (l-Library kat-b9a tahto, w l-back kat-rje3 liha).
+- **Tests**: **4142** (85 jdad). **Kssra**: 82; 64 tfshlo mn lowl, 12 kano 3youb f tests w tzado lihom tests, w 6 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 43 mn 43 (Bob w Alice, 404, backend paused + *Try again*, reload dyal l-adress, back dyal l-browser).
+
+**Kifach tchecki**: `make up`, login b `bob@42.fr`, tab Playlists, dghet 3la *Edit Tracks*: kayban *Late Night Coding Radio* b 3 ghnayat (*Resonance*, *Midnight City*, *Strobe*).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2997,7 +3015,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `4039e8a` | 5.5 Library look cards |
 | `ad8d4ca` | 5.6 Library live |
 | `f1b8cf6` | 5.7 New playlist sheet |
-| (had l-commit) | 5.8 Editor look |
+| `6709751` | 5.8 Editor look |
+| (had l-commit) | 5.9 Editor live read |
 
 ---
 
