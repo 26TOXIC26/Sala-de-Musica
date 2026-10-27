@@ -533,6 +533,125 @@ void main() {
     );
   });
 
+  group('move (the handle of a row)', () {
+    const rowA = '44367cf3-231f-426b-b85d-ef740149aec4';
+    const rowB = '31d85db2-0639-4edc-863b-329f623c1a43';
+    const rowC = '3eddcd93-8c37-495a-8bce-9064163d27d6';
+
+    Future<_App> loadedApp() async {
+      final app = await _start();
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+      return app;
+    }
+
+    PlaylistDetailController notifierOf(_App app) =>
+        app.container.read(playlistDetailProvider(_seed).notifier);
+
+    List<String> ids(_App app) =>
+        app.detail().value!.playlist.tracks.map((t) => t.id).toList();
+
+    test(
+      'the list shows the new order at once, and nothing is asked',
+      () async {
+        final app = await loadedApp();
+
+        notifierOf(app).move(0, 2);
+
+        expect(ids(app), [rowB, rowC, rowA]);
+        expect(app.backend.playlistDetailCalls, 1);
+        expect(
+          app.backend.log.where((line) => line.startsWith('PUT')),
+          isEmpty,
+        );
+      },
+    );
+
+    test('the moved song has the number the backend will give it', () async {
+      final app = await loadedApp();
+
+      notifierOf(app).move(0, 2);
+
+      final tracks = app.detail().value!.playlist.tracks;
+      expect(tracks.map((t) => t.position), [2000.0, 3000.0, 4000.0]);
+    });
+
+    test('the count, the title and the people do not change', () async {
+      final app = await loadedApp();
+
+      notifierOf(app).move(2, 0);
+
+      final detail = app.detail().value!;
+      expect(detail.playlist.tracksCount, 3);
+      expect(detail.playlist.title, 'Late Night Coding Radio');
+      expect(detail.playlist.version, 1);
+      expect(detail.members, hasLength(2));
+    });
+
+    test('to the top and back down', () async {
+      final app = await loadedApp();
+
+      notifierOf(app).move(2, 0);
+      expect(ids(app), [rowC, rowA, rowB]);
+
+      notifierOf(app).move(0, 2);
+      expect(ids(app), [rowA, rowB, rowC]);
+    });
+
+    test(
+      'the same place, or a place that is not there, changes nothing',
+      () async {
+        final app = await loadedApp();
+        final before = app.detail().value;
+
+        notifierOf(app).move(1, 1);
+        notifierOf(app).move(-1, 0);
+        notifierOf(app).move(0, 3);
+        notifierOf(app).move(5, 1);
+
+        expect(identical(app.detail().value, before), isTrue);
+      },
+    );
+
+    test('nothing happens while the playlist is not loaded', () async {
+      final backend = FakeAuthBackend()..playlistDetailAnswer = _serverIsOff;
+      final app = await _start(backend: backend);
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+
+      notifierOf(app).move(0, 1);
+
+      expect(app.detail().hasError, isTrue);
+    });
+
+    test('the Library gets the new order when it is loaded', () async {
+      final app = await loadedApp();
+      app.container.listen(playlistsProvider, (_, _) {});
+      await app.container.read(playlistsProvider.future);
+
+      notifierOf(app).move(0, 2);
+
+      final library = app.container.read(playlistsProvider).value!;
+      expect(library.single.tracks.map((t) => t.id), [rowB, rowC, rowA]);
+      expect(app.backend.playlistsCalls, 1);
+    });
+
+    test('the page may be closed: a move after that does not break', () async {
+      final app = await _start();
+      final subscription = app.container.listen(
+        playlistDetailProvider(_seed),
+        (_, _) {},
+      );
+      await app.loaded();
+      final notifier = notifierOf(app);
+
+      subscription.close();
+      await pumpEventQueue();
+      notifier.move(0, 1);
+      await pumpEventQueue();
+    });
+  });
+
   group('a new login', () {
     const bob = AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9');
 

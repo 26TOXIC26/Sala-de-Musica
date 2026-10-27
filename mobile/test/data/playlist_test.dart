@@ -295,6 +295,41 @@ void main() {
     });
   });
 
+  group('PlaylistTrack.withPosition', () {
+    test('has the new number and keeps everything else', () {
+      final track = PlaylistTrack.fromAnswer(
+        samplePlaylistTrack(
+          id: 'row-1',
+          trackId: '777',
+          title: 'Strobe',
+          artist: 'deadmau5',
+          art: 'https://cdn.example.com/c.jpg',
+          preview: 'https://cdn.example.com/p.mp3',
+          duration: 600,
+          position: 3000.0,
+          addedBy: 'u-9',
+          addedByName: 'Bob Dylan',
+          addedAt: '2026-10-18T17:33:58Z',
+        ),
+      )!;
+
+      final moved = track.withPosition(1500.5);
+
+      expect(moved.position, 1500.5);
+      expect(moved.id, 'row-1');
+      expect(moved.trackId, '777');
+      expect(moved.title, 'Strobe');
+      expect(moved.artist, 'deadmau5');
+      expect(moved.artworkUrl, 'https://cdn.example.com/c.jpg');
+      expect(moved.previewUrl, 'https://cdn.example.com/p.mp3');
+      expect(moved.durationSec, 600);
+      expect(moved.addedById, 'u-9');
+      expect(moved.addedByName, 'Bob Dylan');
+      expect(moved.addedAt, DateTime.utc(2026, 10, 18, 17, 33, 58));
+      expect(track.position, 3000.0);
+    });
+  });
+
   group('withTracks', () {
     final base = Playlist.fromAnswer(
       samplePlaylist(

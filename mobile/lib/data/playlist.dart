@@ -68,6 +68,23 @@ class PlaylistTrack {
   /// When the song was added, or `null` when the answer has no time.
   final DateTime? addedAt;
 
+  /// The same song with another [position] (the song was moved).
+  PlaylistTrack withPosition(double position) {
+    return PlaylistTrack(
+      id: id,
+      trackId: trackId,
+      title: title,
+      artist: artist,
+      artworkUrl: artworkUrl,
+      previewUrl: previewUrl,
+      durationSec: durationSec,
+      position: position,
+      addedById: addedById,
+      addedByName: addedByName,
+      addedAt: addedAt,
+    );
+  }
+
   /// Reads one song. Gives `null` when the row has no id. A title or an artist that is
   /// missing is *Untitled* and *Unknown artist*; an empty cover or preview address is
   /// `null`; a number of the wrong type is 0.

@@ -38,10 +38,11 @@ import 'remove_track_sheet.dart';
 /// **Not drawn, because the backend or the app has nothing for them yet:** the bar
 /// *Real-time sync active* (it comes with the socket, 5.13), *Sara is editing*, the pending
 /// sync, the notes on two songs, the album, and the card *Order Conflict Resolved* (5.12).
-/// **What works:** *Add Track* (the search sheet, then the song goes to the end of the list)
-/// and the three dots of a song (the sheet *Remove song*), for the users who may change the
-/// songs (see `canChange` below). Dragging, sharing, the settings, the people and
-/// *Collaborator Settings* do nothing yet (5.11 and after).
+/// **What works:** *Add Track* (the search sheet, then the song goes to the end of the list),
+/// the three dots of a song (the sheet *Remove song*) and the handle of a song (hold it and
+/// drag: the row moves at once), for the users who may change the songs (see `canChange`
+/// below). A move is not saved yet (5.12). Sharing, the settings, the people and
+/// *Collaborator Settings* do nothing yet (5.13 and after).
 class PlaylistEditorPage extends ConsumerWidget {
   const PlaylistEditorPage({super.key, required this.playlistId});
 
@@ -59,36 +60,48 @@ class PlaylistEditorPage extends ConsumerWidget {
         children: [
           const AppHeader(title: 'Playlists', trailing: MyAvatar()),
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: 24 + MediaQuery.paddingOf(context).bottom,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: detail.when(
+            // A list of slivers, not a column in a scroll view: the songs are a
+            // `SliverReorderableList`, which scrolls the page by itself when a song is
+            // dragged to the edge of the screen.
+            child: CustomScrollView(
+              slivers: [
+                ...detail.when(
                   data: (data) => _content(context, ref, data),
-                  loading: () => const Padding(
-                    padding: EdgeInsets.only(top: 48),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.accentCyan,
-                        semanticsLabel: 'Loading playlist',
+                  loading: () => [
+                    _padded(
+                      const Padding(
+                        padding: EdgeInsets.only(top: 48),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.accentCyan,
+                            semanticsLabel: 'Loading playlist',
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  error: (error, stackTrace) => Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: AppBanner(
-                      kind: AppBannerKind.error,
-                      message: ApiException.from(error).message,
-                      linkLabel: 'Try again',
-                      onLinkPressed: ref
-                          .read(playlistDetailProvider(playlistId).notifier)
-                          .reload,
+                  ],
+                  error: (error, stackTrace) => [
+                    _padded(
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: AppBanner(
+                          kind: AppBannerKind.error,
+                          message: ApiException.from(error).message,
+                          linkLabel: 'Try again',
+                          onLinkPressed: ref
+                              .read(playlistDetailProvider(playlistId).notifier)
+                              .reload,
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 24 + MediaQuery.paddingOf(context).bottom,
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ],
@@ -96,59 +109,118 @@ class PlaylistEditorPage extends ConsumerWidget {
     );
   }
 
-  Widget _content(BuildContext context, WidgetRef ref, PlaylistDetail data) {
+  /// A part of the page with 20 at the sides.
+  Widget _padded(Widget child) {
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      sliver: SliverToBoxAdapter(child: child),
+    );
+  }
+
+  List<Widget> _content(
+    BuildContext context,
+    WidgetRef ref,
+    PlaylistDetail data,
+  ) {
     final playlist = data.playlist;
     final members = data.members;
     final now = ref.watch(clockProvider)();
     final myId = ref.watch(myProfileProvider).value?.id;
-    // Can the user move songs? With the license only the creator and the editors can; with no
-    // license everybody who sees the playlist can (the same rule as the backend).
+    // Can the user change the songs? With the license only the creator and the editors can;
+    // with no license everybody who sees the playlist can (the same rule as the backend).
     final canChange = playlist.canEdit || !playlist.requiresLicense;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 16),
-        EditorHeaderCard(
-          title: playlist.title,
-          isPublic: playlist.isPublic,
-          curatorName: playlist.creatorName,
-          tracksText: tracksCountText(playlist.tracksCount),
-          durationText: playlist.totalSeconds > 0
-              ? longDurationText(playlist.totalSeconds)
-              : null,
-          cover: playlistCover(playlist),
-          initials: [for (final member in members.take(4)) member.initial],
-          moreCount: members.length > 4 ? members.length - 4 : 0,
-          membersText: membersButtonText(members.length),
+    final tracks = playlist.tracks;
+    final controller = ref.read(playlistDetailProvider(playlistId).notifier);
+
+    Widget row(int i) {
+      final track = tracks[i];
+      return Padding(
+        // The key lets the list follow a row when it moves.
+        key: ValueKey(track.id),
+        padding: EdgeInsets.only(bottom: i < tracks.length - 1 ? 4 : 0),
+        child: EditorTrackRow(
+          title: track.title,
+          artist: track.artist,
+          lengthText: trackLengthText(track),
+          addedText: addedByText(track, now: now, myId: myId),
+          isRecent: isRecentlyAdded(track, now),
+          cover: _cover(track),
+          showMore: canChange,
+          onMore: () => _removeTrack(context, ref, track),
+          showGrip: canChange,
+          dragIndex: canChange ? i : null,
         ),
-        const SizedBox(height: 16),
-        EditorQueueHeading(
-          hint: canChange ? 'Press & drag handles to reorder' : '',
-        ),
-        const SizedBox(height: 4),
-        if (playlist.tracks.isEmpty)
-          const _NoSongs()
-        else
-          for (var i = 0; i < playlist.tracks.length; i++) ...[
-            if (i > 0) const SizedBox(height: 4),
-            EditorTrackRow(
-              title: playlist.tracks[i].title,
-              artist: playlist.tracks[i].artist,
-              lengthText: trackLengthText(playlist.tracks[i]),
-              addedText: addedByText(playlist.tracks[i], now: now, myId: myId),
-              isRecent: isRecentlyAdded(playlist.tracks[i], now),
-              cover: _cover(playlist.tracks[i]),
-              showMore: canChange,
-              onMore: () => _removeTrack(context, ref, playlist.tracks[i]),
+      );
+    }
+
+    return [
+      _padded(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            EditorHeaderCard(
+              title: playlist.title,
+              isPublic: playlist.isPublic,
+              curatorName: playlist.creatorName,
+              tracksText: tracksCountText(playlist.tracksCount),
+              durationText: playlist.totalSeconds > 0
+                  ? longDurationText(playlist.totalSeconds)
+                  : null,
+              cover: playlistCover(playlist),
+              initials: [for (final member in members.take(4)) member.initial],
+              moreCount: members.length > 4 ? members.length - 4 : 0,
+              membersText: membersButtonText(members.length),
             ),
+            const SizedBox(height: 16),
+            EditorQueueHeading(
+              hint: canChange ? 'Press & drag handles to reorder' : '',
+            ),
+            const SizedBox(height: 4),
+            if (tracks.isEmpty) const _NoSongs(),
           ],
-        const SizedBox(height: 24),
-        EditorCommandBar(
-          showAddTrack: canChange,
-          onAddTrack: () => _addTrack(context, ref, playlist),
         ),
-      ],
+      ),
+      if (tracks.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: canChange
+              ? SliverReorderableList(
+                  itemCount: tracks.length,
+                  itemBuilder: (context, i) => row(i),
+                  onReorderItem: controller.move,
+                  proxyDecorator: _liftedRow,
+                )
+              : SliverList.builder(
+                  itemCount: tracks.length,
+                  itemBuilder: (context, i) => row(i),
+                ),
+        ),
+      _padded(
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: EditorCommandBar(
+            showAddTrack: canChange,
+            onAddTrack: () => _addTrack(context, ref, playlist),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// How the row that the user holds looks: the same card with the shadow of the floating
+  /// buttons. It is drawn over the page, outside of the `Scaffold`, so it brings its own
+  /// `Material` (the three dots need one).
+  Widget _liftedRow(Widget child, int index, Animation<double> animation) {
+    return Material(
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: AppShadows.floating,
+        ),
+        child: child,
+      ),
     );
   }
 

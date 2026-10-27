@@ -30,6 +30,8 @@ Widget _row({
   ImageProvider? cover,
   VoidCallback? onMore,
   bool showMore = true,
+  int? dragIndex,
+  bool showGrip = true,
 }) {
   return cardPage(
     Align(
@@ -43,6 +45,8 @@ Widget _row({
         cover: cover ?? _pixel,
         onMore: onMore,
         showMore: showMore,
+        dragIndex: dragIndex,
+        showGrip: showGrip,
       ),
     ),
   );
@@ -428,6 +432,95 @@ void main() {
       await tester.pumpWidget(_row(title: long, showMore: false));
 
       expect(tester.getSize(find.text(long)).width, withDots);
+    });
+
+    testWidgets('the handle is only a picture when the row has no dragIndex', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_row());
+
+      expect(find.byType(ReorderableDragStartListener), findsNothing);
+      expect(iconNamed('grip_13.svg'), findsOneWidget);
+    });
+
+    testWidgets('with a dragIndex the handle starts the drag of that row, and '
+        'the cursor is a hand that grabs', (tester) async {
+      await tester.pumpWidget(_row(dragIndex: 3));
+
+      final listener = tester.widget<ReorderableDragStartListener>(
+        find.byType(ReorderableDragStartListener),
+      );
+      expect(listener.index, 3);
+      // The listener is around the box of the handle: 32 x 48, at the left.
+      expect(
+        tester.getRect(find.byType(ReorderableDragStartListener)),
+        const Rect.fromLTWH(8, 13, 32, 48),
+      );
+      final cursor = tester
+          .widgetList<MouseRegion>(
+            find.descendant(
+              of: find.byType(EditorTrackRow),
+              matching: find.byType(MouseRegion),
+            ),
+          )
+          .where((region) => region.cursor == SystemMouseCursors.grab);
+      expect(cursor, hasLength(1));
+    });
+
+    testWidgets('only the handle starts a drag: the rest of the row does not', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_row(dragIndex: 0));
+
+      expect(find.byType(ReorderableDragStartListener), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('Nightcall'),
+          matching: find.byType(ReorderableDragStartListener),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('with showGrip off there is no handle, and the cover starts 8 '
+        'from the edge', (tester) async {
+      await tester.pumpWidget(_row(showGrip: false, dragIndex: 0));
+
+      expect(iconNamed('grip_13.svg'), findsNothing);
+      expect(find.byType(ReorderableDragStartListener), findsNothing);
+      final cover = tester.getRect(
+        find.descendant(
+          of: find.byType(EditorTrackRow),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(cover.left, 8);
+    });
+
+    testWidgets('with the handle the cover starts 48 from the edge (8, the '
+        'handle of 32, and 8)', (tester) async {
+      await tester.pumpWidget(_row());
+
+      final cover = tester.getRect(
+        find.descendant(
+          of: find.byType(EditorTrackRow),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(cover.left, 48);
+    });
+
+    testWidgets('a row made with no options has the handle', (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: EditorTrackRow(title: 'Nightcall', artist: 'Kavinsky'),
+          ),
+        ),
+      );
+
+      expect(iconNamed('grip_13.svg'), findsOneWidget);
     });
 
     testWidgets('the three dots call onMore; with none a tap does nothing', (

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.10)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.11)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -99,7 +99,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.7 | New playlist (sheet) | `f1b8cf6` | 3949 |
 | 5.8 | Editor look | `6709751` | 4057 |
 | 5.9 | Editor live read | `089adbf` | 4142 |
-| 5.10 | Editor add and remove | «5.10 Editor add and remove» (chof `git log`) | 4203 |
+| 5.10 | Editor add and remove | `5cfd8e6` | 4203 |
+| 5.11 | Editor drag to reorder | «5.11 Editor drag to reorder» (chof `git log`) | 4261 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2937,6 +2938,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.11: Editor, drag w drop dyal l-ghnayat
+
+**Chno bghina**: l-grip (l-3ejla dyal l-yssar) dyal kol ghnya kat-khelli-k tjerrha, w l-lista kat-bddel tartib-ha **f nafs l-wa9t**. **L-hrka ma-tt-sjlch daba** (5.12 hiya li kat-sjl-ha): ila 3awdti l-page, kayrj3 l-tartib l-9dim.
+
+**Achno tzad**
+- **L-fonction** (`track_move.dart`, Dart 3adi w m-testya): `planMove(tracks, from, to)` kat-3ti **l-ghnya li fo9 w li t7t** l-ghnya li t7rrket (f tartib jdid; `null` f l-ras w f l-lekher). Hadchi howa li kay-bghi l-backend (`prev_position` w `next_position`). `newPosition` = nfs l9a3ida dyal l-backend (l-wst bin joj, 1000 men b3d l-lekhra, nss dyal l-lowla f l-ras). `applyMove` kat-3ti l-lista jdida.
+- **L-page** daba `CustomScrollView` w l-ghnayat f **`SliverReorderableList`**: ila 7bsti ghnya 9rib l-7afa dyal l-ecran, **l-page kat-scroll b rasha**. Screen reader kay-3ti *Move up/down/to the start/to the end* l kol satr (Flutter kayzidhom).
+- **Ghir l-grip kay-bda l-drag**; l-curseur ytbddl l ydd. L-satr li f ydk kayban fo9 l-page m3a dell dyal l-buttons li kay-t3lqo.
+- **Chkoun y9der y-jerr**: nfs l9a3ida dyal *Add Track*. L-viewer dyal playlist b license **ma-3ndo-ch grip** (l-satr kayb9a mn 8 mn l-7afa), ma-3ndo-ch hint, w screen reader ma-kayt3ach b *Move*.
+- **3eyb li l9ina**: Flutter 3.47 hayyd `onReorder` w zad `onReorderItem` (kay3ti l-blasa dyal b3d l-hrka mn gher "wa7d zayd"); drag b 300 px bzzaf kan kay-wqf blasa 9bl (7it l-7afa dyal l-ghnya kat-twsl b dba dba l-lekher dyal l-lista = 7alat 7ada dyal Flutter, 1 pixel) → test kay-st3mel 320; l-satr dyal viewer daba **node wa7da** l screen reader.
+- **Tests**: **4261** (58 jdad). **Kssra**: 62; 56 tfshlo mn lowl, 1 kan 3eyb f test (dell dyal l-satr li f ydk) w tzad lih test, w 5 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 18 mn 18 (mouse drag: l-isfl, l-fo9, l-ras, 7rka sghira ma-kat-bddl walou; ma-t-sift ta PUT; reload kay-rj3 l-tartib l-9dim; Alice viewer bla grip; l-page kat-scroll f lista dyal 14).
+
+**Kifach tchecki**: `make up`, login b `bob@42.fr`, Playlists > *Edit Tracks* > jerr l-grip dyal ghnya l t7t wlla l fo9: kat-bddl blasatha; 3awd l-page: kayrj3 l-tartib l-9dim (5.12 ghadi t-sjl-o).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3034,7 +3051,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `f1b8cf6` | 5.7 New playlist sheet |
 | `6709751` | 5.8 Editor look |
 | `089adbf` | 5.9 Editor live read |
-| (had l-commit) | 5.10 Editor add and remove |
+| `5cfd8e6` | 5.10 Editor add and remove |
+| (had l-commit) | 5.11 Editor drag to reorder |
 
 ---
 

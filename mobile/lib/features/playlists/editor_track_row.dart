@@ -32,6 +32,8 @@ class EditorTrackRow extends StatelessWidget {
     this.cover,
     this.onMore,
     this.showMore = true,
+    this.dragIndex,
+    this.showGrip = true,
   });
 
   final String title;
@@ -57,6 +59,15 @@ class EditorTrackRow extends StatelessWidget {
   /// playlist). Their room stays empty, so the words keep the same width.
   final bool showMore;
 
+  /// The place of the row in a `SliverReorderableList`. When it is given, the handle starts
+  /// the drag of the row (the cursor is a hand that grabs). `null`: the handle is only a
+  /// picture.
+  final int? dragIndex;
+
+  /// `false`: no handle (the user cannot move the songs of this playlist), and the row
+  /// starts 8 from the edge.
+  final bool showGrip;
+
   @override
   Widget build(BuildContext context) {
     final line = addedText;
@@ -75,25 +86,10 @@ class EditorTrackRow extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Row(
           children: [
-            // The grip that the user will press to drag the song (5.11 makes it work).
-            SizedBox(
-              width: 32,
-              height: 48,
-              child: Center(
-                child: ExcludeSemantics(
-                  child: SvgPicture.asset(
-                    'assets/icons/grip_13.svg',
-                    width: 8.33333,
-                    height: 13.3333,
-                    colorFilter: const ColorFilter.mode(
-                      AppColors.textSoft,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
+            if (showGrip) ...[
+              _Grip(dragIndex: dragIndex),
+              const SizedBox(width: 8),
+            ],
             _Cover(cover),
             const SizedBox(width: 8),
             Expanded(
@@ -180,6 +176,41 @@ class EditorTrackRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The handle on the left: a box of 32 x 48 with the grip of 8.3 x 13.3 in the middle. With a
+/// [dragIndex] it starts the drag of its row.
+class _Grip extends StatelessWidget {
+  const _Grip({this.dragIndex});
+
+  final int? dragIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final grip = SizedBox(
+      width: 32,
+      height: 48,
+      child: Center(
+        child: ExcludeSemantics(
+          child: SvgPicture.asset(
+            'assets/icons/grip_13.svg',
+            width: 8.33333,
+            height: 13.3333,
+            colorFilter: const ColorFilter.mode(
+              AppColors.textSoft,
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      ),
+    );
+    final index = dragIndex;
+    if (index == null) return grip;
+    return MouseRegion(
+      cursor: SystemMouseCursors.grab,
+      child: ReorderableDragStartListener(index: index, child: grip),
     );
   }
 }

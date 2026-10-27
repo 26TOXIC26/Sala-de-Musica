@@ -116,7 +116,7 @@ void main() {
         // The spinner sits 48 under the top of the page body.
         expect(
           tester.getRect(find.byType(CircularProgressIndicator)).top,
-          tester.getRect(find.byType(SingleChildScrollView)).top + 48,
+          tester.getRect(find.byType(CustomScrollView)).top + 48,
         );
 
         answer.complete(jsonAnswer(jsonEncode(_playlist()), 200));
