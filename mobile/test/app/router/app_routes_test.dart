@@ -67,4 +67,32 @@ void main() {
       },
     );
   });
+
+  group('the editor of a playlist (5.8)', () {
+    test('the address is /playlists/<id>, under the Playlists tab', () {
+      expect(
+        AppRoutes.playlistEditorFor('bc1cc07a-3f31-418b-8019-ea0094138a6c'),
+        '/playlists/bc1cc07a-3f31-418b-8019-ea0094138a6c',
+      );
+      expect(
+        AppRoutes.playlistEditorFor('x'),
+        startsWith('${AppRoutes.playlists}/'),
+      );
+    });
+
+    test('a space, a slash or a question mark in an id is written safely', () {
+      expect(
+        AppRoutes.playlistEditorFor('a b/c?d'),
+        '/playlists/a%20b%2Fc%3Fd',
+      );
+      expect(Uri.parse(AppRoutes.playlistEditorFor('a b/c?d')).pathSegments, [
+        'playlists',
+        'a b/c?d',
+      ]);
+    });
+
+    test('the pattern of the route has the name of the part: playlistId', () {
+      expect(AppRoutes.playlistEditor, '/playlists/:playlistId');
+    });
+  });
 }

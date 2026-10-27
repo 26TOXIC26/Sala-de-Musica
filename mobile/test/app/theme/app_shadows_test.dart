@@ -266,4 +266,46 @@ void main() {
       },
     );
   });
+
+  group('the shadows of the playlist editor (5.8)', () {
+    test('addTrackGlow is Figma 0 4 8 in the main cyan at 30%', () {
+      final shadow = AppShadows.addTrackGlow.single;
+
+      expect(shadow.offset, const Offset(0, 4));
+      expect(shadow.blurSigma, closeTo(8 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.a, closeTo(0.30, 0.005));
+      expect(
+        shadow.color.toARGB32() & 0x00FFFFFF,
+        AppColors.actionPrimary.toARGB32() & 0x00FFFFFF,
+        reason: 'the main cyan',
+      );
+    });
+
+    test(
+      'collaboratorFace is a ring of 1 in the card color and 0 1 2 at 5% black',
+      () {
+        final shadows = AppShadows.collaboratorFace;
+
+        expect(shadows, hasLength(2));
+        expect(shadows[0].offset, Offset.zero);
+        expect(shadows[0].blurRadius, 0);
+        expect(shadows[0].spreadRadius, 1);
+        expect(shadows[0].color, AppColors.surfaceCard);
+        expect(shadows[1].offset, const Offset(0, 1));
+        expect(shadows[1].blurSigma, closeTo(2 / 2, 0.01));
+        expect(shadows[1].color.a, closeTo(0.05, 0.005));
+        expect(shadows[1].color.toARGB32() & 0x00FFFFFF, 0, reason: 'black');
+      },
+    );
+
+    test('collaboratorMore is the ring only: no shadow under it', () {
+      final shadow = AppShadows.collaboratorMore.single;
+
+      expect(shadow.offset, Offset.zero);
+      expect(shadow.blurRadius, 0);
+      expect(shadow.spreadRadius, 1);
+      expect(shadow.color, AppColors.surfaceCard);
+    });
+  });
 }

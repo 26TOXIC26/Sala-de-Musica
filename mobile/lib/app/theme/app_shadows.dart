@@ -260,6 +260,33 @@ class AppShadows {
     ),
   ];
 
+  /// The glow under the floating cyan button of the editor (*Add Track*). Figma: `0 4 8`
+  /// in the main cyan at 30%.
+  static List<BoxShadow> get addTrackGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.30),
+      offset: const Offset(0, 4),
+      blurRadius: _radius(8),
+    ),
+  ];
+
+  /// The ring of 1 pixel in the card color around a small face of the stack of
+  /// collaborators, and a very light shadow under it. Figma: `0 0 0` with a spread of 1,
+  /// and `0 1 2` at 5% black.
+  static List<BoxShadow> get collaboratorFace => [
+    const BoxShadow(color: AppColors.surfaceCard, spreadRadius: 1),
+    BoxShadow(
+      color: _black05,
+      offset: const Offset(0, 1),
+      blurRadius: _radius(2),
+    ),
+  ];
+
+  /// The ring of the last bubble of the stack (*+2*): the ring only, with no shadow.
+  static List<BoxShadow> get collaboratorMore => [
+    const BoxShadow(color: AppColors.surfaceCard, spreadRadius: 1),
+  ];
+
   /// The ring of 2 pixels in the page color around a small round face, so the faces
   /// that overlap are cut apart. Figma: a shadow `0 0 0` with a spread of 2.
   static List<BoxShadow> get faceRing => [

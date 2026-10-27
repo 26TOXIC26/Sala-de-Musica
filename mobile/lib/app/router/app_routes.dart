@@ -69,6 +69,17 @@ class AppRoutes {
   /// The address of the live room of the event [eventId].
   static String eventRoomFor(String eventId) => '/events/$eventId';
 
+  /// The editor of one playlist (`/playlists/<id>`): the header card, the queue order with
+  /// its drag handles, and the buttons *Collaborator Settings* and *Add Track*. It is a
+  /// page **inside** the Playlists tab: the bottom bar and the mini player stay, and
+  /// *Playlists* stays the open tab.
+  static const String playlistEditor = '/playlists/:playlistId';
+
+  /// The address of the editor of the playlist [playlistId].
+  static String playlistEditorFor(String playlistId) {
+    return '/playlists/${Uri.encodeComponent(playlistId)}';
+  }
+
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 

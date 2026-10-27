@@ -24,6 +24,8 @@ final _tabs = [
   AppRoutes.otherProfileOf('f6b3ed2d-f61d-49e6-876f-12e40ce11556'),
   // Now Playing (3.6): only for a user who is signed in.
   AppRoutes.player,
+  // The editor of a playlist (5.8): a page of the Playlists tab.
+  AppRoutes.playlistEditorFor('bc1cc07a-3f31-418b-8019-ea0094138a6c'),
 ];
 
 /// The pages for a user who is not signed in.
