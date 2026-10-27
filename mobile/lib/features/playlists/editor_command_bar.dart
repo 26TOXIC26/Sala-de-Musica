@@ -14,11 +14,20 @@ import '../../app/theme/app_text.dart';
 /// (Inter Medium 14, a line of 20, tracking 0.14); the second has a plus of 11.7 and the
 /// words (Inter Semi Bold 14, tracking 0.14) in the page color.
 class EditorCommandBar extends StatelessWidget {
-  const EditorCommandBar({super.key, this.onCollaborators, this.onAddTrack});
+  const EditorCommandBar({
+    super.key,
+    this.onCollaborators,
+    this.onAddTrack,
+    this.showAddTrack = true,
+  });
 
   /// What the buttons do. `null` means that it does nothing yet.
   final VoidCallback? onCollaborators;
   final VoidCallback? onAddTrack;
+
+  /// `false`: there is no *Add Track* (the user cannot change the songs of this playlist),
+  /// and *Collaborator Settings* takes the whole row.
+  final bool showAddTrack;
 
   @override
   Widget build(BuildContext context) {
@@ -47,31 +56,33 @@ class EditorCommandBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 16977,
-            child: _Button(
-              label: 'Add Track',
-              color: AppColors.actionPrimary,
-              shadows: AppShadows.addTrackGlow,
-              radius: radius,
-              onPressed: onAddTrack,
-              icon: SvgPicture.asset(
-                'assets/icons/plus_12.svg',
-                width: 11.6667,
-                height: 11.6667,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.textOnPrimary,
-                  BlendMode.srcIn,
+          if (showAddTrack) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 16977,
+              child: _Button(
+                label: 'Add Track',
+                color: AppColors.actionPrimary,
+                shadows: AppShadows.addTrackGlow,
+                radius: radius,
+                onPressed: onAddTrack,
+                icon: SvgPicture.asset(
+                  'assets/icons/plus_12.svg',
+                  width: 11.6667,
+                  height: 11.6667,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.textOnPrimary,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                textStyle: AppText.body14SemiBold.copyWith(
+                  color: AppColors.textOnPrimary,
+                  height: 20 / 14,
+                  letterSpacing: 0.14,
                 ),
               ),
-              textStyle: AppText.body14SemiBold.copyWith(
-                color: AppColors.textOnPrimary,
-                height: 20 / 14,
-                letterSpacing: 0.14,
-              ),
             ),
-          ),
+          ],
         ],
       ),
     );

@@ -286,6 +286,66 @@ void main() {
     );
   });
 
+  group('changed (a song was added or removed in the editor)', () {
+    Playlist seedWith(int songs) {
+      final seed = Playlist.fromAnswer(samplePlaylist())!;
+      return seed.withTracks(seed.tracks.take(songs).toList(), count: songs);
+    }
+
+    test(
+      'the playlist is replaced in the same place, nothing is asked',
+      () async {
+        final backend = FakeAuthBackend()
+          ..playlists = [
+            samplePlaylist(id: 'a', title: 'First'),
+            samplePlaylist(id: 'b', title: 'Second'),
+            samplePlaylist(id: 'c', title: 'Third'),
+          ];
+        final app = await _start(backend: backend);
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.loaded();
+        final second = app.playlists.value![1];
+
+        app.container
+            .read(playlistsProvider.notifier)
+            .changed(second.withTracks(const [], count: 0));
+
+        expect(app.playlists.value?.map((p) => p.id), ['a', 'b', 'c']);
+        expect(app.playlists.value?[1].tracksCount, 0);
+        expect(app.playlists.value?[0].tracksCount, 3);
+        expect(app.playlists.value?[2].tracksCount, 3);
+        expect(app.backend.playlistsCalls, 1);
+      },
+    );
+
+    test('a playlist that is not in the list is left out', () async {
+      final app = await _start();
+      app.container.listen(playlistsProvider, (_, _) {});
+      await app.loaded();
+
+      app.container
+          .read(playlistsProvider.notifier)
+          .changed(
+            Playlist.fromAnswer(samplePlaylist(id: 'other', title: 'Other'))!,
+          );
+
+      expect(app.playlists.value?.map((p) => p.id), [
+        'bc1cc07a-3f31-418b-8019-ea0094138a6c',
+      ]);
+    });
+
+    test('a list that is not there is left alone', () async {
+      final backend = FakeAuthBackend()..playlistsAnswer = _serverIsOff;
+      final app = await _start(backend: backend);
+      app.container.listen(playlistsProvider, (_, _) {});
+      await app.loaded();
+
+      app.container.read(playlistsProvider.notifier).changed(seedWith(1));
+
+      expect(app.playlists.hasError, isTrue);
+    });
+  });
+
   group('a reload that is late', () {
     test('an answer that comes after another user logged in is not put in '
         'the data of that user', () async {

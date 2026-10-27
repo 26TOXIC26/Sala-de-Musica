@@ -13,12 +13,15 @@ import '../../data/playlist_detail_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../profile/my_avatar.dart';
+import '../search/track_search_host.dart';
+import '../search/track_search_sheet.dart';
 import 'editor_command_bar.dart';
 import 'editor_header_card.dart';
 import 'editor_queue_heading.dart';
 import 'editor_text.dart';
 import 'editor_track_row.dart';
 import 'playlist_text.dart';
+import 'remove_track_sheet.dart';
 
 /// The editor of one playlist (`/playlists/<id>`): the header card, the list of songs with
 /// their handles, and the two big buttons. It is a page **inside** the Playlists tab (the
@@ -35,7 +38,10 @@ import 'playlist_text.dart';
 /// **Not drawn, because the backend or the app has nothing for them yet:** the bar
 /// *Real-time sync active* (it comes with the socket, 5.13), *Sara is editing*, the pending
 /// sync, the notes on two songs, the album, and the card *Order Conflict Resolved* (5.12).
-/// Nothing can be tapped or dragged yet (5.10 and after).
+/// **What works:** *Add Track* (the search sheet, then the song goes to the end of the list)
+/// and the three dots of a song (the sheet *Remove song*), for the users who may change the
+/// songs (see `canChange` below). Dragging, sharing, the settings, the people and
+/// *Collaborator Settings* do nothing yet (5.11 and after).
 class PlaylistEditorPage extends ConsumerWidget {
   const PlaylistEditorPage({super.key, required this.playlistId});
 
@@ -97,7 +103,7 @@ class PlaylistEditorPage extends ConsumerWidget {
     final myId = ref.watch(myProfileProvider).value?.id;
     // Can the user move songs? With the license only the creator and the editors can; with no
     // license everybody who sees the playlist can (the same rule as the backend).
-    final canMove = playlist.canEdit || !playlist.requiresLicense;
+    final canChange = playlist.canEdit || !playlist.requiresLicense;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,7 +124,7 @@ class PlaylistEditorPage extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         EditorQueueHeading(
-          hint: canMove ? 'Press & drag handles to reorder' : '',
+          hint: canChange ? 'Press & drag handles to reorder' : '',
         ),
         const SizedBox(height: 4),
         if (playlist.tracks.isEmpty)
@@ -133,11 +139,51 @@ class PlaylistEditorPage extends ConsumerWidget {
               addedText: addedByText(playlist.tracks[i], now: now, myId: myId),
               isRecent: isRecentlyAdded(playlist.tracks[i], now),
               cover: _cover(playlist.tracks[i]),
+              showMore: canChange,
+              onMore: () => _removeTrack(context, ref, playlist.tracks[i]),
             ),
           ],
         const SizedBox(height: 24),
-        const EditorCommandBar(),
+        EditorCommandBar(
+          showAddTrack: canChange,
+          onAddTrack: () => _addTrack(context, ref, playlist),
+        ),
       ],
+    );
+  }
+
+  /// *Add Track*: the search sheet opens with this playlist as the target. A song that is
+  /// chosen goes to the end of the list; the songs that are in the playlist already show as
+  /// added.
+  Future<void> _addTrack(
+    BuildContext context,
+    WidgetRef ref,
+    Playlist playlist,
+  ) {
+    final controller = ref.read(playlistDetailProvider(playlistId).notifier);
+    return showTrackSearchSheet(
+      context,
+      targetName: playlist.title,
+      addedIds: {for (final track in playlist.tracks) track.trackId},
+      onAdd: (track) async {
+        await controller.addTrack(track);
+        return AddOutcome.added;
+      },
+    );
+  }
+
+  /// The three dots of a song: the sheet *Remove song* opens.
+  Future<void> _removeTrack(
+    BuildContext context,
+    WidgetRef ref,
+    PlaylistTrack track,
+  ) {
+    final controller = ref.read(playlistDetailProvider(playlistId).notifier);
+    return showRemoveTrackSheet(
+      context,
+      title: track.title,
+      artist: track.artist,
+      onRemove: () => controller.removeTrack(track.id),
     );
   }
 

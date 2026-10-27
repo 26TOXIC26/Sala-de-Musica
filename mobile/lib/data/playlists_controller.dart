@@ -42,6 +42,21 @@ class PlaylistsController extends AsyncNotifier<List<Playlist>> {
     ]);
   }
 
+  /// A playlist was changed here (a song was added or removed in the editor): the list gets
+  /// the new version of it, in the same place, so the cards of the Library show the new
+  /// count and length without asking the backend again. A playlist that is not in the
+  /// list (or a list that is not there) is left alone.
+  void changed(Playlist playlist) {
+    final current = state.value;
+    if (current == null || !current.any((other) => other.id == playlist.id)) {
+      return;
+    }
+    state = AsyncData([
+      for (final other in current)
+        if (other.id == playlist.id) playlist else other,
+    ]);
+  }
+
   /// Loads the playlists again (the button *Try again*).
   Future<void> reload() async {
     final build = _builds;

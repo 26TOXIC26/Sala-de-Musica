@@ -29,6 +29,7 @@ Widget _row({
   bool recent = true,
   ImageProvider? cover,
   VoidCallback? onMore,
+  bool showMore = true,
 }) {
   return cardPage(
     Align(
@@ -41,6 +42,7 @@ Widget _row({
         isRecent: recent,
         cover: cover ?? _pixel,
         onMore: onMore,
+        showMore: showMore,
       ),
     ),
   );
@@ -383,6 +385,49 @@ void main() {
       );
       expect(tester.getSize(button), const Size(40, 40));
       expect(tester.getTopLeft(button), const Offset(302, 17));
+    });
+
+    testWidgets('with showMore off the three dots are not drawn, and the words '
+        'keep their room', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_row(onMore: () {}));
+      expect(find.bySemanticsLabel('More options for Nightcall'), findsOne);
+      final withDots = tester.getRect(find.text('Nightcall'));
+      final withDotsRow = tester.getRect(find.byType(EditorTrackRow));
+
+      await tester.pumpWidget(_row(showMore: false));
+
+      expect(iconNamed('more_vertical_13.svg'), findsNothing);
+      expect(find.bySemanticsLabel('More options for Nightcall'), findsNothing);
+      expect(tester.getRect(find.text('Nightcall')), withDots);
+      expect(tester.getRect(find.byType(EditorTrackRow)), withDotsRow);
+      handle.dispose();
+    });
+
+    testWidgets('a row made with no options has the three dots', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: EditorTrackRow(title: 'Nightcall', artist: 'Kavinsky'),
+          ),
+        ),
+      );
+
+      expect(iconNamed('more_vertical_13.svg'), findsOneWidget);
+    });
+
+    testWidgets('without the three dots a long title has the same room as with '
+        'them (their 40 stay empty)', (tester) async {
+      final long = List.filled(20, 'Endless').join(' ');
+      await tester.pumpWidget(_row(title: long, onMore: () {}));
+      final withDots = tester.getSize(find.text(long)).width;
+
+      await tester.pumpWidget(_row(title: long, showMore: false));
+
+      expect(tester.getSize(find.text(long)).width, withDots);
     });
 
     testWidgets('the three dots call onMore; with none a tap does nothing', (

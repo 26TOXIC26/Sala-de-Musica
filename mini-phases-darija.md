@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.9)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.10)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -98,7 +98,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.6 | Library live | `ad8d4ca` | 3874 |
 | 5.7 | New playlist (sheet) | `f1b8cf6` | 3949 |
 | 5.8 | Editor look | `6709751` | 4057 |
-| 5.9 | Editor live read | «5.9 Editor live read» (chof `git log`) | 4142 |
+| 5.9 | Editor live read | `089adbf` | 4142 |
+| 5.10 | Editor add and remove | «5.10 Editor add and remove» (chof `git log`) | 4203 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2920,6 +2921,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.10: Editor, zid w 7yed ghnayat
+
+**Chno bghina**: f l-editor, *Add Track* kay-7el l-search sheet w l-ghnya kat-tzad f lakhir; l-noqat l-tlata dyal l-ghnya kay-7elo sheet *Remove song* li kat-7yed l-ghnya.
+
+**Achno tzad**
+- **Data**: `addTrack` (`POST playlists/{id}/tracks/`) w `removeTrack` (`DELETE playlists/{id}/tracks/{rowId}/`: kayn l-id dyal **s-satr**, ماشي dyal Deezer). L-controller kay-7et l-jawab f l-lista **f nafs l-wa9t** (bla GET jdid), w l-Library kat-akhod l-ghnayat jdad f nafs l-blasa (bla ma-tssawl l-backend).
+- **Add Track**: l-search sheet dyal 4.x (*Adding to: <title>*). L-ghnya jdida kat-ban *Added by You just now*, l-card kat-7seb-ha (*4 tracks · 18 min*), w l-ghnayat li kayna kat-ban *Added* f l-sheet.
+- **Remove song**: l-sheet fiha l-ghnya w l-fnan, jomla (*It will be taken out of the playlist for everybody in it.*) w l-button l-7mer *Remove from playlist* (nfs dyal *Log out*). Ila kan mochkil: banner 7mer w l-sheet kat-b9a mft7a. **Figma ma-3ndo-ch frame l-had sheet**: tbna mn l-sheet frame w l-button dyal danger.
+- **Chkoun y9der y-bddl**: nfs l9a3ida dyal l-backend (owner, editor, wlla playlist bla license). L-7ad l-akhor: **bla Add Track** (*Collaborator Settings* kat-akhod l-satr kamel) w **bla noqat**. L-backend kay-goul 403 lihom.
+- **3eyb li l9ina**: Deezer kay-3ti n-natija b tartib mokhtalif f kol search w l-link dyal preview kay-tbddel (kay-t-sign men jdid); l-minimum dyal 280 dyal l-sheet ma-kan kay-khdm 7ta (l-content 320) → daba 0; spinner ma-kay-w9ef-ch → tests kay-st-nnaw wa9t m7dd; f Chrome l-sheet kat-tl3 b animation (check kay-st-nna 1 s).
+- **Tests**: **4203** (61 jdad). **Kssra**: 66; 57 tfshlo mn lowl, 5 kano 3youb f tests w tzado, 1 ma-kan kay-khdm walou (l-minimum), w 3 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 38 mn 38 (Bob kayzid w kay7yed, backend paused, Alice viewer bla controls w 403, Alice editor kat-zid).
+
+**Kifach tchecki**: `make up`, login b `bob@42.fr`, Playlists > *Edit Tracks* > *Add Track* > search "daft punk" > *Add*; men b3d l-noqat l-tlata > *Remove from playlist*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3016,7 +3033,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `ad8d4ca` | 5.6 Library live |
 | `f1b8cf6` | 5.7 New playlist sheet |
 | `6709751` | 5.8 Editor look |
-| (had l-commit) | 5.9 Editor live read |
+| `089adbf` | 5.9 Editor live read |
+| (had l-commit) | 5.10 Editor add and remove |
 
 ---
 

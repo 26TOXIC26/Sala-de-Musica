@@ -540,6 +540,26 @@ class FakeAuthBackend {
   /// Changes how `GET playlists/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? playlistsAnswer;
 
+  /// The bodies that `POST playlists/{id}/tracks/` received, in order (the search sheet of the
+  /// editor). The fake puts the song at the end of the playlist (the next position, the user
+  /// as `added_by`, [addedPlaylistTrackAt] as `added_at`) and answers 201 with the row, like
+  /// the real backend; a playlist with the license where the user is not the owner or an
+  /// editor is a 403 (`error`), and an id that is not in [playlists] is a 404.
+  final List<Map<String, Object?>> addedPlaylistTracks = [];
+
+  /// The time (UTC, as the backend writes it) that the fake gives to a song it adds.
+  String addedPlaylistTrackAt = '2026-10-27T12:00:00Z';
+
+  /// The ids of the rows that `DELETE playlists/{id}/tracks/{rowId}/` received, in order. A
+  /// row that is not in the playlist is a 404, like the real backend.
+  final List<String> removedPlaylistTracks = [];
+
+  /// Change how adding and removing a song of a playlist answer (to make them slow or to
+  /// make them fail).
+  Future<ResponseBody> Function(RequestOptions options)? addPlaylistTrackAnswer;
+  Future<ResponseBody> Function(RequestOptions options)?
+  removePlaylistTrackAnswer;
+
   /// The queues of the events, by id of the event. The seed event has its three songs; an
   /// event that is in [events] and not here has an empty queue. A test changes it.
   late Map<String, List<Map<String, Object?>>> queues = {
@@ -799,6 +819,98 @@ class FakeAuthBackend {
             ),
           ];
       return jsonAnswer(jsonEncode(people), 200);
+    }
+
+    // A song added to a playlist: `POST playlists/{id}/tracks/`. A song taken out of it:
+    // `DELETE playlists/{id}/tracks/{rowId}/`.
+    final trackPath = RegExp(r'^playlists/([^/]+)/tracks/(?:([^/]+)/)?$')
+        .firstMatch(options.path);
+    if (trackPath != null &&
+        (options.method == 'POST' || options.method == 'DELETE')) {
+      final isAdd = options.method == 'POST';
+      final id = trackPath.group(1)!;
+      if (isAdd) {
+        addedPlaylistTracks.add(
+          Map<String, Object?>.of(options.data as Map<String, Object?>),
+        );
+      } else {
+        removedPlaylistTracks.add(trackPath.group(2)!);
+      }
+      final custom = isAdd ? addPlaylistTrackAnswer : removePlaylistTrackAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = playlists.where((row) => row['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No Playlist matches the given query."}',
+          404,
+        );
+      }
+      final playlist = found.first;
+      final role = playlist['my_role'];
+      if (playlist['requires_license'] == true &&
+          role != 'OWNER' &&
+          role != 'EDITOR') {
+        return jsonAnswer(
+          '{"error": "You do not have editor permissions for this licensed '
+          'playlist."}',
+          403,
+        );
+      }
+      final tracks = [
+        for (final row in playlist['tracks'] as List)
+          row as Map<String, Object?>,
+      ];
+      late final Map<String, Object?> answer;
+      final int status;
+      if (isAdd) {
+        final body = options.data as Map<String, Object?>;
+        final last = tracks.isEmpty
+            ? 0.0
+            : tracks
+                  .map((row) => row['position'] as double)
+                  .reduce((a, b) => a > b ? a : b);
+        answer = samplePlaylistTrack(
+          id: 'added-${addedPlaylistTracks.length}',
+          trackId: '${body['track_id']}',
+          title: '${body['title']}',
+          artist: '${body['artist']}',
+          art: body['album_art_url'] as String?,
+          preview: body['preview_audio_url'] as String?,
+          duration: (body['duration_sec'] as num?)?.toInt() ?? 0,
+          position: last + 1000.0,
+          addedBy: '${profile['id']}',
+          addedByName: '${profile['display_name']}',
+          addedAt: addedPlaylistTrackAt,
+        );
+        tracks.add(answer);
+        status = 201;
+      } else {
+        final rowId = trackPath.group(2)!;
+        if (!tracks.any((row) => row['id'] == rowId)) {
+          return jsonAnswer(
+            '{"detail": "No PlaylistTrack matches the given query."}',
+            404,
+          );
+        }
+        tracks.removeWhere((row) => row['id'] == rowId);
+        answer = {'message': 'Track removed from playlist.'};
+        status = 200;
+      }
+      playlists = [
+        for (final row in playlists)
+          if (row['id'] == id)
+            {...row, 'tracks': tracks, 'tracks_count': tracks.length}
+          else
+            row,
+      ];
+      return jsonAnswer(jsonEncode(answer), status);
     }
 
     // A new playlist: `POST playlists/`, a good access token needed.

@@ -5,6 +5,7 @@ import 'package:app/core/api/api_exception.dart';
 import 'package:app/data/new_playlist.dart';
 import 'package:app/data/playlist.dart';
 import 'package:app/data/playlists_repository.dart';
+import 'package:app/data/track.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
@@ -392,5 +393,179 @@ void main() {
         );
       },
     );
+  });
+
+  group('addTrack', () {
+    const full = Track(
+      id: '3135556',
+      title: 'Get Lucky',
+      artist: 'Daft Punk',
+      album: 'Random Access Memories',
+      artworkUrl: 'https://cdn.example.com/cover.jpg',
+      durationSec: 369,
+      previewUrl: 'https://cdn.example.com/preview.mp3',
+    );
+
+    FakeHttpAdapter answering(int status, Object body) {
+      return FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(body), status),
+      );
+    }
+
+    test(
+      'asks POST playlists/{id}/tracks/ with the song, and gives the row',
+      () async {
+        final adapter = answering(
+          201,
+          samplePlaylistTrack(
+            id: 'row-9',
+            trackId: '3135556',
+            title: 'Get Lucky',
+            artist: 'Daft Punk',
+            position: 4000.0,
+            addedByName: 'Alice Wonder',
+          ),
+        );
+
+        final row = await _repositoryWith(adapter).addTrack('p-1', full);
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(
+          request.uri.toString(),
+          'http://localhost:8000/api/playlists/p-1/tracks/',
+        );
+        expect(request.data, {
+          'track_id': '3135556',
+          'title': 'Get Lucky',
+          'artist': 'Daft Punk',
+          'album_art_url': 'https://cdn.example.com/cover.jpg',
+          'preview_audio_url': 'https://cdn.example.com/preview.mp3',
+          'duration_sec': 369,
+        });
+        expect(row.id, 'row-9');
+        expect(row.title, 'Get Lucky');
+        expect(row.position, 4000.0);
+        expect(row.addedByName, 'Alice Wonder');
+      },
+    );
+
+    test('a song with no cover and no preview sends neither (the backend refuses null)', () async {
+      final adapter = answering(201, samplePlaylistTrack());
+
+      await _repositoryWith(
+        adapter,
+      ).addTrack('p-1', const Track(id: '7', title: 'Bare', artist: 'Nobody'));
+
+      expect(adapter.requests.single.data, {
+        'track_id': '7',
+        'title': 'Bare',
+        'artist': 'Nobody',
+        'duration_sec': 0,
+      });
+    });
+
+    test('the id of the playlist is put in the address safely', () async {
+      final adapter = answering(201, samplePlaylistTrack());
+
+      await _repositoryWith(adapter).addTrack('a b/c', full);
+
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/playlists/a%20b%2Fc/tracks/',
+      );
+    });
+
+    test('a 403 is an ApiException with the sentence of the backend', () async {
+      final adapter = answering(403, {
+        'error':
+            'You do not have editor permissions for this licensed playlist.',
+      });
+
+      await expectLater(
+        _repositoryWith(adapter).addTrack('p-1', full),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'You do not have editor permissions for this licensed playlist.',
+              ),
+        ),
+      );
+    });
+
+    test('an answer that is not a song is an ApiException', () async {
+      await expectLater(
+        _repositoryWith(answering(201, {'oops': true})).addTrack('p-1', full),
+        throwsA(isA<ApiException>()),
+      );
+    });
+  });
+
+  group('removeTrack', () {
+    test('asks DELETE playlists/{id}/tracks/{rowId}/', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Track removed from playlist."}',
+      );
+
+      await _repositoryWith(adapter).removeTrack('p-1', 'row-9');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/playlists/p-1/tracks/row-9/',
+      );
+    });
+
+    test('the ids are put in the address safely', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{}');
+
+      await _repositoryWith(adapter).removeTrack('a b', 'c/d');
+
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/playlists/a%20b/tracks/c%2Fd/',
+      );
+    });
+
+    test('a row that is not there is a 404 (kind notFound)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        404,
+        '{"detail": "No PlaylistTrack matches the given query."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).removeTrack('p-1', 'gone'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('a 403 is an ApiException with the sentence of the backend', () async {
+      final adapter = FakeHttpAdapter.answers(
+        403,
+        '{"error": "You do not have editor permissions for this licensed playlist."}',
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).removeTrack('p-1', 'row'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'You do not have editor permissions for this licensed playlist.',
+          ),
+        ),
+      );
+    });
   });
 }

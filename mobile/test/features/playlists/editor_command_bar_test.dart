@@ -10,13 +10,18 @@ import '../../helpers/load_fonts.dart';
 // The two big buttons (mini phase 5.8): Figma `1:209`, 350 x 48: *Collaborator Settings*
 // (172.23 wide) and *Add Track* (169.77 wide), 8 apart, corners of 12.
 
-Widget _bar({VoidCallback? onCollaborators, VoidCallback? onAddTrack}) {
+Widget _bar({
+  VoidCallback? onCollaborators,
+  VoidCallback? onAddTrack,
+  bool showAddTrack = true,
+}) {
   return cardPage(
     Align(
       alignment: Alignment.topLeft,
       child: EditorCommandBar(
         onCollaborators: onCollaborators,
         onAddTrack: onAddTrack,
+        showAddTrack: showAddTrack,
       ),
     ),
   );
@@ -184,6 +189,40 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('a bar made with no options has both buttons', (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          const Align(alignment: Alignment.topLeft, child: EditorCommandBar()),
+        ),
+      );
+
+      expect(find.text('Collaborator Settings'), findsOneWidget);
+      expect(find.text('Add Track'), findsOneWidget);
+    });
+
+    testWidgets(
+      'with showAddTrack off, Collaborator Settings has the whole row',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          _bar(showAddTrack: false, onCollaborators: () => taps++),
+        );
+
+        expect(find.text('Add Track'), findsNothing);
+        expect(iconNamed('plus_12.svg'), findsNothing);
+        expect(
+          _button(tester, 'Collaborator Settings'),
+          const Rect.fromLTWH(0, 0, 350, 48),
+        );
+        expect(
+          tester.getRect(find.byType(EditorCommandBar)),
+          const Rect.fromLTWH(0, 0, 350, 48),
+        );
+        await tester.tap(find.text('Collaborator Settings'));
+        expect(taps, 1);
+      },
+    );
 
     testWidgets('a screen reader hears two buttons with their names and taps', (
       tester,

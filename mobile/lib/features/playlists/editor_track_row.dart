@@ -31,6 +31,7 @@ class EditorTrackRow extends StatelessWidget {
     this.isRecent = false,
     this.cover,
     this.onMore,
+    this.showMore = true,
   });
 
   final String title;
@@ -51,6 +52,10 @@ class EditorTrackRow extends StatelessWidget {
 
   /// What the three dots do. `null` means that it does nothing yet.
   final VoidCallback? onMore;
+
+  /// `false`: the three dots are not drawn (the user cannot change the songs of this
+  /// playlist). Their room stays empty, so the words keep the same width.
+  final bool showMore;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +173,10 @@ class EditorTrackRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            _MoreButton(title: title, onPressed: onMore),
+            if (showMore)
+              _MoreButton(title: title, onPressed: onMore)
+            else
+              const SizedBox(width: 40),
           ],
         ),
       ),

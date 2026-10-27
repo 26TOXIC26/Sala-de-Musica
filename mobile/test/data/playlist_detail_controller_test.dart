@@ -7,6 +7,8 @@ import 'package:app/core/config/server_address_provider.dart';
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/playlist_detail_controller.dart';
+import 'package:app/data/playlists_controller.dart';
+import 'package:app/data/track.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -285,6 +287,248 @@ void main() {
 
         // The test fails by itself if an error came out of nowhere.
         expect(app.detail().isLoading, isFalse);
+      },
+    );
+  });
+
+  group('addTrack and removeTrack', () {
+    const lucky = Track(
+      id: '3135556',
+      title: 'Get Lucky',
+      artist: 'Daft Punk',
+      durationSec: 369,
+    );
+    const firstRow = '44367cf3-231f-426b-b85d-ef740149aec4';
+
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+      return app;
+    }
+
+    PlaylistDetailController notifierOf(_App app) =>
+        app.container.read(playlistDetailProvider(_seed).notifier);
+
+    test(
+      'a song that is added goes at the end, and the count goes up',
+      () async {
+        final app = await loadedApp();
+
+        await notifierOf(app).addTrack(lucky);
+
+        final playlist = app.detail().value!.playlist;
+        expect(playlist.tracks.map((t) => t.title), [
+          'Resonance',
+          'Midnight City',
+          'Strobe',
+          'Get Lucky',
+        ]);
+        expect(playlist.tracksCount, 4);
+        expect(playlist.tracks.last.position, 4000.0);
+        expect(app.backend.addedPlaylistTracks.single['track_id'], '3135556');
+        // The members are not touched, and nothing is loaded again.
+        expect(app.detail().value?.members, hasLength(2));
+        expect(app.backend.playlistDetailCalls, 1);
+      },
+    );
+
+    test('a problem of the backend is thrown and nothing changes', () async {
+      final backend = FakeAuthBackend()..addPlaylistTrackAnswer = _serverIsOff;
+      final app = await loadedApp(backend: backend);
+
+      await expectLater(
+        notifierOf(app).addTrack(lucky),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(app.detail().value?.playlist.tracks, hasLength(3));
+      expect(app.detail().value?.playlist.tracksCount, 3);
+    });
+
+    test('a song that is removed goes, and the count goes down', () async {
+      final app = await loadedApp();
+
+      await notifierOf(app).removeTrack(firstRow);
+
+      final playlist = app.detail().value!.playlist;
+      expect(playlist.tracks.map((t) => t.title), ['Midnight City', 'Strobe']);
+      expect(playlist.tracksCount, 2);
+      expect(app.backend.removedPlaylistTracks, [firstRow]);
+    });
+
+    test(
+      'a song that somebody removed first (404) is gone: no problem',
+      () async {
+        final app = await loadedApp();
+        // The backend lost the row; the page still shows it.
+        app.backend.playlists = [
+          samplePlaylist(
+            tracks: [
+              for (final row in samplePlaylist()['tracks'] as List)
+                if ((row as Map)['id'] != firstRow) row as Map<String, Object?>,
+            ],
+          ),
+        ];
+
+        await notifierOf(app).removeTrack(firstRow);
+
+        expect(app.detail().value?.playlist.tracks, hasLength(2));
+        expect(app.detail().value?.playlist.tracksCount, 2);
+      },
+    );
+
+    test('any other problem is thrown and the song stays', () async {
+      final backend = FakeAuthBackend()
+        ..removePlaylistTrackAnswer = _serverIsOff;
+      final app = await loadedApp(backend: backend);
+
+      await expectLater(
+        notifierOf(app).removeTrack(firstRow),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(app.detail().value?.playlist.tracks, hasLength(3));
+      expect(app.detail().value?.playlist.tracksCount, 3);
+    });
+
+    test('a 403 is thrown with the sentence of the backend', () async {
+      final backend = FakeAuthBackend()
+        ..playlists = [samplePlaylist(requiresLicense: true, myRole: 'VIEWER')];
+      final app = await loadedApp(backend: backend);
+
+      await expectLater(
+        notifierOf(app).removeTrack(firstRow),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            contains('editor permissions'),
+          ),
+        ),
+      );
+
+      expect(app.detail().value?.playlist.tracks, hasLength(3));
+    });
+
+    test(
+      'a removal of a row that the page does not have changes nothing',
+      () async {
+        final app = await loadedApp();
+        final before = app.detail().value;
+
+        await notifierOf(app).removeTrack('not-a-row');
+
+        expect(app.detail().value?.playlist.tracks, hasLength(3));
+        expect(app.detail().value?.playlist.tracksCount, 3);
+        expect(identical(app.detail().value, before), isTrue);
+      },
+    );
+
+    test(
+      'the Library gets the new songs, in place, when it is loaded',
+      () async {
+        final app = await loadedApp();
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.container.read(playlistsProvider.future);
+
+        await notifierOf(app).addTrack(lucky);
+
+        final library = app.container.read(playlistsProvider).value!;
+        expect(library.single.tracks, hasLength(4));
+        expect(library.single.tracksCount, 4);
+        expect(app.backend.playlistsCalls, 1);
+
+        await notifierOf(app).removeTrack(firstRow);
+
+        expect(
+          app.container.read(playlistsProvider).value!.single.tracksCount,
+          3,
+        );
+      },
+    );
+
+    test('the Library is not loaded just for this', () async {
+      final app = await loadedApp();
+
+      await notifierOf(app).addTrack(lucky);
+      await pumpEventQueue();
+
+      expect(app.backend.playlistsCalls, 0);
+    });
+
+    test(
+      'an answer that comes after a reload is not put in the new data',
+      () async {
+        final answer = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..addPlaylistTrackAnswer = (options) async {
+            await answer.future;
+            return jsonAnswer(
+              jsonEncode(samplePlaylistTrack(id: 'late-row', title: 'Late')),
+              201,
+            );
+          };
+        final app = await loadedApp(backend: backend);
+        final adding = notifierOf(app).addTrack(lucky);
+
+        await notifierOf(app).reload();
+        answer.complete();
+        await adding;
+
+        expect(
+          app.detail().value?.playlist.tracks.map((t) => t.id),
+          isNot(contains('late-row')),
+        );
+        expect(app.detail().value?.playlist.tracksCount, 3);
+      },
+    );
+
+    test('a row that a reload brought already is not added twice', () async {
+      final answer = Completer<void>();
+      final backend = FakeAuthBackend()
+        ..addPlaylistTrackAnswer = (options) async {
+          await answer.future;
+          return jsonAnswer(
+            jsonEncode(samplePlaylistTrack(id: firstRow, title: 'Resonance')),
+            201,
+          );
+        };
+      final app = await loadedApp(backend: backend);
+
+      final adding = notifierOf(app).addTrack(lucky);
+      answer.complete();
+      await adding;
+
+      expect(app.detail().value?.playlist.tracks, hasLength(3));
+      expect(app.detail().value?.playlist.tracksCount, 3);
+    });
+
+    test(
+      'a page that is closed while the backend answers does not break',
+      () async {
+        final answer = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..addPlaylistTrackAnswer = (options) async {
+            await answer.future;
+            return jsonAnswer(jsonEncode(samplePlaylistTrack(id: 'x')), 201);
+          };
+        final app = await _start(backend: backend);
+        final subscription = app.container.listen(
+          playlistDetailProvider(_seed),
+          (_, _) {},
+        );
+        await app.loaded();
+        final adding = notifierOf(app).addTrack(lucky);
+
+        subscription.close();
+        await pumpEventQueue();
+        answer.complete();
+        await adding;
+        await pumpEventQueue();
+
+        // The test fails by itself if an error came out of nowhere.
+        expect(app.backend.addedPlaylistTracks, hasLength(1));
       },
     );
   });

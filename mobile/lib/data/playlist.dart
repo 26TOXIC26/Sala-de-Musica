@@ -164,6 +164,27 @@ class Playlist {
   /// public playlist that they only see is not in it.
   bool get inLibrary => myRole != null;
 
+  /// The same playlist with another list of songs and another count (a song was added or
+  /// removed here, and the backend did not send the playlist again).
+  Playlist withTracks(List<PlaylistTrack> tracks, {required int count}) {
+    return Playlist(
+      id: id,
+      title: title,
+      description: description,
+      creatorId: creatorId,
+      creatorName: creatorName,
+      isPublic: isPublic,
+      requiresLicense: requiresLicense,
+      version: version,
+      tracksCount: count < 0 ? 0 : count,
+      myRole: myRole,
+      membersCount: membersCount,
+      tracks: tracks,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+
   /// The user is the creator or an editor.
   bool get canEdit =>
       myRole == PlaylistRole.owner || myRole == PlaylistRole.editor;

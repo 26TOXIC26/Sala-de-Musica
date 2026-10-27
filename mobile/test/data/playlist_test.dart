@@ -295,6 +295,58 @@ void main() {
     });
   });
 
+  group('withTracks', () {
+    final base = Playlist.fromAnswer(
+      samplePlaylist(
+        id: 'p1',
+        title: 'Mine',
+        description: 'About it',
+        creator: 'u-1',
+        creatorName: 'Maya',
+        isPublic: false,
+        requiresLicense: true,
+        myRole: 'EDITOR',
+        members: 3,
+        version: 7,
+        createdAt: '2026-10-01T10:00:00Z',
+        updatedAt: '2026-10-02T10:00:00Z',
+      ),
+    )!;
+
+    test('has the new songs and the new count, and keeps all the rest', () {
+      final track = base.tracks.first;
+
+      final changed = base.withTracks([track], count: 1);
+
+      expect(changed.tracks, [track]);
+      expect(changed.tracksCount, 1);
+      expect(changed.id, 'p1');
+      expect(changed.title, 'Mine');
+      expect(changed.description, 'About it');
+      expect(changed.creatorId, 'u-1');
+      expect(changed.creatorName, 'Maya');
+      expect(changed.isPublic, isFalse);
+      expect(changed.requiresLicense, isTrue);
+      expect(changed.version, 7);
+      expect(changed.myRole, PlaylistRole.editor);
+      expect(changed.membersCount, 3);
+      expect(changed.createdAt, DateTime.utc(2026, 10, 1, 10));
+      expect(changed.updatedAt, DateTime.utc(2026, 10, 2, 10));
+    });
+
+    test('the old playlist does not change', () {
+      base.withTracks(const [], count: 0);
+
+      expect(base.tracks, hasLength(3));
+      expect(base.tracksCount, 3);
+    });
+
+    test('a count under 0 is 0', () {
+      expect(base.withTracks(const [], count: -1).tracksCount, 0);
+      expect(base.withTracks(const [], count: 0).tracksCount, 0);
+    });
+  });
+
   group('PlaylistTrack.fromAnswer', () {
     test('reads a song of the real backend', () {
       final track = PlaylistTrack.fromAnswer(samplePlaylistTrack())!;

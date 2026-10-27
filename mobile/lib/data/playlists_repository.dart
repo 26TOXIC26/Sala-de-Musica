@@ -6,6 +6,7 @@ import '../core/api/api_exception.dart';
 import 'new_playlist.dart';
 import 'playlist.dart';
 import 'playlist_member.dart';
+import 'track.dart';
 
 /// The calls about playlists. Like [EventsRepository], a page does not talk to Dio: it
 /// asks this class, and a call that fails throws an `ApiException`.
@@ -66,6 +67,50 @@ class PlaylistsRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return [for (final row in body) ?PlaylistMember.fromAnswer(row)];
+  }
+
+  /// Adds a song at the end of a playlist: `POST playlists/{id}/tracks/`. Gives the new row
+  /// (the backend answers 201 with it: the next position, the user as `added_by`). The cover
+  /// and the preview are sent only when the song has them (the backend refuses `null`). A 403
+  /// (*You do not have editor permissions for this licensed playlist.*) is an `ApiException`
+  /// with the sentence of the backend. The backend does not refuse a song that is there
+  /// already.
+  Future<PlaylistTrack> addTrack(String playlistId, Track track) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'playlists/${Uri.encodeComponent(playlistId)}/tracks/',
+        data: {
+          'track_id': track.id,
+          'title': track.title,
+          'artist': track.artist,
+          if (track.artworkUrl != null) 'album_art_url': track.artworkUrl,
+          if (track.previewUrl != null) 'preview_audio_url': track.previewUrl,
+          'duration_sec': track.durationSec,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final row = PlaylistTrack.fromAnswer(response.data);
+    if (row == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return row;
+  }
+
+  /// Takes a song out of a playlist: `DELETE playlists/{id}/tracks/{rowId}/` (the id of the
+  /// row, not the `track_id` of Deezer). A row that is not there any more is a 404 (an
+  /// `ApiException`, kind `notFound`); a 403 is the same as for [addTrack].
+  Future<void> removeTrack(String playlistId, String rowId) async {
+    try {
+      await _dio.delete<Object?>(
+        'playlists/${Uri.encodeComponent(playlistId)}/tracks/'
+        '${Uri.encodeComponent(rowId)}/',
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
   }
 
   /// Makes a playlist: `POST playlists/`. The user becomes its owner. Gives the new
