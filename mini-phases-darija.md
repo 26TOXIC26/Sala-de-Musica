@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.17)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -106,7 +106,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.14 | Playlist settings | `50eb112` | 4504 |
 | 5.15 | Members page | `8e2d559` | 4607 |
 | 5.16 | Invite friends (playlist) | `782dae8` | 4698 |
-| 5.17 | [BACKEND] Only the creator edits (G1) | «5.17 [BACKEND] Only the creator edits (G1)» (chof `git log`) | 4698 |
+| 5.17 | [BACKEND] Only the creator edits (G1) | `96f424b` | 4698 |
+| 5.18 | Phase 5 check | «5.18 Phase 5 check» (chof `git log`) | 4698 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3054,6 +3055,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.18: Phase 5 check
+
+**Chno bghina**: ma-ktbna-ch code jdid f l-app; 3awdna chghlna **kamel Phase 5** b-s7i7: **joj fnadr Chrome 7a9i9iyin** (Bob l-owner w Alice editor) 3la nfs l-playlist, mea l-backend l-7i, w ktbna l-report ta7t jdwal dyal Phase 5 f `plan.md`.
+
+**Qa3ida dyal l-phase**: *joj dyal l-ajhiza kay-jerro f nfs l-playlist f nfs l-wa9t w kay-wslo l nfs t-tartib. L-card dyal l-conflict kat-bayn.* Script jdid (`check518.py`, **31 check**): 5 jawlat dyal joj jarrat f nfs l-lahdha (jawla 2: **nfs l-ghniya** f joj ittijahat); f kol jawla **l-fnadr joj kay-bano b t-tartib dyal l-backend**, l-backend 7afed ghir **wa7da** mn l-jarrtin (l-version zadt b 1), w **fnadra wa7da** (li khsrat) katban fiha l-card *Order Conflict Resolved*, w *Acknowledge* kay-7aydha. Zdna: Bob kay-3tl ghniya mst3mlha (7abs) w Alice kat-save → drop dyal Bob kay-trfd w kat-bayn l-card; w viewer kayshouf t-tartib b rassou walakin ma-3ndo-ch l-3 nqat wlla l-handles, w l-backend kay-rfd l-move dyalo (403).
+
+**Chno 3awdna**: l-scripts l9dam: **9 mn 13 khddamin** (5.7, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 5.15, 5.16); **5 mnhom bddlnahom** 7it l-steps ba3d bddlo chi 7aja 3la qasd (l-bar dyal l-live link +48, l-klimat dyal l-row wlliw node wa7d, 5.12 daba katsjl l-drag, 5.13 l-page kat-3rf l-move b rassha); **4 ma-ymknch yt3awdo** (5.4, 5.5, 5.8 kay-9arno l-look m3a sample data, 5.6 kay-bda 3la l-seed bo7dha w daba kayn playlist *name* dyal l-user). **Tests**: **4698** dyal l-app w **194** dyal l-backend (kamlin OK); l-release APK **70.1 MB**; ma-tzad-ch ay package f Phase 5.
+
+**Mouhim**: l-backend kay-khdm b `daphne` bla reload: ba3d ay tbdil f `backend/` dir `docker restart musicroom_backend`.
+
+**L-7ajat li b9aw m7loula**: G25 (l-owner y9der yzid ay wa7d f playlist, friend wla la), l-socket kay-hmel ghir l-ghnayat, l-button *Share playlist* ma-kay-dir walou, w mazal ma-kayn-ch screen l-7ayd playlist.
+
+**Kifach tchecki**: `python3 scripts/check518.py` (fnadr mea Chrome); tests: `flutter test` w `docker exec musicroom_backend python manage.py test apps.events.test_events apps.events.test_events_websocket apps.playlists.test_playlists apps.playlists.test_playlists_websocket`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3158,7 +3175,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `50eb112` | 5.14 Playlist settings |
 | `8e2d559` | 5.15 Members page |
 | `782dae8` | 5.16 Invite friends (playlist) |
-| (had l-commit) | 5.17 [BACKEND] Only the creator edits (G1) |
+| `96f424b` | 5.17 [BACKEND] Only the creator edits (G1) |
+| (had l-commit) | 5.18 Phase 5 check |
 
 ---
 
