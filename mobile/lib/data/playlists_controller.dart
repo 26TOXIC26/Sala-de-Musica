@@ -25,6 +25,23 @@ class PlaylistsController extends AsyncNotifier<List<Playlist>> {
     return ref.watch(playlistsRepositoryProvider).fetchPlaylists();
   }
 
+  /// A playlist was just made (the sheet *New playlist*): it goes first in the list, so
+  /// the Library shows it without asking the backend again. When the list is not there
+  /// (it is loading, or it failed), the list is loaded again, and the new playlist comes
+  /// with it.
+  Future<void> created(Playlist playlist) async {
+    final current = state.value;
+    if (current == null) {
+      await reload();
+      return;
+    }
+    state = AsyncData([
+      playlist,
+      for (final other in current)
+        if (other.id != playlist.id) other,
+    ]);
+  }
+
   /// Loads the playlists again (the button *Try again*).
   Future<void> reload() async {
     final build = _builds;

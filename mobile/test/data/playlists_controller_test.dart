@@ -223,6 +223,69 @@ void main() {
     );
   });
 
+  group('created (a playlist was just made)', () {
+    Playlist made(String id, String title) =>
+        Playlist.fromAnswer(samplePlaylist(id: id, title: title, tracks: []))!;
+
+    test('the new playlist goes first, and nothing is asked again', () async {
+      final app = await _start();
+      app.container.listen(playlistsProvider, (_, _) {});
+      await app.loaded();
+
+      await app.container
+          .read(playlistsProvider.notifier)
+          .created(made('new', 'Brand new'));
+
+      expect(app.playlists.value?.map((p) => p.title), [
+        'Brand new',
+        'Late Night Coding Radio',
+      ]);
+      expect(app.backend.playlistsCalls, 1);
+    });
+
+    test('the same playlist twice is only once', () async {
+      final app = await _start();
+      app.container.listen(playlistsProvider, (_, _) {});
+      await app.loaded();
+      final notifier = app.container.read(playlistsProvider.notifier);
+
+      await notifier.created(made('new', 'Brand new'));
+      await notifier.created(made('new', 'Brand new, again'));
+
+      expect(app.playlists.value?.map((p) => p.title), [
+        'Brand new, again',
+        'Late Night Coding Radio',
+      ]);
+    });
+
+    test(
+      'when the list is not there (a problem), the list is loaded again',
+      () async {
+        var serverIsBack = false;
+        final backend = FakeAuthBackend()
+          ..playlistsAnswer = (options) async {
+            if (!serverIsBack) return _serverIsOff(options);
+            return jsonAnswer(
+              jsonEncode([samplePlaylist(id: 'new', title: 'Brand new')]),
+              200,
+            );
+          };
+        final app = await _start(backend: backend);
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.loaded();
+        expect(app.playlists.hasError, isTrue);
+
+        serverIsBack = true;
+        await app.container
+            .read(playlistsProvider.notifier)
+            .created(made('new', 'Brand new'));
+
+        expect(app.playlists.value?.single.title, 'Brand new');
+        expect(app.backend.playlistsCalls, 2);
+      },
+    );
+  });
+
   group('a reload that is late', () {
     test('an answer that comes after another user logged in is not put in '
         'the data of that user', () async {

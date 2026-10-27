@@ -468,28 +468,29 @@ void main() {
   });
 
   group('what does nothing yet', () {
-    testWidgets('the buttons and the cards can be tapped and do nothing', (
-      tester,
-    ) async {
-      await _open(tester, size: const Size(390, 1300));
+    testWidgets(
+      'the other buttons and the cards can be tapped and do nothing',
+      (tester) async {
+        await _open(tester, size: const Size(390, 1300));
 
-      for (final target in [
-        find.text('New Playlist'),
-        find.text('Edit Tracks'),
-        find.text('Play Crate'),
-        find.text('Morning Pour Over'),
-        iconNamed('play_9.svg').first,
-        find.text('Brooklyn Loft Crate'),
-        iconNamed('dots_13.svg'),
-        find.text('Create Playlist'),
-      ]) {
-        await tester.tap(target);
-        await tester.pump();
-      }
+        // (*New Playlist* and *Create Playlist* open the sheet: see
+        // `new_playlist_sheet_test.dart`.)
+        for (final target in [
+          find.text('Edit Tracks'),
+          find.text('Play Crate'),
+          find.text('Morning Pour Over'),
+          iconNamed('play_9.svg').first,
+          find.text('Brooklyn Loft Crate'),
+          iconNamed('dots_13.svg'),
+        ]) {
+          await tester.tap(target);
+          await tester.pump();
+        }
 
-      expect(tester.takeException(), isNull);
-      expect(find.byType(PlaylistsPage), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.byType(PlaylistsPage), findsOneWidget);
+      },
+    );
   });
 
   group('small windows', () {

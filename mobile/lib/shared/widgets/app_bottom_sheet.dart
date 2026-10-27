@@ -31,6 +31,9 @@ Future<T?> showAppBottomSheet<T>({
     isScrollControlled: true,
     // The sheet stops under the status bar of the phone.
     useSafeArea: true,
+    // The sheet covers the whole screen, the bottom bar of the tabs too (Figma draws no bar
+    // under a sheet). Without this, a sheet that opens over a tab stays under the bar.
+    useRootNavigator: true,
     // With [topGap] the sheet is never higher than the screen minus that gap (the
     // track search: 100 pixels of the page stay visible above it).
     constraints: topGap == null

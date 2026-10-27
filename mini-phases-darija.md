@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -95,7 +95,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.3 | [BACKEND] Tracks added_by_name (G10) | `92258fb` | 3605 (w 172 f backend) |
 | 5.4 | Library look (top) | `4a116ad` | 3676 |
 | 5.5 | Library look (cards) | `4039e8a` | 3750 |
-| 5.6 | Library live | «5.6 Library live» (chof `git log`) | 3874 |
+| 5.6 | Library live | `ad8d4ca` | 3874 |
+| 5.7 | New playlist (sheet) | «5.7 New playlist sheet» (chof `git log`) | 3949 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -2867,6 +2868,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.7: New playlist (sheet, `POST playlists/`)
+
+**Chno bghina**: l-button *New Playlist* (foq) w l-card *Create Playlist* (f lekher) kayfet7o **sheet** *New playlist* (Figma `17:49930`), w l-playlist kat-t-sawb mn l-backend.
+
+**Achno tzad**
+- **Sheet**: *Title* (daruri, 200 7arf), *Description (optional)*, joj switches (*Public playlist* = `is_public`, w *Only invited people can edit* = `requires_license`), w l-button *Create playlist* (bahet hta l-title ykoun fih klam).
+- **Widgets jdad**: `AppSwitch` w `SwitchRow` (shared), `PlaylistPermissionsCard`, `NewPlaylistSheet`. **Data**: `NewPlaylist` (body), `createPlaylist` f l-repository, `PlaylistsController.created` (l-playlist l-jdida kat-t-zad lowl f l-lista bla mat-3awd tsewl l-backend).
+- Mnin kat-t-sawb: l-sheet kat-tsed, l-Library kat-fta7 l-tab lowla w kat-ban l-playlist (hiya l-card l-kbira 7it hiya l-jdida). Ila l-backend rfd l-title = message te7t l-title; ay mochkil akhor (ma-kayn internet...) = banner foq l-button w l-klam kay-b9a. Mnin kay-tsna l-backend: spinner, l-fields w l-switches ma-kaydirou walou, w ma-t9derch tsed l-sheet.
+- **Tests**: **3949** (men 3874): 75 jdad. **Kssra**: 84 mn kssra; 74 tfshlo mn lowl, 5 kano 3youb f tests w tzado lihom tests (w tfshlo), w 5 ma-kay-tbddlo walou f l-ecran.
+- **3youb li l9ina**: (1) `SwitchRow` kan kay-tkber 7ta l-3ali kollo ila 3titih blasa fiha 3ali (test l9a-ha). (2) **Chrome 7a9i9i bayyen** bli l-sheet li kat-tft7 foq tab kant te7t **l-bottom bar** (l-bar kayban foqha w t9der tdghat 3liha) w f Figma ma-kaynch bar; daba `showAppBottomSheet` kat-fta7 3la l-root navigator, donc **kol l-sheets** kat-ghti l-ecran kamel (7ta *Add genre* f Profile). Test kay-7mi had l-7aja.
+- Jrrabtha f **Chrome 7a9i9i + backend 7a9i9i (22 mn 22)**: l-sheet b7al Figma (l-far9 mn 1.0 l 3.3 mn 255), l-playlist kat-t-sawb b l-ma3lomat li ktebt (private, only invited can edit, Bob owner), l-backend f pause = banner w mnin kay-rje3 l-button kay-sawb l-playlist mra w7da. L-playlists li sawbt tms7o.
+
+**Kifach tchecki**: `make up` w `make mobile-run-phone` (wlla Chrome): login b bob@42.fr, tab *Playlists* → *New Playlist*: kteb smiya, dir switch, w dghat *Create playlist*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -2960,7 +2977,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `92258fb` | 5.3 Tracks added_by_name |
 | `4a116ad` | 5.4 Library look top |
 | `4039e8a` | 5.5 Library look cards |
-| (had l-commit) | 5.6 Library live |
+| `ad8d4ca` | 5.6 Library live |
+| (had l-commit) | 5.7 New playlist sheet |
 
 ---
 

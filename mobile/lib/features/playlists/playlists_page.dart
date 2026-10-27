@@ -18,6 +18,7 @@ import 'library_section_heading.dart';
 import 'library_tabs.dart';
 import 'library_view.dart';
 import 'library_view_all.dart';
+import 'new_playlist_sheet.dart';
 import 'playlist_grid.dart';
 import 'playlist_grid_card.dart';
 import 'playlist_text.dart';
@@ -35,9 +36,9 @@ import 'shared_playlist_card.dart';
 /// *Shared With You*, *Recently Edited* (every playlist of the user, the newest first) and
 /// *Public Crates* (every public playlist). A tab with nothing in it says so.
 ///
-/// Every button and every card do nothing yet (*New Playlist*: 5.7; the editor: 5.8 and
-/// after). The first tab does not repeat the playlist of the big card in the grid and in
-/// *Shared With You*.
+/// *New Playlist* and *Create Playlist* open the sheet *New playlist* (5.7); every other
+/// button and every card do nothing yet (the editor: 5.8 and after). The first tab does
+/// not repeat the playlist of the big card in the grid and in *Shared With You*.
 class PlaylistsPage extends ConsumerStatefulWidget {
   const PlaylistsPage({super.key});
 
@@ -53,6 +54,15 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
 
   /// How many playlists the grid of the first tab shows before *View all*.
   static const _gridLimit = 4;
+
+  /// *New Playlist* and *Create Playlist*: the sheet opens. A playlist that is made goes
+  /// first in the list, and the first tab opens (that is where the new playlist is).
+  Future<void> _openNewPlaylist() async {
+    final created = await showNewPlaylistSheet(context);
+    if (created == null || !mounted) return;
+    setState(() => _tab = LibraryTab.yours);
+    await ref.read(playlistsProvider.notifier).created(created);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +92,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
                       subtitle: data == null
                           ? ''
                           : _subtitle(LibraryView(data)),
+                      onNewPlaylist: _openNewPlaylist,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -203,7 +214,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
           PlaylistGrid(children: [for (final p in shown) _gridCard(p)]),
         ],
       if (shared.isNotEmpty) _sharedSection(shared),
-      const [CreatePlaylistPrompt()],
+      [CreatePlaylistPrompt(onCreate: _openNewPlaylist)],
     ];
   }
 

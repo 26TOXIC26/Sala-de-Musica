@@ -485,6 +485,15 @@ class FakeAuthBackend {
   /// How many times `GET playlists/` was called.
   int playlistsCalls = 0;
 
+  /// The bodies that `POST playlists/` received, in order (the sheet *New playlist*). The
+  /// fake makes a playlist from the values of the body (the user is its owner, with no
+  /// song) and puts it first in [playlists]; it answers 400 for a blank title, like the
+  /// real backend, and 400 for a title of more than 200 characters.
+  final List<Map<String, Object?>> createdPlaylists = [];
+
+  /// Changes how `POST playlists/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? createPlaylistAnswer;
+
   /// Changes how `GET playlists/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? playlistsAnswer;
 
@@ -705,6 +714,48 @@ class FakeAuthBackend {
         );
       }
       return jsonAnswer(jsonEncode(playlists), 200);
+    }
+
+    // A new playlist: `POST playlists/`, a good access token needed.
+    if (options.path == 'playlists/' && options.method == 'POST') {
+      createdPlaylists.add(
+        Map<String, Object?>.of(options.data as Map<String, Object?>),
+      );
+      if (createPlaylistAnswer != null) return createPlaylistAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final body = options.data as Map<String, Object?>;
+      final title = '${body['title'] ?? ''}';
+      if (title.trim().isEmpty) {
+        return jsonAnswer('{"title": ["This field may not be blank."]}', 400);
+      }
+      if (title.length > 200) {
+        return jsonAnswer(
+          '{"title": ["Ensure this field has no more than 200 characters."]}',
+          400,
+        );
+      }
+      final created = samplePlaylist(
+        id: 'new-playlist-${createdPlaylists.length}',
+        title: title,
+        description: body['description'] as String?,
+        creator: '${profile['id']}',
+        creatorName: '${profile['display_name']}',
+        isPublic: body['is_public'] != false,
+        requiresLicense: body['requires_license'] == true,
+        myRole: 'OWNER',
+        members: 1,
+        tracks: [],
+        createdAt: '2026-10-27T12:00:00Z',
+        updatedAt: '2026-10-27T12:00:00Z',
+      );
+      playlists = [created, ...playlists];
+      return jsonAnswer(jsonEncode(created), 201);
     }
 
     // A vote: `POST events/{id}/tracks/{rowId}/vote/`.

@@ -31,6 +31,23 @@ String? displayNameError(String text) {
   return null;
 }
 
+/// The backend keeps the title of a playlist at 200 characters at most.
+const int maxPlaylistTitleLength = 200;
+
+/// The title of a new playlist. It must not be empty, and it has at most
+/// [maxPlaylistTitleLength] characters (the backend says the same). Spaces around the
+/// title do not count (the app sends it without them).
+String? playlistTitleError(String text) {
+  final title = text.trim();
+  if (title.isEmpty) {
+    return 'Give your playlist a name.';
+  }
+  if (title.runes.length > maxPlaylistTitleLength) {
+    return 'Use $maxPlaylistTitleLength characters or fewer.';
+  }
+  return null;
+}
+
 /// The backend keeps a picture address of 200 characters at most.
 const int maxAvatarLinkLength = 200;
 

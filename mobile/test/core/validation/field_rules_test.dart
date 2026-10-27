@@ -321,4 +321,39 @@ void main() {
       expect(passwordError('😀' * 8), isNull);
     });
   });
+
+  group('playlistTitleError', () {
+    test('an empty title is a problem', () {
+      expect(playlistTitleError(''), 'Give your playlist a name.');
+    });
+
+    test(
+      'a title with only spaces is a problem (the backend refuses it too)',
+      () {
+        expect(playlistTitleError('   '), 'Give your playlist a name.');
+        expect(playlistTitleError('\t \n'), 'Give your playlist a name.');
+      },
+    );
+
+    test('a normal title is fine, in any alphabet, with one letter', () {
+      expect(playlistTitleError('Late Night Synthesis'), isNull);
+      expect(playlistTitleError('M'), isNull);
+      expect(playlistTitleError('سهرة'), isNull);
+    });
+
+    test('spaces around the title do not matter', () {
+      expect(playlistTitleError('  Late Night  '), isNull);
+    });
+
+    test('200 characters are fine, 201 are too many (the backend says the '
+        'same)', () {
+      expect(playlistTitleError('x' * 200), isNull);
+      expect(playlistTitleError('x' * 201), 'Use 200 characters or fewer.');
+      expect(maxPlaylistTitleLength, 200);
+    });
+
+    test('spaces around a title of 200 do not count', () {
+      expect(playlistTitleError('  ${'x' * 200}  '), isNull);
+    });
+  });
 }

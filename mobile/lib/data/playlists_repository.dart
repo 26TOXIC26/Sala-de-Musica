@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import 'new_playlist.dart';
 import 'playlist.dart';
 
 /// The calls about playlists. Like [EventsRepository], a page does not talk to Dio: it
@@ -27,6 +28,27 @@ class PlaylistsRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return [for (final row in body) ?Playlist.fromAnswer(row)];
+  }
+
+  /// Makes a playlist: `POST playlists/`. The user becomes its owner. Gives the new
+  /// playlist (the backend answers 201 with it: no songs yet, `my_role` OWNER). A bad
+  /// value (a 400: *This field may not be blank.*) is an `ApiException` with the
+  /// sentence of the backend for each field in `fieldErrors`.
+  Future<Playlist> createPlaylist(NewPlaylist playlist) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'playlists/',
+        data: playlist.toJson(),
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final created = Playlist.fromAnswer(response.data);
+    if (created == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return created;
   }
 }
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
+import 'package:app/data/new_playlist.dart';
 import 'package:app/data/playlist.dart';
 import 'package:app/data/playlists_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,5 +128,114 @@ void main() {
       repository.fetchPlaylists(),
       throwsA(isA<ApiException>()),
     );
+  });
+
+  group('createPlaylist', () {
+    test(
+      'asks POST playlists/ with the body, and gives the new playlist',
+      () async {
+        final adapter = FakeHttpAdapter(
+          (options) async => jsonAnswer(
+            jsonEncode(
+              samplePlaylist(
+                id: 'new-1',
+                title: 'Late Night Synthesis',
+                description: 'Set the mood',
+                tracks: [],
+                members: 1,
+              ),
+            ),
+            201,
+          ),
+        );
+
+        final created = await _repositoryWith(adapter).createPlaylist(
+          const NewPlaylist(
+            title: ' Late Night Synthesis ',
+            description: 'Set the mood',
+            isPublic: false,
+            requiresLicense: true,
+          ),
+        );
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(request.uri.toString(), 'http://localhost:8000/api/playlists/');
+        expect(request.data, {
+          'title': 'Late Night Synthesis',
+          'description': 'Set the mood',
+          'is_public': false,
+          'requires_license': true,
+        });
+        expect(created.id, 'new-1');
+        expect(created.title, 'Late Night Synthesis');
+        expect(created.myRole, PlaylistRole.owner);
+        expect(created.tracks, isEmpty);
+      },
+    );
+
+    test('a refusal of the title (400) is an ApiException with the sentence of '
+        'the backend under the field', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(
+          400,
+          '{"title": ["This field may not be blank."]}',
+        ),
+      );
+
+      await expectLater(
+        repository.createPlaylist(const NewPlaylist(title: 'x')),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.fieldErrors['title'],
+                'title',
+                'This field may not be blank.',
+              ),
+        ),
+      );
+    });
+
+    test('a login that is dead (401) is unauthorized', () async {
+      final repository = _repositoryWith(
+        FakeHttpAdapter.answers(401, '{"detail": "Token is invalid"}'),
+      );
+
+      await expectLater(
+        repository.createPlaylist(const NewPlaylist(title: 'x')),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unauthorized,
+          ),
+        ),
+      );
+    });
+
+    test('a server that is off is noNetwork', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.down());
+
+      await expectLater(
+        repository.createPlaylist(const NewPlaylist(title: 'x')),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not a playlist is a problem', () async {
+      final repository = _repositoryWith(FakeHttpAdapter.answers(201, '{}'));
+
+      await expectLater(
+        repository.createPlaylist(const NewPlaylist(title: 'x')),
+        throwsA(isA<ApiException>()),
+      );
+    });
   });
 }
