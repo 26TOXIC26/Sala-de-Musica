@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.14)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.15)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -103,7 +103,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.11 | Editor drag to reorder | `0087ff5` | 4261 |
 | 5.12 | Editor save the order | `7c21e16` | 4344 |
 | 5.13 | Editor real time | `e9b5491` | 4430 |
-| 5.14 | Playlist settings | «5.14 Playlist settings» (chof `git log`) | 4504 |
+| 5.14 | Playlist settings | `50eb112` | 4504 |
+| 5.15 | Members page | «5.15 Members page» (chof `git log`) | 4607 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3005,6 +3006,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.15: Members page (l-nas dyal l-playlist)
+
+**Chno bghina**: l-button *N Members* wlla *Collaborator Settings* f l-editor kay-7el page jdida **Collaborators** (Figma `17:50042`) fiha l-nas dyal l-playlist w role dyal kol wa7d (Owner / Editor / Viewer); l-owner y9der y-bddl role wlla y-7yed chi wa7d.
+
+**Achno tzad**
+- **L-page** (`/playlists/<id>/members`, berra mn l-tabs, bla bottom bar): summary card (l-cover wlla l-note, l-title, pills *Private* / *Only invited can edit*), button *Invite a friend* (mazal ma-kay-dir walou: 5.16), l-label *5 MEMBERS*, w card l-kol wa7d (76 3ali, 12 binathom): tswira, smiya (*(You)* 3nd nta), pill dyal role.
+- **Les 3 nqat ghir l-owner**, 3la l-nas lakhrin: kay-7el menu t7t l-row (236 3ard): *Make viewer* (l-editor) wlla *Make editor* (l-viewer) w *Remove from playlist* (7mer). Menu wa7d mft7 f l-wa9t.
+- **Data**: l-nas homa nfs li f l-editor, donc ay tbdil kay-ban f l-editor w f l-Library f nfs l-wa9t. `changeMemberRole` (PATCH), `removeMember` (DELETE), `withMembersCount`, `withRole`. Mnin call kaytmchi, l-wa7d ma-3ndo l-3 nqat (ma-kayn call tani). Ay mochkil (ma-kayn-ch net, 403) banner 7mer b *Dismiss* w l-nas kay-b9aw kima kano.
+- **Li l9ina**: l-break run lowl: 31 mn 139 ma-tfshlch: 21 kano 3youb f tests (zdna tests), 9 stour mayta (7ydnahom: `stretch`, `container: true` dyal les buttons (Flutter kay-dir l-button node l-wa7dha), `maxLines` 3la klimat tabta, `width` dyal icons mrb3a), w 1 equivalent (`count < 0` ola `<= 0`: joj kay-3tiw 0). Tswira dyal l-cover li ma-t7mlatch daba kat-bayn l-note. Backend: ila viewer 3ayat 3la change role kay-goul 403.
+- **Tests**: **4607** (103 jdad). **Kssra**: 130; 129 tfshlo w 1 equivalent. **Chrome 7a9i9i**: 27 mn 27 (Bob owner, Alice viewer, 3 users mo2a9tin tmse7o; l-page = Figma; Make viewer / Make editor / Remove kay-tbddlo l-backend; backend paused → banner).
+
+**Kifach tchecki**: login b `bob@42.fr`, Playlists > l-playlist dyalk > *N Members*: chouf l-nas; 3ayet 3la les 3 nqat dyal chi wa7d > *Make viewer* wlla *Remove from playlist*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3106,7 +3122,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `0087ff5` | 5.11 Editor drag to reorder |
 | `7c21e16` | 5.12 Editor save the order |
 | `e9b5491` | 5.13 Editor real time |
-| (had l-commit) | 5.14 Playlist settings |
+| `50eb112` | 5.14 Playlist settings |
+| (had l-commit) | 5.15 Members page |
 
 ---
 

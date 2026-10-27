@@ -562,6 +562,20 @@ class FakeAuthBackend {
   /// the first one) and adds 1 to the version.
   final List<Map<String, Object?>> reorders = [];
 
+  /// What `PATCH playlists/{id}/members/{userId}/` received (the Members page): the id of the
+  /// person and the body, in order; and the ids that `DELETE ...` took out. Like the real
+  /// backend: only the creator changes a role (a 403 for the others), the role of the owner
+  /// cannot change and the owner cannot be removed (a 400), a person may remove themselves
+  /// (they leave), anybody else needs the creator (a 403), and a person who is not in the
+  /// playlist is a 404. The people and `members_count` change.
+  final List<Map<String, Object?>> changedRoles = [];
+  final List<String> removedMembers = [];
+
+  /// Change how changing a role and removing a person answer (to make them slow or to make
+  /// them fail).
+  Future<ResponseBody> Function(RequestOptions options)? changeRoleAnswer;
+  Future<ResponseBody> Function(RequestOptions options)? removeMemberAnswer;
+
   /// The bodies that `PATCH playlists/{id}/` received, in order (the sheet *Playlist
   /// settings*). The fake changes the fields that came (`title`, `description`, `is_public`,
   /// `requires_license`), sets `updated_at` to [patchedPlaylistAt], and answers 200 with the
@@ -1059,6 +1073,119 @@ class FakeAuthBackend {
             row,
       ];
       return jsonAnswer(jsonEncode(answer), status);
+    }
+
+    // A person of a playlist: `PATCH` changes the role, `DELETE` takes them out.
+    final memberPath = RegExp(r'^playlists/([^/]+)/members/([^/]+)/$')
+        .firstMatch(options.path);
+    if (memberPath != null &&
+        (options.method == 'PATCH' || options.method == 'DELETE')) {
+      final id = memberPath.group(1)!;
+      final userId = memberPath.group(2)!;
+      final isChange = options.method == 'PATCH';
+      final body = isChange
+          ? Map<String, Object?>.of(options.data as Map<String, Object?>)
+          : const <String, Object?>{};
+      if (isChange) {
+        changedRoles.add({'user': userId, ...body});
+      } else {
+        removedMembers.add(userId);
+      }
+      final custom = isChange ? changeRoleAnswer : removeMemberAnswer;
+      if (custom != null) return custom(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      final found = playlists.where((row) => row['id'] == id).toList();
+      if (found.isEmpty) {
+        return jsonAnswer(
+          '{"detail": "No Playlist matches the given query."}',
+          404,
+        );
+      }
+      final playlist = found.first;
+      final iAmCreator = playlist['my_role'] == 'OWNER';
+      final people = [
+        ...(playlistMembers[id] ??
+            [
+              samplePlaylistMember(
+                user: '${playlist['creator']}',
+                userName: '${playlist['creator_name']}',
+              ),
+            ]),
+      ];
+      final index = people.indexWhere((row) => row['user'] == userId);
+      final targetIsOwner = '${playlist['creator']}' == userId;
+      if (isChange) {
+        if (!iAmCreator) {
+          return jsonAnswer(
+            '{"error": "Only the playlist creator can change roles."}',
+            403,
+          );
+        }
+        if (body['role'] != 'EDITOR' && body['role'] != 'VIEWER') {
+          return jsonAnswer(
+            '{"role": ["\\"${body['role']}\\" is not a valid choice."]}',
+            400,
+          );
+        }
+        if (targetIsOwner) {
+          return jsonAnswer(
+            '{"error": "The role of the owner cannot be changed."}',
+            400,
+          );
+        }
+        if (index < 0) {
+          return jsonAnswer(
+            '{"detail": "No PlaylistMember matches the given query."}',
+            404,
+          );
+        }
+        people[index] = {...people[index], 'role': body['role']};
+        playlistMembers = {...playlistMembers, id: people};
+        return jsonAnswer(jsonEncode(people[index]), 200);
+      }
+      final leaving = '${profile['id']}' == userId;
+      if (!iAmCreator && !leaving) {
+        return jsonAnswer(
+          '{"error": "Only the playlist creator can remove other members."}',
+          403,
+        );
+      }
+      if (targetIsOwner) {
+        return jsonAnswer(
+          '{"error": "The owner cannot be removed from the playlist."}',
+          400,
+        );
+      }
+      if (index < 0) {
+        return jsonAnswer(
+          '{"detail": "No PlaylistMember matches the given query."}',
+          404,
+        );
+      }
+      final name = people[index]['user_name'];
+      people.removeAt(index);
+      playlistMembers = {...playlistMembers, id: people};
+      playlists = [
+        for (final row in playlists)
+          if (row['id'] == id)
+            {...row, 'members_count': people.length}
+          else
+            row,
+      ];
+      return jsonAnswer(
+        jsonEncode({
+          'message': leaving
+              ? 'You left the playlist.'
+              : '$name removed from the playlist.',
+        }),
+        200,
+      );
     }
 
     // New settings: `PATCH playlists/{id}/` (see [patchedPlaylists]).

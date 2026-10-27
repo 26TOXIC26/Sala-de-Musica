@@ -295,6 +295,67 @@ void main() {
     });
   });
 
+  group('PlaylistRole.apiName', () {
+    test('is the word of the backend, and fromAnswer reads it back', () {
+      expect(PlaylistRole.owner.apiName, 'OWNER');
+      expect(PlaylistRole.editor.apiName, 'EDITOR');
+      expect(PlaylistRole.viewer.apiName, 'VIEWER');
+      for (final role in PlaylistRole.values) {
+        expect(PlaylistRole.fromAnswer(role.apiName), role);
+      }
+    });
+  });
+
+  group('withMembersCount', () {
+    final base = Playlist.fromAnswer(
+      samplePlaylist(
+        id: 'p1',
+        title: 'Mine',
+        description: 'About it',
+        creator: 'u-1',
+        creatorName: 'Maya',
+        isPublic: false,
+        requiresLicense: true,
+        myRole: 'OWNER',
+        members: 5,
+        version: 7,
+        createdAt: '2026-10-01T10:00:00Z',
+        updatedAt: '2026-10-02T10:00:00Z',
+      ),
+    )!;
+
+    test('has the new number and keeps all the rest', () {
+      final changed = base.withMembersCount(4);
+
+      expect(changed.membersCount, 4);
+      expect(changed.id, 'p1');
+      expect(changed.title, 'Mine');
+      expect(changed.description, 'About it');
+      expect(changed.creatorId, 'u-1');
+      expect(changed.creatorName, 'Maya');
+      expect(changed.isPublic, isFalse);
+      expect(changed.requiresLicense, isTrue);
+      expect(changed.version, 7);
+      expect(changed.tracksCount, 3);
+      expect(changed.tracks, same(base.tracks));
+      expect(changed.myRole, PlaylistRole.owner);
+      expect(changed.createdAt, DateTime.utc(2026, 10, 1, 10));
+      expect(changed.updatedAt, DateTime.utc(2026, 10, 2, 10));
+    });
+
+    test('small numbers are kept as they are', () {
+      expect(base.withMembersCount(1).membersCount, 1);
+      expect(base.withMembersCount(2).membersCount, 2);
+      expect(base.withMembersCount(3).membersCount, 3);
+    });
+
+    test('a number under 0 is 0, and the old playlist does not change', () {
+      expect(base.withMembersCount(-1).membersCount, 0);
+      expect(base.withMembersCount(0).membersCount, 0);
+      expect(base.membersCount, 5);
+    });
+  });
+
   group('withSettingsOf', () {
     final mine = Playlist.fromAnswer(
       samplePlaylist(

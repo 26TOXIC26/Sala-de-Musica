@@ -80,6 +80,15 @@ class AppRoutes {
     return '/playlists/${Uri.encodeComponent(playlistId)}';
   }
 
+  /// The Members page of one playlist (`/playlists/<id>/members`): who is in it, with which
+  /// role. It is outside of the tabs (no bottom bar).
+  static const String playlistMembers = '/playlists/:playlistId/members';
+
+  /// The address of the Members page of the playlist with this id.
+  static String playlistMembersFor(String playlistId) {
+    return '/playlists/${Uri.encodeComponent(playlistId)}/members';
+  }
+
   /// The Settings page. It is not a tab: it covers the whole screen.
   static const String settings = '/settings';
 

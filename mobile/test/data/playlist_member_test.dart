@@ -103,4 +103,27 @@ void main() {
       expect(member.initial, '?');
     });
   });
+
+  group('withRole', () {
+    test('has the new role and keeps the person', () {
+      final member = PlaylistMember.fromAnswer(
+        samplePlaylistMember(
+          id: 'row-1',
+          user: 'u-7',
+          userName: 'Sara Chen',
+          avatar: 'https://example.com/sara.jpg',
+          role: 'EDITOR',
+        ),
+      )!;
+
+      final changed = member.withRole(PlaylistRole.viewer);
+
+      expect(changed.role, PlaylistRole.viewer);
+      expect(changed.id, 'row-1');
+      expect(changed.userId, 'u-7');
+      expect(changed.name, 'Sara Chen');
+      expect(changed.avatarUrl, 'https://example.com/sara.jpg');
+      expect(member.role, PlaylistRole.editor);
+    });
+  });
 }

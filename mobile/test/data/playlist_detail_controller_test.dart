@@ -9,6 +9,7 @@ import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/playlist.dart';
 import 'package:app/data/playlist_changes.dart';
+import 'package:app/data/playlist_member.dart';
 import 'package:app/data/playlist_detail_controller.dart';
 import 'package:app/data/playlists_controller.dart';
 import 'package:app/data/track.dart';
@@ -2007,6 +2008,272 @@ void main() {
         await pumpEventQueue();
       },
     );
+  });
+
+  group('the people (mini phase 5.15)', () {
+    const bob = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556';
+    const alice = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
+
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.container.listen(playlistDetailProvider(_seed), (_, _) {});
+      await app.loaded();
+      return app;
+    }
+
+    PlaylistDetailController notifierOf(_App app) =>
+        app.container.read(playlistDetailProvider(_seed).notifier);
+
+    List<(String, PlaylistRole)> people(_App app) => [
+      for (final m in app.detail().value!.members) (m.name, m.role),
+    ];
+
+    group('changeRole', () {
+      test('sends the role, and the row of the person takes it', () async {
+        final app = await loadedApp();
+
+        await notifierOf(app).changeRole(alice, PlaylistRole.viewer);
+
+        expect(app.backend.changedRoles, [
+          {'user': alice, 'role': 'VIEWER'},
+        ]);
+        expect(people(app), [
+          ('Bob Dylan', PlaylistRole.owner),
+          ('Alice Wonder', PlaylistRole.viewer),
+        ]);
+      });
+
+      test('the other people, the songs and the count do not change', () async {
+        final app = await loadedApp();
+        final before = app.detail().value!;
+
+        await notifierOf(app).changeRole(alice, PlaylistRole.viewer);
+
+        final after = app.detail().value!;
+        expect(after.members.first, same(before.members.first));
+        expect(after.playlist, same(before.playlist));
+        expect(app.backend.playlistMembersCalls, 1);
+      });
+
+      test('a viewer can become an editor again', () async {
+        final app = await loadedApp();
+        await notifierOf(app).changeRole(alice, PlaylistRole.viewer);
+
+        await notifierOf(app).changeRole(alice, PlaylistRole.editor);
+
+        expect(people(app).last, ('Alice Wonder', PlaylistRole.editor));
+      });
+
+      test(
+        'a refusal is thrown with the sentence, and nothing changes',
+        () async {
+          final app = await loadedApp();
+
+          await expectLater(
+            notifierOf(app).changeRole(bob, PlaylistRole.viewer),
+            throwsA(
+              isA<ApiException>().having(
+                (e) => e.message,
+                'message',
+                'The role of the owner cannot be changed.',
+              ),
+            ),
+          );
+
+          expect(people(app).first, ('Bob Dylan', PlaylistRole.owner));
+        },
+      );
+
+      test('a problem of the network is thrown and nothing changes', () async {
+        final backend = FakeAuthBackend()..changeRoleAnswer = _serverIsOff;
+        final app = await loadedApp(backend: backend);
+
+        await expectLater(
+          notifierOf(app).changeRole(alice, PlaylistRole.viewer),
+          throwsA(isA<ApiException>()),
+        );
+
+        expect(people(app).last, ('Alice Wonder', PlaylistRole.editor));
+      });
+
+      test(
+        'a page that is closed while the backend answers does not break',
+        () async {
+          final gate = Completer<void>();
+          final backend = FakeAuthBackend()
+            ..changeRoleAnswer = (options) async {
+              await gate.future;
+              return jsonAnswer(
+                jsonEncode(samplePlaylistMember(user: alice, role: 'VIEWER')),
+                200,
+              );
+            };
+          final app = await _start(backend: backend);
+          final subscription = app.container.listen(
+            playlistDetailProvider(_seed),
+            (_, _) {},
+          );
+          await app.loaded();
+          final changing = notifierOf(app)
+              .changeRole(alice, PlaylistRole.viewer);
+
+          subscription.close();
+          await pumpEventQueue();
+          gate.complete();
+          await changing;
+          await pumpEventQueue();
+        },
+      );
+
+      test('an answer that comes after the list was loaded again is not put in the new list', () async {
+        final gate = Completer<void>();
+        final backend = FakeAuthBackend()
+          ..changeRoleAnswer = (options) async {
+            await gate.future;
+            return jsonAnswer(
+              jsonEncode(samplePlaylistMember(user: alice, role: 'VIEWER')),
+              200,
+            );
+          };
+        final app = await loadedApp(backend: backend);
+        final changing = notifierOf(app).changeRole(alice, PlaylistRole.viewer);
+
+        await notifierOf(app).reload();
+        gate.complete();
+        await changing;
+
+        expect(people(app).last, ('Alice Wonder', PlaylistRole.editor));
+      });
+    });
+
+    group('removeMember', () {
+      test('takes the person out, and the count goes down by one', () async {
+        final app = await loadedApp();
+
+        await notifierOf(app).removeMember(alice);
+
+        expect(app.backend.removedMembers, [alice]);
+        expect(people(app), [('Bob Dylan', PlaylistRole.owner)]);
+        expect(app.detail().value!.playlist.membersCount, 1);
+      });
+
+      test('the Library gets the new count', () async {
+        final app = await loadedApp();
+        app.container.listen(playlistsProvider, (_, _) {});
+        await app.container.read(playlistsProvider.future);
+
+        await notifierOf(app).removeMember(alice);
+
+        expect(
+          app.container.read(playlistsProvider).value!.single.membersCount,
+          1,
+        );
+        expect(app.backend.playlistsCalls, 1);
+      });
+
+      test(
+        'a person who was removed first (404) is gone: no problem',
+        () async {
+          final app = await loadedApp();
+          app.backend.playlistMembers = {
+            _seed: [samplePlaylistMember()],
+          };
+
+          await notifierOf(app).removeMember(alice);
+
+          expect(people(app), [('Bob Dylan', PlaylistRole.owner)]);
+        },
+      );
+
+      test('a person who is not in the list leaves the count alone', () async {
+        final app = await loadedApp();
+        final before = app.detail().value!;
+
+        await notifierOf(app).removeMember('nobody');
+
+        expect(app.detail().value!.members, hasLength(2));
+        expect(
+          app.detail().value!.playlist.membersCount,
+          before.playlist.membersCount,
+        );
+      });
+
+      test(
+        'a refusal is thrown with the sentence, and nothing changes',
+        () async {
+          final app = await loadedApp();
+
+          await expectLater(
+            notifierOf(app).removeMember(bob),
+            throwsA(
+              isA<ApiException>().having(
+                (e) => e.message,
+                'message',
+                'The owner cannot be removed from the playlist.',
+              ),
+            ),
+          );
+
+          expect(people(app), hasLength(2));
+        },
+      );
+
+      test('a problem of the network is thrown and nothing changes', () async {
+        final backend = FakeAuthBackend()..removeMemberAnswer = _serverIsOff;
+        final app = await loadedApp(backend: backend);
+
+        await expectLater(
+          notifierOf(app).removeMember(alice),
+          throwsA(isA<ApiException>()),
+        );
+
+        expect(people(app), hasLength(2));
+      });
+
+      test(
+        'a page that is closed while the backend answers does not break',
+        () async {
+          final gate = Completer<void>();
+          final backend = FakeAuthBackend()
+            ..removeMemberAnswer = (options) async {
+              await gate.future;
+              return jsonAnswer('{"message": "ok"}', 200);
+            };
+          final app = await _start(backend: backend);
+          final subscription = app.container.listen(
+            playlistDetailProvider(_seed),
+            (_, _) {},
+          );
+          await app.loaded();
+          final removing = notifierOf(app).removeMember(alice);
+
+          subscription.close();
+          await pumpEventQueue();
+          gate.complete();
+          await removing;
+          await pumpEventQueue();
+        },
+      );
+    });
+
+    test('withMembers of PlaylistDetail changes only the people', () async {
+      final playlist = Playlist.fromAnswer(samplePlaylist())!;
+      final detail = PlaylistDetail(
+        playlist: playlist,
+        members: const [],
+        conflictAt: DateTime.utc(2026, 10, 27),
+        problem: 'Oops',
+      );
+
+      final changed = detail.withMembers([
+        PlaylistMember.fromAnswer(samplePlaylistMember())!,
+      ]);
+
+      expect(changed.members, hasLength(1));
+      expect(changed.playlist, same(playlist));
+      expect(changed.conflictAt, DateTime.utc(2026, 10, 27));
+      expect(changed.problem, 'Oops');
+    });
   });
 
   group('PlaylistDetail', () {

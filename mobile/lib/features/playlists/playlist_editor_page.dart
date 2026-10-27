@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
@@ -53,8 +55,8 @@ import 'remove_track_sheet.dart';
 /// header card (the sheet *Playlist settings*). A move is saved (`PUT playlists/{id}/reorder/`
 /// with the version that the phone has seen): the row stays where it was dropped, and goes
 /// back if the backend refuses. When somebody else saved a move first (409) the list is loaded
-/// again and the card *Order Conflict Resolved* shows. Sharing, the people and *Collaborator
-/// Settings* do nothing yet (5.15 and after).
+/// again and the card *Order Conflict Resolved* shows. *N Members* and *Collaborator Settings*
+/// open the Members page. Sharing does nothing yet.
 class PlaylistEditorPage extends ConsumerWidget {
   const PlaylistEditorPage({super.key, required this.playlistId});
 
@@ -186,6 +188,7 @@ class PlaylistEditorPage extends ConsumerWidget {
               initials: [for (final member in members.take(4)) member.initial],
               moreCount: members.length > 4 ? members.length - 4 : 0,
               membersText: membersButtonText(members.length),
+              onMembers: () => _openMembers(context, playlist),
               // Only the owner changes the settings (the backend refuses the others, 5.17).
               showSettings: playlist.isMine,
               onSettings: () => showPlaylistSettingsSheet(
@@ -254,6 +257,7 @@ class PlaylistEditorPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(top: 24),
           child: EditorCommandBar(
+            onCollaborators: () => _openMembers(context, playlist),
             showAddTrack: canChange,
             onAddTrack: () => _addTrack(context, ref, playlist),
           ),
@@ -276,6 +280,11 @@ class PlaylistEditorPage extends ConsumerWidget {
         child: child,
       ),
     );
+  }
+
+  /// *N Members* and *Collaborator Settings*: the Members page opens over the editor.
+  void _openMembers(BuildContext context, Playlist playlist) {
+    context.push(AppRoutes.playlistMembersFor(playlist.id));
   }
 
   /// *Add Track*: the search sheet opens with this playlist as the target. A song that is

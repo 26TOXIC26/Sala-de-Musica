@@ -24,6 +24,17 @@ class PlaylistMember {
 
   final PlaylistRole role;
 
+  /// The same person with another role (the owner changed it).
+  PlaylistMember withRole(PlaylistRole role) {
+    return PlaylistMember(
+      id: id,
+      userId: userId,
+      name: name,
+      avatarUrl: avatarUrl,
+      role: role,
+    );
+  }
+
   /// The first letter of the name, in capital: the face of the person in the stack of the
   /// editor (`?` for a name with no letter).
   String get initial {

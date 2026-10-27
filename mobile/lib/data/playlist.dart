@@ -11,6 +11,13 @@ enum PlaylistRole {
   /// Can only look (when the playlist has the license that only invited members edit).
   viewer;
 
+  /// The word of the backend (`OWNER`, `EDITOR`, `VIEWER`).
+  String get apiName => switch (this) {
+    owner => 'OWNER',
+    editor => 'EDITOR',
+    viewer => 'VIEWER',
+  };
+
   /// Reads `OWNER`, `EDITOR` or `VIEWER`. Anything else (`null`, a word that this app
   /// does not know) is `null`.
   static PlaylistRole? fromAnswer(Object? value) {
@@ -236,6 +243,27 @@ class Playlist {
       tracks: tracks,
       createdAt: createdAt,
       updatedAt: fresh.updatedAt ?? updatedAt,
+    );
+  }
+
+  /// The same playlist with another number of people (somebody was removed here, and the
+  /// backend did not send the playlist again).
+  Playlist withMembersCount(int count) {
+    return Playlist(
+      id: id,
+      title: title,
+      description: description,
+      creatorId: creatorId,
+      creatorName: creatorName,
+      isPublic: isPublic,
+      requiresLicense: requiresLicense,
+      version: version,
+      tracksCount: tracksCount,
+      myRole: myRole,
+      membersCount: count < 0 ? 0 : count,
+      tracks: tracks,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 

@@ -114,6 +114,46 @@ class PlaylistsRepository {
     }
   }
 
+  /// Changes the role of a person of the playlist: `PATCH playlists/{id}/members/{userId}/`
+  /// with `{role}` (`EDITOR` or `VIEWER`). Only the owner may; the owner's own role cannot
+  /// change. Gives the person with the new role. A 403 and a 400 are an `ApiException` with
+  /// the sentence of the backend (*Only the playlist creator can change roles.*).
+  Future<PlaylistMember> changeMemberRole(
+    String playlistId,
+    String userId,
+    PlaylistRole role,
+  ) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.patch<Object?>(
+        'playlists/${Uri.encodeComponent(playlistId)}/members/'
+        '${Uri.encodeComponent(userId)}/',
+        data: {'role': role.apiName},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final member = PlaylistMember.fromAnswer(response.data);
+    if (member == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return member;
+  }
+
+  /// Takes a person out of the playlist: `DELETE playlists/{id}/members/{userId}/`. The
+  /// owner may remove anybody but the owner; a member may remove themselves (they leave). A
+  /// person who is not there any more is a 404 (an `ApiException`, kind `notFound`).
+  Future<void> removeMember(String playlistId, String userId) async {
+    try {
+      await _dio.delete<Object?>(
+        'playlists/${Uri.encodeComponent(playlistId)}/members/'
+        '${Uri.encodeComponent(userId)}/',
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   /// Saves new settings: `PATCH playlists/{id}/` with only what changed (see
   /// [PlaylistChanges]). Gives the playlist as the backend has it now (the backend answers
   /// 200 with it). A bad value (a 400: *This field may not be blank.*) is an `ApiException`

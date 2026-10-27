@@ -94,5 +94,25 @@ void main() {
     test('the pattern of the route has the name of the part: playlistId', () {
       expect(AppRoutes.playlistEditor, '/playlists/:playlistId');
     });
+
+    test('the Members page is /playlists/<id>/members', () {
+      expect(AppRoutes.playlistMembers, '/playlists/:playlistId/members');
+      expect(
+        AppRoutes.playlistMembersFor('bc1cc07a-3f31-418b-8019-ea0094138a6c'),
+        '/playlists/bc1cc07a-3f31-418b-8019-ea0094138a6c/members',
+      );
+    });
+
+    test('an id in the address of the Members page is written safely', () {
+      expect(
+        AppRoutes.playlistMembersFor('a b/c?d'),
+        '/playlists/a%20b%2Fc%3Fd/members',
+      );
+      expect(Uri.parse(AppRoutes.playlistMembersFor('a b/c?d')).pathSegments, [
+        'playlists',
+        'a b/c?d',
+        'members',
+      ]);
+    });
   });
 }

@@ -883,4 +883,210 @@ void main() {
       );
     });
   });
+
+  group('changeMemberRole', () {
+    FakeHttpAdapter answering(int status, Object body) {
+      return FakeHttpAdapter(
+        (options) async => jsonAnswer(jsonEncode(body), status),
+      );
+    }
+
+    test('asks PATCH playlists/{id}/members/{userId}/ with the role, and gives the person', () async {
+      final adapter = answering(
+        200,
+        samplePlaylistMember(
+          user: 'u-7',
+          userName: 'Sara Chen',
+          role: 'VIEWER',
+        ),
+      );
+
+      final member = await _repositoryWith(adapter)
+          .changeMemberRole('p-1', 'u-7', PlaylistRole.viewer);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PATCH');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/playlists/p-1/members/u-7/',
+      );
+      expect(request.data, {'role': 'VIEWER'});
+      expect(member.userId, 'u-7');
+      expect(member.role, PlaylistRole.viewer);
+    });
+
+    test('an editor is sent as EDITOR', () async {
+      final adapter = answering(200, samplePlaylistMember(role: 'EDITOR'));
+
+      await _repositoryWith(adapter)
+          .changeMemberRole('p-1', 'u-7', PlaylistRole.editor);
+
+      expect(adapter.requests.single.data, {'role': 'EDITOR'});
+    });
+
+    test('the ids are put in the address safely', () async {
+      final adapter = answering(200, samplePlaylistMember());
+
+      await _repositoryWith(adapter)
+          .changeMemberRole('a b', 'c/d', PlaylistRole.viewer);
+
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/playlists/a%20b/members/c%2Fd/',
+      );
+    });
+
+    test('a 403 is an ApiException with the sentence of the backend', () async {
+      final adapter = answering(403, {
+        'error': 'Only the playlist creator can change roles.',
+      });
+
+      await expectLater(
+        _repositoryWith(adapter)
+            .changeMemberRole('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'Only the playlist creator can change roles.',
+              ),
+        ),
+      );
+    });
+
+    test('a 400 and a 404 are ApiExceptions of their kind', () async {
+      await expectLater(
+        _repositoryWith(
+          answering(400, {'error': 'The role of the owner cannot be changed.'}),
+        ).changeMemberRole('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'The role of the owner cannot be changed.',
+          ),
+        ),
+      );
+      await expectLater(
+        _repositoryWith(
+          answering(404, {
+            'detail': 'No PlaylistMember matches the given query.',
+          }),
+        ).changeMemberRole('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('an answer that is not a person is an ApiException', () async {
+      await expectLater(
+        _repositoryWith(answering(200, {'oops': true}))
+            .changeMemberRole('p-1', 'u-7', PlaylistRole.viewer),
+        throwsA(isA<ApiException>()),
+      );
+    });
+  });
+
+  group('removeMember', () {
+    test('asks DELETE playlists/{id}/members/{userId}/', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Sara Chen removed from the playlist."}',
+      );
+
+      await _repositoryWith(adapter).removeMember('p-1', 'u-7');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/playlists/p-1/members/u-7/',
+      );
+    });
+
+    test('the ids are put in the address safely', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{}');
+
+      await _repositoryWith(adapter).removeMember('a b', 'c/d');
+
+      expect(
+        adapter.requests.single.uri.path,
+        '/api/playlists/a%20b/members/c%2Fd/',
+      );
+    });
+
+    test('a 403, a 400 and a 404 are ApiExceptions of their kind', () async {
+      await expectLater(
+        _repositoryWith(
+          FakeHttpAdapter.answers(
+            403,
+            '{"error": "Only the playlist creator can remove other members."}',
+          ),
+        ).removeMember('p-1', 'u-7'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.forbidden)
+              .having(
+                (e) => e.message,
+                'message',
+                'Only the playlist creator can remove other members.',
+              ),
+        ),
+      );
+      await expectLater(
+        _repositoryWith(
+          FakeHttpAdapter.answers(
+            400,
+            '{"error": "The owner cannot be removed from the playlist."}',
+          ),
+        ).removeMember('p-1', 'u-7'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'The owner cannot be removed from the playlist.',
+          ),
+        ),
+      );
+      await expectLater(
+        _repositoryWith(
+          FakeHttpAdapter.answers(404, '{"detail": "Not found."}'),
+        ).removeMember('p-1', 'u-7'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('a server that is off is noNetwork', () async {
+      final adapter = FakeHttpAdapter(
+        (options) async => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'off',
+        ),
+      );
+
+      await expectLater(
+        _repositoryWith(adapter).removeMember('p-1', 'u-7'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.noNetwork,
+          ),
+        ),
+      );
+    });
+  });
 }
