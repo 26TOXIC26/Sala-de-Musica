@@ -15,13 +15,17 @@ from .services import (
     validate_playlist_access, reorder_playlist_track_atomic,
     broadcast_playlist_update, ConcurrentConflictError, playlists_visible_to
 )
+from core.permissions import OnlyCreatorChanges
 
 User = get_user_model()
 
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class PlaylistViewSet(viewsets.ModelViewSet):
     serializer_class = PlaylistSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    # Anybody who can see a playlist reads it; only its creator changes or deletes it (gap G1).
+    permission_classes = [permissions.IsAuthenticated, OnlyCreatorChanges]
+    creator_change_message = 'Only the playlist creator can change this playlist.'
+    creator_delete_message = 'Only the playlist creator can delete this playlist.'
 
     def get_queryset(self):
         playlists = playlists_visible_to(self.request.user)

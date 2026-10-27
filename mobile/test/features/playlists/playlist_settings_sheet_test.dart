@@ -778,7 +778,7 @@ void main() {
     testWidgets('a 403 says the sentence of the backend', (tester) async {
       final backend = FakeAuthBackend()
         ..patchPlaylistAnswer = (options) async => jsonAnswer(
-          '{"detail": "You do not have permission to perform this action."}',
+          '{"detail": "Only the playlist creator can change this playlist."}',
           403,
         );
       await _openSheet(tester, backend: backend);
@@ -788,7 +788,7 @@ void main() {
 
       expect(
         tester.widget<AppBanner>(find.byType(AppBanner)).message,
-        'You do not have permission to perform this action.',
+        'Only the playlist creator can change this playlist.',
       );
     });
 

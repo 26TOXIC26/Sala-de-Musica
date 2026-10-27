@@ -16,13 +16,17 @@ from .services import (
     broadcast_queue_update, events_visible_to, user_can_see_event,
     PRIVATE_EVENT_MESSAGE
 )
+from core.permissions import OnlyCreatorChanges
 
 User = get_user_model()
 
 @extend_schema(tags=['Events & Live Voting'])
 class EventRoomViewSet(viewsets.ModelViewSet):
     serializer_class = EventRoomSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    # Anybody who can see an event reads it; only its host (the creator) changes or deletes it (gap G1).
+    permission_classes = [permissions.IsAuthenticated, OnlyCreatorChanges]
+    creator_change_message = 'Only the event host can change this event.'
+    creator_delete_message = 'Only the event host can delete this event.'
 
     def get_queryset(self):
         # Public events, events created by the user, and events they are invited to

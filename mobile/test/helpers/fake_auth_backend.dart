@@ -1351,7 +1351,7 @@ class FakeAuthBackend {
       }
       if (found.first['my_role'] != 'OWNER') {
         return jsonAnswer(
-          '{"detail": "You do not have permission to perform this action."}',
+          '{"detail": "Only the playlist creator can change this playlist."}',
           403,
         );
       }

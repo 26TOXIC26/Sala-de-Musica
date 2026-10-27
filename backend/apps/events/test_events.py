@@ -493,3 +493,137 @@ class EventTrackAddedByNameTests(TestCase):
         # 3 songs more: 3 queries more (`my_vote` of each song, which was already so).
         self.assertEqual(count() - before, 3)
 
+
+class OnlyTheHostChangesAnEventTests(TestCase):
+    """Gap G1 (mini phase 5.17): anybody who could see an event could also change it and delete
+    it (`PUT`, `PATCH`, `DELETE`). Now only the host (the creator) can: a guest and a stranger who
+    sees a public event get a 403 with a sentence, and somebody who cannot see a private one still
+    gets a 404 (the answer does not tell that it exists)."""
+
+    CHANGE = 'Only the event host can change this event.'
+    DELETE = 'Only the event host can delete this event.'
+
+    def setUp(self):
+        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
+        self.host, self.guest, self.stranger = make('host'), make('guest'), make('stranger')
+        self.public = EventRoom.objects.create(title='Open Jukebox', description='Old words', creator=self.host, is_public=True)
+        self.private = EventRoom.objects.create(title='Private VIP Room', creator=self.host, is_public=False)
+        EventInvite.objects.create(event=self.private, user=self.guest)
+        self.url = f'/api/events/{self.public.id}/'
+        self.private_url = f'/api/events/{self.private.id}/'
+        self.body = {'title': 'Renamed', 'description': 'New words', 'is_public': False}
+
+    def client_of(self, user=None):
+        client = APIClient()
+        if user is not None:
+            client.force_authenticate(user=user)
+        return client
+
+    def settings_of(self, event):
+        event.refresh_from_db()
+        return (event.title, event.description, event.is_public)
+
+    # ---- the host
+
+    def test_the_host_can_change_one_setting_with_patch(self):
+        res = self.client_of(self.host).patch(self.url, {'title': 'Renamed'}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['title'], 'Renamed')
+
+    def test_the_host_can_change_everything_with_put(self):
+        res = self.client_of(self.host).put(self.url, self.body, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.settings_of(self.public), ('Renamed', 'New words', False))
+
+    def test_the_host_can_delete_the_event(self):
+        res = self.client_of(self.host).delete(self.url)
+
+        self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(EventRoom.objects.filter(id=self.public.id).exists())
+
+    # ---- the others
+
+    def test_a_guest_and_a_stranger_cannot_change_a_public_event(self):
+        before = self.settings_of(self.public)
+        for user in (self.guest, self.stranger):
+            for call, body in ((self.client_of(user).patch, {'title': 'Hacked'}), (self.client_of(user).put, self.body)):
+                res = call(self.url, body, format='json')
+                self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, user.email)
+                self.assertEqual(res.data['detail'], self.CHANGE, user.email)
+
+        self.assertEqual(self.settings_of(self.public), before)
+
+    def test_a_guest_and_a_stranger_cannot_delete_a_public_event(self):
+        for user in (self.guest, self.stranger):
+            res = self.client_of(user).delete(self.url)
+
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, user.email)
+            self.assertEqual(res.data['detail'], self.DELETE, user.email)
+
+        self.assertTrue(EventRoom.objects.filter(id=self.public.id).exists())
+
+    def test_the_songs_stay_when_a_delete_is_refused(self):
+        EventTrack.objects.create(event=self.public, track_id='1', title='Song', artist='Artist', added_by=self.host, score=0)
+
+        self.client_of(self.stranger).delete(self.url)
+
+        self.assertEqual(self.public.tracks.count(), 1)
+
+    def test_a_guest_of_a_private_event_is_refused_with_a_403_like_everybody_who_sees_it(self):
+        client = self.client_of(self.guest)
+
+        self.assertEqual(client.patch(self.private_url, {'title': 'Hacked'}, format='json').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(client.delete(self.private_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(EventRoom.objects.filter(id=self.private.id, title='Private VIP Room').exists())
+
+    # ---- who cannot see it, and who is not logged in
+
+    def test_somebody_who_cannot_see_a_private_event_still_gets_a_404(self):
+        client = self.client_of(self.stranger)
+
+        self.assertEqual(client.patch(self.private_url, {'title': 'Hacked'}, format='json').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(client.put(self.private_url, self.body, format='json').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(client.delete(self.private_url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_no_login_is_a_401(self):
+        client = self.client_of()
+
+        self.assertEqual(client.patch(self.url, {'title': 'Hacked'}, format='json').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(client.delete(self.url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_an_event_that_does_not_exist_is_a_404_for_the_host_too(self):
+        url = '/api/events/00000000-0000-0000-0000-000000000000/'
+        client = self.client_of(self.host)
+
+        self.assertEqual(client.patch(url, {'title': 'x'}, format='json').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    # ---- the rest does not change
+
+    def test_everybody_who_can_see_it_can_still_read_it(self):
+        for user in (self.host, self.guest, self.stranger):
+            client = self.client_of(user)
+
+            self.assertEqual(client.get(self.url).status_code, status.HTTP_200_OK, user.email)
+            self.assertEqual(client.options(self.url).status_code, status.HTTP_200_OK, user.email)
+
+    def test_the_list_and_the_queue_still_work_for_the_others(self):
+        client = self.client_of(self.stranger)
+
+        self.assertIn(str(self.public.id), [row['id'] for row in client.get('/api/events/').data])
+        self.assertEqual(client.get(f'/api/events/{self.public.id}/queue/').status_code, status.HTTP_200_OK)
+
+    def test_the_invite_keeps_its_own_sentence(self):
+        res = self.client_of(self.guest).post(f'/api/events/{self.private.id}/invite/', {'user_id': str(self.stranger.id)}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.data['error'], 'Only the event host can send invites.')
+
+    def test_anybody_can_still_create_an_event_and_is_its_host(self):
+        res = self.client_of(self.stranger).post('/api/events/', {'title': 'My own', 'is_public': True}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(EventRoom.objects.get(id=res.data['id']).creator, self.stranger)
+        self.assertEqual(self.client_of(self.stranger).patch(f"/api/events/{res.data['id']}/", {'title': 'Mine'}, format='json').status_code, status.HTTP_200_OK)

@@ -790,6 +790,174 @@ class PlaylistTrackAddedByNameTests(TestCase):
         self.assertFalse([q for q in queries if 'playlists_playlisttrack' in q['sql']])
 
 
+class OnlyTheCreatorChangesAPlaylistTests(TestCase):
+    """Gap G1 (mini phase 5.17): anybody who could see a playlist could also change it and delete
+    it (`PUT`, `PATCH`, `DELETE`). Now only the creator can: an editor, a viewer and a stranger who
+    sees a public playlist get a 403 with a sentence, and somebody who cannot see a private one
+    still gets a 404 (the answer does not tell that it exists)."""
+
+    CHANGE = 'Only the playlist creator can change this playlist.'
+    DELETE = 'Only the playlist creator can delete this playlist.'
+
+    def setUp(self):
+        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
+        self.owner, self.editor, self.viewer, self.stranger = make('owner'), make('editor'), make('viewer'), make('stranger')
+        self.playlist = Playlist.objects.create(title='Mine', description='Old words', creator=self.owner, is_public=True, requires_license=True)
+        PlaylistMember.objects.create(playlist=self.playlist, user=self.owner, role='OWNER')
+        PlaylistMember.objects.create(playlist=self.playlist, user=self.editor, role='EDITOR')
+        PlaylistMember.objects.create(playlist=self.playlist, user=self.viewer, role='VIEWER')
+        self.private = Playlist.objects.create(title='Secret', creator=self.owner, is_public=False)
+        PlaylistMember.objects.create(playlist=self.private, user=self.owner, role='OWNER')
+        PlaylistMember.objects.create(playlist=self.private, user=self.editor, role='EDITOR')
+        self.url = f'/api/playlists/{self.playlist.id}/'
+        self.private_url = f'/api/playlists/{self.private.id}/'
+        self.body = {'title': 'Renamed', 'description': 'New words', 'is_public': False, 'requires_license': False}
+
+    def client_of(self, user=None):
+        client = APIClient()
+        if user is not None:
+            client.force_authenticate(user=user)
+        return client
+
+    def others(self):
+        return [self.editor, self.viewer, self.stranger]
+
+    def settings_of(self, playlist):
+        playlist.refresh_from_db()
+        return (playlist.title, playlist.description, playlist.is_public, playlist.requires_license, playlist.version)
+
+    # ---- the creator
+
+    def test_the_creator_can_change_one_setting_with_patch(self):
+        res = self.client_of(self.owner).patch(self.url, {'title': 'Renamed'}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['title'], 'Renamed')
+        self.playlist.refresh_from_db()
+        self.assertEqual(self.playlist.title, 'Renamed')
+
+    def test_the_creator_can_change_everything_with_put(self):
+        res = self.client_of(self.owner).put(self.url, self.body, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.settings_of(self.playlist)[:4], ('Renamed', 'New words', False, False))
+
+    def test_the_creator_can_delete_the_playlist(self):
+        res = self.client_of(self.owner).delete(self.url)
+
+        self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Playlist.objects.filter(id=self.playlist.id).exists())
+
+    # ---- the others
+
+    def test_an_editor_a_viewer_and_a_stranger_cannot_change_the_settings(self):
+        before = self.settings_of(self.playlist)
+        for user in self.others():
+            for call, body in ((self.client_of(user).patch, {'title': 'Hacked'}), (self.client_of(user).put, self.body)):
+                res = call(self.url, body, format='json')
+                self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, user.email)
+                self.assertEqual(res.data['detail'], self.CHANGE, user.email)
+
+        self.assertEqual(self.settings_of(self.playlist), before)
+
+    def test_an_editor_a_viewer_and_a_stranger_cannot_delete_the_playlist(self):
+        for user in self.others():
+            res = self.client_of(user).delete(self.url)
+
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, user.email)
+            self.assertEqual(res.data['detail'], self.DELETE, user.email)
+
+        self.assertTrue(Playlist.objects.filter(id=self.playlist.id).exists())
+
+    def test_the_songs_and_the_people_stay_when_a_delete_is_refused(self):
+        PlaylistTrack.objects.create(playlist=self.playlist, track_id='1', title='Song', artist='Artist', position=1000.0, added_by=self.owner)
+
+        self.client_of(self.editor).delete(self.url)
+
+        self.assertEqual(self.playlist.tracks.count(), 1)
+        self.assertEqual(self.playlist.members.count(), 3)
+
+    def test_a_refused_change_does_not_touch_the_version_or_the_time(self):
+        updated = Playlist.objects.get(id=self.playlist.id).updated_at
+
+        self.client_of(self.editor).patch(self.url, {'title': 'Hacked'}, format='json')
+
+        self.playlist.refresh_from_db()
+        self.assertEqual(self.playlist.updated_at, updated)
+        self.assertEqual(self.playlist.version, 1)
+
+    # ---- who cannot see it, and who is not logged in
+
+    def test_somebody_who_cannot_see_a_private_playlist_still_gets_a_404(self):
+        client = self.client_of(self.stranger)
+
+        for call, body in ((client.patch, {'title': 'Hacked'}), (client.put, self.body), (client.delete, None)):
+            res = call(self.private_url, body, format='json') if body else call(self.private_url)
+            self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+        self.assertTrue(Playlist.objects.filter(id=self.private.id, title='Secret').exists())
+
+    def test_an_editor_of_a_private_playlist_is_refused_with_a_403_like_everybody_who_sees_it(self):
+        res = self.client_of(self.editor).patch(self.private_url, {'title': 'Hacked'}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_no_login_is_a_401(self):
+        client = self.client_of()
+
+        self.assertEqual(client.patch(self.url, {'title': 'Hacked'}, format='json').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(client.delete(self.url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_a_playlist_that_does_not_exist_is_a_404_for_the_creator_too(self):
+        url = '/api/playlists/00000000-0000-0000-0000-000000000000/'
+        client = self.client_of(self.owner)
+
+        self.assertEqual(client.patch(url, {'title': 'x'}, format='json').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    # ---- the rest does not change
+
+    def test_everybody_who_can_see_it_can_still_read_it(self):
+        for user in [self.owner, *self.others()]:
+            client = self.client_of(user)
+
+            self.assertEqual(client.get(self.url).status_code, status.HTTP_200_OK, user.email)
+            self.assertEqual(client.options(self.url).status_code, status.HTTP_200_OK, user.email)
+            self.assertEqual(client.head(self.url).status_code, status.HTTP_200_OK, user.email)
+
+    def test_the_list_still_shows_the_playlist_to_the_others(self):
+        res = self.client_of(self.stranger).get('/api/playlists/')
+
+        self.assertIn(str(self.playlist.id), [row['id'] for row in res.data])
+
+    def test_an_editor_still_adds_a_song_and_the_viewer_still_cannot(self):
+        song = {'track_id': '9', 'title': 'Song', 'artist': 'Artist', 'duration_sec': 100}
+
+        added = self.client_of(self.editor).post(f'/api/playlists/{self.playlist.id}/tracks/', song, format='json')
+        refused = self.client_of(self.viewer).post(f'/api/playlists/{self.playlist.id}/tracks/', {**song, 'track_id': '10'}, format='json')
+
+        self.assertEqual(added.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_the_calls_about_members_keep_their_own_rules_and_sentences(self):
+        invited = self.client_of(self.editor).post(f'/api/playlists/{self.playlist.id}/members/', {'user_id': str(self.stranger.id), 'role': 'VIEWER'}, format='json')
+        changed = self.client_of(self.editor).patch(f'/api/playlists/{self.playlist.id}/members/{self.viewer.id}/', {'role': 'EDITOR'}, format='json')
+        left = self.client_of(self.viewer).delete(f'/api/playlists/{self.playlist.id}/members/{self.viewer.id}/')
+
+        self.assertEqual(invited.data['error'], 'Only the playlist creator can invite members.')
+        self.assertEqual(changed.data['error'], 'Only the playlist creator can change roles.')
+        self.assertEqual(left.status_code, status.HTTP_200_OK)
+
+    def test_the_creator_still_invites_and_changes_a_role(self):
+        client = self.client_of(self.owner)
+
+        invited = client.post(f'/api/playlists/{self.playlist.id}/members/', {'user_id': str(self.stranger.id), 'role': 'VIEWER'}, format='json')
+        changed = client.patch(f'/api/playlists/{self.playlist.id}/members/{self.viewer.id}/', {'role': 'EDITOR'}, format='json')
+
+        self.assertEqual(invited.status_code, status.HTTP_200_OK)
+        self.assertEqual(changed.status_code, status.HTTP_200_OK)
+
+
 class ModelsAndMigrationsAgreeTests(TestCase):
     """The columns of the tests come from the migrations, so a model that was changed
     without a migration (for example `max_length=1000` written in `models.py` only) would

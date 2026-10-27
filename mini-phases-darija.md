@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.16)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.17)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -105,7 +105,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.13 | Editor real time | `e9b5491` | 4430 |
 | 5.14 | Playlist settings | `50eb112` | 4504 |
 | 5.15 | Members page | `8e2d559` | 4607 |
-| 5.16 | Invite friends (playlist) | «5.16 Invite friends (playlist)» (chof `git log`) | 4698 |
+| 5.16 | Invite friends (playlist) | `782dae8` | 4698 |
+| 5.17 | [BACKEND] Only the creator edits (G1) | «5.17 [BACKEND] Only the creator edits (G1)» (chof `git log`) | 4698 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3038,6 +3039,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 5.17: [BACKEND] Ghir l-creator ki-bddl wlla ki-7yed (G1)
+
+**Chno bghina**: f l-backend, ay wa7d kay-chouf event wlla playlist (public) kan y9der **ybddl-ha wlla y7yd-ha** (`PUT`, `PATCH`, `DELETE`). Daba **ghir l-creator**; l-baqi kay-akhod **403** m3a jomla.
+
+**Achno tbddl** (ghir `backend/`)
+- **Permission wa7da**, `OnlyCreatorChanges` f `core/permissions.py`, tzadet f l-viewsets dyal l-events w l-playlists. Kat-khdm **mn ba3d ma-kayt-lqa l-object**, ghir 3la `update`, `partial_update`, `destroy`. L-creator kaymchi; l-baqi 403: *Only the playlist creator can change this playlist.* / *...delete this playlist.* / *Only the event host can change this event.* / *...delete this event.*
+- **L-baqi ma-tbddl-ch**: l-9ira2a, l-lists, l-create, `invite`, l-members dyal l-playlist (w l-member y9der y-khrj), l-editor kay-zid w ki-7yed ghnayat. **Li ma-kay-chouf-ch private** kay-b9a 404, w bla login 401.
+- **Prouvit f l-backend l-7a9i9i** 9bl l-fix: Alice (editor) **bddlat w 7aydat** playlist dyal Bob (200 w 204), w nfs chi l-event public. **Mouhim**: l-backend kay-khdm b `daphne` bla reload: **ba3d ay tbdil f `backend/` dir `docker restart musicroom_backend`**.
+- **L-app** ma-bghat-ch tbdil (l-gear w l-buttons dyal 5.14 / 5.15 / 5.16 dyal l-owner ghir); l-fake kay-goul daba l-jomla l-7a9i9ia.
+- **Tests**: **30 jdad f l-backend** (169 f l-events w l-playlists, kamlin OK; w 25 f l-apps lakhrin OK). **Kssra**: 17; 16 tfshlo w 1 equivalent (`AllowAny` blast `BasePermission`). **L-backend l-7i**: 18 mn 18; check 5.14 f Chrome 28 mn 28 w E2 daba kay-goul 403.
+
+**Kifach tchecki**: `docker exec musicroom_backend python manage.py test apps.events.test_events apps.events.test_events_websocket apps.playlists.test_playlists apps.playlists.test_playlists_websocket` (169 OK).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3141,7 +3157,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `e9b5491` | 5.13 Editor real time |
 | `50eb112` | 5.14 Playlist settings |
 | `8e2d559` | 5.15 Members page |
-| (had l-commit) | 5.16 Invite friends (playlist) |
+| `782dae8` | 5.16 Invite friends (playlist) |
+| (had l-commit) | 5.17 [BACKEND] Only the creator edits (G1) |
 
 ---
 
