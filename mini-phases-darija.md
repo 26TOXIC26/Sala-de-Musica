@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.2)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -109,7 +109,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.17 | [BACKEND] Only the creator edits (G1) | `96f424b` | 4698 |
 | 5.18 | Phase 5 check | `eb8d20a` | 4698 |
 | 6.1 | Home look top | `93fed10` | 4762 |
-| 6.2 | Home look lists | «6.2 Home look lists» (chof `git log`) | 4822 |
+| 6.2 | Home look lists | `6321371` | 4822 |
+| 6.3 | Home live | «6.3 Home live» (chof `git log`) | 4873 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3102,6 +3103,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.3: Home live
+
+**Chno bghina**: Home kay-wri l-7aja l-7a9i9iya: rooms dyal `GET events/`, l-ghniya li lowla f queue dyal room li fiha ktar ghnayn (`GET events/{id}/queue/`), w playlists public (`GET playlists/`). Ma b9at 7ta sample words.
+
+**Achno tzad**
+- **`home_view.dart`**: chkoun l-room dyal *Live Beacon* (li bdat live l-akhira), chkoun l-busiest (ktar ghnayn), 2 rooms f *Curated Active Events* (live 9bel, men ba3d li ghadi tbda 9rib), w playlists public (jdad 9bel, 6 max).
+- **`home_queue.dart`**: kay-jib l-queue dyal l-busiest room. Queue khawya wla ma-tjatch → l-card ma-kat-ban-ch.
+- **Kol list 3ndha 3 7alat**: spinner mli kat-tjib, jomla 9sira ila kanet khawya, w banner dyal error m3a *Try again*. L-chip: *Synced*, *Syncing* wla *Offline*.
+- **Li l9ina**: (1) l-click 3la smiya dyal playlist card ma-kan-dir walo → daba l-card kamla button. (2) F Chrome: button play kan-ban 3la playlists bla preview w ma-kay-dir walo → daba ma-kay-ban-ch. (3) Joj tests dyal login kano kay-jawbo b nafs l-jawab 3la kolchi → tsl7o.
+- **Tests**: **4873** (51 jdad). **Kssra**: 135; 13 tests jdad, 1 ster mayt t7ayed, 5 ma-kay-beddlo walo. **Chrome 7a9i9i**: 29 mn 29.
+
+**Kifach tchecki**: login → Home: l-card dyal room live, l-queue card m3a votes, joj rooms, playlists public; click 3la *Join*, *Tune In*, *Live Room*, smiya dyal playlist, w play.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3209,7 +3225,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `96f424b` | 5.17 [BACKEND] Only the creator edits (G1) |
 | `eb8d20a` | 5.18 Phase 5 check |
 | `93fed10` | 6.1 Home look top |
-| (had l-commit) | 6.2 Home look lists |
+| `6321371` | 6.2 Home look lists |
+| (had l-commit) | 6.3 Home live |
 
 ---
 

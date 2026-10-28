@@ -566,6 +566,9 @@ void main() {
         var up = false;
         final adapter = FakeHttpAdapter((options) async {
           if (!up) return jsonAnswer('{"error": "Failed to verify."}', 400);
+          // After the login, Home asks for its rooms and playlists: none, so it shows no
+          // banner of its own.
+          if (options.path != 'auth/social/') return jsonAnswer('[]', 200);
           return jsonAnswer(_answer, 200);
         });
         await _open(tester, page, adapter);

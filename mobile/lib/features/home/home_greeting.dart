@@ -86,6 +86,9 @@ enum SyncState {
   /// The data came: *Synced*, with the green signal.
   synced,
 
+  /// The data is on its way: *Syncing*, with the signal in the muted color.
+  syncing,
+
   /// The data could not be read: *Offline*, with the signal in the muted color.
   offline,
 }
@@ -104,12 +107,14 @@ class SyncChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final synced = state == SyncState.synced;
-    final word = synced ? 'Synced' : 'Offline';
+    final (word, label) = switch (state) {
+      SyncState.synced => ('Synced', 'Synced with the server'),
+      SyncState.syncing => ('Syncing', 'Syncing with the server'),
+      SyncState.offline => ('Offline', 'Offline: the server cannot be reached'),
+    };
     return Semantics(
       container: true,
-      label: synced
-          ? 'Synced with the server'
-          : 'Offline: the server cannot be reached',
+      label: label,
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(

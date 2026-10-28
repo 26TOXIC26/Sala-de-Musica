@@ -31,7 +31,8 @@ class TastePick {
   /// A tap on the card.
   final VoidCallback? onTap;
 
-  /// The small round play button.
+  /// The small round play button. `null`: no button (nothing to play: a button that does
+  /// nothing is not drawn).
   final VoidCallback? onPlay;
 }
 
@@ -82,22 +83,23 @@ class TasteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(12);
     final cover = pick.cover;
-    return SizedBox(
-      width: 160,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The card is a button for a screen reader; the play button inside it is a stop of
-          // its own (rule 18 of 4.4), so the card does not hide what is in it.
-          Semantics(
-            container: true,
-            button: true,
-            label:
-                '${pick.title}, ${pick.subtitle}, ${_tracks(pick.tracksCount)}',
-            onTap: pick.onTap,
-            child: GestureDetector(
-              onTap: pick.onTap,
-              child: DecoratedBox(
+    // The whole card is one button (the picture and the words under it, like the cards of
+    // the Library); for a screen reader it says its words once, and the play button inside it
+    // is a stop of its own (rule 18 of 4.4), so the card does not hide what is in it.
+    return Semantics(
+      button: true,
+      label: '${pick.title}, ${pick.subtitle}, ${_tracks(pick.tracksCount)}',
+      onTap: pick.onTap,
+      child: GestureDetector(
+        onTap: pick.onTap,
+        // The 8 between the picture and the name opens the card too.
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: 160,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   boxShadow: AppShadows.floating,
@@ -135,16 +137,20 @@ class TasteCard extends StatelessWidget {
                           left: 8,
                           right: 8,
                           bottom: 8,
+                          // As high as the play round, also without it: the pill stays
+                          // at the same place on every card.
+                          height: 24,
                           child: Row(
                             children: [
                               ExcludeSemantics(
                                 child: _CountPill(count: pick.tracksCount),
                               ),
                               const Spacer(),
-                              _PlayRound(
-                                title: pick.title,
-                                onPressed: pick.onPlay,
-                              ),
+                              if (pick.onPlay case final onPlay?)
+                                _PlayRound(
+                                  title: pick.title,
+                                  onPressed: onPlay,
+                                ),
                             ],
                           ),
                         ),
@@ -153,28 +159,32 @@ class TasteCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
+              const SizedBox(height: 8),
+              ExcludeSemantics(
+                child: Text(
+                  pick.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body14SemiBold.copyWith(
+                    height: 20 / 14,
+                    letterSpacing: 0.14,
+                  ),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Text(
+                  pick.subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body12.copyWith(
+                    letterSpacing: 0.12,
+                    color: AppColors.textSoft,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            pick.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.body14SemiBold.copyWith(
-              height: 20 / 14,
-              letterSpacing: 0.14,
-            ),
-          ),
-          Text(
-            pick.subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.body12.copyWith(
-              letterSpacing: 0.12,
-              color: AppColors.textSoft,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -213,7 +223,7 @@ class _PlayRound extends StatelessWidget {
   const _PlayRound({required this.title, required this.onPressed});
 
   final String title;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {

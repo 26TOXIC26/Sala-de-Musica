@@ -957,7 +957,7 @@ void main() {
         subtitle: 'Cleo Sol, Joy Oladokun',
         tracksCount: 18,
         onTap: onTap,
-        onPlay: onPlay,
+        onPlay: onPlay ?? () {},
       ),
       const TastePick(
         title: 'Deep House Haven',
@@ -1101,6 +1101,41 @@ void main() {
     );
 
     testWidgets(
+      'nothing to play: no play round on that card (the pill stays at the left)',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(row());
+
+        expect(
+          find.descendant(
+            of: card('Deep House Haven'),
+            matching: iconNamed('play_outline_7.svg'),
+          ),
+          findsNothing,
+        );
+        expect(find.bySemanticsLabel('Play Deep House Haven'), findsNothing);
+        expect(
+          tester.getRect(find.text('1 Track')).left -
+              tester.getRect(card('Deep House Haven')).left,
+          8 + 6,
+        );
+        // The pill is as high on the card as on a card with the play round.
+        expect(
+          tester.getRect(find.text('1 Track')).top,
+          tester.getRect(find.text('18 Tracks')).top,
+        );
+        expect(
+          find.descendant(
+            of: card('Warm Neo-Soul'),
+            matching: iconNamed('play_outline_7.svg'),
+          ),
+          findsOneWidget,
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
       'the play round: 24 at 8 from the bottom right, cyan, a dark play of 5.5 x 7',
       (tester) async {
         await tester.pumpWidget(row());
@@ -1169,6 +1204,40 @@ void main() {
         );
 
         expect(taps, ['card', 'play']);
+      },
+    );
+
+    testWidgets(
+      'a tap on the name, on the line under it and between them opens the card too',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(row(onTap: () => taps++));
+        final top = tester.getRect(card('Warm Neo-Soul')).topLeft;
+
+        await tester.tap(find.text('Warm Neo-Soul'));
+        await tester.tap(find.text('Cleo Sol, Joy Oladokun'));
+        // The 8 between the picture (160 high) and the name.
+        await tester.tapAt(top + const Offset(40, 160 + 4));
+
+        expect(taps, 3);
+      },
+    );
+
+    testWidgets(
+      'a screen reader: the button is the whole card, and its words have no node of their own',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(row(onTap: () {}));
+
+        final node = tester.getSemantics(
+          find.bySemanticsLabel(
+            'Warm Neo-Soul, Cleo Sol, Joy Oladokun, 18 Tracks',
+          ),
+        );
+        expect(node.rect.size, const Size(160, 214));
+        expect(find.bySemanticsLabel('Warm Neo-Soul'), findsNothing);
+        expect(find.bySemanticsLabel('Cleo Sol, Joy Oladokun'), findsNothing);
+        handle.dispose();
       },
     );
 
