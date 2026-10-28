@@ -128,7 +128,7 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 7.6 | Bonuses plan | `ff1b28b` | 5128 |
 | 7.7 | Phase 7 check | `b22089b` | 5129 |
 | — | Check dyal ga3 l-phases (0 → 7) | `47f2a31` | 5131 |
-| — | Backend: l-docs dyal API (Swagger) | «BACKEND API docs: every answer» (chof `git log`) | 5131 |
+| — | Backend: l-docs dyal API (Swagger) | `9e902ad` | 5131 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3392,6 +3392,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Backend G21: demande dyal s7oubiya mra wa7da
+
+**Chno kan**: ila sifti demande l nfs chakhs **jouj mrat**, backend kan kaytih (**500**). W ila hwa sift lik w nta sift lih, kan kayweli 3ndkom **jouj lignes** (s7ab w f nfs l-we9t "waiting").
+
+**Chno tsl7**: 9bel ma ytsjel demande, backend kaychof wach kayna chi demande binatkom (f ay jiha):
+- Ila ntouma déjà s7ab → **400** *You are already friends.*
+- Ila kayna demande → **400** *A friend request already exists.*
+- Ghir ila **nta** li rfdti demande dyalo 9bel, t9der tsift lih daba (bddelti ra2yek). Li trfd ma y9derch y3awed ysift.
+
+L-app ma kanetch katsift jouj mrat, ya3ni hadchi kaykhess ghir Swagger wla client akhor.
+
+**Kifach tchecki**: f Swagger (`/api/docs/`), log in b Alice, **POST /api/users/friendships/** l Bob (déjà s7ab) → 400 *You are already friends.* (machi 500).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3518,7 +3533,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `ff1b28b` | 7.6 Bonuses plan |
 | `b22089b` | 7.7 Phase 7 check |
 | `47f2a31` | Check of all phases |
-| (had l-commit) | BACKEND API docs: every answer |
+| `9e902ad` | BACKEND API docs: every answer |
+| (had l-commit) | BACKEND G21 One friend request between two people |
 
 ---
 
@@ -3543,6 +3559,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
+| — | Backend G21: demande dyal s7oubiya mra wa7da | «BACKEND G21 One friend request between two people» (chof `git log`) | 5131 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |

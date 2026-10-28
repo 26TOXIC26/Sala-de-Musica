@@ -114,6 +114,17 @@ class FriendshipViewSet(viewsets.ModelViewSet):
         receiver_id = self.request.data.get('receiver')
         if str(self.request.user.id) == str(receiver_id):
             raise serializers.ValidationError("You cannot send a friend request to yourself.")
+        # One request between two people, in either direction (gap G21): a second one crashed
+        # (the pair is unique), and one in the other direction made a second row. Only a request
+        # that the user refused does not count: the user may change their mind and ask.
+        receiver = serializer.validated_data['receiver']
+        between = Friendship.objects.filter(
+            Q(sender=self.request.user, receiver=receiver) | Q(sender=receiver, receiver=self.request.user)
+        ).exclude(sender=receiver, status='REJECTED')
+        if between.filter(status='ACCEPTED').exists():
+            raise serializers.ValidationError("You are already friends.")
+        if between.exists():
+            raise serializers.ValidationError("A friend request already exists.")
         serializer.save(sender=self.request.user, status='PENDING')
 
     @action(detail=False, methods=['get'])

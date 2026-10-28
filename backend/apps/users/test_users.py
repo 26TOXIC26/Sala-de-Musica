@@ -156,3 +156,48 @@ class UsersAndFriendshipTests(TestCase):
         )
         self.assertEqual(self.client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(Friendship.objects.get(id=res.data['id']).status, 'PENDING')
+
+    # ---- One request between two people (gap G21)
+
+    def ask(self, sender, receiver):
+        self.client.force_authenticate(user=sender)
+        return self.client.post('/api/users/friendships/', {'receiver': str(receiver.id)})
+
+    def test_a_second_request_is_refused_with_a_sentence_not_a_crash(self):
+        self.assertEqual(self.ask(self.alice, self.bob).status_code, status.HTTP_201_CREATED)
+
+        res = self.ask(self.alice, self.bob)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data, ['A friend request already exists.'])
+        self.assertEqual(Friendship.objects.count(), 1)
+
+    def test_a_request_in_the_other_direction_is_refused_too(self):
+        self.assertEqual(self.ask(self.alice, self.bob).status_code, status.HTTP_201_CREATED)
+
+        res = self.ask(self.bob, self.alice)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data, ['A friend request already exists.'])
+        self.assertEqual(Friendship.objects.count(), 1)
+
+    def test_friends_cannot_ask_each_other_again(self):
+        Friendship.objects.create(sender=self.alice, receiver=self.bob, status='ACCEPTED')
+
+        for sender, receiver in ((self.alice, self.bob), (self.bob, self.alice)):
+            res = self.ask(sender, receiver)
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertEqual(res.data, ['You are already friends.'])
+        self.assertEqual(Friendship.objects.count(), 1)
+
+    def test_a_refused_person_cannot_ask_again_but_the_one_who_refused_can(self):
+        # Bob refused the request of Alice.
+        Friendship.objects.create(sender=self.alice, receiver=self.bob, status='REJECTED')
+
+        again = self.ask(self.alice, self.bob)
+        changed_mind = self.ask(self.bob, self.alice)
+
+        self.assertEqual(again.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(again.data, ['A friend request already exists.'])
+        self.assertEqual(changed_mind.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(changed_mind.data['status'], 'PENDING')
