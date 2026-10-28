@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.5)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.6)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -112,7 +112,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.2 | Home look lists | `6321371` | 4822 |
 | 6.3 | Home live | `14df360` | 4873 |
 | 6.4 | Profile crates and rooms hosted | `48db31d` | 4917 |
-| 6.5 | Cant reach the server and the Reconnecting pill | «6.5 Cant reach the server and the Reconnecting pill» (chof `git log`) | 4957 |
+| 6.5 | Cant reach the server and the Reconnecting pill | `e38f771` | 4957 |
+| 6.6 | States pass | «6.6 States pass» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3148,6 +3149,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.6: Pass dyal loading, empty w error
+
+**Chno bghina**: kol page fiha list khass-ha 3 7alat: kat-tsenna (spinner), khawya (jomla 9sira), w error (banner m3a *Try again*) — rule 9.
+
+**Achno derna**
+- **Douzna 3la kol page** (Home, Events, Live room, Library, Editor, Members, Profile, Edit profile, Friends, Find people, profile dyal chi wa7ed akhor, sheet dyal search, sheet dyal invite) f tests w f **Chrome 7a9i9i** m3a l-backend: user mo2a9at ma-3ndo walo, network b9ell (1.5 s) bach nchoufo l-spinner, w API mbloqué bach nchoufo l-error.
+- **Kolchi kan mezyan**: 7ta 7ala ma-kant na9sa, ma-tbeddel 7ta code. L-list kamla f `plan.md`.
+- **Rule 10 (data mzwra)**: l-card dyal Welcome *Brooklyn Sound Node · 12 active* w l-button *Link* dyal Google — b9aw kima homa (9rar dyalk: 1.17 w 2.5).
+- **Chrome 7a9i9i**: 44 mn 44. **Tests**: 4957 (ma-zedna walo).
+
+**Kifach tchecki**: dir user jdid → Profile (0, 0, 0, *No crates yet*), Friends (*No friends yet*), Library → *Shared With You* (*Nothing shared yet*).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3258,7 +3273,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `6321371` | 6.2 Home look lists |
 | `14df360` | 6.3 Home live |
 | `48db31d` | 6.4 Profile crates and rooms hosted |
-| (had l-commit) | 6.5 Cant reach the server and the Reconnecting pill |
+| `e38f771` | 6.5 Cant reach the server and the Reconnecting pill |
+| (had l-commit) | 6.6 States pass |
 
 ---
 
