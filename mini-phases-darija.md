@@ -129,6 +129,15 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 7.7 | Phase 7 check | `b22089b` | 5129 |
 | — | Check dyal ga3 l-phases (0 → 7) | `47f2a31` | 5131 |
 | — | Backend: l-docs dyal API (Swagger) | `9e902ad` | 5131 |
+| — | Backend G21: demande dyal s7oubiya mra wa7da | `27c20cd` | 5131 |
+| — | Backend G18: email b l7oruf sghar | `f63b10f` | 5131 |
+| — | Backend G17: Register mli serveur dyal email ta7 | `ed0c243` | 5131 |
+| — | Backend G22: recherche dyal music mli Deezer ta7 | `0cb7d16` | 5131 |
+| — | Backend G25: ghir s7ab f playlist w event | `89c8c6c` | 5131 |
+| — | Backend G19: password jdid kaysed ga3 l-logins | `e4aebea` | 5136 |
+| — | Backend G20: limites dyal profil | `041dc40` | 5139 |
+| — | Backend C7: versions tabtin | `89a7d5c` | 5139 |
+| — | Backend C2: player.html t7ayed | «BACKEND C2 Remove the old web player» (chof `git log`) | 5139 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3501,6 +3510,16 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend C2: player.html t7ayed
+
+**Chno kan**: `backend/player.html` kan page dyal test mn l-version lowla dyal backend (dyal l-équipe dyalek). Ta 7aja ma kat st3mlha, w fiha password dyal demo dyal Alice. Kanet kat t3red f `http://localhost:8000/player/`.
+
+**Chno tsl7** (9rar dyalek: n7aydouha): t7aydat l-page, w t7ayed l-adresse `/player/` w l-code li kay3redha. Test kaychouf belli `/player/` daba 404.
+
+**Mola7da**: l-7ajat li tkrrou daba (C2, C7, G17 → G22) wellaw *mkrrrin* f tableau dyal 9rarat l-te7t; w zedt C6 (tsl7 f 6.8) w D3 (Phase 7 tbnat), 7it kanu mazal mktoubin b7al ila ma tkrrouch.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3635,7 +3654,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `89c8c6c` | BACKEND G25 Only friends in a playlist or an event |
 | `e4aebea` | BACKEND G19 A new password ends every login |
 | `041dc40` | BACKEND G20 Limits of a profile |
-| (had l-commit) | BACKEND C7 Exact versions of the packages |
+| `89a7d5c` | BACKEND C7 Exact versions of the packages |
+| (had l-commit) | BACKEND C2 Remove the old web player |
 
 ---
 
@@ -3643,15 +3663,15 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 | # | Sou2al | Fin kayn |
 |---|---|---|
-| C2 | `backend/player.html` mazal f git: n7aydouh awla nkhalliwh? | `plan.md` part 7 |
+| C2 | ~~`backend/player.html` mazal f git: n7aydouh awla nkhalliwh?~~ **Tkrrer (28/10): t7ayed** (w `/player/` m3ah) | `plan.md` part 7 |
 | C3 | `make fclean` w `make re` kay-7aydo **kol data dyal Docker**: n-sle7ouhom? | `plan.md` part 7 |
-| C6 | Password dyal DB f `docker-compose.yml` w `SECRET_KEY` l-default f `settings.py`: n-7aydouhom (Phase 6.8)? | `plan.md` part 7 |
+| C6 | ~~Password dyal DB f `docker-compose.yml` w `SECRET_KEY` l-default f `settings.py`: n-7aydouhom (Phase 6.8)?~~ **Tsl7 f 6.8** | `plan.md` part 7 |
 | — | Les erreurs w les warnings f theme teal **kaybanu b7al info** (couleurs gar9in). N-zido `status/error` f Figma? | `plan.md` 4.3 |
 | — | L-11 frames l-asliya f Figma **bla text style**. N-7awlohom l styles? | `plan.md` 4.6 |
 | — | Pills l-khdr (Live / Public): **couleur dyalhom tabta** (hard-coded), machi variable | `plan.md` 4.6 |
 | D1 | Audio f live room: kol telefon kay-khdem preview dyal 30s men Deezer? | `plan.md` |
 | D2 | ~~Google lowel w Facebook tani?~~ **Tkrrer (22/10): Google bohdou**, l-app ma-3ndhach Facebook | `plan.md` |
-| D3 | Delegation (service 3): n-khelliwha mor? | `plan.md` |
+| D3 | ~~Delegation (service 3): n-khelliwha mor?~~ **Tkrrer (28/10): la, tbnat f Phase 7** | `plan.md` |
 | — | **Push** l GitHub: imta? | — |
 | — | Backend: ila header tal (> 50 / 100 / 50 7arf) l-log kayduz **bla ma ybayyen**. N-sle7ou l-backend (step [BACKEND])? | `plan.md` 2.6 |
 | — | Figma ma fihch pill dyal "Can't reach the server". N-zidouha f Figma? | `plan.md` 4.6 |
@@ -3660,24 +3680,16 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
-| — | Backend G21: demande dyal s7oubiya mra wa7da | `27c20cd` | 5131 |
-| — | Backend G18: email b l7oruf sghar | `f63b10f` | 5131 |
-| — | Backend G17: Register mli serveur dyal email ta7 | `ed0c243` | 5131 |
-| — | Backend G22: recherche dyal music mli Deezer ta7 | `0cb7d16` | 5131 |
-| — | Backend G25: ghir s7ab f playlist w event | `89c8c6c` | 5131 |
-| — | Backend G19: password jdid kaysed ga3 l-logins | `e4aebea` | 5136 |
-| — | Backend G20: limites dyal profil | `041dc40` | 5139 |
-| — | Backend C7: versions tabtin | «BACKEND C7 Exact versions of the packages» (chof `git log`) | 5139 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
-| G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
-| G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
-| G19 | **[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)? | `plan.md` 7 (G19) |
-| G20 | **[BACKEND]** `PATCH users/me/` ma-kaychecki-ch bzaf: `music_preferences` kay-9bel string, ar9am, objet wla 100 genre; `avatar_url` kay-9bel `ftp://`; l-3 ktaba kay-9blo 10 000 7arf. L-app kat-7mi rassha (kat-nddaf, kat-sift ghir s7i7, w kat-wqqef l-public bio f 300). N-sle7ou l-backend? | `plan.md` G20 |
-| G21 | **[BACKEND]** `POST users/friendships/` 2 mrat l nfs l-chakhs = **500** (`IntegrityError`), w l-ittijah l-akhor ma-t-checkach (Bob sifet talab l Alice w homa sdaqa → **201**). N-sle7ou (n-qelbo 3la row bin joj f ay ittijah, 400 m3a jomla, w test)? L-app daba ma-kat-siftha-ch. | `plan.md` 7 (G21) |
-| G22 | **[BACKEND]** `GET music/search/`: ila Deezer tfa/kharej kay-jawb `200` b lista khawya (l-app katgol "No songs found"); `limit=3.5` wla `abc` = **500**; w l-links dyal preview kay-mchiw mor ~3 sa3at. N-sle7ou (502 m3a jomla, `limit` 1 → 50, w 400)? | `plan.md` 7 (G22) |
+| G17 | ~~**[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)?~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend G17*) | `plan.md` 7 (G17) |
+| G18 | ~~**[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar.~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend G18*) | `plan.md` 7 (G18) |
+| G19 | ~~**[BACKEND]** Mli kat-bddl l-password (Change password wla Reset), l-backend **ma-kay-7bs 7ta login okhr**: dak t-telifoun li tsraq mazal dakhel (jarrabt f 2.3: `refresh` b token 9dim kay3ti 200). Ma-kayn 7ta 7add l-calls 3la `change-password`. N-sle7ouh (blacklist l kol l-tokens + throttle)?~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend G19*) | `plan.md` 7 (G19) |
+| G20 | ~~**[BACKEND]** `PATCH users/me/` ma-kaychecki-ch bzaf: `music_preferences` kay-9bel string, ar9am, objet wla 100 genre; `avatar_url` kay-9bel `ftp://`; l-3 ktaba kay-9blo 10 000 7arf. L-app kat-7mi rassha (kat-nddaf, kat-sift ghir s7i7, w kat-wqqef l-public bio f 300). N-sle7ou l-backend?~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend G20*) | `plan.md` G20 |
+| G21 | ~~**[BACKEND]** `POST users/friendships/` 2 mrat l nfs l-chakhs = **500** (`IntegrityError`), w l-ittijah l-akhor ma-t-checkach (Bob sifet talab l Alice w homa sdaqa → **201**). N-sle7ou (n-qelbo 3la row bin joj f ay ittijah, 400 m3a jomla, w test)? L-app daba ma-kat-siftha-ch.~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend G21*) | `plan.md` 7 (G21) |
+| G22 | ~~**[BACKEND]** `GET music/search/`: ila Deezer tfa/kharej kay-jawb `200` b lista khawya (l-app katgol "No songs found"); `limit=3.5` wla `abc` = **500**; w l-links dyal preview kay-mchiw mor ~3 sa3at. N-sle7ou (502 m3a jomla, `limit` 1 → 50, w 400)?~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend G22*) | `plan.md` 7 (G22) |
 | 2.10 | Mli kat-dghet s-sahm w 3ndk tbdilat ma-tsifthach, **kayt-m7aw bla so2al** (Figma ma-fihch "Discard changes?"). N-zido so2al? | `plan.md` 4.6 |
 | 2.5 | **Link Google** tfat: l-backend ma-3ndouch Google sign-in mfa3el. Mli y-khdem, n-rj3ou l 2.5 (l-bouton "Link" f Settings w l-carte "Linked"). | `plan.md` 2.5 |
-| C7 | **[BACKEND]** `requirements.txt` ma-3ndouch versions m7ddda (`>=`): mli l-image tbni mn jdid, kay-jib **a7dath** versions (wqe3 f 23/10/2026). N-thabbtou l-versions (`pip freeze`) 9bl l-demo? | `plan.md` 7 (C7) |
+| C7 | ~~**[BACKEND]** `requirements.txt` ma-3ndouch versions m7ddda (`>=`): mli l-image tbni mn jdid, kay-jib **a7dath** versions (wqe3 f 23/10/2026). N-thabbtou l-versions (`pip freeze`) 9bl l-demo?~~ **Tkrrer (28/10): tsl7 b OK dyalek** (chof section *Backend C7*) | `plan.md` 7 (C7) |
 | 1.20 | **Google Cloud**: khassk tssawb project w **client ID (web)** w t-jerreb l-bouton dyal Google f Chrome b compte dyalek (l-khatawat f `plan.md` 5.1). Mor-ha n9dro n-zidou **Android** (SHA-1) w **n-sle7ou G7** (l-backend ychouf wach l-token dyal l-app dyalna). Mor l-jarraba, dghet **Settings > Log out** w l-bouton dyal Google mra okhra: Google khassou ys2lk ina compte (sign-out dyal 2.2: ma-jarrebnahch). | `plan.md` 5.1 |
 | 1.21 | L-**emulator kay-t-crashi** mn wa9t l-wa9t (signal 11 f l-code dyal l-GPU). Ila kaytkarrar 3ndk, 9ol liya w njerrbou `Vulkan = off` (`plan.md` 2.5). Mn daba **`make mobile-run-phone`** howa l-amr bach t-chouf l-app f t-telifoun. | `plan.md` 2.5 |
 

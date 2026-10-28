@@ -1023,7 +1023,7 @@ Notes:
 
 Found by reading the code (not by running it). **A** is security and privacy. The subject says an authenticated user must not reach other users' data, so fix these before the demo.
 
-> **Where each fix lives (part 8):** C1 was fixed in 0.1. C2 is half fixed in 0.1 (`.DS_Store`), and `backend/player.html` waits for your decision. C3 was not changed in 0.4: it needs your OK. C4 is in 6.10. C5 needs no fix, because the app asks you to paste the code. G6 was fixed in 1.19. G16 was fixed in 2.4. G2 is in 2.14. G3 is in 4.1. G5 is in 4.2. G8, G9 and G10 are in 5.1, 5.2 and 5.3. G1 is in 5.17. G4 is in 6.7. G7 and C6 are in 6.8. G14 is in 7.1 and 7.2. G19 (found in 2.3) is not planned: it waits for your decision.
+> **Where each fix lives (part 8):** C1 was fixed in 0.1. C2 was fixed in two steps: `.DS_Store` in 0.1, and `backend/player.html` (with `/player/`) in the backend check (2026-10-28, your decision). C3 was not changed in 0.4: it needs your OK. C4 is in 6.10. C5 needs no fix, because the app asks you to paste the code. G6 was fixed in 1.19. G16 was fixed in 2.4. G2 is in 2.14. G3 is in 4.1. G5 is in 4.2. G8, G9 and G10 are in 5.1, 5.2 and 5.3. G1 is in 5.17. G4 is in 6.7. G7 and C6 are in 6.8. G14 is in 7.1 and 7.2. G19 (found in 2.3) is not planned: it waits for your decision.
 
 ### A. Security and privacy
 
@@ -1065,7 +1065,7 @@ Found by reading the code (not by running it). **A** is security and privacy. Th
 | ID | Problem | Fix |
 |---|---|---|
 | C1 | **Fixed (mini phase 0.1).** There was no `.gitignore`, no `.env.example` and no `.env`. The subject fails the project if keys are public. | Now there is a root `.gitignore`, a `.env.example` (committed) and your own `.env` (ignored by git). |
-| C2 | **Half fixed (mini phase 0.1).** The two `.DS_Store` files are removed from git (staged, they leave the repo with your next commit). `backend/player.html` is still tracked, and `/player/` still serves the old web player. | Your decision: keep the player for debugging on purpose, or remove it. |
+| C2 | **Half fixed (mini phase 0.1).** The two `.DS_Store` files are removed from git (staged, they leave the repo with your next commit). `backend/player.html` is still tracked, and `/player/` still serves the old web player. | **Fixed (backend check, 2026-10-28, your decision: remove it):** `backend/player.html` (a test page of the first version that nothing used; it had the demo password of Alice inside) is removed, and so are its address `/player/` and its view in `backend/core/urls.py`. A test says that `/player/` is a 404 (`test_safe_defaults.py`). |
 | C3 | The `Makefile` has macOS Docker paths. `fclean` and `re` prune **all** Docker data. | Keep the fallback to `which docker`. Warn people, or make prune project-only. |
 | C4 | No CI. | See 2.7. **Made in 6.10:** `.github/workflows/ci.yml` (backend tests with Postgres and Redis; `dart format`, `flutter analyze`, `flutter test`); the first green check comes with the next push. |
 | C5 | Email links use `APP_URL` and the reset link does not work in a browser. | See the notes in part 6. |

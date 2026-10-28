@@ -1,19 +1,8 @@
 from django.contrib import admin
 from django.urls import path, include
-from django.http import HttpResponse
-from pathlib import Path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
-def player_view(request):
-    html_file = Path(__file__).resolve().parent.parent / 'player.html'
-    if html_file.exists():
-        return HttpResponse(html_file.read_text(), content_type='text/html')
-    return HttpResponse("Player not found", status=404)
-
 urlpatterns = [
-    # Live Web Music Player UI
-    path('player/', player_view, name='music-player'),
-
     # Admin Interface (Useful for evaluator to inspect live records)
     path('admin/', admin.site.urls),
 

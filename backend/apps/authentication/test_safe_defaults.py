@@ -213,3 +213,10 @@ class SocialLoginWithoutDebugTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['user']['email'], 'dev@42.fr')
+
+
+class OldWebPlayerTests(TestCase):
+    def test_the_old_web_player_page_is_gone(self):
+        # Gap C2: `backend/player.html`, a test page of the first version that nothing used (it had the
+        # demo password of Alice inside), was served at /player/. The page and its address are gone.
+        self.assertEqual(APIClient().get('/player/').status_code, 404)
