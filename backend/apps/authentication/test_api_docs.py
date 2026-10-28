@@ -1,0 +1,77 @@
+"""
+The API docs of the whole backend (Swagger at `/api/docs/`, made by drf-spectacular): they are
+made without an error or a warning, every call says what it answers, and the answers of the docs
+are the real ones. Before, 12 calls had no answer in the docs (`unable to guess serializer`,
+printed by `make test`), and the docs of Register gave a wrong answer.
+"""
+import os
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+User = get_user_model()
+
+# Log in and Register are limited ("too many tries"): these tests count in memory, not in the
+# Redis of the running backend.
+MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+
+
+def schema():
+    return APIClient().get('/api/schema/', {'format': 'json'}).json()
+
+
+def answer_fields(docs, answer):
+    """The names of the fields of a documented answer."""
+    name = answer['content']['application/json']['schema']['$ref'].split('/')[-1]
+    return set(docs['components']['schemas'][name]['properties'])
+
+
+class ApiDocsTests(TestCase):
+    def test_the_docs_are_made_without_an_error_or_a_warning(self):
+        # `--fail-on-warn` stops with an error when the docs have an error or a warning.
+        call_command('spectacular', '--validate', '--fail-on-warn', '--file', os.devnull)
+
+    def test_every_call_says_what_it_answers(self):
+        missing = []
+        for address, methods in schema()['paths'].items():
+            for method, operation in methods.items():
+                answers = operation['responses']
+                good = [code for code in answers if code.startswith('2')]
+                # A 204 has no answer to show.
+                if '204' in good:
+                    continue
+                if not any('content' in answers[code] for code in good):
+                    missing.append(f'{method.upper()} {address}')
+        self.assertEqual(missing, [])
+
+    @override_settings(CACHES=MEMORY_CACHE)
+    def test_the_answer_of_log_in_is_the_one_of_the_docs(self):
+        cache.clear()
+        User.objects.create_user(email='docs@42.fr', password='Password123!',
+                                 display_name='Docs', is_email_verified=True)
+        docs = schema()
+        documented = answer_fields(docs, docs['paths']['/api/auth/login/']['post']['responses']['200'])
+
+        answer = APIClient().post('/api/auth/login/', {'email': 'docs@42.fr', 'password': 'Password123!'},
+                                  format='json')
+
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(set(answer.json()), documented)
+        self.assertEqual(documented, {'tokens', 'user'})
+
+    @override_settings(CACHES=MEMORY_CACHE)
+    def test_the_answer_of_register_is_the_one_of_the_docs(self):
+        cache.clear()
+        docs = schema()
+        documented = answer_fields(docs, docs['paths']['/api/auth/register/']['post']['responses']['201'])
+
+        answer = APIClient().post('/api/auth/register/', {
+            'email': 'new-docs@42.fr', 'password': 'Password123!', 'display_name': 'New Docs',
+        }, format='json')
+
+        self.assertEqual(answer.status_code, 201)
+        self.assertEqual(set(answer.json()), documented)
+        self.assertEqual(documented, {'message', 'user'})

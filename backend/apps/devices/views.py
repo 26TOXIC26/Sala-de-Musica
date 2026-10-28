@@ -1,8 +1,10 @@
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+from core.api_docs import ErrorAnswer
 
 from .models import Device, DeviceDelegation
 from .serializers import (
@@ -133,9 +135,10 @@ class CommandView(APIView):
     @extend_schema(
         request=CommandSerializer,
         responses={
-            202: OpenApiResponse(description='Sent to the device.'),
-            403: OpenApiResponse(description='The scope does not allow this action.'),
-            409: OpenApiResponse(description='The device is not connected.'),
+            202: OpenApiResponse(inline_serializer('CommandSentAnswer', {'status': serializers.CharField()}),
+                                 description='Sent to the device.'),
+            403: OpenApiResponse(ErrorAnswer, description='The scope does not allow this action.'),
+            409: OpenApiResponse(ErrorAnswer, description='The device is not connected.'),
         },
     )
     def post(self, request, device_id):

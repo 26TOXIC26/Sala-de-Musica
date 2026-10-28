@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.db.models import Q
 from django.contrib.auth import get_user_model
-from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.utils import extend_schema, OpenApiParameter, PolymorphicProxySerializer
 from .models import Friendship
 from .serializers import (
     MyProfileSerializer, PublicProfileSerializer,
@@ -23,7 +23,16 @@ class MyProfileView(generics.RetrieveUpdateAPIView):
     def get_object(self):
         return self.request.user
 
-@extend_schema(tags=['Users'])
+@extend_schema(
+    tags=['Users'],
+    # One of three shapes: a stranger gets the public part, a friend gets the friends-only
+    # part too, and the user gets all of their own profile.
+    responses={200: PolymorphicProxySerializer(
+        component_name='UserProfile',
+        serializers=[PublicProfileSerializer, FriendProfileSerializer, MyProfileSerializer],
+        resource_type_field_name=None,
+    )},
+)
 class UserProfileDetailView(generics.RetrieveAPIView):
     """
     Get profile of another user.
@@ -95,6 +104,9 @@ class FriendshipViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            # The API docs are made without a user: an empty list tells them the type of `id`.
+            return Friendship.objects.none()
         user = self.request.user
         return Friendship.objects.filter(Q(sender=user) | Q(receiver=user))
 

@@ -1,11 +1,12 @@
-from rest_framework import viewsets, views, permissions, status
+from rest_framework import viewsets, views, permissions, status, serializers
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from django.contrib.auth import get_user_model
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, inline_serializer
 from .models import EventRoom, EventTrack, EventInvite
+from core.api_docs import ErrorAnswer
 from .serializers import (
     EventRoomSerializer, EventTrackSerializer,
     SuggestTrackSerializer, VotePayloadSerializer,
@@ -29,6 +30,9 @@ class EventRoomViewSet(viewsets.ModelViewSet):
     creator_delete_message = 'Only the event host can delete this event.'
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            # The API docs are made without a user: an empty list tells them the type of `id`.
+            return EventRoom.objects.none()
         # Public events, events created by the user, and events they are invited to
         return events_visible_to(self.request.user)
 
@@ -115,7 +119,17 @@ class VoteTrackView(views.APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(request=VotePayloadSerializer)
+    @extend_schema(
+        request=VotePayloadSerializer,
+        responses={
+            200: inline_serializer('VoteAnswer', {
+                'track_id': serializers.UUIDField(),
+                'new_score': serializers.IntegerField(),
+                'my_vote': serializers.IntegerField(help_text='1, -1, or 0 (the same vote again takes it back).'),
+            }),
+            403: ErrorAnswer,
+        },
+    )
     def post(self, request, event_id, track_id):
         event = get_object_or_404(EventRoom, id=event_id)
         track = get_object_or_404(EventTrack, id=track_id, event=event)

@@ -1,8 +1,8 @@
-from rest_framework import status, views, permissions
+from rest_framework import status, views, permissions, serializers
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, inline_serializer, OpenApiParameter
 from django.utils import timezone
 from .models import User, EmailVerificationToken, PasswordResetToken, SocialAccount
 from .serializers import (
@@ -15,6 +15,18 @@ from .services import (
     send_verification_email, send_password_reset_email,
     verify_google_token, verify_facebook_token
 )
+from core.api_docs import ErrorAnswer, MessageAnswer, TokensAnswer
+
+# The answers that the views below write by hand, for the API docs (Swagger) only.
+LOGIN_ANSWER = inline_serializer('LoginAnswer', {
+    'tokens': TokensAnswer(),
+    'user': UserSummarySerializer(),
+})
+VERIFIED_ANSWER = inline_serializer('VerifiedAnswer', {
+    'message': serializers.CharField(),
+    'tokens': TokensAnswer(),
+    'user': UserSummarySerializer(),
+})
 
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
@@ -29,7 +41,13 @@ class RegisterView(views.APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'register'
 
-    @extend_schema(request=RegisterSerializer, responses={201: UserSummarySerializer})
+    @extend_schema(
+        request=RegisterSerializer,
+        responses={201: inline_serializer('RegisterAnswer', {
+            'message': serializers.CharField(),
+            'user': UserSummarySerializer(),
+        })},
+    )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
@@ -67,11 +85,16 @@ class VerifyEmailView(views.APIView):
         except EmailVerificationToken.DoesNotExist:
             return Response({'error': 'Invalid verification token.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    @extend_schema(request=VerifyEmailSerializer)
+    @extend_schema(request=VerifyEmailSerializer, responses={200: VERIFIED_ANSWER})
     def post(self, request):
         token_str = request.data.get('token')
         return self._verify(token_str)
 
+    @extend_schema(
+        parameters=[OpenApiParameter('token', str, OpenApiParameter.QUERY, required=True,
+                                     description='The token of the email.')],
+        responses={200: VERIFIED_ANSWER},
+    )
     def get(self, request):
         token_str = request.query_params.get('token')
         return self._verify(token_str)
@@ -82,7 +105,17 @@ class LoginView(views.APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'
 
-    @extend_schema(request=LoginSerializer)
+    @extend_schema(
+        request=LoginSerializer,
+        responses={
+            200: LOGIN_ANSWER,
+            401: ErrorAnswer,
+            403: inline_serializer('NotVerifiedAnswer', {
+                'error': serializers.CharField(),
+                'needs_verification': serializers.BooleanField(),
+            }),
+        },
+    )
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         if not serializer.is_valid():
@@ -117,7 +150,7 @@ class ForgotPasswordView(views.APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'forgot_password'
 
-    @extend_schema(request=ForgotPasswordSerializer)
+    @extend_schema(request=ForgotPasswordSerializer, responses={200: MessageAnswer})
     def post(self, request):
         serializer = ForgotPasswordSerializer(data=request.data)
         if serializer.is_valid():
@@ -133,7 +166,7 @@ class ForgotPasswordView(views.APIView):
 class ResetPasswordView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
-    @extend_schema(request=ResetPasswordSerializer)
+    @extend_schema(request=ResetPasswordSerializer, responses={200: MessageAnswer})
     def post(self, request):
         serializer = ResetPasswordSerializer(data=request.data)
         if not serializer.is_valid():
@@ -164,7 +197,16 @@ class SocialAuthView(views.APIView):
     """
     permission_classes = [permissions.AllowAny]
 
-    @extend_schema(request=SocialAuthSerializer)
+    @extend_schema(
+        request=SocialAuthSerializer,
+        # Signed out: `tokens` and `user` (a login). Signed in: `message` and `user` (the
+        # social account is now linked to this profile).
+        responses={200: inline_serializer('SocialAnswer', {
+            'tokens': TokensAnswer(required=False),
+            'message': serializers.CharField(required=False),
+            'user': UserSummarySerializer(),
+        })},
+    )
     def post(self, request):
         serializer = SocialAuthSerializer(data=request.data)
         if not serializer.is_valid():
@@ -244,7 +286,7 @@ class LogoutView(views.APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(request=LogoutSerializer)
+    @extend_schema(request=LogoutSerializer, responses={200: MessageAnswer})
     def post(self, request):
         serializer = LogoutSerializer(data=request.data)
         if not serializer.is_valid():
@@ -267,7 +309,7 @@ class ResendVerificationView(views.APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'resend_verification'
 
-    @extend_schema(request=ResendVerificationSerializer)
+    @extend_schema(request=ResendVerificationSerializer, responses={200: MessageAnswer})
     def post(self, request):
         serializer = ResendVerificationSerializer(data=request.data)
         if not serializer.is_valid():
@@ -290,7 +332,7 @@ class ChangePasswordView(views.APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(request=ChangePasswordSerializer)
+    @extend_schema(request=ChangePasswordSerializer, responses={200: MessageAnswer})
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data)
         if not serializer.is_valid():

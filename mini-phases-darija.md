@@ -127,7 +127,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 7.5 | Remote control | `07fd256` | 5128 |
 | 7.6 | Bonuses plan | `ff1b28b` | 5128 |
 | 7.7 | Phase 7 check | `b22089b` | 5129 |
-| — | Check dyal ga3 l-phases (0 → 7) | «Check of all phases» (chof `git log`) | 5131 |
+| — | Check dyal ga3 l-phases (0 → 7) | `47f2a31` | 5131 |
+| — | Backend: l-docs dyal API (Swagger) | «BACKEND API docs: every answer» (chof `git log`) | 5131 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3379,6 +3380,18 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Backend: l-docs dyal API (Swagger)
+
+**Chno tlbti**: *"now check back-end if everything work and ready to push as completed project"*.
+
+**Chno l9it**: kolchi khddam (323 test PASS), walakin **l-docs dyal API** (Swagger f `http://localhost:8000/api/docs/`) kanu na9sin: **14 call** ma kaygoulouch chno kayjawbo (b7al Log in: ma kanch kaybyyen `tokens` w `user`), w Register kan kaygoul jawab ghalat. W `make test` kan kaytba3 **12 "Error"** dyal l-générateur dyal docs (walakin tests kanu PASS): evaluator y9der ytkhle3.
+
+**Chno tsl7**: kol call daba kaygoul chno kayjawb (b7al `{"message": ...}`, `{"error": ...}`, `{"tokens": ..., "user": ...}`). Ma tbddel ta jawab: ghir l-docs. 4 tests jdad (bach l-docs ytsawbo bla error, kol call fih jawab, w jawab dyal Log in w Register howa li f docs).
+
+**Kifach tchecki**: `make up`, 7el `http://localhost:8000/api/docs/`, 7el **POST /api/auth/login/**: daba katchouf *Responses* fihom `tokens` w `user`. W `make test` ma b9ach kaytba3 "Error".
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3504,7 +3517,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `07fd256` | 7.5 Remote control |
 | `ff1b28b` | 7.6 Bonuses plan |
 | `b22089b` | 7.7 Phase 7 check |
-| (had l-commit) | Check of all phases |
+| `47f2a31` | Check of all phases |
+| (had l-commit) | BACKEND API docs: every answer |
 
 ---
 

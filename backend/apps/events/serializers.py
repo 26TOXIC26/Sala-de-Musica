@@ -20,7 +20,7 @@ class EventTrackSerializer(serializers.ModelSerializer):
         The places that list tracks use `select_related('added_by')`, so this is no query per track."""
         return track.added_by.display_name if track.added_by_id else None
 
-    def get_my_vote(self, obj):
+    def get_my_vote(self, obj) -> int:
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             vote = TrackVote.objects.filter(event_track=obj, user=request.user).first()

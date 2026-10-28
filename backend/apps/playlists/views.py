@@ -1,10 +1,10 @@
-from rest_framework import viewsets, views, permissions, status
+from rest_framework import viewsets, views, permissions, status, serializers
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Max, Prefetch
 from django.contrib.auth import get_user_model
-from drf_spectacular.utils import extend_schema, OpenApiResponse
+from drf_spectacular.utils import extend_schema, inline_serializer, OpenApiResponse
 from .models import Playlist, PlaylistMember, PlaylistTrack
 from .serializers import (
     PlaylistSerializer, PlaylistTrackSerializer, PlaylistMemberSerializer,
@@ -15,6 +15,7 @@ from .services import (
     validate_playlist_access, reorder_playlist_track_atomic,
     broadcast_playlist_update, ConcurrentConflictError, playlists_visible_to
 )
+from core.api_docs import ErrorAnswer, MessageAnswer
 from core.permissions import OnlyCreatorChanges
 
 User = get_user_model()
@@ -28,6 +29,9 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     creator_delete_message = 'Only the playlist creator can delete this playlist.'
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            # The API docs are made without a user: an empty list tells them the type of `id`.
+            return Playlist.objects.none()
         playlists = playlists_visible_to(self.request.user)
         if self.action in ('list', 'retrieve', 'update', 'partial_update'):
             # These answers show the songs: they come all at once, with the name of who
@@ -49,7 +53,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         serializer.instance = self.get_queryset().get(pk=playlist.pk)
 
     @extend_schema(methods=['GET'], responses={200: PlaylistMemberSerializer(many=True)})
-    @extend_schema(methods=['POST'], request=InviteMemberSerializer, responses={200: OpenApiResponse(description='The person is in the playlist with that role.')})
+    @extend_schema(methods=['POST'], request=InviteMemberSerializer, responses={200: OpenApiResponse(MessageAnswer, description='The person is in the playlist with that role.')})
     @action(detail=True, methods=['get', 'post'])
     def members(self, request, pk=None):
         """
@@ -80,7 +84,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         return Response({'message': f'{target_user.display_name} added to playlist with role {member.role}.'})
 
     @extend_schema(methods=['PATCH'], request=ChangeRoleSerializer, responses={200: PlaylistMemberSerializer})
-    @extend_schema(methods=['DELETE'], responses={200: OpenApiResponse(description='The member is out of the playlist.')})
+    @extend_schema(methods=['DELETE'], responses={200: OpenApiResponse(MessageAnswer, description='The member is out of the playlist.')})
     @action(detail=True, methods=['patch', 'delete'], url_path=r'members/(?P<user_id>[0-9a-fA-F-]{36})', url_name='member')
     def member(self, request, pk=None, user_id=None):
         """
@@ -188,6 +192,7 @@ class RemoveTrackFromPlaylistView(views.APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(responses={200: MessageAnswer, 403: ErrorAnswer})
     def delete(self, request, playlist_id, track_id):
         playlist = get_object_or_404(Playlist, id=playlist_id)
         allowed, msg = validate_playlist_access(playlist, request.user, require_edit=True)
@@ -208,7 +213,23 @@ class ReorderTrackView(views.APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(request=ReorderTrackSerializer)
+    @extend_schema(
+        request=ReorderTrackSerializer,
+        responses={
+            200: inline_serializer('ReorderAnswer', {
+                'message': serializers.CharField(),
+                'new_version': serializers.IntegerField(),
+                'new_position': serializers.FloatField(),
+            }),
+            403: ErrorAnswer,
+            # Somebody else moved a song first: the app reads the playlist again.
+            409: inline_serializer('ReorderConflictAnswer', {
+                'error': serializers.CharField(),
+                'conflict': serializers.BooleanField(),
+                'current_server_version': serializers.IntegerField(),
+            }),
+        },
+    )
     def put(self, request, playlist_id):
         playlist = get_object_or_404(Playlist, id=playlist_id)
         allowed, msg = validate_playlist_access(playlist, request.user, require_edit=True)
