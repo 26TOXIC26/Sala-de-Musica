@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.9)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.10)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -116,7 +116,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.6 | States pass | `5388aaf` | 4957 |
 | 6.7 | BACKEND Logs show only my rows | `5edeed0` | 4957 |
 | 6.8 | BACKEND Safe defaults | `fe1f3da` | 4957 |
-| 6.9 | Load test and report | «6.9 Load test and report» (chof `git log`) | 4957 |
+| 6.9 | Load test and report | `f301c09` | 4957 |
+| 6.10 | CI | «6.10 CI» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3211,6 +3212,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.10: CI (GitHub Actions)
+
+**Chno bghina**: kol push y-testi l-backend w l-app b-rasso f GitHub (subject V.8).
+
+**Achno tzad**
+- `.github/workflows/ci.yml`: job dyal **backend** (Postgres + Redis, `manage.py check`, tests) w job dyal **mobile** (`dart format`, `flutter analyze`, `flutter test`).
+- **Ma-kayn 7ta secret f l-file**: Postgres f CI kay-dkhel bla password (trust), w `SECRET_KEY` kay-tsawb jdid f kol run.
+- **Tchecka 9bel push**: `actionlint` ma-l9a walo; job dyal backend dertha kima GitHub f container n9i (bla `.env`): **247 tests OK**. Job dyal mobile: format, analyze, tests kamlin OK f l-pc.
+- **Mazal**: l-check l-khder f GitHub → khass push (ghir mli tgouli).
+
+**Kifach tchecki**: mor push, GitHub → *Actions* → *CI*: joj jobs khodrin.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3325,7 +3340,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `5388aaf` | 6.6 States pass |
 | `5edeed0` | 6.7 BACKEND Logs show only my rows |
 | `fe1f3da` | 6.8 BACKEND Safe defaults |
-| (had l-commit) | 6.9 Load test and report |
+| `f301c09` | 6.9 Load test and report |
+| (had l-commit) | 6.10 CI |
 
 ---
 

@@ -1,0 +1,93 @@
+# The checks of every push and pull request (mini phase 6.10, subject V.8, gap C4):
+#   backend: the tests of Django with a real Postgres and Redis, like `make test`;
+#   mobile:  `dart format`, `flutter analyze` and `flutter test`, like `make mobile-test`.
+#
+# No secret is written here (the subject: credentials live only in .env): Postgres lets the
+# job in without a password (`trust`, only inside this throwaway job) and the SECRET_KEY of
+# Django is made new at each run.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: musicroom_db
+          POSTGRES_USER: musicroom_user
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U musicroom_user -d musicroom_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DEBUG: "False"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: musicroom_db
+      DB_USER: musicroom_user
+      # Not a password: Postgres lets this job in without one (trust); the backend only
+      # needs a value to start.
+      DB_PASSWORD: unused-postgres-trusts-this-job
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: A SECRET_KEY for this run only
+        run: echo "SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+      - name: Django checks
+        run: python manage.py check
+      - name: Tests
+        run: python manage.py test apps/authentication apps/users apps/music apps/events apps/playlists apps/audit_logs --noinput
+
+  mobile:
+    name: Flutter analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+          cache: true
+      - name: Install
+        run: flutter pub get
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Tests
+        run: flutter test
