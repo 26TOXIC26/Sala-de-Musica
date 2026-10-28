@@ -126,7 +126,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 7.4 | Devices page live | `4a93a94` | 5067 |
 | 7.5 | Remote control | `07fd256` | 5128 |
 | 7.6 | Bonuses plan | `ff1b28b` | 5128 |
-| 7.7 | Phase 7 check | «7.7 Phase 7 check» (chof `git log`) | 5129 |
+| 7.7 | Phase 7 check | `b22089b` | 5129 |
+| — | Check dyal ga3 l-phases (0 → 7) | «Check of all phases» (chof `git log`) | 5131 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3359,6 +3360,25 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Check dyal ga3 l-phases (mor Phase 7)
+
+**Chno tlbti**: *"check all big phases one by one is everything is clear and work"*. Checkit kol phase mn 0 l 7, wa7da b wa7da, b 3 toro9:
+- **L-docs**: kol mini phase 3ndha l-box dyalha, n-note f `plan.md`, section b Darija w commit. Kolchi wade7, ghir **2.5** (Google) li mazal katsnna client ID dyalek.
+- **L-tests**: 5131 test dyal l-app (2 jdad) w 319 dyal backend, kolhom PASS; `dart format` w `flutter analyze` n9iyin.
+- **L-checks l-7a9i9iyin** f Chrome m3a backend l-7a9i9i: Phase 0 → 52/52, Phase 1 → 19/19, Phase 2 → 40/40, Phase 3 → 30/30, Phase 4 → 32/32, Phase 5 → 30/30, Phase 6 → 32/32, 44/44 w 28/29, Phase 7 → 23/23, 21/21, 24/24, 7/7.
+
+**L9ina w sl7na f l-app**: l-**banners** (49 blasa: *Wrong email or password.*, *Too many tries*, kol *Try again*...) ma kanouch kaytgalou l **screen reader** mli kayban (f web, b la9al). L-message kan f node ta7t l-banner, w Flutter kaygoul *live region* ghir b **label dyalha hiya** (f web ma kay9ra walou akhor). Daba l-message howa l-label dyal l-banner; l-icon w l-text li ta7tou mkhbbyin 3la screen reader (bach ytgal mra wa7da); l-lien b9a bouton bo7dou. 2 tests jdad, w test l-9dim wella kaychecki l-label dyal l-banner rasso.
+
+**L-checks l-9dam** (f scratch, machi f repo) tbddlou fin phases mn ba3d bddlou chi 7aja b niya (login 9bel tabs, Home tbna, viewer ma 3ndouch 3 nu9at, pill wa7da f l-app kamla...). Ma tbddel ta 7aja f l-app 3la 9bel-hom.
+
+**N9a**: kol check kat7ayed chno sawbat (users, devices, rooms, playlists, logs, emails). Data dyalek ba9ya kima kant (room w playlist dyal seed, playlist *name* dyal Alice, jouj votes dyalha, s7oubiya Alice–Bob).
+
+**Mazal khass 9rar dyalek**: **2.5** (Google client ID), **1 px dyal titres** (title dyal *Can't reach the server* 1–2 px lfo9 3la Figma; page ma tbddlatch mn 6.5), D4, C8, D5.
+
+**Kifach tchecki b rassek**: dir **TalkBack** (Android) wla screen reader f Chrome, dkhel password ghalat f Log in: daba kaytgal lik *Wrong email or password.* mli kayban l-banner.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3483,7 +3503,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `4a93a94` | 7.4 Devices page live |
 | `07fd256` | 7.5 Remote control |
 | `ff1b28b` | 7.6 Bonuses plan |
-| (had l-commit) | 7.7 Phase 7 check |
+| `b22089b` | 7.7 Phase 7 check |
+| (had l-commit) | Check of all phases |
 
 ---
 

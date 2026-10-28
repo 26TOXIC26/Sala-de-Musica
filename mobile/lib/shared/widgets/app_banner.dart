@@ -101,10 +101,14 @@ class AppBanner extends StatelessWidget {
     final hasLink = linkLabel != null && onLinkPressed != null;
 
     return Semantics(
-      // A screen reader says the message when the banner appears.
+      // A screen reader says the message when the banner appears. Flutter says a
+      // live region by its own label (on the web it says nothing else), so the
+      // message is the label of the banner itself; the icon and the text under it
+      // are hidden from the screen reader. The link stays a button of its own (a
+      // button always makes its own node).
       container: true,
       liveRegion: true,
-      explicitChildNodes: true,
+      label: message,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: look.background,
@@ -117,9 +121,14 @@ class AppBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Figma: 18 pixels, the stroke has the color of the kind.
-              SvgPicture.asset(
-                look.icon,
-                colorFilter: ColorFilter.mode(look.iconColor, BlendMode.srcIn),
+              ExcludeSemantics(
+                child: SvgPicture.asset(
+                  look.icon,
+                  colorFilter: ColorFilter.mode(
+                    look.iconColor,
+                    BlendMode.srcIn,
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -128,10 +137,13 @@ class AppBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Figma: Body/12/Regular — 18.
-                    Text(
-                      message,
-                      style: AppText.body12.copyWith(color: look.textColor),
+                    // Figma: Body/12/Regular — 18. The banner already
+                    // says it (its label).
+                    ExcludeSemantics(
+                      child: Text(
+                        message,
+                        style: AppText.body12.copyWith(color: look.textColor),
+                      ),
                     ),
                     if (hasLink) ...[
                       const SizedBox(height: 6),

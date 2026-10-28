@@ -1489,6 +1489,49 @@ section 5.11), the backend `apps/devices` (7.2), the devices page (7.3 look, 7.4
 obeys, *Shared with me*). The three services of the subject work. The bonuses are planned, not built (7.6, section 9.1). Open:
 **2.5** (link Google in the app, the last mandatory line; it needs your Google client ID), then the bonuses that you choose.
 
+**Check of all phases (2026-10-28, after Phase 7).** You asked to check every big phase again, one by one. On the last code, each
+phase was checked three ways: **its docs** (each mini phase has its box, its note, its Darija section and its commit: all clear,
+except 2.5, which waits for your Google client ID), **its tests** (5131 app tests, 319 backend tests; `dart format` and
+`flutter analyze` clean), and **its real check** in Chrome against the real backend, one check after the other, each with fresh
+browser profiles; whatever a check made is deleted after it (users, devices, rooms, playlists, log rows, emails):
+
+| Phase | The real check | Result |
+|---|---|---|
+| 0 | `phase0_now.py`: the router and the 4 tabs, Back, the style guide against Figma, the server address, *Test connection* and the 3 headers (the backend stopped and started), the release build | 52/52 |
+| 1 | `check121.py`: register, the code of the email, a reload, log in, a wrong password, forgot and reset, too many tries, Google (dev token) | 19/19 |
+| 2 | `check217.py`: a friends-only text is read only after the other person accepts | 40/40 |
+| 3 | `check307.py`: search *Daft Punk*, play, one sound on every tab, Now Playing | 30/30 |
+| 4 | `check416.py`: the live room in two windows, the votes, the backend stopped and started | 32/32 |
+| 5 | `check518.py`: two editors drag at the same moment (5 rounds), then a viewer | 30/30 |
+| 6 | `check612.py` (the subject, line by line) 32/32; `check606.py` (loading, empty and error of every list) 44/44; `check605.py` (*Can't reach the server*, the pill) 28/29 | the one miss is the open decision of the 1 px of the titles (below) |
+| 7 | `check702.py` 23/23, `check704.py` 21/21, `check705.py` 24/24, `check707.py` 7/7 | all |
+
+**Found and fixed in the app: the banners were never said by a screen reader.** `AppBanner` (49 places: *Wrong email or
+password.*, *Too many tries. Wait a minute.*, every *Try again*) is a live region, so a screen reader should say its message when
+it appears. But its message was in a node under it, and Flutter says a live region by **its own label** (on the web nothing else is
+read, so there the banners appeared in silence; this was checked in the code of Flutter web). The message is now the label of the banner itself; the icon and the text under it
+are hidden from the screen reader (the message is said once, and no empty *image*); the link stays a button of its own. The old
+test only checked that the message was somewhere: it now checks the label of the banner itself, and 2 new tests check that nothing
+else is in it and that the link is a button (a screen reader's tap works). 4 hand-made breaks: 3 caught; the 4th
+(`explicitChildNodes`) changed nothing any more, so the line left the code. In the real Chrome, *Too many tries* is now one node.
+
+**Found in the check scripts, not in the app.** The old checks are kept in the scratch folder; they were brought up to date where
+later phases changed things on purpose: since Phase 1 the tabs need a login (the Phase 0 check logs in first); Home is built since
+Phase 6; a viewer's songs have no three dots and no handle (5.10); the *Reconnecting…* pill is one layer over the whole app (6.5);
+Settings is put over *Can't reach the server* (`push`), so the address of the browser does not change; the tabs stay alive behind
+each other, so on Home the open editor keeps its pill until the tab *Playlists* closes it (as the note of 6.5 says); *Rooms
+Hosted* counts the user's own private room too (the backend gives it to its creator); the crates of Profile and the profile are
+asked at the same time (the check now holds only the answer of the playlists to see the spinner). Some helpers had been lost when
+the scratch tools were rebuilt in 4.11 (the mouse wheel and the drag, the value of a slider, the words of a field), and the
+pictures of Figma were downloaded again. Two checks did not delete everything they made (the log rows of the older checks, the
+emails of `check612`): the runner now deletes every log row written during a check, `check612` deletes its emails, and what was
+left was deleted. Your data is as it was: the seed room and playlist, Alice's playlist *name*, Alice's two votes, the friendship
+of Alice and Bob.
+
+**Still open (your decisions):** **2.5** (your Google client ID); **the 1 px of the titles** (against today's export of Figma, the
+title of *Can't reach the server* is 1 to 2 px higher; moved 1 px it matches like in 6.5; the page did not change since 6.5);
+D4, C8, D5 (part 7).
+
 ---
 
 ## 9. Subject checklist

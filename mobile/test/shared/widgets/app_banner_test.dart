@@ -2,6 +2,7 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -289,11 +290,71 @@ void main() {
         ),
       );
 
+      // Flutter says a live region by its own label: the message must be the
+      // label of the banner itself, not of a node under it.
       expect(
         tester.getSemantics(find.byType(AppBanner)),
-        isSemantics(isLiveRegion: true),
+        isSemantics(isLiveRegion: true, label: 'Wrong email or password.'),
       );
       expect(find.bySemanticsLabel('Wrong email or password.'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a screen reader finds nothing else in it: the message once, '
+        'no picture', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _page(
+          const AppBanner(
+            kind: AppBannerKind.error,
+            message: 'Too many tries. Wait a minute.',
+          ),
+        ),
+      );
+
+      final under = <SemanticsNode>[];
+      tester.getSemantics(find.byType(AppBanner)).visitChildren((node) {
+        under.add(node);
+        return true;
+      });
+      expect(under, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('with a link: the banner says the message, the link is a '
+        'button of its own', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await tester.pumpWidget(
+        _page(
+          AppBanner(
+            kind: AppBannerKind.error,
+            message: 'Could not load the rooms.',
+            linkLabel: 'Try again',
+            onLinkPressed: () => taps++,
+          ),
+        ),
+      );
+
+      final banner = tester.getSemantics(find.byType(AppBanner));
+      expect(
+        banner,
+        isSemantics(isLiveRegion: true, label: 'Could not load the rooms.'),
+      );
+      final under = <SemanticsNode>[];
+      banner.visitChildren((node) {
+        under.add(node);
+        return true;
+      });
+      expect(under, hasLength(1));
+      expect(
+        under.single,
+        isSemantics(isButton: true, label: 'Try again', hasTapAction: true),
+      );
+
+      // A screen reader's double tap reaches the link.
+      tester.semantics.tap(find.semantics.byLabel('Try again'));
+      expect(taps, 1);
       handle.dispose();
     });
   });

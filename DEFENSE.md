@@ -112,7 +112,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **The first version of the backend** came in the first commit (2026-10-16, by elmahdidiab).
   *(team: how it was written, and with which tools.)*
 - **The design** is the Figma file. *(team: who made it, and how.)*
-- **From 2026-10-19 on, 116 of the 118 commits were made with Claude Code** (an AI coding assistant;
+- **From 2026-10-19 on, 117 of the 119 commits were made with Claude Code** (an AI coding assistant;
   each of these commits says `Co-Authored-By: Claude`). It wrote, from the plan and the Figma file:
   `plan.md` and `mini-phases-darija.md`, **the whole Flutter app** (`mobile/`: the code and its tests),
   the changes of the backend after the first version (the gap fixes, their tests), the CI, the load
