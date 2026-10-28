@@ -42,3 +42,6 @@ mobile/build/
 *.jks
 *.keystore
 key.properties
+
+# The results of the load test (6.9): they hold access tokens while it runs.
+backend/benchmarks/results/

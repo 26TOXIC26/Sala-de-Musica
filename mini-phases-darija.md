@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.8)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.9)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -115,7 +115,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.5 | Cant reach the server and the Reconnecting pill | `e38f771` | 4957 |
 | 6.6 | States pass | `5388aaf` | 4957 |
 | 6.7 | BACKEND Logs show only my rows | `5edeed0` | 4957 |
-| 6.8 | BACKEND Safe defaults | «6.8 BACKEND Safe defaults» (chof `git log`) | 4957 |
+| 6.8 | BACKEND Safe defaults | `fe1f3da` | 4957 |
+| 6.9 | Load test and report | «6.9 Load test and report» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3194,6 +3195,22 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.9: Load test w report
+
+**Chno bghina**: n9isso ch7al mn wa7ed y9der ykhdem b l-app f nafs l-wa9t (subject V.7), w nktbo l-machine.
+
+**Achno tzad**
+- `backend/benchmarks/REPORT.md`: l-machine (i5-13500H, 16 threads, 15 GB RAM, laptop), kifach t9as, l-natija, w 3lach.
+- `python manage.py loadtest_data` (users, room, playlist, tokens) w `--clean` (kay-ms7 ghir data dyal test).
+- `load_test_k6.js` jdid (vote + editor), `run_load_test.sh` (kolchi b commande wa7da), `summarize.py` (tableau).
+- **Natija**: daba **10 users mchghoulin bzaf** f nafs l-wa9t (≈ 100–200 nas 3adiyin). L-mochkil: process wa7ed kay-khdem kolchi, w Postgres kay-salo lih connections (100). Experiment b 8 workers (uvicorn): **50 users** (≈ 500–1000 nas).
+- **9rar D5 dyalk**: nbeddlo server (uvicorn workers) w nzido pool dyal connections?
+- **Tests**: 3 backend jdad. Kssra b yeddi: 5, kamlin tchdo. Ma-b9at 7ta data dyal test.
+
+**Kifach tchecki**: `make up`, w `backend/benchmarks/run_load_test.sh 10 50`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3307,7 +3324,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `e38f771` | 6.5 Cant reach the server and the Reconnecting pill |
 | `5388aaf` | 6.6 States pass |
 | `5edeed0` | 6.7 BACKEND Logs show only my rows |
-| (had l-commit) | 6.8 BACKEND Safe defaults |
+| `fe1f3da` | 6.8 BACKEND Safe defaults |
+| (had l-commit) | 6.9 Load test and report |
 
 ---
 
