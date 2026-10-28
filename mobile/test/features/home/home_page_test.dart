@@ -1,11 +1,16 @@
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/core/clock/clock.dart';
 import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/beacon_card.dart';
+import 'package:app/features/home/community_queue_card.dart';
+import 'package:app/features/home/home_event_card.dart';
 import 'package:app/features/home/home_greeting.dart';
 import 'package:app/features/home/home_page.dart';
+import 'package:app/features/home/home_section_heading.dart';
 import 'package:app/features/home/quick_actions.dart';
+import 'package:app/features/home/taste_row.dart';
 import 'package:app/features/playlists/new_playlist_sheet.dart';
 import 'package:app/features/playlists/playlist_editor_page.dart';
 import 'package:app/shared/widgets/app_header.dart';
@@ -15,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/events_card_helpers.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
@@ -29,8 +35,9 @@ Future<(FakeAuthBackend, GoRouter)> _open(
   WidgetTester tester, {
   FakeAuthBackend? backend,
   DateTime? now,
+  Size size = const Size(390, 844),
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final fake = backend ?? FakeAuthBackend();
@@ -96,7 +103,7 @@ void main() {
           ),
         );
         // The 68 of the bar of the tabs (the page is under it), and 24 more at the end.
-        expect(scroll.padding, const EdgeInsets.fromLTRB(20, 16, 20, 68 + 24));
+        expect(scroll.padding, const EdgeInsets.only(top: 16, bottom: 68 + 24));
       },
     );
 
@@ -291,6 +298,201 @@ void main() {
         expect(find.byType(NewPlaylistSheet), findsNothing);
         expect(find.byType(HomePage), findsOneWidget);
         expect(backend.createdPlaylists, isEmpty);
+      },
+    );
+  });
+
+  group('the lists (6.2)', () {
+    const tall = Size(390, 1400);
+
+    Finder heading(String title) => find.ancestor(
+      of: find.text(title),
+      matching: find.byType(HomeSectionHeading),
+    );
+
+    testWidgets(
+      'Community Queue In Play: the heading 20 under the buttons, its card 4 under it',
+      (tester) async {
+        await _open(tester, size: tall);
+
+        expect(
+          tester.getRect(heading('Community Queue In Play')),
+          const Rect.fromLTWH(20, 344, 350, 24),
+        );
+        expect(
+          tester.getRect(find.byType(CommunityQueueCard)),
+          const Rect.fromLTWH(20, 372, 350, 136),
+        );
+      },
+    );
+
+    testWidgets(
+      'Curated Active Events: 24 under the card, the cards 8 under it and 8 apart',
+      (tester) async {
+        await _open(tester, size: tall);
+
+        expect(
+          tester.getRect(heading('Curated Active Events')),
+          const Rect.fromLTWH(20, 532, 350, 42),
+        );
+        final cards = find.byType(HomeEventCard);
+        expect(cards, findsNWidgets(2));
+        expect(
+          tester.getRect(cards.at(0)),
+          const Rect.fromLTWH(20, 582, 350, 169),
+        );
+        expect(
+          tester.getRect(cards.at(1)),
+          const Rect.fromLTWH(20, 759, 350, 152),
+        );
+      },
+    );
+
+    testWidgets(
+      'Based on Your Taste: 24 under the cards, the row 8 under it, from edge to edge',
+      (tester) async {
+        await _open(tester, size: tall);
+
+        expect(
+          tester.getRect(heading('Based on Your Taste')),
+          const Rect.fromLTWH(20, 935, 350, 42),
+        );
+        expect(
+          tester.getRect(find.byType(TasteRow)),
+          const Rect.fromLTWH(0, 985, 390, 214),
+        );
+        expect(iconNamed('sparkles_22.svg'), findsOneWidget);
+        expectSize(tester, iconNamed('sparkles_22.svg'), 22, 22);
+        expect(tester.getRect(iconNamed('sparkles_22.svg')).right, 370);
+        expect(
+          iconColor(tester, 'sparkles_22.svg'),
+          const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+        );
+      },
+    );
+
+    testWidgets('the sample words until 6.3', (tester) async {
+      await _open(tester, size: tall);
+
+      expect(find.text('Room: Midnight Grooves'), findsOneWidget);
+      expect(find.text('Borderline'), findsOneWidget);
+      expect(find.text('Lo-Fi Loft Sanctuary'), findsOneWidget);
+      expect(find.text('Golden Hour Vinyl Club'), findsOneWidget);
+      expect(find.text('INVITE-ONLY'), findsOneWidget);
+      expect(find.text('in 15m'), findsOneWidget);
+      expect(find.text('Warm Neo-Soul'), findsOneWidget);
+      expect(find.text('Deep House Haven'), findsOneWidget);
+      expect(
+        find.text('Community crates woven for your rotation'),
+        findsOneWidget,
+      );
+      expect(find.text('Live social rooms in your network'), findsOneWidget);
+    });
+
+    testWidgets('the sample cards until 6.3 have the words of Figma', (
+      tester,
+    ) async {
+      await _open(tester, size: tall);
+
+      final queue = tester.widget<CommunityQueueCard>(
+        find.byType(CommunityQueueCard),
+      );
+      expect(
+        (queue.roomName, queue.title, queue.artist, queue.score),
+        ('Midnight Grooves', 'Borderline', 'Tame Impala · The Slow Rush', 28),
+      );
+      expect(iconNamed('queue_music_13.svg'), findsOneWidget);
+      final live = tester.widget<HomeLink>(
+        find.ancestor(
+          of: find.text('Live Room'),
+          matching: find.byType(HomeLink),
+        ),
+      );
+      expect((live.strong, live.chevron), (true, false));
+      final explore = tester.widget<HomeLink>(
+        find.ancestor(
+          of: find.text('Explore all'),
+          matching: find.byType(HomeLink),
+        ),
+      );
+      expect((explore.strong, explore.chevron), (false, true));
+      final events = tester
+          .widgetList<HomeEventCard>(find.byType(HomeEventCard))
+          .toList();
+      expect(
+        [
+          for (final e in events)
+            (
+              e.title,
+              e.subtitle,
+              e.isLive,
+              e.timeText,
+              e.isPublic,
+              e.nowPlaying,
+              e.hostName,
+            ),
+        ],
+        [
+          (
+            'Lo-Fi Loft Sanctuary',
+            'Brooklyn Soundspace',
+            true,
+            'Live',
+            true,
+            'Melancholy Hill · Gorillaz',
+            'Julian K.',
+          ),
+          (
+            'Golden Hour Vinyl Club',
+            'Session by Soho Acoustics',
+            false,
+            'in 15m',
+            false,
+            null,
+            'Elena Rostova',
+          ),
+        ],
+      );
+      final picks = tester.widget<TasteRow>(find.byType(TasteRow)).picks;
+      expect(
+        [for (final p in picks) (p.title, p.subtitle, p.tracksCount)],
+        [
+          ('Warm Neo-Soul', 'Cleo Sol, Joy Oladokun', 18),
+          ('Deep House Haven', 'Fred again.., Bonobo', 24),
+          ('Tokyo Jazz Fusion', 'Casiopea, Masayoshi Takanaka', 15),
+        ],
+      );
+    });
+
+    for (final (label, finder) in [
+      ('Live Room', () => find.text('Live Room')),
+      ('Explore all', () => find.text('Explore all')),
+      ('Tune In', () => find.text('Tune In').first),
+    ]) {
+      testWidgets('$label opens the Events tab', (tester) async {
+        await _open(tester, size: tall);
+
+        await tester.tap(finder());
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EventsPage), findsOneWidget);
+      });
+    }
+
+    testWidgets(
+      'on a phone the page scrolls down to the row, and 24 stay under it above the bar',
+      (tester) async {
+        await _open(tester);
+
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -3000),
+        );
+        await tester.pumpAndSettle();
+
+        final row = tester.getRect(find.byType(TasteRow));
+        // The bar of the tabs is 68 high at the bottom of the screen of 844.
+        expect(row.bottom, 844 - 68 - 24);
       },
     );
   });

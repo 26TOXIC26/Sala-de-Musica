@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -108,7 +108,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.16 | Invite friends (playlist) | `782dae8` | 4698 |
 | 5.17 | [BACKEND] Only the creator edits (G1) | `96f424b` | 4698 |
 | 5.18 | Phase 5 check | `eb8d20a` | 4698 |
-| 6.1 | Home look top | «6.1 Home look top» (chof `git log`) | 4762 |
+| 6.1 | Home look top | `93fed10` | 4762 |
+| 6.2 | Home look lists | «6.2 Home look lists» (chof `git log`) | 4822 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3087,6 +3088,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.2: Home, l-look dyal l-lists
+
+**Chno bghina**: ta7t les 3 buttons l-baqi dyal Figma `1:779`: l-card *Community Queue In Play* (l-ghniya li lowla f room live w l-votes dyalha), *Curated Active Events* (joj cards dyal rooms) w *Based on Your Taste* (playlists f row kay-scrolli l-jnb). Kolchi sample words 7ta l **6.3**.
+
+**Achno tzad**
+- **Widgets jdad**: `HomeSectionHeading` w `HomeLink` (*Live Room*, *Explore all*), `CommunityQueueCard`, `HomeEventCard` (Live wla *in 15m*, PUBLIC wla INVITE-ONLY, l-ghniya li kat-tsme3, *Hosted by*, *Tune In*), `TasteRow` w `TasteCard` (tswira, *18 Tracks*, play).
+- **Ma-rssmnach** li ma-kayn-ch f l-backend: wjouh li kay-votiw, *+25 voting*, *Up next*, 3adad li kay-sm3o, *RSVP*.
+- **Li l9ina f Chrome**: l-title dyal l-event kan mzyer (tracking -0.45 li ma-kayn-ch f Figma) → tsl7; w **l-row ma-kanch kay-tjer b l-mouse** f l-browser → daba kay-tjer (test jdid). L-break run: 45 mn 321: 36 tests jdad w 9 stour mayta t7ydo.
+- **Tests**: **4822** (60 jdad). **Kssra**: 311, kamlin tfshlo. **Chrome 7a9i9i**: 28 mn 28.
+
+**Kifach tchecki**: login → Home → nzel l-te7t: chouf l-queue card, joj events w l-row dyal playlists; jerro b l-mouse.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3193,7 +3208,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `782dae8` | 5.16 Invite friends (playlist) |
 | `96f424b` | 5.17 [BACKEND] Only the creator edits (G1) |
 | `eb8d20a` | 5.18 Phase 5 check |
-| (had l-commit) | 6.1 Home look top |
+| `93fed10` | 6.1 Home look top |
+| (had l-commit) | 6.2 Home look lists |
 
 ---
 
