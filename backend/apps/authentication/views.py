@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import extend_schema, inline_serializer, OpenApiParameter
+from django.db import transaction
 from django.utils import timezone
 from .models import User, EmailVerificationToken, PasswordResetToken, SocialAccount
 from .serializers import (
@@ -16,6 +17,10 @@ from .services import (
     verify_google_token, verify_facebook_token
 )
 from core.api_docs import ErrorAnswer, MessageAnswer, TokensAnswer
+
+# When the mail server cannot be reached (it is off, or it does not answer in EMAIL_TIMEOUT
+# seconds), sending raises an OSError (the errors of smtplib are OSErrors too): gap G17.
+MAIL_DOWN = 'The email could not be sent. Try again in a moment.'
 
 # The answers that the views below write by hand, for the API docs (Swagger) only.
 LOGIN_ANSWER = inline_serializer('LoginAnswer', {
@@ -43,16 +48,25 @@ class RegisterView(views.APIView):
 
     @extend_schema(
         request=RegisterSerializer,
-        responses={201: inline_serializer('RegisterAnswer', {
-            'message': serializers.CharField(),
-            'user': UserSummarySerializer(),
-        })},
+        responses={
+            201: inline_serializer('RegisterAnswer', {
+                'message': serializers.CharField(),
+                'user': UserSummarySerializer(),
+            }),
+            503: ErrorAnswer,
+        },
     )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
-            user = serializer.save()
-            send_verification_email(user)
+            try:
+                # The account and its email go together (gap G17): when the email cannot be sent,
+                # the account is not kept, so the next try is not told that it already exists.
+                with transaction.atomic():
+                    user = serializer.save()
+                    send_verification_email(user)
+            except OSError:
+                return Response({'error': MAIL_DOWN}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
             return Response({
                 'message': 'Registration successful. A verification email has been sent.',
                 'user': UserSummarySerializer(user).data
@@ -149,14 +163,18 @@ class ForgotPasswordView(views.APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'forgot_password'
 
-    @extend_schema(request=ForgotPasswordSerializer, responses={200: MessageAnswer})
+    @extend_schema(request=ForgotPasswordSerializer, responses={200: MessageAnswer, 503: ErrorAnswer})
     def post(self, request):
         serializer = ForgotPasswordSerializer(data=request.data)
         if serializer.is_valid():
             email = serializer.validated_data['email']
             user = User.objects.find_by_email(email)
             if user:
-                send_password_reset_email(user)
+                try:
+                    with transaction.atomic():
+                        send_password_reset_email(user)
+                except OSError:
+                    return Response({'error': MAIL_DOWN}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
             # Always return 200 to prevent user enumeration
             return Response({'message': 'If that email exists, a password reset link has been sent.'})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -308,7 +326,7 @@ class ResendVerificationView(views.APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'resend_verification'
 
-    @extend_schema(request=ResendVerificationSerializer, responses={200: MessageAnswer})
+    @extend_schema(request=ResendVerificationSerializer, responses={200: MessageAnswer, 503: ErrorAnswer})
     def post(self, request):
         serializer = ResendVerificationSerializer(data=request.data)
         if not serializer.is_valid():
@@ -317,8 +335,13 @@ class ResendVerificationView(views.APIView):
         email = serializer.validated_data['email']
         user = User.objects.find_by_email(email)
         if user and not user.is_email_verified:
-            EmailVerificationToken.objects.filter(user=user).delete()
-            send_verification_email(user)
+            try:
+                # The old link is kept when the new email cannot be sent.
+                with transaction.atomic():
+                    EmailVerificationToken.objects.filter(user=user).delete()
+                    send_verification_email(user)
+            except OSError:
+                return Response({'error': MAIL_DOWN}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
         return Response({
             'message': 'If an unverified account exists with that email, a verification link has been sent.'

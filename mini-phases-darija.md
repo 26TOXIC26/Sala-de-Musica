@@ -3422,6 +3422,19 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 
 ---
 
+## Backend G17: Register mli serveur dyal email ta7
+
+**Chno kan**: ila kan serveur dyal email (Mailhog) **ta7**, Register kan kayjawb **500** walakin l-compte kan kaytsjel. Mn ba3d, l-mra jaya kan kaygoul lik *email déjà kayn*. Forgot password w Resend kanu kayjawbo 500 tahoma.
+
+**Chno tsl7**:
+- Register kaysawb l-compte w kaysift email **f nfs l-we9t** (transaction): ila email ma tsiftch, **ma kaytsjel walou** w kayjawb **503** *The email could not be sent. Try again in a moment.*
+- Forgot password w Resend kayjawbo nfs 503 (machi 500), w Resend kaykhlli l-lien l-9dim.
+- Serveur dyal email 3ndo **10 secondes** bach yjawb (9bel ma kanch 3ndo limite).
+
+**Kifach tchecki**: `docker stop musicroom_mailhog`, dir Register f l-app → message *The email could not be sent...*. `docker start musicroom_mailhog`, 3awed b nfs email → kaykhdem.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3550,7 +3563,8 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 | `47f2a31` | Check of all phases |
 | `9e902ad` | BACKEND API docs: every answer |
 | `27c20cd` | BACKEND G21 One friend request between two people |
-| (had l-commit) | BACKEND G18 Emails whatever the capitals |
+| `f63b10f` | BACKEND G18 Emails whatever the capitals |
+| (had l-commit) | BACKEND G17 Register when the mail server is off |
 
 ---
 
@@ -3576,7 +3590,8 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 | — | Backend G21: demande dyal s7oubiya mra wa7da | `27c20cd` | 5131 |
-| — | Backend G18: email b l7oruf sghar | «BACKEND G18 Emails whatever the capitals» (chof `git log`) | 5131 |
+| — | Backend G18: email b l7oruf sghar | `f63b10f` | 5131 |
+| — | Backend G17: Register mli serveur dyal email ta7 | «BACKEND G17 Register when the mail server is off» (chof `git log`) | 5131 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
