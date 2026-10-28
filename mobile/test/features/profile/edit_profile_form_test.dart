@@ -607,6 +607,26 @@ void main() {
       );
     });
 
+    testWidgets('a user who has 20 genres has no Suggestions (the backend '
+        'refuses more, gap G20)', (tester) async {
+      await _open(
+        tester,
+        profile: _profile(genres: [for (var n = 0; n < 20; n++) 'Genre $n']),
+      );
+
+      expect(find.text('Suggestions'), findsNothing);
+      expect(find.widgetWithText(StatusPill, 'House'), findsNothing);
+    });
+
+    testWidgets('19 genres: the Suggestions are still there', (tester) async {
+      await _open(
+        tester,
+        profile: _profile(genres: [for (var n = 0; n < 19; n++) 'Genre $n']),
+      );
+
+      expect(find.text('Suggestions'), findsOneWidget);
+    });
+
     testWidgets('a user who has all the suggestions has no Suggestions', (
       tester,
     ) async {

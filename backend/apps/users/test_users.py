@@ -201,3 +201,53 @@ class UsersAndFriendshipTests(TestCase):
         self.assertEqual(again.data, ['A friend request already exists.'])
         self.assertEqual(changed_mind.status_code, status.HTTP_201_CREATED)
         self.assertEqual(changed_mind.data['status'], 'PENDING')
+
+
+class ProfileLimitsTests(TestCase):
+    """`PATCH users/me/` keeps a profile within limits (gap G20): before, it took genres of any kind and
+    number, a picture address of any scheme and texts of any length."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='maya@42.fr', password='Password123!', display_name='Maya',
+                                             is_email_verified=True)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+
+    def change(self, **fields):
+        return self.client.patch('/api/users/me/', fields, format='json')
+
+    def test_up_to_20_genres_of_up_to_30_letters(self):
+        genres = [f'Genre {n:02d}'.ljust(30, 'x') for n in range(20)]
+
+        res = self.change(music_preferences=genres)
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['music_preferences'], genres)
+
+    def test_genres_that_are_too_many_too_long_or_not_a_list_of_names_are_refused(self):
+        for wrong in ([f'Genre {n}' for n in range(21)], ['x' * 31], ['Jazz', ''], 'Jazz', {'a': 'Jazz'},
+                      [['Jazz']], None):
+            res = self.change(music_preferences=wrong)
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, wrong)
+            self.assertIn('music_preferences', res.data, wrong)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.music_preferences, [])
+
+    def test_the_picture_is_a_web_address(self):
+        self.assertEqual(self.change(avatar_url='https://example.com/me.jpg').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.change(avatar_url='http://example.com/me.jpg').status_code, status.HTTP_200_OK)
+        for wrong in ('ftp://example.com/me.jpg', 'javascript:alert(1)', 'example.com/me.jpg'):
+            res = self.change(avatar_url=wrong)
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, wrong)
+            self.assertIn('avatar_url', res.data, wrong)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.avatar_url, 'http://example.com/me.jpg')
+
+    def test_the_texts_have_a_maximum(self):
+        for field, most in (('public_bio', 300), ('friends_only_bio', 1000), ('private_notes', 1000)):
+            self.assertEqual(self.change(**{field: 'a' * most}).status_code, status.HTTP_200_OK, field)
+            res = self.change(**{field: 'b' * (most + 1)})
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, field)
+            self.assertIn(field, res.data, field)
+            self.user.refresh_from_db()
+            self.assertEqual(getattr(self.user, field), 'a' * most, field)

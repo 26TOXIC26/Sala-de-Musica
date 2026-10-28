@@ -55,8 +55,8 @@ const int maxAvatarLinkLength = 200;
 /// If it is written, it must be a web address: `http://` or `https://` and a
 /// host, with no space inside.
 ///
-/// The backend also accepts `ftp://...`, but a picture of a phone needs a web
-/// address, so the app is a little stricter. Spaces around do not count.
+/// The backend has the same rule (gap G20: it accepted `ftp://...` before).
+/// Spaces around do not count.
 String? avatarLinkError(String text) {
   final link = text.trim();
   if (link.isEmpty) {
@@ -80,6 +80,9 @@ String? avatarLinkError(String text) {
 /// A genre name has at most this many characters (the chip must stay small).
 const int maxGenreNameLength = 30;
 
+/// A user has at most this many genres: the backend refuses more (gap G20).
+const int maxGenres = 20;
+
 /// The name of a new genre (the sheet *Add genre*): it must be written, it must
 /// be short, and the user must not have it yet ([existing] are the genres that
 /// the user has; the case does not matter).
@@ -94,6 +97,9 @@ String? genreNameError(String text, List<String> existing) {
   final lower = name.toLowerCase();
   if (existing.any((genre) => genre.toLowerCase() == lower)) {
     return 'You already have this genre.';
+  }
+  if (existing.length >= maxGenres) {
+    return 'You can have $maxGenres genres at most.';
   }
   return null;
 }

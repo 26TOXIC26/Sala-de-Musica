@@ -135,6 +135,16 @@ void main() {
       expect(maxGenreNameLength, 30);
     });
 
+    test('20 genres at most: the backend refuses more (gap G20)', () {
+      final nineteen = [for (var n = 0; n < 19; n++) 'Genre $n'];
+      expect(genreNameError('Jazz', nineteen), isNull);
+      expect(
+        genreNameError('Jazz', [...nineteen, 'Soul']),
+        'You can have 20 genres at most.',
+      );
+      expect(maxGenres, 20);
+    });
+
     test('a genre that the user has is a problem, whatever the case and the '
         'spaces', () {
       const have = ['Soul', 'Neo-Psychedelia'];

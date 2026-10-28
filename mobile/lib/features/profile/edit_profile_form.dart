@@ -241,8 +241,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
     return name != null || link != null;
   }
 
-  /// The suggestions that the user does not have yet.
+  /// The suggestions that the user does not have yet (none when the user has
+  /// the most genres: the backend refuses more).
   List<String> get _suggestions {
+    if (_genres.length >= maxGenres) return const [];
     final have = {for (final genre in _genres) genre.toLowerCase()};
     return [
       for (final genre in defaultGenreSuggestions)
