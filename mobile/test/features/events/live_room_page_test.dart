@@ -18,7 +18,7 @@ import 'package:app/features/events/live_room_invite_button.dart';
 import 'package:app/features/events/live_room_now_card.dart';
 import 'package:app/features/events/live_room_page.dart';
 import 'package:app/features/events/live_room_queue.dart';
-import 'package:app/features/events/live_room_reconnecting_pill.dart';
+import 'package:app/shared/widgets/reconnecting_pill.dart';
 import 'package:app/features/events/live_room_suggest_button.dart';
 import 'package:app/features/events/live_room_toast.dart';
 import 'package:app/features/events/live_room_top_bar.dart';
@@ -1121,12 +1121,12 @@ void main() {
     ) async {
       final sockets = FakeRoomSockets();
       await _open(tester, sockets: sockets);
-      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+      expect(find.byType(ReconnectingPill), findsNothing);
 
       sockets.last.open();
       await tester.pump();
 
-      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+      expect(find.byType(ReconnectingPill), findsNothing);
     });
 
     testWidgets('a room that cannot be loaded has no socket and no pill', (
@@ -1140,7 +1140,7 @@ void main() {
       );
 
       expect(sockets.sockets, isEmpty);
-      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+      expect(find.byType(ReconnectingPill), findsNothing);
       expect(find.byType(AppBanner), findsOneWidget);
     });
 
@@ -1245,7 +1245,7 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        final pill = find.byType(LiveRoomReconnectingPill);
+        final pill = find.byType(ReconnectingPill);
         expect(pill, findsOneWidget);
         // 64 for the bar, then 8.
         expect(tester.getTopLeft(pill).dy, 64 + 8);
@@ -1264,7 +1264,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(LiveRoomReconnectingPill), findsOneWidget);
+      expect(find.byType(ReconnectingPill), findsOneWidget);
     });
 
     testWidgets(
@@ -1275,7 +1275,7 @@ void main() {
         sockets.last.lose();
         await tester.pump();
         await tester.pump();
-        expect(find.byType(LiveRoomReconnectingPill), findsOneWidget);
+        expect(find.byType(ReconnectingPill), findsOneWidget);
         // While it was lost somebody gave 30 votes to the second song.
         room.backend.queues[_seedId] = [
           sampleQueueRow(id: second, title: 'One More Time', score: 42),
@@ -1286,11 +1286,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(sockets.sockets, hasLength(2));
-        expect(find.byType(LiveRoomReconnectingPill), findsOneWidget);
+        expect(find.byType(ReconnectingPill), findsOneWidget);
         sockets.last.open();
         await tester.pump();
 
-        expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+        expect(find.byType(ReconnectingPill), findsNothing);
         expect(shownTitles(tester), [
           'One More Time',
           'Harder, Better, Faster, Stronger',
@@ -1316,7 +1316,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));
 
-      final pill = tester.getRect(find.byType(LiveRoomReconnectingPill));
+      final pill = tester.getRect(find.byType(ReconnectingPill));
       final toast = tester.getRect(find.byType(LiveRoomToast));
       expect(pill.top, 72);
       expect(toast.top, pill.bottom + 8);
@@ -1333,11 +1333,29 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        final column = find.ancestor(
-          of: find.byType(LiveRoomReconnectingPill),
-          matching: find.byType(Column),
+        // The pill is drawn by the layer of the app (6.5); the room keeps only its
+        // place (36 high) above where a message would be.
+        expect(
+          tester.getSize(find.byType(ReconnectingPill)),
+          const Size(166, 36),
         );
+        final place = find.descendant(
+          of: find.byType(LiveRoomPage),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is SizedBox &&
+                widget.height == 36 &&
+                widget.width == null &&
+                widget.child == null,
+          ),
+        );
+        expect(place, findsOneWidget);
+        final column = find.ancestor(of: place, matching: find.byType(Column));
         expect(tester.getSize(column.first).height, 36);
+        expect(
+          tester.getTopLeft(place).dy,
+          tester.getTopLeft(find.byType(ReconnectingPill)).dy,
+        );
       },
     );
 
@@ -1356,7 +1374,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getRect(find.byType(LiveRoomToast)).top, 72);
-      expect(find.byType(LiveRoomReconnectingPill), findsNothing);
+      expect(find.byType(ReconnectingPill), findsNothing);
       await tester.pump(LiveRoomPage.toastTime);
     });
 
@@ -1368,6 +1386,22 @@ void main() {
 
       expect(sockets.last.closed, isTrue);
     });
+
+    testWidgets(
+      'the page is closed while the link is lost: the pill of the app goes away (6.5)',
+      (tester) async {
+        final (room, sockets, _) = await live(tester);
+        sockets.last.lose();
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(ReconnectingPill), findsOneWidget);
+
+        room.router.go(AppRoutes.events);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ReconnectingPill), findsNothing);
+      },
+    );
   });
 
   group('suggest a track (4.17)', () {

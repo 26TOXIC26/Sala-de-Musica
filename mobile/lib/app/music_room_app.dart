@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shared/widgets/phone_column.dart';
+import '../shared/widgets/reconnecting_pill.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -33,7 +34,8 @@ class MusicRoomApp extends ConsumerWidget {
       // `builder` wraps every page of the app.
       // On a wide window it puts the pages in a phone-sized column.
       // (`page!` means: we know `page` is not empty here.)
-      builder: (context, page) => PhoneColumn(child: page!),
+      builder: (context, page) =>
+          PhoneColumn(child: ReconnectingLayer(child: page!)),
       // Which page goes with which address. See `createRouter`.
       routerConfig: router,
     );

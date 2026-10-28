@@ -197,14 +197,14 @@ void main() {
     );
   });
 
-  group('the backend cannot be asked: the login is kept', () {
+  group('the backend cannot be asked: the login is kept, the status says unreachable (6.5)', () {
     test('no network', () async {
       final adapter = FakeHttpAdapter.down();
       final app = await _start(saved: _first, adapter: adapter);
 
       await app.checked();
 
-      expect(app.seen, [LoginStatus.checking, LoginStatus.signedIn]);
+      expect(app.seen, [LoginStatus.checking, LoginStatus.unreachable]);
       expect(adapter.requests, hasLength(1));
       expect(app.store.session, _first);
       expect(app.store.clears, 0);
@@ -221,11 +221,67 @@ void main() {
 
       await app.checked();
 
-      expect(app.seen, [LoginStatus.checking, LoginStatus.signedIn]);
+      expect(app.seen, [LoginStatus.checking, LoginStatus.unreachable]);
       expect(app.store.session, _first);
     });
 
-    test('a crash of the backend (500)', () async {
+    test('Try again (a new check): the status stays unreachable while it runs, '
+        'then signed in when the server answers', () async {
+      var up = false;
+      final second = Completer<void>();
+      final adapter = FakeHttpAdapter((options) async {
+        if (!up) {
+          throw DioException.connectionError(
+            requestOptions: options,
+            reason: 'off',
+          );
+        }
+        await second.future;
+        return ResponseBody.fromString(
+          '{}',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+      final app = await _start(saved: _first, adapter: adapter);
+      await app.checked();
+      expect(app.container.read(loginStatusProvider), LoginStatus.unreachable);
+
+      up = true;
+      app.container.invalidate(loginCheckProvider);
+      // The check runs again: no splash (not `checking`), the page stays.
+      await pumpEventQueue();
+      expect(app.container.read(loginCheckProvider).isLoading, isTrue);
+      expect(app.container.read(loginStatusProvider), LoginStatus.unreachable);
+
+      second.complete();
+      await pumpEventQueue();
+      expect(app.container.read(loginStatusProvider), LoginStatus.signedIn);
+      expect(app.seen, [
+        LoginStatus.checking,
+        LoginStatus.unreachable,
+        LoginStatus.signedIn,
+      ]);
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test('Try again with the server still off: still unreachable', () async {
+      final adapter = FakeHttpAdapter.down();
+      final app = await _start(saved: _first, adapter: adapter);
+      await app.checked();
+
+      app.container.invalidate(loginCheckProvider);
+      await app.container.read(loginCheckProvider.future);
+      await pumpEventQueue();
+
+      expect(app.container.read(loginStatusProvider), LoginStatus.unreachable);
+      expect(adapter.requests, hasLength(2));
+      expect(app.store.session, _first);
+    });
+
+    test('a crash of the backend (500) is an answer: signed in', () async {
       final adapter = FakeHttpAdapter.answers(
         500,
         '<h1>Server Error (500)</h1>',

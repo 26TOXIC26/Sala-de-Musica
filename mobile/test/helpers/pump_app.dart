@@ -108,7 +108,7 @@ Future<GoRouter> pumpApp(
         clientInfoProvider.overrideWithValue(clientInfo),
         tokenStoreProvider.overrideWithValue(store),
         httpClientAdapterProvider.overrideWithValue(
-          adapter ?? FakeHttpAdapter.down(),
+          adapter ?? FakeHttpAdapter.downAfterStart(),
         ),
         // No test makes a sound or touches the audio of the computer.
         audioEngineProvider.overrideWithValue(audioEngine ?? FakeAudioEngine()),

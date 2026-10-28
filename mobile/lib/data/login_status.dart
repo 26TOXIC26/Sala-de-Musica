@@ -12,9 +12,15 @@ enum LoginStatus {
   /// backend if that login still works. The splash page shows meanwhile.
   checking,
 
-  /// The user has a login. (It is also the answer when the phone is offline at
-  /// the start: we could not check, so we trust the saved login.)
+  /// The user has a login, and the backend answered the check (or the user logged
+  /// in after the start).
   signedIn,
+
+  /// The user has a saved login, but the backend could not be reached at the start
+  /// (no answer: the server is off, the address is wrong, or there is no network).
+  /// The page *Can't reach the server* shows; *Try again* checks again (mini phase
+  /// 6.5).
+  unreachable,
 
   /// The user has no login (there was none, the backend refused it, or the user
   /// logged out).
@@ -26,16 +32,18 @@ enum LoginStatus {
 /// - No saved login: nothing to check, it is done at once.
 /// - A saved login: `GET auth/me/`. An old access token is renewed on the way
 ///   (mini phase 1.13). If the backend still says 401, the login is dead, so we
-///   sign out. If the backend cannot be reached (no network, a crash, too slow),
-///   we **keep** the login: the user may only be offline, and the next call
-///   will tell.
+///   sign out. If the backend **cannot be reached** (no answer, or too slow), we keep
+///   the login and the answer is `false`: the page *Can't reach the server* shows,
+///   and its *Try again* runs the check again (`ref.invalidate`). Any other answer
+///   (a crash of the server is an answer) keeps the login and the app goes on.
 ///
-/// It never fails (every problem is caught here), so the app always starts.
-final loginCheckProvider = FutureProvider<void>((ref) async {
+/// It gives `true` when the app can go on, and never fails (every problem is caught
+/// here), so the app always starts.
+final loginCheckProvider = FutureProvider<bool>((ref) async {
   // `read`, and not `watch`: a later log in or log out must not run the check
   // again.
   final login = await ref.read(authControllerProvider.future);
-  if (login == null) return;
+  if (login == null) return true;
 
   try {
     await ref.read(authRepositoryProvider).checkLogin();
@@ -46,15 +54,22 @@ final loginCheckProvider = FutureProvider<void>((ref) async {
       // the refresh token was refused, the interceptor signed out already:
       // signing out twice is fine.
       await ref.read(authControllerProvider.notifier).signOut();
+    } else if (problem.kind == ApiErrorKind.noNetwork ||
+        problem.kind == ApiErrorKind.timeout) {
+      debugPrint('Login check: no answer (${problem.kind.name}). Login kept.');
+      return false;
     } else {
       debugPrint('Login check: not made (${problem.kind.name}). Login kept.');
     }
   }
+  return true;
 });
 
 /// The status of the login, for the router: [LoginStatus.checking] until the
-/// saved login is read and checked, then [LoginStatus.signedIn] or
-/// [LoginStatus.signedOut]. It changes when the user logs in or out.
+/// saved login is read and checked, then [LoginStatus.signedIn],
+/// [LoginStatus.unreachable] or [LoginStatus.signedOut]. It changes when the user
+/// logs in or out. While *Try again* checks again, it stays
+/// [LoginStatus.unreachable] (the page stays, its button waits).
 final loginStatusProvider = Provider<LoginStatus>((ref) {
   final login = ref.watch(authControllerProvider);
   // Always watch the check, even when there is no login: this is what starts
@@ -65,7 +80,7 @@ final loginStatusProvider = Provider<LoginStatus>((ref) {
   if (!login.hasValue) return LoginStatus.checking;
   // No login. We do not wait for the check: it has nothing to do.
   if (login.value == null) return LoginStatus.signedOut;
-  // A login, and the backend has not answered yet.
-  if (check.isLoading) return LoginStatus.checking;
-  return LoginStatus.signedIn;
+  // A login, and the backend has not answered yet (the first time).
+  if (!check.hasValue) return LoginStatus.checking;
+  return check.value! ? LoginStatus.signedIn : LoginStatus.unreachable;
 });

@@ -197,7 +197,11 @@ void main() {
     testWidgets('no network: logged out on the phone, and a message says that '
         'the server was not told', (tester) async {
       final store = MemoryTokenStore(fakeLogin);
-      await openSignedIn(tester, adapter: FakeHttpAdapter.down(), store: store);
+      await openSignedIn(
+        tester,
+        adapter: FakeHttpAdapter.downAfterStart(),
+        store: store,
+      );
 
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();

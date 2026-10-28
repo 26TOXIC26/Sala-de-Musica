@@ -181,4 +181,99 @@ void main() {
       expect(AppRoutes.splashFor('/events'), '/?from=%2Fevents');
     });
   });
+
+  group("the server did not answer at the start (6.5)", () {
+    test("every page of the app goes to Can't reach the server, with the wanted address", () {
+      for (final page in [..._tabs, ..._signedOutPages]) {
+        expect(
+          _guard(LoginStatus.unreachable, page),
+          AppRoutes.cantReachServerFor(page),
+          reason: page,
+        );
+      }
+    });
+
+    test('the page itself and the open pages (Settings) stay', () {
+      expect(
+        _guard(LoginStatus.unreachable, AppRoutes.cantReachServer),
+        isNull,
+      );
+      expect(
+        _guard(
+          LoginStatus.unreachable,
+          AppRoutes.cantReachServerFor('/events'),
+        ),
+        isNull,
+      );
+      for (final page in _openPages) {
+        expect(_guard(LoginStatus.unreachable, page), isNull, reason: page);
+      }
+    });
+
+    test(
+      'from the splash page: the address that the user wanted, else Home',
+      () {
+        expect(
+          _guard(LoginStatus.unreachable, AppRoutes.splashFor('/events')),
+          AppRoutes.cantReachServerFor('/events'),
+        );
+        expect(
+          _guard(LoginStatus.unreachable, AppRoutes.splash),
+          AppRoutes.cantReachServerFor(AppRoutes.home),
+        );
+        // An address of another site is not kept.
+        expect(
+          _guard(LoginStatus.unreachable, '/?from=%2F%2Fevil.com'),
+          AppRoutes.cantReachServerFor(AppRoutes.home),
+        );
+      },
+    );
+
+    test('the server answers: the page sends the user on to the address they wanted', () {
+      expect(
+        _guard(LoginStatus.signedIn, AppRoutes.cantReachServerFor('/events')),
+        '/events',
+      );
+      expect(
+        _guard(LoginStatus.signedIn, AppRoutes.cantReachServer),
+        AppRoutes.home,
+      );
+      // The rules still apply to that address.
+      expect(
+        _guard(
+          LoginStatus.signedIn,
+          AppRoutes.cantReachServerFor(AppRoutes.login),
+        ),
+        AppRoutes.home,
+      );
+      expect(
+        _guard(LoginStatus.signedIn, '/cant-reach-server?from=%2F%2Fevil.com'),
+        AppRoutes.home,
+      );
+    });
+
+    test('the login was refused meanwhile: Welcome', () {
+      expect(
+        _guard(LoginStatus.signedOut, AppRoutes.cantReachServerFor('/events')),
+        AppRoutes.welcome,
+      );
+    });
+
+    test('while the app checks (the first time): the splash page', () {
+      expect(
+        _guard(LoginStatus.checking, AppRoutes.cantReachServer),
+        AppRoutes.splashFor(AppRoutes.cantReachServer),
+      );
+    });
+
+    test(
+      'AppRoutes.cantReachServerFor writes the wanted address in `from`',
+      () {
+        expect(
+          AppRoutes.cantReachServerFor('/events'),
+          '/cant-reach-server?from=%2Fevents',
+        );
+      },
+    );
+  });
 }

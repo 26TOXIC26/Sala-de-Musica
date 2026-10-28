@@ -30,6 +30,11 @@ const List<String> _openPages = [AppRoutes.settings, AppRoutes.styleGuide];
 /// - **When the check is over** the splash page sends the user on: to the
 ///   address in `from` (a reload of the browser on `/events`, for example), or
 ///   to Home. The rules below still apply to that address.
+/// - **A user whose server did not answer** ([LoginStatus.unreachable]) sees the
+///   page *Can't reach the server* (with the address that they wanted in `from`),
+///   and may open the [_openPages] (Settings, to change the server address).
+/// - **When the server answers again** that page sends the user on, like the
+///   splash page.
 /// - **A user who is signed out** can open the pages of [_signedOutPages] and
 ///   the [_openPages]. Every other address (the 4 tabs, and any address that we
 ///   do not know) goes to Welcome.
@@ -47,7 +52,17 @@ String? routeGuard({required LoginStatus status, required Uri uri}) {
         : AppRoutes.splashFor(uri.toString());
   }
 
-  if (path == AppRoutes.splash) {
+  if (status == LoginStatus.unreachable) {
+    if (path == AppRoutes.cantReachServer || _openPages.contains(path)) {
+      return null;
+    }
+    final wanted = path == AppRoutes.splash
+        ? _wantedAddress(uri) ?? AppRoutes.home
+        : uri.toString();
+    return AppRoutes.cantReachServerFor(wanted);
+  }
+
+  if (path == AppRoutes.splash || path == AppRoutes.cantReachServer) {
     final wanted = _wantedAddress(uri) ?? AppRoutes.home;
     return routeGuard(status: status, uri: Uri.parse(wanted)) ?? wanted;
   }

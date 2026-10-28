@@ -305,7 +305,7 @@ void main() {
   group('a problem that is not about a field', () {
     testWidgets('the server is off: a banner between the fields and the '
         'button, and the sheet stays', (tester) async {
-      await _openSheet(tester, FakeHttpAdapter.down());
+      await _openSheet(tester, FakeHttpAdapter.downAfterStart());
       await _fill(tester);
 
       await _update(tester);
@@ -394,7 +394,7 @@ void main() {
     testWidgets('the banner goes away when the user writes in a field', (
       tester,
     ) async {
-      await _openSheet(tester, FakeHttpAdapter.down());
+      await _openSheet(tester, FakeHttpAdapter.downAfterStart());
       await _fill(tester);
       await _update(tester);
       expect(_banner, findsOneWidget);

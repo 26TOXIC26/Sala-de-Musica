@@ -26,7 +26,6 @@ import 'live_room_header.dart';
 import 'live_room_invite_button.dart';
 import 'live_room_now_card.dart';
 import 'live_room_queue.dart';
-import 'live_room_reconnecting_pill.dart';
 import 'live_room_suggest_button.dart';
 import 'live_room_toast.dart';
 import 'live_room_top_bar.dart';
@@ -277,8 +276,10 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // The place of the pill of the app (`ReconnectingLayer`), which shows
+                  // while the link is lost: the message goes under it.
                   if (link == RoomLinkStatus.reconnecting)
-                    const LiveRoomReconnectingPill(),
+                    const SizedBox(height: 36),
                   if (link == RoomLinkStatus.reconnecting && _toast != null)
                     const SizedBox(height: 8),
                   if (_toast != null)

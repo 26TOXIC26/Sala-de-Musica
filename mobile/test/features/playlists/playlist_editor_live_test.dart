@@ -5,6 +5,7 @@ import 'package:app/core/clock/clock.dart';
 import 'package:app/features/playlists/editor_queue_heading.dart';
 import 'package:app/features/playlists/editor_sync_banner.dart';
 import 'package:app/features/playlists/editor_track_row.dart';
+import 'package:app/shared/widgets/reconnecting_pill.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,7 +139,15 @@ void main() {
 
       page.sockets.last.lose();
       await _settle(tester);
-      expect(find.text('Reconnecting…'), findsOneWidget);
+      // The bar of the editor says it, and the pill of the app too (6.5).
+      expect(
+        find.descendant(
+          of: find.byType(EditorSyncBanner),
+          matching: find.text('Reconnecting…'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ReconnectingPill), findsOneWidget);
       expect(find.text('Live'), findsNothing);
 
       page.wait.finish(_s(1));
@@ -149,6 +158,7 @@ void main() {
 
       expect(find.text('Real-time sync active'), findsOneWidget);
       expect(find.text('Reconnecting…'), findsNothing);
+      expect(find.byType(ReconnectingPill), findsNothing);
     });
 
     testWidgets('is 8 under the card, 350 x 40, and the heading is 16 under '

@@ -12,6 +12,7 @@ import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/auth/reset_password_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/features/home/home_page.dart';
+import 'package:app/features/offline/cant_reach_server_page.dart';
 import 'package:app/features/playlists/playlists_page.dart';
 import 'package:app/features/settings/settings_page.dart';
 import 'package:app/features/splash/splash_page.dart';
@@ -264,22 +265,26 @@ void main() {
       expect(_address(router), AppRoutes.playlists);
     });
 
-    testWidgets('a phone with no network keeps the login and opens Home', (
-      tester,
-    ) async {
-      final store = MemoryTokenStore(fakeLogin);
-      final router = await pumpApp(
-        tester,
-        location: AppRoutes.splash,
-        tokenStore: store,
-        adapter: FakeHttpAdapter.down(),
-      );
+    testWidgets(
+      "a phone with no network keeps the login and lands on Can't reach the "
+      'server (6.5)',
+      (tester) async {
+        final store = MemoryTokenStore(fakeLogin);
+        final router = await pumpApp(
+          tester,
+          location: AppRoutes.splash,
+          tokenStore: store,
+          adapter: FakeHttpAdapter.down(),
+        );
 
-      expect(find.byType(HomePage), findsOneWidget);
-      expect(_address(router), AppRoutes.home);
-      expect(store.session, fakeLogin);
-      expect(store.clears, 0);
-    });
+        expect(find.byType(CantReachServerPage), findsOneWidget);
+        expect(find.byType(HomePage), findsNothing);
+        // It keeps the page that the user wanted, for when the server answers.
+        expect(_address(router), AppRoutes.cantReachServerFor(AppRoutes.home));
+        expect(store.session, fakeLogin);
+        expect(store.clears, 0);
+      },
+    );
 
     testWidgets('an old access token is renewed on the way, and the user '
         'opens Home', (tester) async {

@@ -41,6 +41,30 @@ class FakeHttpAdapter implements HttpClientAdapter {
     });
   }
 
+  /// The server answers the check of the login at the start (the first
+  /// `GET auth/me/`), then it is off. This is the default of `pumpApp`: a test
+  /// with a saved login opens its page (and does not land on the page *Can't
+  /// reach the server*), and every other call fails like with [down].
+  factory FakeHttpAdapter.downAfterStart() {
+    var checked = false;
+    return FakeHttpAdapter((options) async {
+      if (!checked && options.method == 'GET' && options.path == 'auth/me/') {
+        checked = true;
+        return ResponseBody.fromString(
+          '{}',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      }
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'The server is off (a fake, for the test).',
+      );
+    });
+  }
+
   final Future<ResponseBody> Function(RequestOptions options) _answer;
 
   /// Every request that arrived, in order.

@@ -280,10 +280,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         child: Column(
           children: [
             // Figma: the Top bar. Both the back arrow and the profile button
-            // lead to the Profile tab.
+            // lead to the Profile tab. When Settings was put over a page (the
+            // page *Can't reach the server*, 6.5), the arrow goes back to it.
             AppTopBar(
               title: 'Settings',
-              onBack: () => context.go(AppRoutes.profile),
+              onBack: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.profile),
               trailing: TopBarProfileButton(
                 onPressed: () => context.go(AppRoutes.profile),
               ),

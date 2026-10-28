@@ -1,6 +1,6 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
-import 'package:app/features/events/live_room_reconnecting_pill.dart';
+import 'package:app/shared/widgets/reconnecting_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,16 +18,13 @@ Widget _pill({bool disableAnimations = false, double textScale = 1}) {
       disableAnimations: disableAnimations,
       textScaler: TextScaler.linear(textScale),
     ),
-    child: const Align(
-      alignment: Alignment.topLeft,
-      child: LiveRoomReconnectingPill(),
-    ),
+    child: const Align(alignment: Alignment.topLeft, child: ReconnectingPill()),
   );
 }
 
 double _turns(WidgetTester tester) {
   final loader = find.descendant(
-    of: find.byType(LiveRoomReconnectingPill),
+    of: find.byType(ReconnectingPill),
     matching: find.byType(RotationTransition),
   );
   return tester.widget<RotationTransition>(loader).turns.value;
@@ -39,7 +36,7 @@ void main() {
   testWidgets('the pill is 166 x 36', (tester) async {
     await tester.pumpWidget(cardPage(_pill()));
 
-    expectSize(tester, find.byType(LiveRoomReconnectingPill), 166, 36);
+    expectSize(tester, find.byType(ReconnectingPill), 166, 36);
   });
 
   testWidgets(
@@ -51,7 +48,7 @@ void main() {
       final boxes = tester
           .widgetList<DecoratedBox>(
             find.descendant(
-              of: find.byType(LiveRoomReconnectingPill),
+              of: find.byType(ReconnectingPill),
               matching: find.byType(DecoratedBox),
             ),
           )
@@ -97,7 +94,7 @@ void main() {
   ) async {
     await tester.pumpWidget(cardPage(_pill()));
 
-    final pill = tester.getRect(find.byType(LiveRoomReconnectingPill));
+    final pill = tester.getRect(find.byType(ReconnectingPill));
     final icon = tester.getRect(iconNamed('loader_circle_16.svg'));
     final words = tester.getRect(find.text('Reconnecting…'));
     expect(icon.left - pill.left, closeTo(pill.right - words.right, 0.01));
@@ -156,13 +153,26 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('under a parent with words it stays a node of its own', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      cardPage(Semantics(label: 'The page', child: _pill())),
+    );
+
+    expect(find.bySemanticsLabel('Reconnecting…'), findsOneWidget);
+    expect(find.bySemanticsLabel('The page'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('a big text size does not break it: the words stay on one line, 14 from the '
       'edge, and are cut with ...', (tester) async {
     await tester.pumpWidget(cardPage(_pill(textScale: 3)));
 
     expect(tester.takeException(), isNull);
-    expectSize(tester, find.byType(LiveRoomReconnectingPill), 166, 36);
-    final pill = tester.getRect(find.byType(LiveRoomReconnectingPill));
+    expectSize(tester, find.byType(ReconnectingPill), 166, 36);
+    final pill = tester.getRect(find.byType(ReconnectingPill));
     final words = tester.getRect(find.text('Reconnecting…'));
     expect(pill.right - words.right, 14);
     expect(

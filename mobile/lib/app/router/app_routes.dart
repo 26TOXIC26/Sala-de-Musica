@@ -19,6 +19,19 @@ class AppRoutes {
     return Uri(path: splash, queryParameters: {'from': from}).toString();
   }
 
+  /// The page *Can't reach the server*: a user with a saved login lands here when
+  /// the backend did not answer at the start (mini phase 6.5). Like the splash page,
+  /// it keeps the address that the user wanted in `from`.
+  static const String cantReachServer = '/cant-reach-server';
+
+  /// The address of [cantReachServer] for a user who wanted to open [from].
+  static String cantReachServerFor(String from) {
+    return Uri(
+      path: cantReachServer,
+      queryParameters: {'from': from},
+    ).toString();
+  }
+
   /// The Welcome page: where a user who is not signed in lands. (The real page
   /// comes in mini phase 1.17; until then it is a small placeholder.)
   static const String welcome = '/welcome';

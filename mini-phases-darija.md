@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.4)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.5)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -111,7 +111,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.1 | Home look top | `93fed10` | 4762 |
 | 6.2 | Home look lists | `6321371` | 4822 |
 | 6.3 | Home live | `14df360` | 4873 |
-| 6.4 | Profile crates and rooms hosted | «6.4 Profile crates and rooms hosted» (chof `git log`) | 4917 |
+| 6.4 | Profile crates and rooms hosted | `48db31d` | 4917 |
+| 6.5 | Cant reach the server and the Reconnecting pill | «6.5 Cant reach the server and the Reconnecting pill» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3133,6 +3134,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.5: Can't reach the server w l-pill Reconnecting
+
+**Chno bghina**: (1) ila l-backend ma-jawbch f l-bdya, page *Can't reach the server* b *Try again* w *Change server address*. (2) pill wa7da *Reconnecting…* f l-app kamla mli socket kay-t9te3.
+
+**Achno tzad**
+- **Page jdida** `/cant-reach-server` (Figma `17:49434`): l-user li 3ndo login m7foud w l-backend ma-jawbch → had l-page blast Home. *Try again* kay-3awd l-check (l-page katb9a, l-button kay-tsenna); ila jawb → kay-mchi l l-page li bgha. *Change server address* kay-7ell Settings, w l-flèche dyal Settings kat-rje3 l l-page.
+- **Pill wa7da l l-app** (Figma `17:53682`): `ReconnectingLayer` fo9 kolchi; kat-ban mli ay socket (live room, editor) kay-t9te3, w kat-mchi mli kay-rje3 wla l-page kat-tsedd.
+- **Li l9ina**: (1) l-flèche dyal Settings kant dima kat-mchi l Profile → l-page kant kat-nsa fin bgha l-user → tsl7. (2) `pumpApp` kan kay-3ti server ma-kay-jawb-ch → daba kay-jawb l-check dyal l-bdya. (3) Chrome kay-rsem l-title b `<h2>`.
+- **Tests**: **4957** (40 jdad). **Kssra**: 104; 9 tests jdad, 2 stour mayta t7aydo, 3 ma-kay-beddlo walo. **Chrome 7a9i9i** (l-backend t7bes w tchegha): 28 mn 28.
+
+**Kifach tchecki**: login → `docker stop musicroom_backend` → reload → page *Can't reach the server* → `docker start musicroom_backend` → *Try again* → Home. Live room: stop l-backend → pill *Reconnecting…*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3242,7 +3257,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `93fed10` | 6.1 Home look top |
 | `6321371` | 6.2 Home look lists |
 | `14df360` | 6.3 Home live |
-| (had l-commit) | 6.4 Profile crates and rooms hosted |
+| `48db31d` | 6.4 Profile crates and rooms hosted |
+| (had l-commit) | 6.5 Cant reach the server and the Reconnecting pill |
 
 ---
 
