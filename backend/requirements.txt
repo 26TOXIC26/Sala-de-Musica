@@ -1,13 +1,54 @@
-Django>=5.0,<5.2
-djangorestframework>=3.15.0
-djangorestframework-simplejwt>=5.3.1
-django-cors-headers>=4.3.1
-drf-spectacular>=0.27.2
-channels>=4.1.0
-channels-redis>=4.2.0
-daphne>=4.1.2
-psycopg2-binary>=2.9.9
-redis>=5.0.3
-requests>=2.31.0
-python-dotenv>=1.0.1
-argon2-cffi>=23.1.0
+# The packages of the backend, with the exact versions of the image that passed every test on
+# 2026-10-28 (gap C7: with `>=`, a new build could take a new version that breaks the backend).
+# To move to a newer version: change its line, then `make up` and `make test`.
+
+# What the backend uses
+Django==5.1.15
+djangorestframework==3.17.2
+djangorestframework_simplejwt==5.5.1
+django-cors-headers==4.9.0
+drf-spectacular==0.30.0
+channels==4.3.2
+channels_redis==4.3.0
+daphne==4.2.3
+psycopg2-binary==2.9.13
+redis==8.1.0
+requests==2.34.2
+python-dotenv==1.2.4
+argon2-cffi==25.1.0
+
+# What those packages need (exact too, so every build is the same)
+argon2-cffi-bindings==26.1.0
+asgiref==3.13.0
+attrs==26.1.0
+autobahn==26.10.2
+Automat==25.4.16
+cbor2==6.1.5
+certifi==2026.10.23
+cffi==2.1.1
+charset-normalizer==3.5.2
+constantly==23.10.4
+cryptography==50.0.2
+hyperlink==21.0.0
+idna==3.20
+Incremental==24.11.0
+inflection==0.5.1
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+msgpack==1.2.4
+packaging==26.3
+pycparser==3.12
+PyJWT==2.15.1
+pyOpenSSL==26.4.0
+PyYAML==6.0.3
+referencing==0.37.0
+rpds-py==2026.9.1
+service-identity==26.1.0
+sqlparse==0.6.0
+Twisted==26.4.0
+txaio==26.6.1
+typing_extensions==4.16.0
+ujson==6.0.0
+uritemplate==4.2.0
+urllib3==2.8.0
+zope.interface==8.7

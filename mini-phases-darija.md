@@ -3491,6 +3491,16 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend C7: versions tabtin
+
+**Chno kan**: `backend/requirements.txt` kan fih `>=` (ay version jdida). Ila tsawbat image mn jdid (b7al f defense), kanet katkhod **akher versions**, w chi version jdida y9der ykhser backend.
+
+**Chno tsl7**: daba kol package 3ndo **version tabta** (`==`): 13 li kaykhdem bihom backend, w 34 li kay7tajouhom. Hadou homa versions dyal image li daz fiha kolchi.
+
+**Kifach tchecki**: bnit image mn jdid **bla cache** (kolchi ttelecharja mn jdid): l-versions homa nfshom, w 362 test PASS. Ila bghiti tbeddel version: bddel ster dyalha, `make up`, `make test`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3624,7 +3634,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `0cb7d16` | BACKEND G22 Music search says when Deezer is down |
 | `89c8c6c` | BACKEND G25 Only friends in a playlist or an event |
 | `e4aebea` | BACKEND G19 A new password ends every login |
-| (had l-commit) | BACKEND G20 Limits of a profile |
+| `041dc40` | BACKEND G20 Limits of a profile |
+| (had l-commit) | BACKEND C7 Exact versions of the packages |
 
 ---
 
@@ -3655,7 +3666,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | — | Backend G22: recherche dyal music mli Deezer ta7 | `0cb7d16` | 5131 |
 | — | Backend G25: ghir s7ab f playlist w event | `89c8c6c` | 5131 |
 | — | Backend G19: password jdid kaysed ga3 l-logins | `e4aebea` | 5136 |
-| — | Backend G20: limites dyal profil | «BACKEND G20 Limits of a profile» (chof `git log`) | 5139 |
+| — | Backend G20: limites dyal profil | `041dc40` | 5139 |
+| — | Backend C7: versions tabtin | «BACKEND C7 Exact versions of the packages» (chof `git log`) | 5139 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
