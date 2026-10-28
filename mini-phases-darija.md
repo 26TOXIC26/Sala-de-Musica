@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -125,7 +125,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 7.3 | Devices page look | `1124fe7` | 5006 |
 | 7.4 | Devices page live | `4a93a94` | 5067 |
 | 7.5 | Remote control | `07fd256` | 5128 |
-| 7.6 | Bonuses plan | «7.6 Bonuses plan» (chof `git log`) | 5128 |
+| 7.6 | Bonuses plan | `ff1b28b` | 5128 |
+| 7.7 | Phase 7 check | «7.7 Phase 7 check» (chof `git log`) | 5129 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3344,6 +3345,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 7.7: Phase 7 — l-check l-lekher
+
+**Chno tdar**: 3awedt kol l-checks l-7a9i9iyin dyal Phase 7 3la l-build l-lekher:
+- `check702` (API + sockets): kolchi PASS.
+- `check704` (page devices live): kolchi PASS.
+- `check705` (jouj navigateurs: Bob kaysm3 w kaywa9ef music f navigateur dyal Alice): kolchi PASS.
+- **Jdid**: `check707` l l-ligne V.2.2 dyal subject: device wa7ed dyal Alice t3ta l **jouj s7ab** b jouj licenses (Bob: play/pause; sa7b akhor: songs). Kol wa7ed kay9der ydir ghir li f license dyalo; device akhor ma 3ndhom 3lih ta 7a9; revoke kaysed daghya.
+
+**L9ina w sl7na**: l-page dyal devices kant kat9ra l-liste 9bel ma y7el socket dyal had l-device, w kant katgoul *Not connected yet* 7ta tdir *Rescan*. Daba ila t7el socket, l-page kat9ra l-liste mn jdid.
+
+**Phase 7 salat.** Mazal **2.5** (Google), mn ba3d l-bonus li tkhtar (section 9.1).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3467,7 +3482,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `1124fe7` | 7.3 Devices page look |
 | `4a93a94` | 7.4 Devices page live |
 | `07fd256` | 7.5 Remote control |
-| (had l-commit) | 7.6 Bonuses plan |
+| `ff1b28b` | 7.6 Bonuses plan |
+| (had l-commit) | 7.7 Phase 7 check |
 
 ---
 

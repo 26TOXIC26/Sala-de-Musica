@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
+import '../../core/realtime/socket_link.dart';
 import '../../data/device.dart';
+import '../../data/device_link.dart';
 import '../../data/devices_controller.dart';
 import '../../data/shared_devices.dart';
 import '../../data/this_device.dart';
@@ -114,6 +116,13 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
     final notifier = ref.read(devicesProvider.notifier);
     final list = devices.value;
     final shared = ref.watch(sharedDevicesProvider);
+    // When the player socket of this device opens (the page may be read just before),
+    // the list is read again: this device says *Online* at once.
+    ref.listen(deviceLinkProvider, (previous, next) {
+      if (next == RoomLinkStatus.live && previous != RoomLinkStatus.live) {
+        unawaited(ref.read(devicesProvider.notifier).reload());
+      }
+    });
     return Scaffold(
       body: Stack(
         children: [

@@ -63,7 +63,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 **Checks**
 
-- **Tests:** about 4,960 tests for the app (`flutter test`) and about 250 for the backend (`make test`).
+- **Tests:** about 5,130 tests for the app (`flutter test`) and about 320 for the backend (`make test`).
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).
@@ -112,12 +112,12 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **The first version of the backend** came in the first commit (2026-10-16, by elmahdidiab).
   *(team: how it was written, and with which tools.)*
 - **The design** is the Figma file. *(team: who made it, and how.)*
-- **From 2026-10-19 on, 107 of the 109 commits were made with Claude Code** (an AI coding assistant;
+- **From 2026-10-19 on, 116 of the 118 commits were made with Claude Code** (an AI coding assistant;
   each of these commits says `Co-Authored-By: Claude`). It wrote, from the plan and the Figma file:
   `plan.md` and `mini-phases-darija.md`, **the whole Flutter app** (`mobile/`: the code and its tests),
   the changes of the backend after the first version (the gap fixes, their tests), the CI, the load
   test and its report, and these documents.
-- **How the work was led:** the plan cut the work into small steps (110 *mini phases*, each about one
+- **How the work was led:** the plan cut the work into small steps (113 *mini phases*, each about one
   page or less). For each one the AI wrote the code, the tests, the deliberate breaks and a real check in
   Chrome, and stopped; the human **asked for each step, checked it, and took the decisions** (for
   example D2, Google only), and the changes of the backend were made only when they were asked for.

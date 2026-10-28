@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/core/clock/clock.dart';
+import 'package:app/core/realtime/socket_link.dart';
+import 'package:app/data/device_link.dart';
 import 'package:app/features/devices/delegate_row.dart';
 import 'package:app/features/devices/delegate_sheet.dart';
 import 'package:app/features/devices/device_card.dart';
@@ -19,6 +21,7 @@ import 'package:app/shared/widgets/back_top_bar.dart';
 import 'package:app/shared/widgets/list_states.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -106,6 +109,14 @@ Finder _inCard(String name, Finder what) => find.descendant(
   ),
   matching: what,
 );
+
+/// A player socket of this device that the test opens and loses by hand.
+class _HandLink extends DeviceLink {
+  @override
+  RoomLinkStatus build() => RoomLinkStatus.connecting;
+
+  void set(RoomLinkStatus status) => state = status;
+}
 
 Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   throw DioException.connectionError(
@@ -416,6 +427,50 @@ void main() {
     );
     expect(row.name, 'Bob Dylan');
     expect(row.scopeText, 'Song choice only');
+  });
+
+  testWidgets('when the player socket of this device opens, the list is read '
+      'again (once each time)', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final backend = _backend()
+      ..validAccess = fakeLogin.accessToken
+      ..validRefresh = fakeLogin.refreshToken;
+    await pumpApp(
+      tester,
+      location: AppRoutes.devices,
+      signedIn: true,
+      adapter: backend.adapter,
+      deviceLink: true,
+      overrides: [
+        clockProvider.overrideWithValue(() => _now),
+        deviceLinkProvider.overrideWith(_HandLink.new),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DevicesPage)),
+    );
+    final link = container.read(deviceLinkProvider.notifier) as _HandLink;
+    expect(backend.devicesCalls, 1);
+    // A first try that fails is not a new connection.
+    link.set(RoomLinkStatus.reconnecting);
+    await tester.pumpAndSettle();
+    expect(backend.devicesCalls, 1);
+
+    link.set(RoomLinkStatus.live);
+    await tester.pumpAndSettle();
+    expect(backend.devicesCalls, 2);
+    link.set(RoomLinkStatus.live);
+    await tester.pumpAndSettle();
+    expect(backend.devicesCalls, 2, reason: 'still live: nothing new');
+
+    link.set(RoomLinkStatus.reconnecting);
+    await tester.pumpAndSettle();
+    expect(backend.devicesCalls, 2);
+    link.set(RoomLinkStatus.live);
+    await tester.pumpAndSettle();
+    expect(backend.devicesCalls, 3);
   });
 
   testWidgets('opened at its address, the arrow goes to Profile', (
