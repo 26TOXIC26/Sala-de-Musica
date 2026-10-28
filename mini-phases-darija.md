@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.2)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -120,7 +120,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.10 | CI | `82d6fd7` | 4957 |
 | 6.11 | README and defense notes | `138b674` | 4957 |
 | 6.12 | Final check with the subject | `856f921` | 4957 |
-| 7.1 | Devices and delegation design | «7.1 Devices and delegation design» (chof `git log`) | 4957 |
+| 7.1 | Devices and delegation design | `bd639ee` | 4957 |
+| 7.2 | BACKEND Devices and delegation | «7.2 BACKEND Devices and delegation» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3276,6 +3277,19 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 7.2: [BACKEND] Devices w delegation — l-backend
+
+**Chno tzad**: app jdida `backend/apps/devices` (l-plan dyal 5.11):
+- **Tables**: `Device` (l-device dyal l-user: smiya, platform, version, chno kaysm3, wach online) w `DeviceDelegation` (device + sa7bek + scope `PLAYBACK` / `SONGS` / `FULL`).
+- **REST** f `/api/devices/` (kolchi f Swagger): list w l-registration (max 20 device l kol user), device wa7ed, remove, **give** (ghir l s7ab accepted), **revoke**, *shared with me*, w **command** (`play`, `pause`, `play_track`): 403 ila scope ma kaysm7ch, 409 ila device machi connected, max 60 f d9i9a.
+- **WebSocket** `/ws/devices/{id}/`: l-device b rasso (`&player=1`, ghir mol device) kaychd l-commandes w kaysift chno kaysm3; s7ab kaychofo `STATE` live; revoke kaysed socket dyal sa7bek (`REVOKED`).
+- **Ila tsalat sa7ba** (delete wla reject), l-delegations binathom kaytms7o.
+- L-ghniya dyal `play_track` khass tkon mn Deezer (https): bach 7ta sa7b ma ydir telephone dyalk y7mel chi lien akhor.
+
+**Kifach tchecki**: `make test` (kaydouz 319 test). F Swagger (http://localhost:8000/api/docs/) chof *Devices*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3394,7 +3408,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `82d6fd7` | 6.10 CI |
 | `138b674` | 6.11 README and defense notes |
 | `856f921` | 6.12 Final check with the subject |
-| (had l-commit) | 7.1 Devices and delegation design |
+| `bd639ee` | 7.1 Devices and delegation design |
+| (had l-commit) | 7.2 BACKEND Devices and delegation |
 
 ---
 

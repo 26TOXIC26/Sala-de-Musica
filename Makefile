@@ -49,7 +49,7 @@ shell:
 	$(COMPOSE) exec backend python manage.py shell
 
 test:
-	$(COMPOSE) exec backend python manage.py test apps/authentication apps/users apps/music apps/events apps/playlists apps/audit_logs --noinput
+	$(COMPOSE) exec backend python manage.py test apps/authentication apps/users apps/music apps/events apps/playlists apps/audit_logs apps/devices --noinput
 
 logs:
 	$(COMPOSE) logs -f backend

@@ -96,8 +96,8 @@ method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmark
 ## The folders
 
 ```
-backend/            Django: apps/ (authentication, users, events, playlists, music, audit_logs),
-                    core/ (settings, middleware, permissions), benchmarks/ (the load test)
+backend/            Django: apps/ (authentication, users, events, playlists, music, audit_logs,
+                    devices), core/ (settings, middleware, permissions), benchmarks/ (the load test)
 mobile/             Flutter: lib/app (theme, router), lib/core (API, sockets, audio),
                     lib/data (models, repositories, providers), lib/features (one folder per page),
                     lib/shared (widgets), test/

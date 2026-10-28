@@ -29,4 +29,5 @@ urlpatterns = [
     path('api/events/', include('apps.events.urls')),
     path('api/playlists/', include('apps.playlists.urls')),
     path('api/logs/', include('apps.audit_logs.urls')),
+    path('api/devices/', include('apps.devices.urls')),
 ]
