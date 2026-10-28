@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -113,7 +113,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.3 | Home live | `14df360` | 4873 |
 | 6.4 | Profile crates and rooms hosted | `48db31d` | 4917 |
 | 6.5 | Cant reach the server and the Reconnecting pill | `e38f771` | 4957 |
-| 6.6 | States pass | «6.6 States pass» (chof `git log`) | 4957 |
+| 6.6 | States pass | `5388aaf` | 4957 |
+| 6.7 | BACKEND Logs show only my rows | «6.7 BACKEND Logs show only my rows» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3163,6 +3164,19 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.7: [BACKEND] logs dyali bou7di (G4)
+
+**Chno bghina**: `GET logs/` kan kay-3ti logs dyal **ga3** l-users (m3a IP dyalhom) l ay wa7ed m-connecté. Daba kay-3ti ghir logs dyalek.
+
+**Achno tbeddel**
+- `backend/apps/audit_logs/views.py`: `get_queryset` kay-filtri b `user=request.user`, jdad 9bel, 100 max. Logs bla login ma-kay-ban-ou l 7ta wa7ed. L-admin kay-chouf kolchi f `/admin`.
+- **Tests**: 7 jdad f `test_audit_logs.py`. Backend: 32 + 169 OK. **Kssra b yeddi**: 6; 5 tchdo, w `order_by` kan ster mayt (l-model kay-rteb deja) → t7ayed.
+- **Backend 7a9i9i**: Alice kat-chouf 100 log dyalha bou7dha, Bob dyalo, w bla login 401.
+
+**Kifach tchecki**: `make up`, login b Alice f Swagger (`/api/docs/`), `GET /api/logs/`: ga3 l-rows fihom `user` dyal Alice.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3274,7 +3288,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `14df360` | 6.3 Home live |
 | `48db31d` | 6.4 Profile crates and rooms hosted |
 | `e38f771` | 6.5 Cant reach the server and the Reconnecting pill |
-| (had l-commit) | 6.6 States pass |
+| `5388aaf` | 6.6 States pass |
+| (had l-commit) | 6.7 BACKEND Logs show only my rows |
 
 ---
 
