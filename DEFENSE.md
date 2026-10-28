@@ -1,0 +1,135 @@
+# Notes for the defense
+
+The subject says that each member must be able to **explain and defend every choice**, and must be
+**open about the use of AI**. These notes are the short version; every detail (and every step of the
+work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README.md`](README.md).
+
+## 1. The choices, and why
+
+**The app**
+
+- **Flutter** — one code base for Android and iOS (and the web, which we used to test in Chrome).
+- **Riverpod** — the data that several pages share (who is logged in, the rooms, the playlists, the
+  player) lives in *providers*; a page *watches* what it needs and is drawn again when it changes. Each
+  list has its three looks: loading, empty, error (checked page by page in 6.6).
+- **go_router** — every page has an address (`/events/<id>`, `/playlists/<id>`), so a reload of the
+  browser or a link opens the right page; one *guard* function decides who may open what (signed in or
+  not, server reachable or not).
+- **Dio** — one HTTP client with *interceptors*: it adds the 3 headers of the logs and the login token
+  to every call, renews an old token once and tries again, and turns every failure into one sentence for
+  the user.
+- **The design** — the pages follow the Figma file. Each page was compared with the Figma picture in a
+  real Chrome (the places, the sizes, the colors), and what the backend has no data for is **not drawn**
+  (no fake data: rule 10 of the plan).
+
+**The backend**
+
+- **REST + JSON** — simple, works for any client, documented by Swagger (`/api/docs/`).
+- **WebSockets (Django Channels)** only for the live parts: the queue of a room and the playlist that is
+  being edited. The app reads with REST first, then listens; when the connection is lost it waits (1,
+  2, 4, 8, 16, then 30 seconds), reads again with REST and connects again, and shows *Reconnecting…*.
+- **PostgreSQL** for the data that belongs together (transactions, locks); **Redis** to pass the live
+  messages between the backend processes, and to count the tries of the login.
+- **Votes stay right with many people:** the database locks the row of the song
+  (`select_for_update`), one vote per user and song, the score changes in one step; a second tap takes
+  the vote back.
+- **Editing a playlist together:** every move sends the version of the playlist that the phone saw. If
+  somebody changed it first, the server answers **409** and the app loads it again. The positions are
+  fractions (a song between 1000 and 2000 gets 1500), so one move changes one row.
+- **Licenses** (subject): a room can be invite-only, and/or open only inside a place (a circle on the
+  map, distance by the *haversine* formula) and a time window. The server checks them at every vote.
+
+**Security**
+
+- JWT tokens (short access token, refresh token that changes at each use and is blocked after), Argon2
+  passwords, the email checked before the first login.
+- Privacy decided **on the server**: public, friends only, private — a field is never sent to somebody
+  who may not see it.
+- Gaps found and fixed (the list is in `plan.md`, part 7): only the creator may change or delete a room
+  or a playlist (G1), the sockets check the login (G3), the login and the forms are limited against
+  brute force (G6), the logs give a user only their own rows (G4), and **safe defaults** (G7, C6):
+  `DEBUG` off unless `.env` says so, no default `SECRET_KEY`, no password in `docker-compose.yml`, a
+  Google token must be made for our own client ID.
+- **No secret in git:** every key and password is in `.env` (ignored by git); `.env.example` has none;
+  the CI makes its own key at each run. The demo passwords of `make seed` are only for the demo
+  accounts.
+- **Every request is logged** (subject): platform, device and version of the app, in three headers.
+
+**Checks**
+
+- **Tests:** about 4,960 tests for the app (`flutter test`) and about 250 for the backend (`make test`).
+- **Deliberate breaks:** after each step, a small program changed the new code one line at a time
+  (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
+  (or a line that does nothing, which was removed).
+- **Real checks:** each step was also tried in a real Chrome against the real backend (logged in as the
+  demo users), with the data of the check deleted at the end.
+- **CI:** every push runs the backend tests (with Postgres and Redis), `dart format`, `flutter analyze`
+  and `flutter test` (`.github/workflows/ci.yml`).
+- **Load test** (subject V.7): [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md). On this
+  laptop (i5-13500H, 16 threads, 15 GB), as the backend runs today, **10 very busy users** (about
+  **100–200 real people**) stay under 400 ms for 95% of the requests; the limits are one server process
+  and the 100 connections of Postgres. With 8 server processes (measured as an experiment): 50 busy users
+  (about 500–1,000 people). See decision D5.
+
+## 2. The decisions
+
+| | Question | Status |
+|---|---|---|
+| D1 | Who plays the music in a room? | **Every phone plays the 30-second preview of the top song** (no shared "now playing" yet, gap G11). |
+| D2 | Google only, or Google and Facebook? | **Google only** (decided 2026-10-22). A real Facebook token is refused by the backend. |
+| D3 | The third service (delegation)? | **Not built**: the subject asks for 2 of the 3. |
+| D4 | Should the release app refuse plain `http://`? | **Open.** |
+| D5 | How should the backend run under load (more processes, a connection pool)? | **Open** (measured in 6.9: 5 times more users with 8 processes). |
+
+## 3. What is not done (be ready to say it)
+
+- **Music Control Delegation** (G14) and the bonuses (G15).
+- A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
+- The backend does not give the **status of a room** or a server search (G12); the app computes them.
+- **No avatar upload** (G13): only a picture address.
+- Smaller backend issues found on the way and written down (G17–G22, G25 in `plan.md`): for example
+  a second friend request to the same person, or the email compared with its capital letters.
+- **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
+  client ID.
+- `make fclean` (and `make re`) runs `docker system prune -af`, which deletes **all** the Docker data of
+  the computer, not only this project's (C3).
+- The load test measures the REST requests only, not the WebSockets.
+
+## 4. How AI was used
+
+> **To check and complete by the team before the defense** (the subject: *clearly identify what was
+> generated by AI tools*). What follows is read from the git history; the lines marked *(team)* are for
+> you to write.
+
+- **The first version of the backend** came in the first commit (2026-10-16, by elmahdidiab).
+  *(team: how it was written, and with which tools.)*
+- **The design** is the Figma file. *(team: who made it, and how.)*
+- **From 2026-10-19 on, 107 of the 109 commits were made with Claude Code** (an AI coding assistant;
+  each of these commits says `Co-Authored-By: Claude`). It wrote, from the plan and the Figma file:
+  `plan.md` and `mini-phases-darija.md`, **the whole Flutter app** (`mobile/`: the code and its tests),
+  the changes of the backend after the first version (the gap fixes, their tests), the CI, the load
+  test and its report, and these documents.
+- **How the work was led:** the plan cut the work into small steps (110 *mini phases*, each about one
+  page or less). For each one the AI wrote the code, the tests, the deliberate breaks and a real check in
+  Chrome, and stopped; the human **asked for each step, checked it, and took the decisions** (for
+  example D2, Google only), and the changes of the backend were made only when they were asked for.
+  Every step is written down in `plan.md` (what was made, what was found, how it was checked) and
+  explained in Darija in `mini-phases-darija.md`, to be able to explain it.
+- *(team: what you reviewed, changed or decided yourselves; what you learned; where the AI was wrong
+  and how you saw it — `plan.md` has many "Found while making it" notes.)*
+
+## 5. A demo in 10 minutes
+
+1. `make env && make up && make seed`, then `make mobile-run` (Chrome) — and a second window in
+   **private mode**.
+2. Log in as **alice@42.fr** in one window and **bob@42.fr** in the other (`Password123!`).
+3. **Music Track Vote:** both open *42 School Rooftop Party*; Bob suggests a song (the Deezer search),
+   Alice votes: the order changes in both windows at once. Stop the backend (`docker stop
+   musicroom_backend`): *Reconnecting…*; start it again: the room comes back by itself.
+4. **Music Playlist Editor:** both open *Late Night Coding Radio* (Bob is the owner, Alice an editor);
+   one moves a song: the other sees it move. Change the role of Alice to viewer in *Collaborators*.
+5. **Privacy:** Alice writes her three texts in Profile → *Edit*; then Bob (her friend) opens her
+   profile: he sees the public and the friends-only parts, never her private notes.
+6. **The logs:** http://localhost:8000/admin/ (`admin@musicroom.local`) → *Audit logs*: the platform,
+   the device and the version of every request.
+7. **Load test and CI:** `backend/benchmarks/REPORT.md`, and the tab *Actions* on GitHub.

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.10)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.11)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -117,7 +117,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.7 | BACKEND Logs show only my rows | `5edeed0` | 4957 |
 | 6.8 | BACKEND Safe defaults | `fe1f3da` | 4957 |
 | 6.9 | Load test and report | `f301c09` | 4957 |
-| 6.10 | CI | «6.10 CI» (chof `git log`) | 4957 |
+| 6.10 | CI | `82d6fd7` | 4957 |
+| 6.11 | README and defense notes | «6.11 README and defense notes» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3226,6 +3227,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.11: README w notes dyal defense
+
+**Chno bghina**: chi wa7ed men l-équipe y9der ykhdem kolchi men clone jdid b README bou7do, w notes bach ndéfendiw l-projet.
+
+**Achno tzad**
+- **`README.md`**: chno hiya l-app, kifach tkhdemha (`make env`, `make up`, `make seed`, `make mobile-run`), l-adresses, l-comptes dyal demo, tests, CI, load test.
+- **`DEFENSE.md`**: l-ikhtiyarat w 3lach, l-9rarat D1–D5, chno mazal ma-tdar, **kifach st3mlna AI** (men git: 107 mn 109 commits b Claude Code), w demo f 10 d9i9.
+- **`make env`**: kay-sawb `.env` b SECRET_KEY w DB_PASSWORD jdad (ma-kay-mess-ch `.env` ila kayn).
+- **Tchecka**: clone jdid f dossier akhor, b README bou7do: kolchi khdem (247 backend tests, 4957 tests dyal l-app). Tsl7 sater wa7ed: `/api/` bou7dha kat-3ti 404 → daba kat-ched Swagger.
+- **3la l-équipe**: kmlo l-stour li fihom *(team)* f `DEFENSE.md` (chkoun dar backend l-awel w Figma, w chno raje3tou w 9arrartou).
+
+**Kifach tchecki**: 9ra `README.md` w `DEFENSE.md`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3341,7 +3357,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `5edeed0` | 6.7 BACKEND Logs show only my rows |
 | `fe1f3da` | 6.8 BACKEND Safe defaults |
 | `f301c09` | 6.9 Load test and report |
-| (had l-commit) | 6.10 CI |
+| `82d6fd7` | 6.10 CI |
+| (had l-commit) | 6.11 README and defense notes |
 
 ---
 

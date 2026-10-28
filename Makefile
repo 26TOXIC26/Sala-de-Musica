@@ -12,6 +12,17 @@ NAME = musicroom
 
 all: up
 
+# Make .env from .env.example, with a new random SECRET_KEY and DB_PASSWORD (6.11). It does
+# nothing when .env exists already (it holds your keys: it is never replaced).
+env:
+	@if [ -f .env ]; then \
+		echo ".env exists already: nothing changed."; \
+	else \
+		sed -e "s|^SECRET_KEY=.*|SECRET_KEY=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')|" \
+		    -e "s|^DB_PASSWORD=.*|DB_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')|" \
+		    .env.example > .env && echo ".env made from .env.example, with a new SECRET_KEY and DB_PASSWORD."; \
+	fi
+
 up:
 	$(COMPOSE) up -d --build
 
@@ -45,7 +56,7 @@ logs:
 
 re: fclean all
 
-.PHONY: all up down clean fclean migrate seed createsuperuser shell test logs re
+.PHONY: all env up down clean fclean migrate seed createsuperuser shell test logs re
 
 # ----------------------------------------------------
 # The phone app (Flutter, in mobile/)

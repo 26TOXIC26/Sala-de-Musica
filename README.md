@@ -1,0 +1,117 @@
+# Music Room
+
+[![CI](https://github.com/elmahdidiab/Sala-De-Musica/actions/workflows/ci.yml/badge.svg)](https://github.com/elmahdidiab/Sala-De-Musica/actions/workflows/ci.yml)
+
+A mobile app to listen to music together (the 42 project *Music Room*). Two services of the subject
+are built:
+
+- **Music Track Vote:** a live room where everybody suggests songs and votes; the most voted song
+  plays next. Rooms can be public or invite-only, and can have a place and a time window.
+- **Music Playlist Editor:** a playlist that several friends edit at the same time, in real time,
+  with owners, editors and viewers.
+
+Around them: accounts (email or Google), email check and password reset, profiles with three privacy
+levels, friends, the search of songs (Deezer), and the 30-second previews.
+
+| Part | Technology | Folder |
+|---|---|---|
+| App (Android, iOS, web) | Flutter 3.47, Riverpod, go_router, Dio | `mobile/` |
+| Backend | Django 5.1, Django REST Framework, Channels (WebSockets), JWT | `backend/` |
+| Data | PostgreSQL 16, Redis 7 | Docker |
+| Emails (development) | Mailhog | Docker |
+
+The choices, and why: [`DEFENSE.md`](DEFENSE.md). The whole plan, with every step: [`plan.md`](plan.md).
+
+## What you need
+
+- **Docker** with Docker Compose, **make**, **git**, **python3** (only to make the keys).
+- For the app: **Flutter 3.47** (stable) and **Chrome**, or an Android emulator (Android Studio).
+  The Makefile looks for Flutter in your `PATH`, then in `~/develop/flutter/bin`.
+
+## Run it from a fresh clone
+
+```sh
+git clone git@github.com:elmahdidiab/Sala-De-Musica.git
+cd Sala-De-Musica
+
+make env      # makes .env from .env.example, with a new random SECRET_KEY and DB_PASSWORD
+make up       # builds and starts the backend, Postgres, Redis and Mailhog (the first time: a few minutes)
+make seed     # the demo accounts, a live room and a playlist
+```
+
+Then:
+
+| What | Where |
+|---|---|
+| The API, every address documented and tried in the browser (Swagger) | http://localhost:8000/api/docs/ |
+| The addresses of the API (for example `/api/events/`) | under http://localhost:8000/api/ |
+| The emails that the backend sends (Mailhog) | http://localhost:8025 |
+| The admin of Django (every table, every log row) | http://localhost:8000/admin/ |
+
+**The demo accounts** of `make seed` (only for the demo, never for a real server):
+`alice@42.fr` and `bob@42.fr` with the password `Password123!`, and the admin
+`admin@musicroom.local` with `AdminPassword123!`.
+
+**The app:**
+
+```sh
+make mobile-deps        # the Dart packages (the first time)
+make mobile-run         # the app in Chrome, at http://localhost:5000
+make mobile-run-phone   # or: in the Android emulator (it starts the emulator first)
+```
+
+The app finds the backend by itself: `http://localhost:8000` in Chrome, `http://10.0.2.2:8000` in the
+Android emulator. On a real phone, open **Profile → the gear (Settings) → Server** and write the
+address of your computer on the same Wi-Fi (for example `http://192.168.1.20:8000`), then *Test
+connection* and *Save*.
+
+**Google sign-in (optional):** write `GOOGLE_CLIENT_ID=...` in `.env` (an OAuth *web* client of Google
+Cloud). Without it the app shows the Google button with a development token, which the backend accepts
+only when `DEBUG=True`.
+
+Stop everything with `make down` (the data stays). `make clean` also deletes the data.
+
+## The settings (`.env`)
+
+Every key and password is only in `.env`, which git ignores (`.env.example` shows every setting, with
+no secret). The backend does not start without `SECRET_KEY` and `DB_PASSWORD`. `DEBUG=True` is for your
+computer only; with `DEBUG=False` the backend also wants a long `SECRET_KEY`, closes CORS and refuses the
+development login tokens.
+
+## Tests and checks
+
+```sh
+make test             # the backend tests (in Docker; the backend must run: make up)
+make mobile-test      # the tests of the app
+make mobile-analyze   # flutter analyze
+```
+
+**CI:** every push to `main` and every pull request runs the backend tests (with Postgres and Redis),
+`dart format`, `flutter analyze` and `flutter test` on GitHub (`.github/workflows/ci.yml`, the tab
+*Actions*).
+
+**Load test** (subject V.7): `backend/benchmarks/run_load_test.sh` (after `make up`). The machine, the
+method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md).
+
+## The folders
+
+```
+backend/            Django: apps/ (authentication, users, events, playlists, music, audit_logs),
+                    core/ (settings, middleware, permissions), benchmarks/ (the load test)
+mobile/             Flutter: lib/app (theme, router), lib/core (API, sockets, audio),
+                    lib/data (models, repositories, providers), lib/features (one folder per page),
+                    lib/shared (widgets), test/
+docker-compose.yml  The backend, Postgres, Redis and Mailhog
+Makefile            Every command above
+plan.md             The plan, the decisions, the gaps found, and a note for every mini phase
+DEFENSE.md          The notes for the defense: the choices, the limits, how AI was used
+mini-phases-darija.md   Every mini phase explained in Darija
+en.subject.pdf      The subject
+```
+
+## Every request is logged
+
+The subject asks that every action of the app is logged on the backend with the platform, the device
+and the version of the app. The app sends them in three headers (`X-Client-Platform`,
+`X-Device-Model`, `X-App-Version`) and the backend writes one row per request (`/admin/` → *Audit
+logs*; `GET /api/logs/` gives a user their own rows).
