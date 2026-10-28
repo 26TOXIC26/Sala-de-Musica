@@ -1237,6 +1237,54 @@ void main() {
         expect(node.rect.size, const Size(160, 214));
         expect(find.bySemanticsLabel('Warm Neo-Soul'), findsNothing);
         expect(find.bySemanticsLabel('Cleo Sol, Joy Oladokun'), findsNothing);
+        // Under the card only its play button: no second node to tap, no picture.
+        expect(node.childrenCount, 1);
+        // The card is a button, not an image (the picture says nothing).
+        expect(node, isSemantics(isButton: true, isImage: false));
+        final children = <SemanticsNode>[];
+        node.visitChildren((child) {
+          children.add(child);
+          return true;
+        });
+        expect(children.single.label, 'Play Warm Neo-Soul');
+        expect(children.single.childrenCount, 0);
+        // A card with nothing to play has nothing under it.
+        expect(
+          tester
+              .getSemantics(
+                find.bySemanticsLabel(
+                  'Deep House Haven, Fred again.., Bonobo, 1 Track',
+                ),
+              )
+              .childrenCount,
+          0,
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'a card is a node of its own under a parent with words (it does not take its words)',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _underParent(
+            TasteCard(
+              pick: TastePick(
+                title: 'Warm Neo-Soul',
+                subtitle: 'Cleo Sol',
+                tracksCount: 18,
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          find.bySemanticsLabel('Warm Neo-Soul, Cleo Sol, 18 Tracks'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('The page'), findsOneWidget);
         handle.dispose();
       },
     );

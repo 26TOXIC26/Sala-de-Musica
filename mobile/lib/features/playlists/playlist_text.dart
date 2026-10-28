@@ -25,6 +25,19 @@ String? playlistLine(Playlist playlist) {
   return null;
 }
 
+/// The first [count] artists of the songs of [playlist], each once, in the order of the
+/// songs (an artist with no name is skipped).
+List<String> firstArtists(Playlist playlist, {int count = 2}) {
+  final artists = <String>[];
+  for (final track in playlist.tracks) {
+    if (artists.length == count) break;
+    final artist = track.artist.trim();
+    if (artist.isEmpty || artists.contains(artist)) continue;
+    artists.add(artist);
+  }
+  return artists;
+}
+
 /// *Edited 2m ago*, *Edited just now*; `null` when the playlist has no time.
 String? editedAgoText(Playlist playlist, DateTime now) {
   final time = playlist.updatedAt;

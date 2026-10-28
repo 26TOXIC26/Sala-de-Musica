@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../data/event_room.dart';
@@ -16,6 +15,7 @@ import '../../data/playlist.dart';
 import '../../data/playlists_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
+import '../../shared/widgets/list_states.dart';
 import '../playlists/new_playlist_sheet.dart';
 import '../playlists/playlist_text.dart';
 import '../profile/my_avatar.dart';
@@ -176,7 +176,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ...events.when(
                           data: (_) =>
                               _rooms(view!.curated, now: now, queue: queue),
-                          loading: () => [const _Waiting('Loading the rooms')],
+                          loading: () => [
+                            const ListSpinner('Loading the rooms'),
+                          ],
                           error: (error, stackTrace) => [
                             AppBanner(
                               kind: AppBannerKind.error,
@@ -203,10 +205,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                         const SizedBox(height: 8),
                         ...playlists.when(
                           data: (_) => picks.isEmpty
-                              ? [const _Nothing('No public playlists yet.')]
+                              ? [const EmptyNote('No public playlists yet.')]
                               : const <Widget>[],
                           loading: () => [
-                            const _Waiting('Loading the playlists'),
+                            const ListSpinner('Loading the playlists'),
                           ],
                           error: (error, stackTrace) => [
                             AppBanner(
@@ -241,7 +243,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     required HomeQueue? queue,
   }) {
     if (rooms.isEmpty) {
-      return [const _Nothing('No rooms are live or coming up right now.')];
+      return [const EmptyNote('No rooms are live or coming up right now.')];
     }
     return [
       for (var i = 0; i < rooms.length; i++) ...[
@@ -274,51 +276,6 @@ class _HomePageState extends ConsumerState<HomePage> {
       onPlay: song == null
           ? null
           : () => ref.read(playerControllerProvider.notifier).toggle(song),
-    );
-  }
-}
-
-/// A cyan spinner while a list comes.
-class _Waiting extends StatelessWidget {
-  const _Waiting(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Center(
-        child: CircularProgressIndicator(
-          color: AppColors.accentCyan,
-          semanticsLabel: label,
-        ),
-      ),
-    );
-  }
-}
-
-/// A short sentence on the chip color when a list is empty.
-class _Nothing extends StatelessWidget {
-  const _Nothing(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceChip,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: AppText.body14.copyWith(color: AppColors.textSoft),
-        ),
-      ),
     );
   }
 }

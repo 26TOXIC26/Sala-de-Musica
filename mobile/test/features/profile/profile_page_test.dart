@@ -13,6 +13,7 @@ import 'package:app/features/settings/settings_page.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_header.dart';
+import 'package:app/shared/widgets/list_states.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -194,7 +195,8 @@ void main() {
       expect(card.left, 20);
       expect(card.top, 422);
       expect(card.width, 350);
-      expect(card.height, closeTo(249.75, 0.01));
+      // Figma: 307.75 with the row of numbers (6.4).
+      expect(card.height, closeTo(307.75, 0.01));
       expect(find.text('Public Information'), findsOneWidget);
       expect(find.text(_sample('public_bio')), findsOneWidget);
       expect(find.text('Signature Genre Palette'), findsOneWidget);
@@ -215,8 +217,8 @@ void main() {
       expect(private.left, 20);
       expect(private.width, 350);
       expect(private.top, friends.bottom + 16);
-      // The public card ends at 422 + 249.75.
-      expect(friends.top, closeTo(687.75, 0.01));
+      // The public card ends at 422 + 307.75.
+      expect(friends.top, closeTo(745.75, 0.01));
     });
 
     testWidgets('they show the sample text of each layer, and the masked '
@@ -239,7 +241,6 @@ void main() {
         'Nearby Proximity Radar',
         'Connected Sound Systems',
         'Manage Delegated Control',
-        'Curated Vinyl Crates',
         'Queue Democracy',
       ]) {
         expect(find.textContaining(hidden), findsNothing, reason: hidden);
@@ -267,8 +268,6 @@ void main() {
 
       for (final hidden in const [
         'Premium Member',
-        'Rooms Hosted',
-        'Shared Crates',
         'Followers',
         'Brooklyn Node Active',
         '@mayalin',
@@ -288,7 +287,13 @@ void main() {
         'page, and its arrow comes back here', (tester) async {
       await _openProfile(tester, size: const Size(390, 1200));
 
-      await tester.tap(find.text('Friends'));
+      // The row of the card (the row of numbers says Friends too).
+      await tester.tap(
+        find.descendant(
+          of: find.byType(FriendsOnlyCard),
+          matching: find.text('Friends'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(FriendsPage), findsOneWidget);
@@ -346,24 +351,22 @@ void main() {
       expect(tester.getTopLeft(find.byType(AppHeader)).dy, 47);
     });
 
-    testWidgets('on a short screen the page scrolls, and the last card ends 32 '
-        'above the bottom bar', (tester) async {
+    testWidgets('on a short screen the page scrolls, and the last part (the '
+        'crates) ends 32 above the bottom bar', (tester) async {
       await _openProfile(tester, size: const Size(390, 600));
       final bar = tester.getRect(find.byType(AppBottomBar));
 
-      // Before the scroll the end of the last card is under the screen.
-      expect(
-        tester.getRect(find.byType(PrivateVaultCard)).bottom,
-        greaterThan(600),
-      );
+      // Before the scroll the end of the last part is under the screen. (The
+      // user of the sample made no playlist: the part is a short sentence.)
+      expect(tester.getRect(find.byType(EmptyNote)).bottom, greaterThan(600));
       await tester.drag(
         find.byType(SingleChildScrollView),
-        const Offset(0, -2000),
+        const Offset(0, -3000),
       );
       await tester.pumpAndSettle();
 
-      final card = tester.getRect(find.byType(PrivateVaultCard));
-      expect(card.bottom + 32, closeTo(bar.top, 0.5));
+      final last = tester.getRect(find.byType(EmptyNote));
+      expect(last.bottom + 32, closeTo(bar.top, 0.5));
       // The header did not move: only the page under it scrolls.
       expect(tester.getTopLeft(find.byType(AppHeader)).dy, 0);
     });

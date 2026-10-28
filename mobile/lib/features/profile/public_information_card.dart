@@ -10,14 +10,14 @@ import 'profile_layer_card.dart';
 ///
 /// Figma: "Section - LEVEL 1: Public Information" (`1:1630`), 350 wide: a title
 /// with a globe and the pill *Public*, the bio in a dark box, and the genre chips
-/// under *Signature Genre Palette*. The Figma card also has a row with 3 numbers
-/// (rooms hosted, shared crates, followers): the app has no data for them, so
-/// the row is not drawn.
+/// under *Signature Genre Palette*. Between the bio and the genres, 8 apart, the
+/// row of numbers when [stats] is given (see `ProfileStatsRow`).
 class PublicInformationCard extends StatelessWidget {
   const PublicInformationCard({
     super.key,
     required this.bio,
     required this.genres,
+    this.stats,
   });
 
   /// The text that the person wrote about themself.
@@ -25,6 +25,9 @@ class PublicInformationCard extends StatelessWidget {
 
   /// The names of the genres that the person likes.
   final List<String> genres;
+
+  /// The row of numbers (rooms hosted, shared crates, friends). `null`: no row.
+  final Widget? stats;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +48,7 @@ class PublicInformationCard extends StatelessWidget {
       ),
       children: [
         ProfileTextBox(bio, emptyText: 'No bio yet.'),
+        ?stats,
         _GenrePalette(genres),
       ],
     );

@@ -87,6 +87,9 @@ class TasteCard extends StatelessWidget {
     // the Library); for a screen reader it says its words once, and the play button inside it
     // is a stop of its own (rule 18 of 4.4), so the card does not hide what is in it.
     return Semantics(
+      // A node of its own, also under a parent with words (a button alone would take
+      // the words of the parent in its label).
+      container: true,
       button: true,
       label: '${pick.title}, ${pick.subtitle}, ${_tracks(pick.tracksCount)}',
       onTap: pick.onTap,
@@ -94,6 +97,8 @@ class TasteCard extends StatelessWidget {
         onTap: pick.onTap,
         // The 8 between the picture and the name opens the card too.
         behavior: HitTestBehavior.opaque,
+        // A screen reader taps the card with the Semantics above (no second node).
+        excludeFromSemantics: true,
         child: SizedBox(
           width: 160,
           child: Column(
@@ -111,15 +116,19 @@ class TasteCard extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (cover == null)
-                          const EventCoverPlaceholder(noteHeight: 32)
-                        else
-                          Image(
-                            image: cover,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const EventCoverPlaceholder(noteHeight: 32),
-                          ),
+                        // The words of the card say what the picture is.
+                        ExcludeSemantics(
+                          child: cover == null
+                              ? const EventCoverPlaceholder(noteHeight: 32)
+                              : Image(
+                                  image: cover,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const EventCoverPlaceholder(
+                                        noteHeight: 32,
+                                      ),
+                                ),
+                        ),
                         DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(

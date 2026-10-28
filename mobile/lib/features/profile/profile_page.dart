@@ -6,17 +6,26 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
-import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/format/mask_email.dart';
 import '../../data/my_profile.dart';
 import '../../data/my_profile_controller.dart';
+import '../../data/events_controller.dart';
+import '../../data/friends_controller.dart';
+import '../../data/playlist.dart';
+import '../../data/playlists_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
+import '../../shared/widgets/list_states.dart';
+import '../playlists/playlist_text.dart';
+import 'crate_collection.dart';
 import 'friends_only_card.dart';
 import 'my_avatar.dart';
 import 'private_vault_card.dart';
+import 'profile_numbers.dart';
 import 'profile_persona_card.dart';
+import 'profile_section_title.dart';
+import 'profile_stats_row.dart';
 import 'public_information_card.dart';
 
 /// The Profile tab.
@@ -27,22 +36,39 @@ import 'public_information_card.dart';
 /// - while the call runs: a spinner;
 /// - when it fails: an error banner with *Try again*;
 /// - when it works: the header, the card with the picture and the name, the title
-///   *Information Access Layers*, and the 3 layers of information (*Public
-///   Information*, *Friends-Only Circle* and *Private Vault*).
+///   *Information Access Layers*, the 3 layers of information (*Public
+///   Information*, *Friends-Only Circle* and *Private Vault*), and the crates.
+///
+/// **The numbers** in *Public Information* (made in 6.4): the rooms the user made
+/// (`GET events/`), their public playlists (`GET playlists/`) and their friends
+/// (`GET users/friendships/`); a list that is loading or cannot be read gives a dash.
+/// **The crates** (*Curated Vinyl Crates*, 36 under the last layer): the playlists the
+/// user made, the newest first, the first 2 side by side; *View all (N)* opens the
+/// Library, a card opens its editor; while they come a spinner, none a short
+/// sentence, a problem the error banner with *Try again*.
 ///
 /// The round button with the gear (it opens Settings) is there in the 3 cases: a
 /// user whose server address is wrong needs it to fix the address.
 ///
 /// What the Figma page has and the app does not draw (the backend has nothing
 /// for it): the button *Share*, the pill *Brooklyn Node Active*, the cast icon,
-/// the handle and the date of joining, *Premium Member*, the 3 numbers (rooms,
-/// crates, followers), the recent rooms, the radar and the devices.
+/// the handle and the date of joining, *Premium Member*, the followers (the third
+/// number is the friends), the recent rooms, the radar, the devices and *Queue
+/// Democracy Rep*.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myProfileProvider);
+    final events = ref.watch(eventsProvider);
+    final playlists = ref.watch(playlistsProvider);
+    final friends = ref.watch(friendsProvider);
+    // A list that could not be read gives no number (a dash), even when an old value is
+    // still there.
+    final eventList = events.hasError ? null : events.value?.events;
+    final playlistList = playlists.hasError ? null : playlists.value;
+    final friendCount = friends.hasError ? null : friends.value?.friends.length;
 
     return SafeArea(
       // The bottom bar (see `MainShell`) is under the page: the page scrolls
@@ -84,7 +110,22 @@ class ProfilePage extends ConsumerWidget {
                             ref.read(myProfileProvider.notifier).reload(),
                       ),
                     ],
-                    data: (profile) => _layers(context, profile),
+                    data: (profile) => [
+                      ..._layers(
+                        context,
+                        profile,
+                        stats: ProfileStatsRow(
+                          roomsHosted: eventList == null
+                              ? null
+                              : roomsHosted(eventList, profile.id),
+                          sharedCrates: playlistList == null
+                              ? null
+                              : sharedCrates(playlistList, profile.id),
+                          friends: friendCount,
+                        ),
+                      ),
+                      ..._crates(context, ref, playlists, profile.id),
+                    ],
                   ),
                 ],
               ),
@@ -102,7 +143,11 @@ class ProfilePage extends ConsumerWidget {
   }
 
   /// The card of the person and the 3 layers, for a profile that is loaded.
-  List<Widget> _layers(BuildContext context, MyProfile profile) {
+  List<Widget> _layers(
+    BuildContext context,
+    MyProfile profile, {
+    required Widget stats,
+  }) {
     return [
       ProfilePersonaCard(
         name: profile.displayName,
@@ -112,11 +157,15 @@ class ProfilePage extends ConsumerWidget {
         onPrivacy: () => context.go(AppRoutes.editProfile),
       ),
       const SizedBox(height: 16),
-      const _SectionTitle(),
+      const ProfileSectionTitle(
+        label: 'PRIVACY ARCHITECTURE',
+        title: 'Information Access Layers',
+      ),
       const SizedBox(height: 16),
       PublicInformationCard(
         bio: profile.publicBio,
         genres: profile.musicPreferences,
+        stats: stats,
       ),
       const SizedBox(height: 16),
       FriendsOnlyCard(
@@ -128,6 +177,60 @@ class ProfilePage extends ConsumerWidget {
         notes: profile.privateNotes,
         maskedEmail: maskEmail(profile.email),
       ),
+    ];
+  }
+
+  /// *Curated Vinyl Crates*: the title (with *View all* when the playlists came), then
+  /// the first 2 crates, a short sentence, a spinner or the error banner.
+  List<Widget> _crates(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<Playlist>> playlists,
+    String myId,
+  ) {
+    final list = playlists.hasError ? null : playlists.value;
+    final mine = list == null ? null : myCrates(list, myId);
+    return [
+      // Figma: 36 between the last layer and the small label (32 and the 4 of the
+      // title).
+      const SizedBox(height: 32),
+      ProfileSectionTitle(
+        label: 'CRATE COLLECTION',
+        title: 'Curated Vinyl Crates',
+        trailing: mine == null
+            ? null
+            : ViewAllLink(
+                count: mine.length,
+                onTap: () => context.go(AppRoutes.playlists),
+              ),
+      ),
+      const SizedBox(height: 8),
+      if (playlists.hasError)
+        AppBanner(
+          kind: AppBannerKind.error,
+          message: ApiException.from(playlists.error!).message,
+          linkLabel: 'Try again',
+          onLinkPressed: () => ref.read(playlistsProvider.notifier).reload(),
+        )
+      else if (mine == null)
+        const ListSpinner('Loading your crates')
+      else if (mine.isEmpty)
+        const EmptyNote('No crates yet. Make a playlist in the Library.')
+      else
+        CrateRow(
+          cards: [
+            for (final playlist in mine.take(2))
+              CrateCard(
+                key: ValueKey(playlist.id),
+                title: playlist.title,
+                subtitle: crateLine(playlist),
+                tracksCount: playlist.tracksCount,
+                cover: playlistCover(playlist),
+                onTap: () =>
+                    context.go(AppRoutes.playlistEditorFor(playlist.id)),
+              ),
+          ],
+        ),
     ];
   }
 }
@@ -185,40 +288,6 @@ class _SettingsButton extends StatelessWidget {
             BlendMode.srcIn,
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The small cyan label and the title above the 3 layers of information.
-///
-/// Figma: "Privacy Tier Architecture Overview Header". (The small sliders icon
-/// on its right has no job in the plan, so it is not drawn.)
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      // Figma: 4 pixels above the label.
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Figma: Label/12/Medium — 16 tracking 0.6, in cyan.
-          Text(
-            'PRIVACY ARCHITECTURE',
-            style: AppText.label.copyWith(color: AppColors.accentCyan),
-          ),
-          // Figma: Plus Jakarta Sans SemiBold 18 — 24, tracking -0.09.
-          Text(
-            'Information Access Layers',
-            style: AppText.title18.copyWith(
-              height: 24 / 18,
-              letterSpacing: -0.09,
-            ),
-          ),
-        ],
       ),
     );
   }

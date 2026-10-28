@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.3)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -110,7 +110,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 5.18 | Phase 5 check | `eb8d20a` | 4698 |
 | 6.1 | Home look top | `93fed10` | 4762 |
 | 6.2 | Home look lists | `6321371` | 4822 |
-| 6.3 | Home live | «6.3 Home live» (chof `git log`) | 4873 |
+| 6.3 | Home live | `14df360` | 4873 |
+| 6.4 | Profile crates and rooms hosted | «6.4 Profile crates and rooms hosted» (chof `git log`) | 4917 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3118,6 +3119,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.4: Profile, crates w rooms hosted
+
+**Chno bghina**: Profile kay-wri numbers 7a9i9iyin w l-playlists dyal l-user (l-te7t dyal Figma `1:1569`).
+
+**Achno tzad**
+- **Row dyal 3 numbers** f card *Public Information*: *Rooms Hosted* (rooms li dar l-user), *Shared Crates* (playlists public dyalo), w **Friends** (f Figma *Followers*, walakin l-app ma-fihach followers, fiha friends). Ila list ma-tjatch: tiret (–).
+- **Curated Vinyl Crates**: joj playlists li dar l-user (jdad 9bel, 7ta private), *View all (N)* kay-7ell l-Library, w click 3la card kay-7ell l-editor. Spinner, jomla ila makayn walo, w banner m3a *Try again*.
+- **Li l9ina**: (1) l-card w l-title kano kay-kbro l l-height kamla → tsl7. (2) Probe: parent fih kalimat kay-dkhel kalimato f button ila ma-kanch `container: true` → rje3nah f taste card dyal Home (kan t7ayed ghalat f 6.3). (3) Taste card dyal Home kan fiha node bla kalimat (tswira kat-tclicka) l screen reader → tsl7.
+- **Tests**: **4917** (44 jdad). **Kssra**: 156; 9 tests jdad, 2 stour mayta t7aydo, 1 ma-kay-beddel walo. **Chrome 7a9i9i**: 25 mn 25.
+
+**Kifach tchecki**: login → Profile: chouf l-numbers f *Public Information* w l-crates f l-te7t; click 3la card w 3la *View all*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3226,7 +3241,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `eb8d20a` | 5.18 Phase 5 check |
 | `93fed10` | 6.1 Home look top |
 | `6321371` | 6.2 Home look lists |
-| (had l-commit) | 6.3 Home live |
+| `14df360` | 6.3 Home live |
+| (had l-commit) | 6.4 Profile crates and rooms hosted |
 
 ---
 

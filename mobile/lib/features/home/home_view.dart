@@ -2,6 +2,7 @@ import '../../core/format/event_time_text.dart';
 import '../../data/event_room.dart';
 import '../../data/playlist.dart';
 import '../../data/track.dart';
+import '../playlists/playlist_text.dart';
 
 /// What the Home page shows from the rooms of `GET events/`, at the time [now].
 ///
@@ -107,13 +108,7 @@ List<Playlist> tastePicks(List<Playlist> playlists) {
 /// The line under a taste card: the first two artists of the playlist (each once), or
 /// *Curated by* and the name of its creator when it has no song.
 String tasteLine(Playlist playlist) {
-  final artists = <String>[];
-  for (final track in playlist.tracks) {
-    final artist = track.artist.trim();
-    if (artist.isEmpty || artists.contains(artist)) continue;
-    artists.add(artist);
-    if (artists.length == 2) break;
-  }
+  final artists = firstArtists(playlist);
   return artists.isEmpty
       ? 'Curated by ${playlist.creatorName}'
       : artists.join(', ');
