@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.11)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -118,7 +118,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.8 | BACKEND Safe defaults | `fe1f3da` | 4957 |
 | 6.9 | Load test and report | `f301c09` | 4957 |
 | 6.10 | CI | `82d6fd7` | 4957 |
-| 6.11 | README and defense notes | «6.11 README and defense notes» (chof `git log`) | 4957 |
+| 6.11 | README and defense notes | `138b674` | 4957 |
+| 6.12 | Final check with the subject | «6.12 Final check with the subject» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3242,6 +3243,23 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 6.12: L-check l-akhir m3a subject
+
+**Chno bghina**: ndouzo 3la kol sater mandatory f subject w nchoufo wach tdar.
+
+**Achno derna**
+- **Section 9 dyal `plan.md`** wllat checklist dyal subject b nafso: kol sater, fin tdar, w kifach tchecka.
+- **`check612.py`** 3la l-backend 7a9i9i: **31 mn 31** (compte, email, reset, Google, privacy, rooms private, licenses dyal invite w place/time, 14 votes f nafs l-wa9t → 14, playlist private w license, 2 moves f nafs l-wa9t → 200 w 409, Swagger, logs, brute force).
+- **Ma-tcha-kch** (3la 9bel 9rarat dyalek):
+  1. **Link Google f l-app** (2.5, skippito b 9rarek) — subject kay-tlbo.
+  2. **Google b compte 7a9i9i**: khass `GOOGLE_CLIENT_ID` dyalek.
+  3. **Check l-khder dyal CI**: khass push.
+  4. **C8 (jdid)**: password l-9dim dyal database kayn f history li tpusha, w mazal howa li kat-khdem b-ih 3ndek, w Postgres/Redis m7loulin l réseau → beddel password (w ila bghiti, 7ell ports ghir l had l-pc).
+
+**Kifach tchecki**: 9ra section 9 f `plan.md`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3358,7 +3376,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `fe1f3da` | 6.8 BACKEND Safe defaults |
 | `f301c09` | 6.9 Load test and report |
 | `82d6fd7` | 6.10 CI |
-| (had l-commit) | 6.11 README and defense notes |
+| `138b674` | 6.11 README and defense notes |
+| (had l-commit) | 6.12 Final check with the subject |
 
 ---
 

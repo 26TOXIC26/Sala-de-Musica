@@ -91,6 +91,8 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   a second friend request to the same person, or the email compared with its capital letters.
 - **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
   client ID.
+- **C8:** the old password of the local database is in the pushed history (before 6.8) and is still the local one, while
+  Postgres and Redis are open to the network: change it (`plan.md`, C8).
 - `make fclean` (and `make re`) runs `docker system prune -af`, which deletes **all** the Docker data of
   the computer, not only this project's (C3).
 - The load test measures the REST requests only, not the WebSockets.
