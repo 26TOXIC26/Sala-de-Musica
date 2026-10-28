@@ -21,10 +21,10 @@ import 'package:app/features/events/live_room_queue.dart';
 import 'package:app/shared/widgets/reconnecting_pill.dart';
 import 'package:app/features/events/live_room_suggest_button.dart';
 import 'package:app/features/events/live_room_toast.dart';
-import 'package:app/features/events/live_room_top_bar.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_bottom_sheet.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
+import 'package:app/shared/widgets/back_top_bar.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -359,7 +359,7 @@ void main() {
         );
         expect(spinner.semanticsLabel, 'Loading room');
         expect(find.byType(LiveRoomHeader), findsNothing);
-        expect(find.byType(LiveRoomTopBar), findsOneWidget);
+        expect(find.byType(BackTopBar), findsOneWidget);
 
         answer.complete(jsonAnswer(jsonEncode(sampleEvent()), 200));
         await tester.pumpAndSettle();
@@ -444,7 +444,7 @@ void main() {
     ) async {
       await _open(tester, location: '/events/no-such-room');
 
-      expect(find.byType(LiveRoomTopBar), findsOneWidget);
+      expect(find.byType(BackTopBar), findsOneWidget);
       expect(find.byTooltip('Back'), findsOneWidget);
     });
 
@@ -475,7 +475,7 @@ void main() {
       (tester) async {
         await _open(tester);
 
-        final bar = tester.getRect(find.byType(LiveRoomTopBar));
+        final bar = tester.getRect(find.byType(BackTopBar));
         final header = tester.getRect(find.byType(LiveRoomHeader));
         final card = tester.getRect(find.byType(LiveRoomNowCard));
         final button = tester.getRect(find.byType(LiveRoomSuggestButton));
@@ -557,7 +557,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getRect(find.byType(LiveRoomHeader)).top, before - 200);
-      expect(tester.getRect(find.byType(LiveRoomTopBar)).top, 0);
+      expect(tester.getRect(find.byType(BackTopBar)).top, 0);
     });
 
     testWidgets('the bar covers the whole width from the left edge', (
@@ -565,7 +565,7 @@ void main() {
     ) async {
       await _open(tester);
 
-      final bar = tester.getRect(find.byType(LiveRoomTopBar));
+      final bar = tester.getRect(find.byType(BackTopBar));
       expect(bar.left, 0);
       expect(bar.width, 390);
     });
@@ -844,7 +844,7 @@ void main() {
         expect(toast.top, 64 + 8);
         expect(toast.center.dx, 195);
         // The bar is over it.
-        expect(find.byType(LiveRoomTopBar), findsOneWidget);
+        expect(find.byType(BackTopBar), findsOneWidget);
         await tester.pump(LiveRoomPage.toastTime);
         await tester.pumpAndSettle();
       },

@@ -20,7 +20,11 @@ import '../../helpers/load_fonts.dart';
 const _notes = 'Set list ideas for the rooftop night.';
 const _email = 'm***@studio.cc';
 
-Widget _page({String notes = _notes, String email = _email}) {
+Widget _page({
+  String notes = _notes,
+  String email = _email,
+  VoidCallback? onManageDevices,
+}) {
   return MaterialApp(
     theme: AppTheme.dark,
     home: Scaffold(
@@ -28,7 +32,11 @@ Widget _page({String notes = _notes, String email = _email}) {
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: 350,
-          child: PrivateVaultCard(notes: notes, maskedEmail: email),
+          child: PrivateVaultCard(
+            notes: notes,
+            maskedEmail: email,
+            onManageDevices: onManageDevices,
+          ),
         ),
       ),
     ),
@@ -152,8 +160,8 @@ void main() {
       );
     });
 
-    testWidgets('there is no list of devices and no button for the delegated '
-        'control: the app has no data for them', (tester) async {
+    testWidgets('there is no list of devices, and no link without '
+        'onManageDevices', (tester) async {
       await tester.pumpWidget(_page());
 
       for (final text in const [
@@ -161,9 +169,145 @@ void main() {
         '3 Devices Online',
         'Living Room Sonos Arc',
         'Manage Delegated Control & Master Handoff',
+        'Manage Delegated Control',
       ]) {
         expect(find.text(text), findsNothing, reason: text);
       }
+      expect(find.byType(ManageDevicesLink), findsNothing);
+    });
+  });
+
+  group('the link Manage Delegated Control (Figma 1:1775, mini phase 7.3)', () {
+    testWidgets(
+      'is 318 x 20, 8 under the notes, and the email row 8 under it',
+      (tester) async {
+        await tester.pumpWidget(_page(onManageDevices: () {}));
+
+        final notes = tester.getRect(find.byType(ProfileTextBox));
+        final link = tester.getRect(find.byType(ManageDevicesLink));
+        expect(link.left, 16);
+        expect(link.width, 318);
+        expect(link.height, 20);
+        expect(link.top, notes.bottom + 8);
+        expect(tester.getRect(_emailRow).top, link.bottom + 8);
+      },
+    );
+
+    testWidgets('the cyan words on the left, the small arrow on the right', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(onManageDevices: () {}));
+
+      final link = tester.getRect(find.byType(ManageDevicesLink));
+      final words = tester.getRect(find.text('Manage Delegated Control'));
+      expect(words.left, 16);
+      expect(words.top, link.top + 4);
+      expect(words.height, 16);
+      final style = tester
+          .widget<Text>(find.text('Manage Delegated Control'))
+          .style!;
+      expect(style.color, AppColors.actionPrimary);
+      expect(style.fontFamily, AppText.bodyFont);
+      expect(style.fontWeight, FontWeight.w500);
+      expect(style.fontSize, 12);
+      expect(style.height, 16 / 12);
+      expect(style.letterSpacing, 0.24);
+      final arrow = find.descendant(
+        of: find.byType(ManageDevicesLink),
+        matching: find.byType(SvgPicture),
+      );
+      final rect = tester.getRect(arrow);
+      expect(rect.right, closeTo(334, 0.01));
+      expect(rect.width, closeTo(9.3333, 0.001));
+      expect(rect.height, closeTo(9.3333, 0.001));
+      expect(rect.top, closeTo(link.top + 7.3333, 0.001));
+      final loader =
+          tester.widget<SvgPicture>(arrow).bytesLoader as SvgAssetLoader;
+      expect(loader.assetName, 'assets/icons/arrow_right_9.svg');
+    });
+
+    testWidgets('in a narrow place the link stays one line that ends with …', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 100,
+                child: ManageDevicesLink(onPressed: () {}),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(ManageDevicesLink)),
+        const Size(100, 20),
+      );
+      final words = tester.widget<Text>(find.text('Manage Delegated Control'));
+      expect(words.maxLines, 1);
+      expect(words.overflow, TextOverflow.ellipsis);
+      final ink = tester.widget<InkWell>(
+        find.descendant(
+          of: find.byType(ManageDevicesLink),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(ink.borderRadius, BorderRadius.circular(4));
+    });
+
+    testWidgets('under a part that has its own words, the link keeps only its '
+        'name', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: Semantics(
+              label: 'The vault',
+              child: SizedBox(
+                width: 350,
+                child: PrivateVaultCard(
+                  notes: _notes,
+                  maskedEmail: _email,
+                  onManageDevices: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.byType(ManageDevicesLink)).label,
+        'Manage Delegated Control',
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('a tap, or a screen reader, opens the devices', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var opened = 0;
+      await tester.pumpWidget(_page(onManageDevices: () => opened++));
+
+      await tester.tap(find.byType(ManageDevicesLink));
+      expect(opened, 1);
+      expect(
+        tester.getSemantics(find.byType(ManageDevicesLink)),
+        matchesSemantics(
+          label: 'Manage Delegated Control',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Manage Delegated Control'));
+      expect(opened, 2);
+      semantics.dispose();
     });
   });
 

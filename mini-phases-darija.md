@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.2)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -121,7 +121,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.11 | README and defense notes | `138b674` | 4957 |
 | 6.12 | Final check with the subject | `856f921` | 4957 |
 | 7.1 | Devices and delegation design | `bd639ee` | 4957 |
-| 7.2 | BACKEND Devices and delegation | «7.2 BACKEND Devices and delegation» (chof `git log`) | 4957 |
+| 7.2 | BACKEND Devices and delegation | `578cffe` | 4957 |
+| 7.3 | Devices page look | «7.3 Devices page look» (chof `git log`) | 5006 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3290,6 +3291,18 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 7.3: Devices page — l-look
+
+**Chno tzad**: page jdida **`/profile/devices`** (Figma `1:2360`), kat7ell mn *Manage Delegated Control* f l-card *Private Vault* dyal Profile.
+- Fiha: titre *Delegated Music Control*, *Active Sound Systems* m3a l-3adad w *Rescan*, w 3 cards dyal devices (3 looks: device li 3ndo sa7b kaycontroli, device dyalk bou7dek m3a *Delegate Control*, w device f *Standby* m3a bouton dyal remove), w note dyal sécurité f lekher.
+- Daba l-devices houma dyal Figma (sample). F 7.4 ghadi ywliw l-7a9i9iyin mn l-backend.
+- L-bar dyal l-fou9 (flèche + titre + tswira) wllat partagée m3a Live Room (`BackTopBar`).
+- Ma rsemnach chi 7wayj ma 3ndna data 3lihom (Wi-Fi, Bluetooth, 24-bit/96kHz): l-pill katgoul *Online* wla *Standby*.
+
+**Kifach tchecki**: dkhel l Profile → *Private Vault* → *Manage Delegated Control*. Chof l-page w 9arenha m3a Figma.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3409,7 +3422,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `138b674` | 6.11 README and defense notes |
 | `856f921` | 6.12 Final check with the subject |
 | `bd639ee` | 7.1 Devices and delegation design |
-| (had l-commit) | 7.2 BACKEND Devices and delegation |
+| `578cffe` | 7.2 BACKEND Devices and delegation |
+| (had l-commit) | 7.3 Devices page look |
 
 ---
 

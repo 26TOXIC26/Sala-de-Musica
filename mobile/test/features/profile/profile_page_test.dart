@@ -233,18 +233,22 @@ void main() {
     });
 
     testWidgets('the parts of Figma that the backend has no data for are not '
-        'drawn: the rooms, the radar and the devices', (tester) async {
+        'drawn: the rooms, the radar and the list of the devices', (
+      tester,
+    ) async {
       await _openProfile(tester, size: const Size(390, 1400));
 
       for (final hidden in const [
         'Recent Listening Rooms Attended',
         'Nearby Proximity Radar',
         'Connected Sound Systems',
-        'Manage Delegated Control',
+        'Master Handoff',
         'Queue Democracy',
       ]) {
         expect(find.textContaining(hidden), findsNothing, reason: hidden);
       }
+      // Since 7.3 the devices page exists: its link is in the Private Vault card.
+      expect(find.text('Manage Delegated Control'), findsOneWidget);
     });
   });
 

@@ -16,12 +16,15 @@ import 'profile_layer_card.dart';
 /// private notes (`private_notes`) in the dark box instead of the devices, and
 /// keeps the row of the email. Its small line says what the card really holds
 /// (*Private notes & account security*; Figma: *Hardware routes & authenticated
-/// credentials*).
+/// credentials*). Since 7.3 the link *Manage Delegated Control* (Figma `1:1775`, the
+/// end of the devices box) opens the devices page; Figma adds *& Master Handoff*,
+/// which the app does not have.
 class PrivateVaultCard extends StatelessWidget {
   const PrivateVaultCard({
     super.key,
     required this.notes,
     required this.maskedEmail,
+    this.onManageDevices,
   });
 
   /// The notes that nobody else can read.
@@ -29,6 +32,9 @@ class PrivateVaultCard extends StatelessWidget {
 
   /// The email of the person with the middle hidden, like `m***@studio.cc`.
   final String maskedEmail;
+
+  /// What the link *Manage Delegated Control* does. `null` means: no link.
+  final VoidCallback? onManageDevices;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +57,8 @@ class PrivateVaultCard extends StatelessWidget {
       ),
       children: [
         ProfileTextBox(notes, emptyText: 'No private notes yet.'),
+        if (onManageDevices case final onManageDevices?)
+          ManageDevicesLink(onPressed: onManageDevices),
         _SecurityEmailRow(maskedEmail),
       ],
     );
@@ -116,6 +124,59 @@ class _SecurityEmailRow extends StatelessWidget {
             const SizedBox(width: 8),
             StatusPill.success(text: 'Verified'),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The link *Manage Delegated Control*: it opens the devices page.
+///
+/// Figma: `1:1775`, 20 high: 4 above, the words in cyan (Inter Medium 12, a line of 16,
+/// tracking 0.24) on the left and a small arrow (9.3) on the right. The whole row is the
+/// button.
+class ManageDevicesLink extends StatelessWidget {
+  const ManageDevicesLink({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Manage Delegated Control',
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Manage Delegated Control',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body12Medium.copyWith(
+                        height: 16 / 12,
+                        letterSpacing: 0.24,
+                        color: AppColors.actionPrimary,
+                      ),
+                    ),
+                  ),
+                  SvgPicture.asset(
+                    'assets/icons/arrow_right_9.svg',
+                    height: 9.3333,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

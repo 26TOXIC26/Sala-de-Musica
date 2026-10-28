@@ -176,6 +176,7 @@ class ProfilePage extends ConsumerWidget {
       PrivateVaultCard(
         notes: profile.privateNotes,
         maskedEmail: maskEmail(profile.email),
+        onManageDevices: () => context.go(AppRoutes.devices),
       ),
     ];
   }

@@ -6,8 +6,8 @@ import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/data/my_profile.dart';
 import 'package:app/data/my_profile_controller.dart';
-import 'package:app/features/events/live_room_top_bar.dart';
 import 'package:app/features/profile/my_avatar.dart';
+import 'package:app/shared/widgets/back_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The top bar of the live room (mini phase 4.13). The numbers come from the Figma frame
+// The top bar with a back arrow (mini phase 4.13, shared since 7.3 with the devices page). The numbers come from the Figma frame
 // "Live Room Session & Live Voting" (`1:1355`), header `1:1558`, 390 x 64.
 
 class _FakeProfile extends MyProfileController {
@@ -37,7 +37,11 @@ Widget _bar({VoidCallback? onBack, String title = 'Live Room Session'}) {
           alignment: Alignment.topLeft,
           child: SizedBox(
             width: 390,
-            child: LiveRoomTopBar(title: title, onBack: onBack ?? () {}),
+            child: BackTopBar(
+              title: title,
+              onBack: onBack ?? () {},
+              trailing: const MyAvatar(),
+            ),
           ),
         ),
       ),
@@ -52,7 +56,7 @@ void main() {
     await tester.pumpWidget(_bar());
 
     expect(
-      tester.getRect(find.byType(LiveRoomTopBar)),
+      tester.getRect(find.byType(BackTopBar)),
       const Rect.fromLTWH(0, 0, 390, 64),
     );
   });
@@ -182,7 +186,7 @@ void main() {
         ),
       );
 
-      expect(tester.getSize(find.byType(LiveRoomTopBar)).height, 104);
+      expect(tester.getSize(find.byType(BackTopBar)).height, 104);
       expect(tester.getRect(find.byTooltip('Back')).top, 50);
     },
   );
@@ -198,21 +202,7 @@ void main() {
         ),
       );
 
-      expect(tester.getSize(find.byType(LiveRoomTopBar)).height, 64);
+      expect(tester.getSize(find.byType(BackTopBar)).height, 64);
     },
   );
-
-  testWidgets('with no title it says Live Room Session', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [myProfileProvider.overrideWith(_FakeProfile.new)],
-        child: MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(body: LiveRoomTopBar(onBack: () {})),
-        ),
-      ),
-    );
-
-    expect(find.text('Live Room Session'), findsOneWidget);
-  });
 }

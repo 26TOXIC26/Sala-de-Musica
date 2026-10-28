@@ -60,9 +60,13 @@ class AppRoutes {
   /// tab: it covers the whole screen (and the bottom bar).
   static const String friends = '/profile/friends';
 
+  /// The devices page: the copies of the app where the user is logged in, and the
+  /// friends who control their music (mini phase 7.3). Not a tab.
+  static const String devices = '/profile/devices';
+
   /// The page of another user (`/profile/<id>`): the public information, and the
-  /// friends-only text when the two are friends. Declared **after** the two fixed
-  /// addresses above, so `edit` and `friends` are never read as an id.
+  /// friends-only text when the two are friends. Declared **after** the three fixed
+  /// addresses above, so `edit`, `friends` and `devices` are never read as an id.
   static const String otherProfile = '/profile/:userId';
 
   /// The address of the page of the user [userId].

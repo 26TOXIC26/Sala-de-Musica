@@ -127,6 +127,24 @@ void main() {
       );
     });
 
+    test('ring is a line of 2 in the color that it gets, with no blur', () {
+      final shadow = AppShadows.ring(AppColors.surfaceCard).single;
+
+      expect(shadow.color, AppColors.surfaceCard);
+      expect(shadow.spreadRadius, 2);
+      expect(shadow.offset, Offset.zero);
+      expect(shadow.blurRadius, 0);
+    });
+
+    test('buttonLift is Figma 0 1 1 in black at 5%', () {
+      final shadow = AppShadows.buttonLift.single;
+
+      expect(shadow.offset, const Offset(0, 1));
+      expect(shadow.blurSigma, closeTo(1 / 2, 0.01));
+      expect(shadow.spreadRadius, 0);
+      expect(shadow.color.toARGB32(), 0x0D000000);
+    });
+
     test('quickActionGlow is Figma 0 2 3 in the main cyan at 20%', () {
       final shadow = AppShadows.quickActionGlow.single;
 

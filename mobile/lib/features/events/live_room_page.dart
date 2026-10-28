@@ -16,8 +16,10 @@ import '../../data/my_profile_controller.dart';
 import '../../data/player_controller.dart';
 import '../../data/track.dart';
 import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/back_top_bar.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../player/mini_player_bar.dart';
+import '../profile/my_avatar.dart';
 import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
 import 'live_room_data.dart';
@@ -28,13 +30,12 @@ import 'live_room_now_card.dart';
 import 'live_room_queue.dart';
 import 'live_room_suggest_button.dart';
 import 'live_room_toast.dart';
-import 'live_room_top_bar.dart';
 
 /// The live room of one event (`/events/<id>`): the name of the room, the song with the
 /// most votes, the button *Suggest a track*, and the queue with the vote buttons.
 ///
 /// Figma: "Live Room Session & Live Voting" (`1:1355`), 390 wide. It scrolls **under** the
-/// frosted [LiveRoomTopBar] (64 high): the content starts under it, the header and the
+/// frosted [BackTopBar] (64 high): the content starts under it, the header and the
 /// two big blocks have 20 on the sides, the blocks are 16 and 24 apart, and the page ends
 /// with 32. It is not a tab (no bottom bar).
 ///
@@ -295,7 +296,11 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
             top: 0,
             left: 0,
             right: 0,
-            child: LiveRoomTopBar(onBack: () => _back(context)),
+            child: BackTopBar(
+              title: 'Live Room Session',
+              onBack: () => _back(context),
+              trailing: const MyAvatar(),
+            ),
           ),
         ],
       ),

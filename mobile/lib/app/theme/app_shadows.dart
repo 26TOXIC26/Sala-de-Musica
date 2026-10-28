@@ -40,8 +40,12 @@ class AppShadows {
   /// Black at 4%: the shadow under the header of the live room.
   static const Color _black04 = Color(0x0A000000);
 
-  /// Turns the blur of Figma into the `blurRadius` of Flutter.
-  static double _radius(double figmaBlur) => (figmaBlur / 2 - 0.5) / 0.57735;
+  /// Turns the blur of Figma into the `blurRadius` of Flutter. A blur of 1 gives 0, and
+  /// Flutter draws a radius of 0 with no blur at all: a tiny radius keeps its half pixel.
+  static double _radius(double figmaBlur) {
+    final radius = (figmaBlur / 2 - 0.5) / 0.57735;
+    return radius > 0 ? radius : 0.001;
+  }
 
   /// The shadow of a card. Figma: `0 4 12` at 15% black (the cards of the
   /// Settings page).
@@ -291,6 +295,23 @@ class AppShadows {
   /// that overlap are cut apart. Figma: a shadow `0 0 0` with a spread of 2.
   static List<BoxShadow> get faceRing => [
     const BoxShadow(color: AppColors.backgroundPage, spreadRadius: 2),
+  ];
+
+  /// The light lift of a small button or a small round badge (*Revoke* and the shield
+  /// of the devices page). Figma: a drop shadow `0 1 1` in black at 5%.
+  static List<BoxShadow> get buttonLift => [
+    BoxShadow(
+      color: _black05,
+      offset: const Offset(0, 1),
+      blurRadius: _radius(1),
+    ),
+  ];
+
+  /// A ring of 2 pixels in [color] (the color of the card under it) around a small
+  /// round sign, so the sign is cut out of what it covers. Figma: a shadow `0 0 0`
+  /// with a spread of 2 (the signs on the icons of the devices page).
+  static List<BoxShadow> ring(Color color) => [
+    BoxShadow(color: color, spreadRadius: 2),
   ];
 
   /// The glow under the cyan round of *Create Room* on the Home page. Figma: `0 2 3` in

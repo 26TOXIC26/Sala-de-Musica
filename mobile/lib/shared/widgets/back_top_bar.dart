@@ -6,28 +6,32 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-import '../profile/my_avatar.dart';
 
-/// The top bar of the live room: an arrow that goes back, the title in the middle, and
-/// the picture of the user. The page scrolls **under** it.
+/// A top bar with an arrow that goes back, the title in the middle, and the picture of
+/// the user. The page scrolls **under** it.
 ///
-/// Figma: the header of `1:1355`, 390 x 64: the page color at 85 percent over a blur of
-/// 12, a light shadow under it. The arrow is in a round area of 44 that starts 12 from
-/// the edge (the arrow itself is 11.8 x 20, in the soft color); then 8, the title (Plus
-/// Jakarta Sans SemiBold 18, a line of 24, tracking -0.45) that takes the room that is
-/// left, 8, and the picture of 32, 20 from the right edge. (This bar has no *MUSIC ROOM*
-/// line: it is not the one of the Create Room page.)
-class LiveRoomTopBar extends StatelessWidget {
-  const LiveRoomTopBar({
+/// Figma: the header of the live room (`1:1355`) and of the devices page (`1:2360`),
+/// the same one: 390 x 64, the page color at 85 percent over a blur of 12, a light
+/// shadow under it. The arrow is in a round area of 44 that starts 12 from the edge
+/// (the arrow itself is 11.8 x 20, in the soft color); then 8, the title (Plus Jakarta
+/// Sans SemiBold 18, a line of 24, tracking -0.45) that takes the room that is left, 8,
+/// and the picture of 32, 20 from the right edge. (This bar has no *MUSIC ROOM* line:
+/// it is not the one of the Create Room page.)
+class BackTopBar extends StatelessWidget {
+  const BackTopBar({
     super.key,
-    this.title = 'Live Room Session',
+    required this.title,
     required this.onBack,
+    required this.trailing,
   });
 
   final String title;
 
   /// What the arrow does.
   final VoidCallback onBack;
+
+  /// The picture on the right, 32 wide (`MyAvatar`).
+  final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +66,7 @@ class LiveRoomTopBar extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const MyAvatar(),
+                      trailing,
                     ],
                   ),
                 ),
