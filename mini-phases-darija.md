@@ -3448,6 +3448,21 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 
 ---
 
+## Backend G25: ghir s7ab f playlist w event
+
+**Chno kan**: mol playlist kan y9der yzid **ay wa7ed** (7ta li machi sa7bo) b l-API, bla ma ywafe9: kayban lih f Library dyalo. Nfs l7aja l event (invite).
+
+**Chno tsl7**:
+- Zid member f playlist: ila machi sa7bek → **400** *You can only add your friends.*
+- Invite l event: ila machi sa7bek → **400** *You can only invite your friends.*
+- Demande li mazal katsnna wla trfdat **machi s7oubiya**. S7oubiya kat7seb kifma kan li sift l-lowel.
+
+L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swagger w clients akhrin.
+
+**Kifach tchecki**: f Swagger, b Alice, **POST /api/playlists/{id}/members/** b `user_id` dyal chi wa7ed machi sa7bha → 400.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3578,7 +3593,8 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 | `27c20cd` | BACKEND G21 One friend request between two people |
 | `f63b10f` | BACKEND G18 Emails whatever the capitals |
 | `ed0c243` | BACKEND G17 Register when the mail server is off |
-| (had l-commit) | BACKEND G22 Music search says when Deezer is down |
+| `0cb7d16` | BACKEND G22 Music search says when Deezer is down |
+| (had l-commit) | BACKEND G25 Only friends in a playlist or an event |
 
 ---
 
@@ -3606,7 +3622,8 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 | — | Backend G21: demande dyal s7oubiya mra wa7da | `27c20cd` | 5131 |
 | — | Backend G18: email b l7oruf sghar | `f63b10f` | 5131 |
 | — | Backend G17: Register mli serveur dyal email ta7 | `ed0c243` | 5131 |
-| — | Backend G22: recherche dyal music mli Deezer ta7 | «BACKEND G22 Music search says when Deezer is down» (chof `git log`) | 5131 |
+| — | Backend G22: recherche dyal music mli Deezer ta7 | `0cb7d16` | 5131 |
+| — | Backend G25: ghir s7ab f playlist w event | «BACKEND G25 Only friends in a playlist or an event» (chof `git log`) | 5131 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |

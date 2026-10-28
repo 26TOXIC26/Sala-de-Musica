@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 from apps.events.models import EventInvite, EventRoom, EventTrack, TrackVote
 from apps.events.services import calculate_haversine_distance, cast_track_vote_atomic
+from apps.users.models import Friendship
 
 User = get_user_model()
 
@@ -95,7 +96,8 @@ class EventVotingTests(TestCase):
         event_ids = [e['id'] for e in res.data]
         self.assertNotIn(str(priv_event.id), event_ids)
 
-        # 3. User1 invites User2
+        # 3. User1 invites User2 (only a friend can be invited: gap G25)
+        Friendship.objects.create(sender=self.user1, receiver=self.user2, status='ACCEPTED')
         invite_res = self.client.post(f'/api/events/{priv_event.id}/invite/', {'user_id': str(self.user2.id)})
         self.assertEqual(invite_res.status_code, status.HTTP_200_OK)
 
@@ -174,7 +176,8 @@ class EventVotingTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
         self.assertIn('invitation license', res.data['error'])
 
-        # 2. Host invites User2
+        # 2. Host invites User2 (only a friend can be invited: gap G25)
+        Friendship.objects.create(sender=self.user1, receiver=self.user2, status='ACCEPTED')
         self.client.post(f'/api/events/{licensed_event.id}/invite/', {'user_id': str(self.user2.id)})
 
         # 3. User2 votes successfully now
@@ -627,3 +630,31 @@ class OnlyTheHostChangesAnEventTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(EventRoom.objects.get(id=res.data['id']).creator, self.stranger)
         self.assertEqual(self.client_of(self.stranger).patch(f"/api/events/{res.data['id']}/", {'title': 'Mine'}, format='json').status_code, status.HTTP_200_OK)
+
+
+class OnlyFriendsAreInvitedTests(TestCase):
+    """Only a friend of the host can be invited to an event (gap G25, the same rule as the playlists)."""
+
+    def setUp(self):
+        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
+        self.host, self.friend, self.stranger = make('host'), make('friend'), make('stranger')
+        Friendship.objects.create(sender=self.friend, receiver=self.host, status='ACCEPTED')
+        self.event = EventRoom.objects.create(title='Private', creator=self.host, is_public=False, requires_invite_license=True)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.host)
+
+    def invite(self, user):
+        return self.client.post(f'/api/events/{self.event.id}/invite/', {'user_id': str(user.id)}, format='json')
+
+    def test_a_person_who_is_not_a_friend_cannot_be_invited(self):
+        res = self.invite(self.stranger)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data, {'error': 'You can only invite your friends.'})
+        self.assertFalse(EventInvite.objects.filter(event=self.event, user=self.stranger).exists())
+
+    def test_a_friend_is_invited(self):
+        res = self.invite(self.friend)
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(EventInvite.objects.filter(event=self.event, user=self.friend).exists())

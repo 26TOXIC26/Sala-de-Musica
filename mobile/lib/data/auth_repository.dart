@@ -227,11 +227,11 @@ class AuthRepository {
 
 /// An email as the app always sends it: no space around it, all in lower case.
 ///
-/// The backend compares emails letter by letter. So `Maya@studio.cc` and
-/// `maya@studio.cc` would be two accounts, and `alice@42.FR` (the domain of an
-/// existing `alice@42.fr`) even crashes it with a 500 (gap G18 in `plan.md`).
-/// Every call that sends an email uses this function, so the app never makes
-/// that mistake.
+/// The backend keeps emails in lower case and finds an account whatever the
+/// capitals (gap G18 in `plan.md`, fixed); before, it compared them letter by
+/// letter, and `Maya@studio.cc` was a second account. Every call that sends an
+/// email still uses this function, so the app sends the email that the backend
+/// keeps.
 String cleanEmail(String email) => email.trim().toLowerCase();
 
 /// The email inside the answer of Register, or `null` if it is not there.

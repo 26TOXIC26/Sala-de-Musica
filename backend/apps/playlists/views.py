@@ -15,6 +15,7 @@ from .services import (
     validate_playlist_access, reorder_playlist_track_atomic,
     broadcast_playlist_update, ConcurrentConflictError, playlists_visible_to
 )
+from apps.users.services import are_friends
 from core.api_docs import ErrorAnswer, MessageAnswer
 from core.permissions import OnlyCreatorChanges
 
@@ -76,6 +77,10 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         if target_user.id == playlist.creator_id:
             # `update_or_create` would write EDITOR or VIEWER on the row of the owner.
             return Response({'error': 'The owner is already in the playlist.'}, status=status.HTTP_400_BAD_REQUEST)
+        # Only a friend can be put in a playlist (gap G25): before, anybody could be, without being
+        # a friend of the owner and without having agreed (it showed in their Library).
+        if not are_friends(request.user, target_user):
+            return Response({'error': 'You can only add your friends.'}, status=status.HTTP_400_BAD_REQUEST)
         member, _ = PlaylistMember.objects.update_or_create(
             playlist=playlist,
             user=target_user,

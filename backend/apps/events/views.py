@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.contrib.auth import get_user_model
 from drf_spectacular.utils import extend_schema, inline_serializer
 from .models import EventRoom, EventTrack, EventInvite
+from apps.users.services import are_friends
 from core.api_docs import ErrorAnswer
 from .serializers import (
     EventRoomSerializer, EventTrackSerializer,
@@ -59,6 +60,9 @@ class EventRoomViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         target_user = get_object_or_404(User, id=serializer.validated_data['user_id'])
+        # Only a friend can be invited (gap G25, the same rule as the playlists).
+        if not are_friends(request.user, target_user):
+            return Response({'error': 'You can only invite your friends.'}, status=status.HTTP_400_BAD_REQUEST)
         EventInvite.objects.get_or_create(event=event, user=target_user)
         return Response({'message': f'{target_user.display_name} has been invited to the event.'})
 

@@ -6,9 +6,15 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
 from apps.playlists.models import Playlist, PlaylistMember, PlaylistTrack
+from apps.users.models import Friendship
 from apps.playlists.services import calculate_fractional_position, reorder_playlist_track_atomic, ConcurrentConflictError
 
 User = get_user_model()
+
+
+def befriend(user_a, user_b):
+    """Makes the two users friends: only a friend can be put in a playlist (gap G25)."""
+    Friendship.objects.create(sender=user_a, receiver=user_b, status='ACCEPTED')
 
 class PlaylistEditorTests(TestCase):
     def setUp(self):
@@ -77,7 +83,8 @@ class PlaylistEditorTests(TestCase):
         ids = [p['id'] for p in res.data]
         self.assertNotIn(str(priv.id), ids)
 
-        # 3. Creator invites Guest as EDITOR
+        # 3. Creator invites Guest as EDITOR (only a friend can be added: gap G25)
+        befriend(self.user, other_user)
         invite_res = self.client.post(f'/api/playlists/{priv.id}/members/', {
             'user_id': str(other_user.id),
             'role': 'EDITOR'
@@ -111,7 +118,8 @@ class PlaylistEditorTests(TestCase):
         self.assertEqual(add_fail.status_code, status.HTTP_403_FORBIDDEN)
         self.assertIn('editor permissions', add_fail.data['error'])
 
-        # 2. Creator invites spectator with EDITOR role
+        # 2. Creator invites spectator with EDITOR role (only a friend can be added: gap G25)
+        befriend(self.user, other_user)
         self.client.post(f'/api/playlists/{licensed_playlist.id}/members/', {
             'user_id': str(other_user.id),
             'role': 'EDITOR'
@@ -458,6 +466,7 @@ class PlaylistMembersTests(TestCase):
         self.assertEqual(self.role_of(self.owner), 'OWNER')
 
     def test_an_invitation_still_adds_a_member_and_a_guest_cannot_invite(self):
+        befriend(self.owner, self.stranger)  # only a friend can be added (gap G25)
         ok = self.client_of(self.owner).post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'VIEWER'})
         no = self.client_of(self.editor).post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'EDITOR'})
 
@@ -614,6 +623,7 @@ class PlaylistMembersTests(TestCase):
         count = lambda: owner.get(f'/api/playlists/{self.playlist.id}/').data['members_count']
         self.assertEqual(count(), 3)
 
+        befriend(self.owner, self.stranger)  # only a friend can be added (gap G25)
         owner.post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'VIEWER'})
         self.assertEqual(count(), 4)
         owner.delete(self.member_url(self.stranger))
@@ -949,6 +959,7 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
         self.assertEqual(left.status_code, status.HTTP_200_OK)
 
     def test_the_creator_still_invites_and_changes_a_role(self):
+        befriend(self.owner, self.stranger)  # only a friend can be added (gap G25)
         client = self.client_of(self.owner)
 
         invited = client.post(f'/api/playlists/{self.playlist.id}/members/', {'user_id': str(self.stranger.id), 'role': 'VIEWER'}, format='json')
@@ -966,3 +977,41 @@ class ModelsAndMigrationsAgreeTests(TestCase):
     def test_no_model_of_events_or_playlists_is_waiting_for_a_migration(self):
         # `check=True` makes `makemigrations` exit with an error when it has something to do.
         call_command('makemigrations', 'events', 'playlists', check=True, dry_run=True, verbosity=0)
+
+
+class OnlyFriendsInAPlaylistTests(TestCase):
+    """Only a friend of the owner can be put in a playlist (gap G25): before, the owner could put
+    anybody there, without being their friend and without their agreement (it showed in their Library)."""
+
+    def setUp(self):
+        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
+        self.owner, self.friend, self.stranger = make('owner'), make('friend'), make('stranger')
+        befriend(self.friend, self.owner)
+        self.playlist = Playlist.objects.create(title='Mine', creator=self.owner, is_public=False)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.owner)
+
+    def add(self, user):
+        return self.client.post(f'/api/playlists/{self.playlist.id}/members/', {'user_id': str(user.id), 'role': 'EDITOR'}, format='json')
+
+    def test_a_person_who_is_not_a_friend_cannot_be_added(self):
+        res = self.add(self.stranger)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data, {'error': 'You can only add your friends.'})
+        self.assertFalse(PlaylistMember.objects.filter(playlist=self.playlist, user=self.stranger).exists())
+
+    def test_a_friend_can_be_added_whoever_asked_first(self):
+        # The friend sent the request: the friendship counts in both directions.
+        res = self.add(self.friend)
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(PlaylistMember.objects.filter(playlist=self.playlist, user=self.friend, role='EDITOR').exists())
+
+    def test_a_request_that_waits_or_was_refused_is_not_a_friendship(self):
+        Friendship.objects.create(sender=self.owner, receiver=self.stranger, status='PENDING')
+        waiting = self.add(self.stranger)
+        Friendship.objects.filter(receiver=self.stranger).update(status='REJECTED')
+        refused = self.add(self.stranger)
+
+        self.assertEqual((waiting.status_code, refused.status_code), (status.HTTP_400_BAD_REQUEST, status.HTTP_400_BAD_REQUEST))
