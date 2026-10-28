@@ -21,6 +21,43 @@ ResponseBody jsonAnswer(String body, int status) {
   );
 }
 
+/// One device as `GET devices/` of the real backend answers it (mini phase 7.4; the
+/// shape of `backend/apps/devices/serializers.py`).
+Map<String, Object?> deviceRow({
+  required String id,
+  required String name,
+  String? clientId,
+  bool online = false,
+  String? lastSeen,
+  Map<String, Object?>? nowPlaying,
+  List<Map<String, Object?>> delegations = const [],
+}) => {
+  'id': id,
+  'client_id': clientId ?? 'client-$id',
+  'name': name,
+  'platform': 'Android',
+  'app_version': '1.0.0',
+  'is_online': online,
+  'last_seen': lastSeen,
+  'now_playing': nowPlaying,
+  'delegations': [...delegations],
+  'created_at': '2026-10-28T09:00:00Z',
+  'updated_at': '2026-10-28T09:00:00Z',
+};
+
+/// A friend who controls a device, as the list of the devices gives it.
+Map<String, Object?> delegationRow(
+  String userId,
+  String name,
+  String scope, {
+  String? avatar,
+}) => {
+  'user': {'id': userId, 'display_name': name, 'avatar_url': avatar},
+  'scope': scope,
+  'created_at': '2026-10-28T09:00:00Z',
+  'updated_at': '2026-10-28T09:00:00Z',
+};
+
 /// One event as `GET events/` of the real backend answers it (read on 2026-10-25;
 /// the default is the seed event *42 School Rooftop Party*). A test gives the values
 /// that it needs.
@@ -742,6 +779,43 @@ class FakeAuthBackend {
   /// Changes how `PATCH users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? patchAnswer;
 
+  /// The devices of the user, as `GET devices/` answers them (mini phase 7.4). `POST
+  /// devices/` adds this device or changes it, and the calls of a device change it: a
+  /// small backend in memory.
+  List<Map<String, Object?>> devices = [];
+
+  /// How many times `GET devices/` was called.
+  int devicesCalls = 0;
+
+  /// Changes how `GET devices/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? devicesAnswer;
+
+  /// What `POST devices/` received (the bodies), in order.
+  final List<Map<Object?, Object?>> registerBodies = [];
+
+  /// Changes how `POST devices/` answers.
+  Future<ResponseBody> Function(RequestOptions options)? registerAnswer;
+
+  /// Every call that changed a device (give, revoke, remove), as `METHOD path`.
+  final List<String> deviceChanges = [];
+
+  /// Changes how a change of a device answers.
+  Future<ResponseBody> Function(RequestOptions options)? deviceChangeAnswer;
+
+  /// The name and the picture of an accepted friend of the user, or `null`.
+  Map<String, Object?>? _friendById(String id) {
+    for (final row in friendships) {
+      if (row['status'] != 'ACCEPTED') continue;
+      if (row['sender'] == id && row['receiver'] == profile['id']) {
+        return {'name': row['sender_name'], 'avatar': row['sender_avatar']};
+      }
+      if (row['receiver'] == id && row['sender'] == profile['id']) {
+        return {'name': row['receiver_name'], 'avatar': row['receiver_avatar']};
+      }
+    }
+    return null;
+  }
+
   /// Every call that arrived, as text, in order:
   /// `GET things/ Bearer access-1`.
   final List<String> log = [];
@@ -764,6 +838,13 @@ class FakeAuthBackend {
     }
     return null;
   }
+
+  /// The answer of the backend to a call without a good access token.
+  ResponseBody _tokenNotValid() => jsonAnswer(
+    '{"detail": "Given token not valid for any token type", '
+    '"code": "token_not_valid"}',
+    401,
+  );
 
   Future<ResponseBody> _answer(RequestOptions options) async {
     final token = options.headers['Authorization'];
@@ -1949,6 +2030,104 @@ class FakeAuthBackend {
         '{"message": "Password has been successfully updated."}',
         200,
       );
+    }
+
+    // The devices of the user (7.4).
+    if (options.path == 'devices/' && options.method == 'GET') {
+      devicesCalls++;
+      if (devicesAnswer != null) return devicesAnswer!(options);
+      if (token != 'Bearer $validAccess') return _tokenNotValid();
+      return jsonAnswer(jsonEncode(devices), 200);
+    }
+    if (options.path == 'devices/' && options.method == 'POST') {
+      final body = options.data as Map<Object?, Object?>;
+      registerBodies.add(body);
+      if (registerAnswer != null) return registerAnswer!(options);
+      if (token != 'Bearer $validAccess') return _tokenNotValid();
+      final known = devices
+          .where((row) => row['client_id'] == body['client_id'])
+          .firstOrNull;
+      final device =
+          known ??
+          {
+            'id': 'device-${devices.length + 1}',
+            'client_id': body['client_id'],
+            'is_online': false,
+            'last_seen': null,
+            'now_playing': null,
+            'delegations': <Object?>[],
+            'created_at': '2026-10-28T10:00:00Z',
+          };
+      device['name'] = body['name'];
+      device['platform'] = body['platform'];
+      device['app_version'] = body['app_version'];
+      if (known == null) devices.add(device);
+      return jsonAnswer(jsonEncode(device), known == null ? 201 : 200);
+    }
+    final devicePath = RegExp(r'^devices/([^/]+)/(delegate/(?:([^/]+)/)?)?$')
+        .firstMatch(options.path);
+    if (devicePath != null && devicePath.group(1) != 'shared-with-me') {
+      deviceChanges.add('${options.method} ${options.path}');
+      if (deviceChangeAnswer != null) return deviceChangeAnswer!(options);
+      if (token != 'Bearer $validAccess') return _tokenNotValid();
+      final device = devices
+          .where((row) => row['id'] == devicePath.group(1))
+          .firstOrNull;
+      if (device == null) {
+        return jsonAnswer(
+          '{"detail": "No Device matches the given query."}',
+          404,
+        );
+      }
+      final delegations = device['delegations']! as List<Object?>;
+      final friendId = devicePath.group(3);
+      if (devicePath.group(2) == null && options.method == 'DELETE') {
+        devices.remove(device);
+        return ResponseBody.fromString('', 204);
+      }
+      if (friendId == null && options.method == 'POST') {
+        final body = options.data as Map<Object?, Object?>;
+        final id = '${body['user_id']}';
+        final person = _friendById(id);
+        if (person == null) {
+          return jsonAnswer(
+            '{"user_id": ["You can give the control only to an accepted friend."]}',
+            400,
+          );
+        }
+        final row = <String, Object?>{
+          'user': {
+            'id': id,
+            'display_name': person['name'],
+            'avatar_url': person['avatar'],
+          },
+          'scope': body['scope'],
+          'created_at': '2026-10-28T10:05:00Z',
+          'updated_at': '2026-10-28T10:05:00Z',
+        };
+        final index = delegations.indexWhere(
+          (item) => ((item! as Map)['user'] as Map)['id'] == id,
+        );
+        if (index < 0) {
+          delegations.add(row);
+        } else {
+          delegations[index] = row;
+        }
+        return jsonAnswer(jsonEncode(row), index < 0 ? 201 : 200);
+      }
+      if (friendId != null && options.method == 'DELETE') {
+        final before = delegations.length;
+        delegations.removeWhere(
+          (item) => ((item! as Map)['user'] as Map)['id'] == friendId,
+        );
+        if (delegations.length == before) {
+          return jsonAnswer(
+            '{"error": "This person has no control of this device."}',
+            404,
+          );
+        }
+        return ResponseBody.fromString('', 204);
+      }
     }
 
     // A slow call: its answer comes late, after a refresh could have ended. (Any

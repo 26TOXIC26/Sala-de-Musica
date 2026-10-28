@@ -42,6 +42,7 @@ class DeviceCard extends StatelessWidget {
     this.footnote,
     this.onDelegate,
     this.onRemove,
+    this.removing = false,
   });
 
   final DeviceCardLook look;
@@ -64,6 +65,9 @@ class DeviceCard extends StatelessWidget {
 
   /// What the round button of a device in standby does. `null` means: no button.
   final VoidCallback? onRemove;
+
+  /// The device is being removed: the round button is pale until the backend answers.
+  final bool removing;
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +169,10 @@ class DeviceCard extends StatelessWidget {
           ),
         ),
         if (onRemove case final onRemove?)
-          RemoveDeviceButton(deviceName: name, onPressed: onRemove),
+          RemoveDeviceButton(
+            deviceName: name,
+            onPressed: removing ? null : onRemove,
+          ),
       ],
     );
   }

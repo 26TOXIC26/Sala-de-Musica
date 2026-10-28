@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.3)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -122,7 +122,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.12 | Final check with the subject | `856f921` | 4957 |
 | 7.1 | Devices and delegation design | `bd639ee` | 4957 |
 | 7.2 | BACKEND Devices and delegation | `578cffe` | 4957 |
-| 7.3 | Devices page look | «7.3 Devices page look» (chof `git log`) | 5006 |
+| 7.3 | Devices page look | `1124fe7` | 5006 |
+| 7.4 | Devices page live | «7.4 Devices page live» (chof `git log`) | 5067 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3303,6 +3304,20 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 7.4: Devices page — live
+
+**Chno tzad**: l-page `/profile/devices` wllat kat-affichi **devices 7a9i9iyin** mn l-backend.
+- **Had l-device**: l-app kat-sawb id random (32 7erf) w kat-khabbih f telephone; mor login kat-sajjel rasha (`POST devices/`) b smiyt l-model, l-platform w l-version.
+- L-cards katbeddel l-look 3la 7sab data: *Standby* ila ma connectach, *shared* ila 3ndo sa7b, *host* ila ghir nta.
+- **Delegate Control** kay7el sheet: tkhtar chno y9der ydir sa7bek (*Play & pause*, *Songs*, *Full*) w tkhtar sa7bek, w *Give control*.
+- **Revoke** kayrjje3 l-control, w l-bouton rond kaymsse7 device f standby (machi had l-device).
+- Loading (spinner), erreur (banner + *Try again*), w ila ma kayn ta device: note sghira.
+- F 7.4 mazal kolchi f *Standby*: l-socket dyal l-player ghadi yji f 7.5.
+
+**Kifach tchecki**: Profile → *Manage Delegated Control*. Chof had l-device ("This device"). Dir *Delegate Control* l Bob b *Songs*, mn ba3d *Revoke*.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3423,7 +3438,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `856f921` | 6.12 Final check with the subject |
 | `bd639ee` | 7.1 Devices and delegation design |
 | `578cffe` | 7.2 BACKEND Devices and delegation |
-| (had l-commit) | 7.3 Devices page look |
+| `1124fe7` | 7.3 Devices page look |
+| (had l-commit) | 7.4 Devices page live |
 
 ---
 

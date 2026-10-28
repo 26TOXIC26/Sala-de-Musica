@@ -89,7 +89,7 @@ void main() {
       return DelegateRow(
         name: 'Sara Chen',
         scopeText: scope,
-        picture: const AssetImage('assets/images/devices_delegate_sample.jpg'),
+        picture: const AssetImage('assets/images/event_invite_avatar.jpg'),
         onRevoke: onRevoke,
       );
     }
@@ -130,7 +130,7 @@ void main() {
       expect(tester.widget<AppAvatar>(find.byType(AppAvatar)).size, 32);
       expect(
         tester.widget<AppAvatar>(find.byType(AppAvatar)).image,
-        const AssetImage('assets/images/devices_delegate_sample.jpg'),
+        const AssetImage('assets/images/event_invite_avatar.jpg'),
       );
       _at(tester, find.text('Sara Chen (Delegated)'), 48, 8);
       expect(tester.getSize(find.text('Sara Chen (Delegated)')).height, 16);

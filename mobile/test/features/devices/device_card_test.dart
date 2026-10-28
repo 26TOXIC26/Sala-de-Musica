@@ -550,6 +550,29 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('while it is removed, the round button is pale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        cardPage(
+          DeviceCard(
+            look: DeviceCardLook.standby,
+            name: 'Kitchen HomePod',
+            line: 'Last seen 3 days ago',
+            onRemove: () {},
+            removing: true,
+          ),
+        ),
+      );
+
+      expect(
+        tester
+            .widget<RemoveDeviceButton>(find.byType(RemoveDeviceButton))
+            .onPressed,
+        isNull,
+      );
+    });
+
     testWidgets('without onRemove, no round button', (tester) async {
       await tester.pumpWidget(cardPage(_standby()));
 
