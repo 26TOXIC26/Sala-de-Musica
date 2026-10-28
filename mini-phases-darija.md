@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -119,7 +119,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 6.9 | Load test and report | `f301c09` | 4957 |
 | 6.10 | CI | `82d6fd7` | 4957 |
 | 6.11 | README and defense notes | `138b674` | 4957 |
-| 6.12 | Final check with the subject | «6.12 Final check with the subject» (chof `git log`) | 4957 |
+| 6.12 | Final check with the subject | `856f921` | 4957 |
+| 7.1 | Devices and delegation design | «7.1 Devices and delegation design» (chof `git log`) | 4957 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3260,6 +3261,21 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 ---
 
+## Mini phase 7.1: [BACKEND] Devices w delegation — l-plan
+
+**Chno bghina**: service 3 dyal subject (Music Control Delegation): kol device 3ndo license dyalo, w l-user y9der y3ti l-control dyal music l s7abo.
+
+**L-plan (section 5.11 f `plan.md`)**
+- **Device** = l-app f telephone wla browser fin dakhel l-user. L-app kat-sawb id random w kat-sajjel rasha mor kol login.
+- **License** = *(device, sa7bek, scope)*: `PLAYBACK` (play/pause), `SONGS` (tbda ghniya), `FULL` (bjouj). Ghir s7ab accepted. L-backend kay-checki l-license w s-sa7ba f kol commande.
+- **Backend**: app jdida `apps/devices` (`Device`, `DeviceDelegation`), 8 REST calls, w WebSocket wa7ed `/ws/devices/{id}/` (l-device b rasso m3a `&player=1` kay-tsenna l-commandes).
+- **App**: page `/profile/devices` (Figma `1:2360`) m3a *Delegate Control* w *Revoke*, w partie *Shared with me* bach t-controli devices dyal s7abek.
+- **Phase 7 wllat 7 mini phases**: 7.2 backend, 7.3 look, 7.4 live, 7.5 remote control, 7.6 plan dyal bonuses, 7.7 check.
+
+**Kifach tchecki**: 9ra section 5.11 f `plan.md` w goul lia ila bghiti tbeddel chi 7aja.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3377,7 +3393,8 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 | `f301c09` | 6.9 Load test and report |
 | `82d6fd7` | 6.10 CI |
 | `138b674` | 6.11 README and defense notes |
-| (had l-commit) | 6.12 Final check with the subject |
+| `856f921` | 6.12 Final check with the subject |
+| (had l-commit) | 7.1 Devices and delegation design |
 
 ---
 

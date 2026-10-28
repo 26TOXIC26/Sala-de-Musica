@@ -77,7 +77,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 |---|---|---|
 | D1 | Who plays the music in a room? | **Every phone plays the 30-second preview of the top song** (no shared "now playing" yet, gap G11). |
 | D2 | Google only, or Google and Facebook? | **Google only** (decided 2026-10-22). A real Facebook token is refused by the backend. |
-| D3 | The third service (delegation)? | **Not built**: the subject asks for 2 of the 3. |
+| D3 | The third service (delegation)? | **Yes** (decided 2026-10-28): designed in 7.1 (`plan.md` 5.11) and built in Phase 7. |
 | D4 | Should the release app refuse plain `http://`? | **Open.** |
 | D5 | How should the backend run under load (more processes, a connection pool)? | **Open** (measured in 6.9: 5 times more users with 8 processes). |
 
