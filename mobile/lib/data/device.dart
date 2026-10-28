@@ -170,6 +170,88 @@ class Device {
   String toString() => 'Device($name)';
 }
 
+/// A device that a friend gave to the user (`GET devices/shared-with-me/`): its owner,
+/// what it plays, and what the user may do with it ([scope]).
+class SharedDevice {
+  const SharedDevice({
+    required this.id,
+    required this.name,
+    required this.owner,
+    required this.scope,
+    this.platform = '',
+    this.isOnline = false,
+    this.lastSeen,
+    this.nowPlaying,
+  });
+
+  final String id;
+  final String name;
+
+  /// The friend who gave it.
+  final Person owner;
+
+  /// What the user may do with it.
+  final DeviceScope scope;
+
+  final String platform;
+
+  /// The player of the device is connected now.
+  final bool isOnline;
+
+  final DateTime? lastSeen;
+  final NowPlaying? nowPlaying;
+
+  /// Reads one item of `GET devices/shared-with-me/`. Gives `null` without an id, an
+  /// owner or a known scope. An empty name is *Unnamed device*.
+  static SharedDevice? fromAnswer(Object? row) {
+    if (row is! Map) return null;
+    final id = _text(row['id']);
+    final owner = personFromAnswer(row['owner']);
+    final scope = DeviceScope.fromAnswer(row['scope']);
+    if (id.isEmpty || owner == null || scope == null) return null;
+    final name = _text(row['name']);
+    return SharedDevice(
+      id: id,
+      name: name.isEmpty ? 'Unnamed device' : name,
+      owner: owner,
+      scope: scope,
+      platform: _text(row['platform']),
+      isOnline: row['is_online'] == true,
+      lastSeen: _time(row['last_seen']),
+      nowPlaying: NowPlaying.fromAnswer(row['now_playing']),
+    );
+  }
+
+  /// The same device with what its socket said (`STATE`): online or not, and what it
+  /// plays.
+  SharedDevice withState({required bool isOnline, NowPlaying? nowPlaying}) {
+    return SharedDevice(
+      id: id,
+      name: name,
+      owner: owner,
+      scope: scope,
+      platform: platform,
+      isOnline: isOnline,
+      lastSeen: lastSeen,
+      nowPlaying: nowPlaying,
+    );
+  }
+
+  @override
+  String toString() => 'SharedDevice($name of ${owner.name})';
+}
+
+/// A song as the devices API wants it (a command `play_track`, the state of a player):
+/// the names of a suggestion in a room.
+Map<String, Object?> trackBody(Track track) => {
+  'track_id': track.id,
+  'title': track.title,
+  'artist': track.artist,
+  if (track.artworkUrl != null) 'album_art_url': track.artworkUrl,
+  if (track.previewUrl != null) 'preview_audio_url': track.previewUrl,
+  'duration_sec': track.durationSec,
+};
+
 /// Reads a person of the devices API: `{"id", "display_name", "avatar_url"}`.
 Person? personFromAnswer(Object? value) {
   if (value is! Map) return null;

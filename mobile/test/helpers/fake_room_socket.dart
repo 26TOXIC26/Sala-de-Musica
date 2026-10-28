@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:app/core/clock/clock.dart';
 import 'package:app/core/realtime/room_socket.dart';
+import 'package:app/core/realtime/socket_link.dart';
+import 'package:app/data/device_link.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 /// A connection to the socket of a room, for a test. It does nothing by itself: the test
@@ -111,6 +113,19 @@ class FakeWait {
 /// timer by mistake.
 final Override quietRoomSocketOverride = roomSocketConnectorProvider
     .overrideWithValue(FakeRoomSocket.new);
+
+/// The player socket of this device, quiet: it registers nothing and opens nothing. The
+/// app starts it for every page, so a test sees no call that it did not ask for (a test
+/// of the device link uses the real one).
+final Override quietDeviceLinkOverride = deviceLinkProvider.overrideWith(
+  _QuietDeviceLink.new,
+);
+
+class _QuietDeviceLink extends DeviceLink {
+  @override
+  RoomLinkStatus build() => RoomLinkStatus.connecting;
+}
+
 final Override quietRoomWaitOverride = waitProvider.overrideWithValue(
   (time) => Completer<void>().future,
 );

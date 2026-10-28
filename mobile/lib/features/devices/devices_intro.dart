@@ -80,9 +80,18 @@ class DevicesIntro extends StatelessWidget {
 class DevicesHeading extends StatelessWidget {
   const DevicesHeading({
     super.key,
+    this.title = 'Active Sound Systems',
     required this.count,
     required this.onRescan,
+    this.rescan = true,
   });
+
+  /// The words of the heading (*Shared with me* for the devices of the friends).
+  final String title;
+
+  /// `false`: no *Rescan* (the heading of the devices of the friends: the one above
+  /// loads both lists).
+  final bool rescan;
 
   /// How many devices there are. `null` means: not known yet (no pill).
   final int? count;
@@ -99,7 +108,7 @@ class DevicesHeading extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'Active Sound Systems',
+              title,
               style: AppText.body14SemiBold.copyWith(
                 height: 20 / 14,
                 letterSpacing: 0.14,
@@ -133,7 +142,7 @@ class DevicesHeading extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          RescanButton(onPressed: onRescan),
+          if (rescan) RescanButton(onPressed: onRescan),
         ],
       ),
     );

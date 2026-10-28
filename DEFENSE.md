@@ -36,6 +36,12 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **Editing a playlist together:** every move sends the version of the playlist that the phone saw. If
   somebody changed it first, the server answers **409** and the app loads it again. The positions are
   fractions (a song between 1000 and 2000 gets 1500), so one move changes one row.
+- **Music Control Delegation** (the third service): a *device* is one copy of the app where the
+  user is logged in (a random id kept on the device). The license is given **per device** to an
+  **accepted friend**, with a scope (play and pause, the song, or both); the server checks the scope
+  and the friendship at **every** command, and a friendship that ends ends the licenses. The device
+  keeps a socket open while the user is logged in: the commands come on it and it tells what it
+  plays; revoking closes the socket of the friend at once.
 - **Licenses** (subject): a room can be invite-only, and/or open only inside a place (a circle on the
   map, distance by the *haversine* formula) and a time window. The server checks them at every vote.
 
@@ -83,7 +89,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 ## 3. What is not done (be ready to say it)
 
-- **Music Control Delegation** (G14) and the bonuses (G15).
+- The bonuses (G15): their plan is in `plan.md` (7.6).
 - A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
 - **No avatar upload** (G13): only a picture address.

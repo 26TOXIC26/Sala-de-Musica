@@ -12,6 +12,28 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 const _id = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
 void main() {
+  group('deviceSocketAddress (mini phase 7.5)', () {
+    test('the socket of a device, with player=1 for the device itself', () {
+      expect(
+        deviceSocketAddress(
+          serverAddress: 'http://192.168.1.20:8000',
+          deviceId: 'd-1',
+          token: 'abc',
+        ).toString(),
+        'ws://192.168.1.20:8000/ws/devices/d-1/?token=abc',
+      );
+      expect(
+        deviceSocketAddress(
+          serverAddress: 'https://music.example.com',
+          deviceId: 'd-1',
+          token: 'abc',
+          player: true,
+        ).toString(),
+        'wss://music.example.com/ws/devices/d-1/?token=abc&player=1',
+      );
+    });
+  });
+
   group('playlistSocketAddress (mini phase 5.13)', () {
     test('the path is /ws/playlists/<id>/ with the slash at the end', () {
       final address = playlistSocketAddress(

@@ -7,6 +7,7 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import '../core/api/client_info.dart';
 import 'device.dart';
+import 'track.dart';
 
 /// The calls about the devices of the user and the friends who control them (plan.md
 /// 5.11). Like the other repositories, a call that fails throws an [ApiException].
@@ -97,6 +98,36 @@ class DevicesRepository {
   Future<void> revoke(String deviceId, {required String friendId}) async {
     try {
       await _dio.delete<Object?>('devices/$deviceId/delegate/$friendId/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
+  /// The devices that friends gave to the user: `GET devices/shared-with-me/` (a
+  /// plain list, with the owner and the scope of each one).
+  Future<List<SharedDevice>> fetchShared() async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>('devices/shared-with-me/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final body = response.data;
+    if (body is! List) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return [for (final row in body) ?SharedDevice.fromAnswer(row)];
+  }
+
+  /// Sends [action] to a device: `POST devices/{id}/command/` with `play`, `pause`, or
+  /// `play_track` and the song [track]. The backend answers 202; 403 when the scope
+  /// does not allow it, 409 when the device is not connected (`conflict`).
+  Future<void> command(String deviceId, String action, {Track? track}) async {
+    try {
+      await _dio.post<Object?>(
+        'devices/$deviceId/command/',
+        data: {'action': action, if (track != null) 'track': trackBody(track)},
+      );
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
     }

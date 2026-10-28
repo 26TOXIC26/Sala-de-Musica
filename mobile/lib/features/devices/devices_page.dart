@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,16 +9,20 @@ import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../data/device.dart';
 import '../../data/devices_controller.dart';
+import '../../data/shared_devices.dart';
 import '../../data/this_device.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/back_top_bar.dart';
 import '../../shared/widgets/list_states.dart';
 import '../profile/my_avatar.dart';
+import '../search/track_search_host.dart';
+import '../search/track_search_sheet.dart';
 import 'delegate_row.dart';
 import 'delegate_sheet.dart';
 import 'device_card.dart';
 import 'device_text.dart';
 import 'devices_intro.dart';
+import 'shared_controls.dart';
 
 /// The devices page (`/profile/devices`): the copies of the app where the user is
 /// logged in, and the friends who control their music (the third service of the
@@ -36,6 +42,13 @@ import 'devices_intro.dart';
 /// button that removes a device in standby (not this device: it would register
 /// itself again). A change that the backend refuses shows its sentence above the
 /// devices.
+///
+/// Since 7.5, under them, **Shared with me** (not drawn in Figma: the same heading and
+/// cards): the devices that friends gave to the user ([sharedDevicesProvider]), each
+/// with its owner and what it plays, kept live by its socket while the page shows it,
+/// and the buttons of the scope that the user got (*Play* or *Pause*, *Choose a song*
+/// with the track search). The buttons are pale while the device is not connected or
+/// while a command is on its way; *Rescan* loads both lists.
 class DevicesPage extends ConsumerStatefulWidget {
   const DevicesPage({super.key});
 
@@ -44,8 +57,8 @@ class DevicesPage extends ConsumerStatefulWidget {
 }
 
 class _DevicesPageState extends ConsumerState<DevicesPage> {
-  /// The changes on their way: `revoke <device> <friend>` and `remove <device>`. Their
-  /// buttons are pale until the backend answers.
+  /// The changes on their way: `revoke <device> <friend>`, `remove <device>` and
+  /// `command <device>`. Their buttons are pale until the backend answers.
   final Set<String> _busy = {};
 
   /// The sentence of the backend after a change that it refused.
@@ -69,12 +82,38 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
     }
   }
 
+  /// Loads both lists again.
+  void _rescan() {
+    unawaited(ref.read(devicesProvider.notifier).reload());
+    unawaited(ref.read(sharedDevicesProvider.notifier).reload());
+  }
+
+  Future<void> _command(SharedDevice device, String action) => _change(
+    'command ${device.id}',
+    () => ref.read(sharedDevicesProvider.notifier).command(device, action),
+  );
+
+  /// The track search: *Add* plays the song on the device of the friend.
+  Future<void> _chooseSong(SharedDevice device) {
+    return showTrackSearchSheet(
+      context,
+      targetName: device.name,
+      onAdd: (track) async {
+        await ref
+            .read(sharedDevicesProvider.notifier)
+            .command(device, 'play_track', track: track);
+        return AddOutcome.added;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.paddingOf(context);
     final devices = ref.watch(devicesProvider);
     final notifier = ref.read(devicesProvider.notifier);
     final list = devices.value;
+    final shared = ref.watch(sharedDevicesProvider);
     return Scaffold(
       body: Stack(
         children: [
@@ -93,7 +132,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
                     children: [
                       DevicesHeading(
                         count: list?.length,
-                        onRescan: devices.isLoading ? null : notifier.reload,
+                        onRescan: devices.isLoading ? null : _rescan,
                       ),
                       if (_problem case final problem?) ...[
                         const SizedBox(height: 16),
@@ -101,6 +140,15 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
                       ],
                       const SizedBox(height: 16),
                       ..._devices(devices, notifier),
+                      const SizedBox(height: 24),
+                      DevicesHeading(
+                        title: 'Shared with me',
+                        count: shared.value?.length,
+                        onRescan: null,
+                        rescan: false,
+                      ),
+                      const SizedBox(height: 16),
+                      ..._shared(shared),
                     ],
                   ),
                 ),
@@ -194,6 +242,60 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
           ? null
           : () => _change(removing, () => notifier.remove(device)),
       removing: _busy.contains(removing),
+    );
+  }
+
+  /// The devices of the friends (16 apart), or the look of the loading, of the problem,
+  /// of none.
+  List<Widget> _shared(AsyncValue<List<SharedDevice>> shared) {
+    final list = shared.value;
+    if (list == null) {
+      if (shared.hasError) {
+        return [
+          AppBanner(
+            kind: AppBannerKind.error,
+            message: ApiException.from(shared.error!).message,
+            linkLabel: 'Try again',
+            onLinkPressed: ref.read(sharedDevicesProvider.notifier).reload,
+          ),
+        ];
+      }
+      return const [ListSpinner('Loading the devices of your friends')];
+    }
+    if (list.isEmpty) {
+      return const [
+        EmptyNote(
+          'When a friend gives you the control of a device, it is here.',
+        ),
+      ];
+    }
+    final now = ref.watch(clockProvider)();
+    return [
+      for (final (index, device) in list.indexed) ...[
+        if (index > 0) const SizedBox(height: 16),
+        _sharedCard(device, now),
+      ],
+    ];
+  }
+
+  Widget _sharedCard(SharedDevice device, DateTime now) {
+    // Its socket stays open while the page shows it: the card is live.
+    ref.watch(sharedDeviceLinkProvider(device.id));
+    final usable = device.isOnline && !_busy.contains('command ${device.id}');
+    final state = device.isOnline
+        ? nowPlayingText(device.nowPlaying)
+        : lastSeenText(device.lastSeen, now);
+    return DeviceCard(
+      look: device.isOnline ? DeviceCardLook.shared : DeviceCardLook.standby,
+      name: device.name,
+      line: '${device.owner.name} · $state',
+      controls: SharedControls(
+        scope: device.scope,
+        playing: device.nowPlaying?.playing ?? false,
+        onPlay: usable ? () => _command(device, 'play') : null,
+        onPause: usable ? () => _command(device, 'pause') : null,
+        onChooseSong: usable ? () => _chooseSong(device) : null,
+      ),
     );
   }
 }

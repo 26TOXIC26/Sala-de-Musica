@@ -43,6 +43,7 @@ class DeviceCard extends StatelessWidget {
     this.onDelegate,
     this.onRemove,
     this.removing = false,
+    this.controls,
   });
 
   final DeviceCardLook look;
@@ -69,6 +70,10 @@ class DeviceCard extends StatelessWidget {
   /// The device is being removed: the round button is pale until the backend answers.
   final bool removing;
 
+  /// The last row of a device that a friend gave to the user (`SharedControls`): it
+  /// takes the place of the row of *Delegate Control*.
+  final Widget? controls;
+
   @override
   Widget build(BuildContext context) {
     final standby = look == DeviceCardLook.standby;
@@ -89,7 +94,10 @@ class DeviceCard extends StatelessWidget {
           children: [
             standby ? _standbyTop() : _top(),
             for (final row in delegates) ...[const SizedBox(height: 16), row],
-            if (onDelegate case final onDelegate?) ...[
+            if (controls case final controls?) ...[
+              const SizedBox(height: 16),
+              controls,
+            ] else if (onDelegate case final onDelegate?) ...[
               const SizedBox(height: 16),
               _DelegateRow(footnote: footnote, onDelegate: onDelegate),
             ],
@@ -122,13 +130,20 @@ class DeviceCard extends StatelessWidget {
               const SizedBox(height: 2),
               Row(
                 children: [
-                  if (shared)
-                    SvgPicture.asset('assets/icons/wifi_12.svg', height: 8.5)
-                  else
-                    SvgPicture.asset(
-                      'assets/icons/broadcast_10.svg',
-                      height: 7.075,
-                    ),
+                  // Only for the eyes: a picture in the group of the card would make
+                  // the whole card an image, and a screen reader would lose its words
+                  // (found in a real Chrome in 7.5).
+                  ExcludeSemantics(
+                    child: shared
+                        ? SvgPicture.asset(
+                            'assets/icons/wifi_12.svg',
+                            height: 8.5,
+                          )
+                        : SvgPicture.asset(
+                            'assets/icons/broadcast_10.svg',
+                            height: 7.075,
+                          ),
+                  ),
                   const SizedBox(width: 4),
                   Expanded(child: _Line(line)),
                 ],

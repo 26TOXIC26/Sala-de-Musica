@@ -2,13 +2,17 @@
 
 [![CI](https://github.com/elmahdidiab/Sala-De-Musica/actions/workflows/ci.yml/badge.svg)](https://github.com/elmahdidiab/Sala-De-Musica/actions/workflows/ci.yml)
 
-A mobile app to listen to music together (the 42 project *Music Room*). Two services of the subject
-are built:
+A mobile app to listen to music together (the 42 project *Music Room*). The three services of the
+subject are built:
 
 - **Music Track Vote:** a live room where everybody suggests songs and votes; the most voted song
   plays next. Rooms can be public or invite-only, and can have a place and a time window.
 - **Music Playlist Editor:** a playlist that several friends edit at the same time, in real time,
   with owners, editors and viewers.
+- **Music Control Delegation:** each copy of the app where you are logged in is a device. You give
+  a friend the control of a device (play and pause, the choice of the song, or both) and take it
+  back at any time; the friend plays and pauses its music live from the devices page (Profile →
+  *Manage Delegated Control*).
 
 Around them: accounts (email or Google), email check and password reset, profiles with three privacy
 levels, friends, the search of songs (Deezer), and the 30-second previews.

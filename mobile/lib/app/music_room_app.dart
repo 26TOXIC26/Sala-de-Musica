@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/device_link.dart';
 import '../shared/widgets/phone_column.dart';
 import '../shared/widgets/reconnecting_pill.dart';
 import 'router/app_router.dart';
@@ -22,6 +23,11 @@ class MusicRoomApp extends ConsumerWidget {
     // The router is made once, by its provider. (If `build` made a new one each
     // time, the app would jump back to the first page every time it is rebuilt.)
     final router = ref.watch(routerProvider);
+
+    // The player socket of this device runs while the app runs (mini phase 7.5): a
+    // friend who got this device can play and pause its music. Only listened to: its
+    // status does not draw the app again.
+    ref.listen(deviceLinkProvider, (previous, next) {});
 
     // `MaterialApp.router` is a `MaterialApp` that asks the router which page to show.
     return MaterialApp.router(

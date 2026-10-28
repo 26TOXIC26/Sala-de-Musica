@@ -286,6 +286,19 @@ void main() {
       expect(stack.clipBehavior, Clip.none);
     });
 
+    testWidgets('a screen reader hears the words of a connected card, which is '
+        'not a picture', (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final card in [_shared(delegates: const []), _host()]) {
+        await tester.pumpWidget(cardPage(card));
+        final group = tester.getSemantics(find.byType(DeviceCard));
+        expect(group.label, contains('Online'));
+        expect(group.label, contains(card.line));
+        expect(group.getSemanticsData().flagsCollection.isImage, isFalse);
+      }
+      semantics.dispose();
+    });
+
     testWidgets('a screen reader hears the name as a heading, in the group of '
         'the card', (tester) async {
       final semantics = tester.ensureSemantics();

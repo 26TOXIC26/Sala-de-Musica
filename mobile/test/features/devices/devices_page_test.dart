@@ -8,18 +8,22 @@ import 'package:app/features/devices/device_card.dart';
 import 'package:app/features/devices/devices_buttons.dart';
 import 'package:app/features/devices/devices_intro.dart';
 import 'package:app/features/devices/devices_page.dart';
+import 'package:app/features/devices/shared_controls.dart';
+import 'package:app/features/search/track_search_sheet.dart';
 import 'package:app/features/people/other_profile_page.dart';
 import 'package:app/features/profile/my_avatar.dart';
 import 'package:app/features/profile/private_vault_card.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/back_top_bar.dart';
+import 'package:app/shared/widgets/list_states.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_auth_backend.dart';
+import '../../helpers/fake_room_socket.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
@@ -71,6 +75,7 @@ Future<GoRouter> _open(
   String location = AppRoutes.devices,
   double height = 1400,
   bool settle = true,
+  FakeRoomSockets? sockets,
 }) async {
   tester.view.physicalSize = Size(390, height);
   tester.view.devicePixelRatio = 1.0;
@@ -85,6 +90,7 @@ Future<GoRouter> _open(
     adapter: backend.adapter,
     overrides: [clockProvider.overrideWithValue(() => _now)],
     settle: settle,
+    roomSockets: sockets,
   );
 }
 
@@ -216,7 +222,7 @@ void main() {
       const Rect.fromLTWH(0, 64, 390, 132),
     );
     expect(
-      tester.getRect(find.byType(DevicesHeading)),
+      tester.getRect(find.byType(DevicesHeading).first),
       const Rect.fromLTWH(20, 204, 350, 20),
     );
     final cards = find.byType(DeviceCard);
@@ -227,9 +233,15 @@ void main() {
         tester.getRect(cards.at(i - 1)).bottom + 16,
       );
     }
+    // Under the devices of the user: the devices of the friends (none here), then the
+    // note.
+    expect(
+      tester.getRect(find.byType(DevicesHeading).last).top,
+      tester.getRect(cards.last).bottom + 24,
+    );
     expect(
       tester.getRect(find.byType(DevicesSafetyNote)).top,
-      tester.getRect(cards.last).bottom,
+      tester.getRect(find.byType(EmptyNote)).bottom,
     );
   });
 
@@ -244,7 +256,7 @@ void main() {
     expect(find.bySemanticsLabel('Loading your devices'), findsOneWidget);
     expect(find.byType(DeviceCard), findsNothing);
     expect(
-      tester.widget<DevicesHeading>(find.byType(DevicesHeading)).count,
+      tester.widget<DevicesHeading>(find.byType(DevicesHeading).first).count,
       isNull,
     );
     // Rescan waits too.
@@ -290,7 +302,10 @@ void main() {
       find.text('No device yet. Open the app on a phone or a browser.'),
       findsOneWidget,
     );
-    expect(find.text('0'), findsOneWidget);
+    expect(
+      tester.widget<DevicesHeading>(find.byType(DevicesHeading).first).count,
+      0,
+    );
   });
 
   testWidgets('Rescan loads the devices again', (tester) async {
@@ -435,5 +450,294 @@ void main() {
     expect(find.byType(ProfilePage), findsOneWidget);
     expect(find.byType(DevicesPage), findsNothing);
     expect(_path(router), AppRoutes.profile);
+  });
+
+  group('Shared with me (7.5)', () {
+    FakeAuthBackend withShared() => _backend()
+      ..sharedDevices = [
+        sharedDeviceRow(
+          id: 'd-bob',
+          name: 'Bob phone',
+          online: true,
+          lastSeen: '2026-10-28T11:59:59Z',
+          nowPlaying: {'track': _song, 'playing': true},
+        ),
+        sharedDeviceRow(
+          id: 'd-dina',
+          name: 'Dina laptop',
+          ownerId: 'u-dina',
+          ownerName: 'dina Lopez',
+          scope: 'SONGS',
+          lastSeen: '2026-10-25T12:00:00Z',
+        ),
+      ];
+
+    DeviceCard sharedCard(WidgetTester tester, String name) =>
+        _card(tester, name);
+
+    Finder button(String device, String label) => _inCard(
+      device,
+      find.byWidgetPredicate(
+        (widget) => widget is DeviceActionButton && widget.label == label,
+      ),
+    );
+
+    testWidgets('the heading, then a card for each device of a friend', (
+      tester,
+    ) async {
+      await _open(tester, backend: withShared(), height: 2200);
+
+      final heading = tester
+          .widgetList<DevicesHeading>(find.byType(DevicesHeading))
+          .last;
+      expect(heading.title, 'Shared with me');
+      expect(heading.count, 2);
+      expect(heading.rescan, isFalse);
+      final bob = sharedCard(tester, 'Bob phone');
+      expect(bob.look, DeviceCardLook.shared);
+      expect(bob.line, 'Bob Dylan · Playing Midnight City');
+      final dina = sharedCard(tester, 'Dina laptop');
+      expect(dina.look, DeviceCardLook.standby);
+      expect(dina.line, 'dina Lopez · Last seen 3d ago');
+      // The devices of the friends come after the devices of the user, 24 under them.
+      final mine = tester.getRect(find.byType(DeviceCard).at(3));
+      final sharedHeading = tester.getRect(find.byType(DevicesHeading).last);
+      expect(sharedHeading.top, mine.bottom + 24);
+      expect(
+        tester.getRect(find.byType(DeviceCard).at(4)).top,
+        sharedHeading.bottom + 16,
+      );
+      // The buttons of the scope: Pause (it plays) and Choose a song for Bob (FULL);
+      // only Choose a song for Dina (SONGS), pale while her laptop is not connected.
+      expect(button('Bob phone', 'Pause'), findsOneWidget);
+      expect(button('Bob phone', 'Choose a song'), findsOneWidget);
+      expect(button('Dina laptop', 'Play'), findsNothing);
+      expect(
+        tester
+            .widget<DeviceActionButton>(button('Dina laptop', 'Choose a song'))
+            .onPressed,
+        isNull,
+      );
+      expect(find.byType(SharedControls), findsNWidgets(2));
+    });
+
+    testWidgets('the cards of the friends are 16 apart', (tester) async {
+      await _open(tester, backend: withShared(), height: 2200);
+
+      final bob = tester.getRect(
+        _inCard('Bob phone', find.byType(SharedControls)),
+      );
+      final cards = find.byType(DeviceCard);
+      final last = tester.getRect(cards.last);
+      final before = tester.getRect(cards.at(cards.evaluate().length - 2));
+      expect(last.top, before.bottom + 16);
+      expect(bob.bottom, lessThanOrEqualTo(before.bottom));
+    });
+
+    testWidgets(
+      'a connected device with nothing loaded: Play, and Play sends play',
+      (tester) async {
+        final backend = _backend()
+          ..sharedDevices = [
+            sharedDeviceRow(id: 'd-eve', name: 'Eve tablet', online: true),
+          ];
+        await _open(tester, backend: backend, height: 2200);
+
+        expect(
+          sharedCard(tester, 'Eve tablet').line,
+          'Bob Dylan · Nothing playing',
+        );
+        expect(button('Eve tablet', 'Pause'), findsNothing);
+        await tester.tap(button('Eve tablet', 'Play'));
+        await tester.pumpAndSettle();
+
+        expect(backend.commands, [
+          {'device': 'd-eve', 'action': 'play'},
+        ]);
+      },
+    );
+
+    testWidgets('no device of a friend: a short note', (tester) async {
+      await _open(tester, backend: _backend(), height: 2200);
+
+      expect(
+        find.text(
+          'When a friend gives you the control of a device, it is here.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widgetList<DevicesHeading>(find.byType(DevicesHeading))
+            .last
+            .count,
+        0,
+      );
+    });
+
+    testWidgets('a list that cannot be loaded: its banner and Try again', (
+      tester,
+    ) async {
+      var off = true;
+      final backend = withShared();
+      backend.sharedAnswer = (options) async {
+        if (off) return _serverIsOff(options);
+        return jsonAnswer(
+          '[${backend.sharedDevices.map((row) => '"x"').join(',')}]',
+          200,
+        );
+      };
+      await _open(tester, backend: backend, height: 2200);
+
+      final banner = tester.widget<AppBanner>(find.byType(AppBanner));
+      expect(banner.linkLabel, 'Try again');
+      expect(find.byType(SharedControls), findsNothing);
+      off = false;
+      backend.sharedAnswer = null;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SharedControls), findsNWidgets(2));
+    });
+
+    testWidgets('while they load: a spinner', (tester) async {
+      final wait = Completer<ResponseBody>();
+      final backend = withShared()..sharedAnswer = (options) => wait.future;
+      await _open(tester, backend: backend, height: 2200, settle: false);
+
+      expect(
+        find.bySemanticsLabel('Loading the devices of your friends'),
+        findsOneWidget,
+      );
+      wait.complete(jsonAnswer('[]', 200));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'Pause goes to the backend; while it goes the buttons are pale',
+      (tester) async {
+        final release = Completer<void>();
+        final backend = withShared()
+          ..commandAnswer = (options) =>
+              release.future.then((_) => jsonAnswer('{"status": "sent"}', 202));
+        await _open(tester, backend: backend, height: 2200);
+
+        await tester.tap(button('Bob phone', 'Pause'));
+        // The call goes through the interceptors before it reaches the server.
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(backend.commands, [
+          {'device': 'd-bob', 'action': 'pause'},
+        ]);
+        expect(
+          tester
+              .widget<DeviceActionButton>(button('Bob phone', 'Pause'))
+              .onPressed,
+          isNull,
+        );
+        release.complete();
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<DeviceActionButton>(button('Bob phone', 'Pause'))
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+
+    testWidgets('a refusal: the sentence of the backend above the devices', (
+      tester,
+    ) async {
+      final backend = withShared()
+        ..commandAnswer = (options) async =>
+            jsonAnswer('{"error": "This device is not connected."}', 409);
+      await _open(tester, backend: backend, height: 2200);
+
+      await tester.tap(button('Bob phone', 'Pause'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('This device is not connected.'), findsOneWidget);
+    });
+
+    testWidgets('Choose a song: the search, and Add plays it on the device', (
+      tester,
+    ) async {
+      final backend = withShared();
+      await _open(tester, backend: backend, height: 2200);
+
+      await tester.tap(button('Bob phone', 'Choose a song'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackSearchSheet), findsOneWidget);
+      expect(find.textContaining('Bob phone'), findsWidgets);
+
+      await tester.enterText(find.byType(TextField), 'get lucky');
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Add').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(backend.commands.single['device'], 'd-bob');
+      expect(backend.commands.single['action'], 'play_track');
+      expect((backend.commands.single['track']! as Map)['title'], 'Get Lucky');
+    });
+
+    testWidgets('each device of a friend has its socket: STATE makes the card '
+        'live, REVOKED takes it out', (tester) async {
+      final sockets = FakeRoomSockets();
+      await _open(
+        tester,
+        backend: withShared(),
+        height: 2200,
+        sockets: sockets,
+      );
+
+      final bob = sockets.sockets.firstWhere(
+        (socket) => socket.address.path == '/ws/devices/d-bob/',
+      );
+      expect(bob.address.queryParameters.containsKey('player'), isFalse);
+      expect(
+        sockets.sockets.where(
+          (socket) => socket.address.path == '/ws/devices/d-dina/',
+        ),
+        hasLength(1),
+      );
+      bob.open();
+      await tester.pump();
+      bob.receive(
+        '{"type": "STATE", "online": true, "now_playing": {"track": null, "playing": false}}',
+      );
+      await tester.pump();
+      expect(
+        sharedCard(tester, 'Bob phone').line,
+        'Bob Dylan · Nothing playing',
+      );
+      expect(button('Bob phone', 'Play'), findsOneWidget);
+
+      bob.receive('{"type": "REVOKED"}');
+      await tester.pumpAndSettle();
+      expect(find.text('Bob phone'), findsNothing);
+      expect(
+        tester
+            .widgetList<DevicesHeading>(find.byType(DevicesHeading))
+            .last
+            .count,
+        1,
+      );
+    });
+
+    testWidgets('Rescan loads the two lists', (tester) async {
+      final backend = withShared();
+      await _open(tester, backend: backend, height: 2200);
+
+      await tester.tap(find.byType(RescanButton));
+      await tester.pumpAndSettle();
+
+      expect(backend.devicesCalls, 2);
+      expect(backend.sharedCalls, 2);
+    });
   });
 }

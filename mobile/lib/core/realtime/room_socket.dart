@@ -27,7 +27,31 @@ Uri playlistSocketAddress({
   return _socketAddress(serverAddress, 'playlists', playlistId, token);
 }
 
-Uri _socketAddress(String serverAddress, String kind, String id, String token) {
+/// The address of the socket of one device: `ws://host:8000/ws/devices/<id>/?token=<access>`,
+/// with `&player=1` for the device itself (it gets the commands; see
+/// [roomSocketAddress]).
+Uri deviceSocketAddress({
+  required String serverAddress,
+  required String deviceId,
+  required String token,
+  bool player = false,
+}) {
+  return _socketAddress(
+    serverAddress,
+    'devices',
+    deviceId,
+    token,
+    extra: player ? const {'player': '1'} : const {},
+  );
+}
+
+Uri _socketAddress(
+  String serverAddress,
+  String kind,
+  String id,
+  String token, {
+  Map<String, String> extra = const {},
+}) {
   final base = Uri.parse(cleanServerAddress(serverAddress));
   return Uri(
     scheme: base.scheme == 'https' ? 'wss' : 'ws',
@@ -35,7 +59,7 @@ Uri _socketAddress(String serverAddress, String kind, String id, String token) {
     port: base.hasPort ? base.port : null,
     // The last empty part is the `/` at the end: the backend needs it.
     pathSegments: ['ws', kind, id, ''],
-    queryParameters: {'token': token},
+    queryParameters: {'token': token, ...extra},
   );
 }
 

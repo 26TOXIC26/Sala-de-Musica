@@ -68,6 +68,8 @@ Future<SharedPreferences> fakePreferences([
 ///   social tokens.
 /// - [roomSockets], [roomWait]: the fake connections and the fake waiting of the live link
 ///   of a room. By default the connection never opens and the wait never ends.
+/// - [deviceLink]: `true` starts the real player socket of this device (7.5); by default
+///   it is quiet (no registration, no socket).
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
 ///   `false` for a page that always has something moving, like the style
 ///   guide with its spinners: `pumpAndSettle` would never finish there, so the
@@ -87,6 +89,7 @@ Future<GoRouter> pumpApp(
   List<Override> overrides = const [],
   FakeRoomSockets? roomSockets,
   FakeWait? roomWait,
+  bool deviceLink = false,
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
 }) async {
@@ -120,6 +123,8 @@ Future<GoRouter> pumpApp(
         // (a test that looks at the link gives its own [roomSockets] and [roomWait]).
         roomSockets?.override ?? quietRoomSocketOverride,
         roomWait?.override ?? quietRoomWaitOverride,
+        // Nor the player socket of this device (7.5): it would register the device.
+        if (!deviceLink) quietDeviceLinkOverride,
         ...overrides,
       ],
       child: const MusicRoomApp(),

@@ -45,6 +45,29 @@ Map<String, Object?> deviceRow({
   'updated_at': '2026-10-28T09:00:00Z',
 };
 
+/// A device that a friend gave to the user, as `GET devices/shared-with-me/` of the
+/// real backend answers it (mini phase 7.5).
+Map<String, Object?> sharedDeviceRow({
+  required String id,
+  required String name,
+  String ownerId = 'u-bob',
+  String ownerName = 'Bob Dylan',
+  String scope = 'FULL',
+  bool online = false,
+  String? lastSeen,
+  Map<String, Object?>? nowPlaying,
+}) => {
+  'id': id,
+  'name': name,
+  'platform': 'Android',
+  'is_online': online,
+  'last_seen': lastSeen,
+  'now_playing': nowPlaying,
+  'owner': {'id': ownerId, 'display_name': ownerName, 'avatar_url': null},
+  'scope': scope,
+  'created_at': '2026-10-28T09:00:00Z',
+};
+
 /// A friend who controls a device, as the list of the devices gives it.
 Map<String, Object?> delegationRow(
   String userId,
@@ -787,6 +810,10 @@ class FakeAuthBackend {
   /// How many times `GET devices/` was called.
   int devicesCalls = 0;
 
+  /// The number of the last device that `POST devices/` made (a new device gets a new
+  /// id, like in the real backend).
+  int _deviceNumber = 0;
+
   /// Changes how `GET devices/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? devicesAnswer;
 
@@ -801,6 +828,21 @@ class FakeAuthBackend {
 
   /// Changes how a change of a device answers.
   Future<ResponseBody> Function(RequestOptions options)? deviceChangeAnswer;
+
+  /// What `GET devices/shared-with-me/` answers (7.5). A test changes it.
+  List<Map<String, Object?>> sharedDevices = [];
+
+  /// How many times `GET devices/shared-with-me/` was called.
+  int sharedCalls = 0;
+
+  /// Changes how `GET devices/shared-with-me/` answers.
+  Future<ResponseBody> Function(RequestOptions options)? sharedAnswer;
+
+  /// The commands that arrived: `{'device': id, ...the body}`, in order.
+  final List<Map<Object?, Object?>> commands = [];
+
+  /// Changes how a command answers.
+  Future<ResponseBody> Function(RequestOptions options)? commandAnswer;
 
   /// The name and the picture of an accepted friend of the user, or `null`.
   Map<String, Object?>? _friendById(String id) {
@@ -2032,6 +2074,33 @@ class FakeAuthBackend {
       );
     }
 
+    // The devices that friends gave to the user, and the commands (7.5).
+    if (options.path == 'devices/shared-with-me/' && options.method == 'GET') {
+      sharedCalls++;
+      if (sharedAnswer != null) return sharedAnswer!(options);
+      if (token != 'Bearer $validAccess') return _tokenNotValid();
+      return jsonAnswer(jsonEncode(sharedDevices), 200);
+    }
+    final commandPath = RegExp(r'^devices/([^/]+)/command/$')
+        .firstMatch(options.path);
+    if (commandPath != null && options.method == 'POST') {
+      final id = commandPath.group(1)!;
+      commands.add({'device': id, ...options.data as Map<Object?, Object?>});
+      if (commandAnswer != null) return commandAnswer!(options);
+      if (token != 'Bearer $validAccess') return _tokenNotValid();
+      final known = [
+        ...sharedDevices,
+        ...devices,
+      ].any((row) => row['id'] == id);
+      if (!known) {
+        return jsonAnswer(
+          '{"detail": "No Device matches the given query."}',
+          404,
+        );
+      }
+      return jsonAnswer('{"status": "sent"}', 202);
+    }
+
     // The devices of the user (7.4).
     if (options.path == 'devices/' && options.method == 'GET') {
       devicesCalls++;
@@ -2050,7 +2119,7 @@ class FakeAuthBackend {
       final device =
           known ??
           {
-            'id': 'device-${devices.length + 1}',
+            'id': 'device-${++_deviceNumber}',
             'client_id': body['client_id'],
             'is_online': false,
             'last_seen': null,

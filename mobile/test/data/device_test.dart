@@ -246,4 +246,103 @@ void main() {
       expect(personFromAnswer(null), isNull);
     });
   });
+
+  group('SharedDevice (7.5)', () {
+    Map<String, Object?> row({
+      Object? id = 'd-9',
+      Object? scope = 'SONGS',
+      Object? owner = const {
+        'id': 'u-bob',
+        'display_name': 'Bob Dylan',
+        'avatar_url': null,
+      },
+      Object? name = 'Bob phone',
+    }) => {
+      'id': id,
+      'name': name,
+      'platform': 'iOS',
+      'is_online': true,
+      'last_seen': '2026-10-28T10:00:00Z',
+      'now_playing': {'track': _track, 'playing': true},
+      'owner': owner,
+      'scope': scope,
+      'created_at': '2026-10-28T09:00:00Z',
+    };
+
+    test('reads a device of a friend: its owner, its scope, what it plays', () {
+      final device = SharedDevice.fromAnswer(row())!;
+      expect(device.id, 'd-9');
+      expect(device.name, 'Bob phone');
+      expect(device.platform, 'iOS');
+      expect(device.owner, const Person(id: 'u-bob', name: 'Bob Dylan'));
+      expect(device.scope, DeviceScope.songs);
+      expect(device.isOnline, isTrue);
+      expect(device.lastSeen, DateTime.utc(2026, 10, 28, 10));
+      expect(device.nowPlaying!.track, Track.fromAnswer(_track));
+      expect(device.toString(), 'SharedDevice(Bob phone of Bob Dylan)');
+      expect(SharedDevice.fromAnswer(row(name: ''))!.name, 'Unnamed device');
+    });
+
+    test('is null without an id, an owner or a known scope', () {
+      expect(SharedDevice.fromAnswer(row(id: null)), isNull);
+      expect(SharedDevice.fromAnswer(row(owner: null)), isNull);
+      expect(SharedDevice.fromAnswer(row(scope: 'ALL')), isNull);
+      expect(SharedDevice.fromAnswer('device'), isNull);
+    });
+
+    test(
+      'a device made in the app is offline, with nothing known, by default',
+      () {
+        const device = SharedDevice(
+          id: 'd-1',
+          name: 'Phone',
+          owner: Person(id: 'u-1', name: 'Ana'),
+          scope: DeviceScope.full,
+        );
+        expect(device.isOnline, isFalse);
+        expect(device.platform, '');
+        expect(device.lastSeen, isNull);
+        expect(device.nowPlaying, isNull);
+      },
+    );
+
+    test('withState changes only the state', () {
+      final device = SharedDevice.fromAnswer(row())!;
+      final paused = device.withState(
+        isOnline: false,
+        nowPlaying: const NowPlaying(track: null, playing: false),
+      );
+      expect(paused.isOnline, isFalse);
+      expect(paused.nowPlaying, const NowPlaying(track: null, playing: false));
+      expect(
+        [
+          paused.id,
+          paused.name,
+          paused.owner,
+          paused.scope,
+          paused.platform,
+          paused.lastSeen,
+        ],
+        [
+          device.id,
+          device.name,
+          device.owner,
+          device.scope,
+          device.platform,
+          device.lastSeen,
+        ],
+      );
+    });
+  });
+
+  test('trackBody: a song as the devices API wants it', () {
+    final track = Track.fromAnswer(_track)!;
+    expect(trackBody(track), _track);
+    expect(trackBody(const Track(id: '1', title: 'A', artist: 'B')), {
+      'track_id': '1',
+      'title': 'A',
+      'artist': 'B',
+      'duration_sec': 0,
+    });
+  });
 }
