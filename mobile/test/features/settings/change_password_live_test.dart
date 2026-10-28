@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/data/auth_session.dart';
 import 'package:app/features/settings/change_password_sheet.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
@@ -142,13 +143,21 @@ void main() {
       expect(backend.password, 'NewSecret456');
       expect(_sheet, findsNothing);
       expect(find.text('Password updated.'), findsOneWidget);
-      // The user stays where they were, and stays logged in (the same login:
-      // nothing was renewed, nothing was cancelled).
+      // The user stays where they were, and stays logged in: the change ended
+      // every login of the user (gap G19), and this phone keeps the new login of
+      // the answer (no refresh, no log out).
       expect(
         router.routeInformationProvider.value.uri.path,
         AppRoutes.settings,
       );
-      expect(store.session, fakeLogin);
+      expect(
+        store.session,
+        AuthSession(
+          accessToken: backend.validAccess,
+          refreshToken: backend.validRefresh,
+        ),
+      );
+      expect(store.session, isNot(fakeLogin));
       expect(backend.refreshCalls, 0);
       expect(backend.logoutBodies, isEmpty);
     });
@@ -507,7 +516,8 @@ void main() {
         'later and nothing breaks (and no message)', (tester) async {
       final backend = _backendOfTheLogin();
       final slow = _slowBackend(backend);
-      await _openSheet(tester, slow.adapter);
+      final store = MemoryTokenStore(fakeLogin);
+      await _openSheet(tester, slow.adapter, store: store);
       await _fill(tester);
       await tester.tap(_button);
       await tester.pump();
@@ -525,6 +535,15 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(SnackBar), findsNothing);
+      // The new login of the answer is saved anyway: without it, this phone
+      // would be logged out at its next refresh (gap G19).
+      expect(
+        store.session,
+        AuthSession(
+          accessToken: backend.validAccess,
+          refreshToken: backend.validRefresh,
+        ),
+      );
     });
   });
 

@@ -111,21 +111,24 @@ class AuthRepository {
   ///
   /// Both passwords are sent as they were typed (the backend cuts the spaces at
   /// both ends). The call needs the access token (`AuthInterceptor` puts it).
-  /// The login stays good: the backend does not block any refresh token, so this
-  /// phone (and every other one) stays logged in.
+  /// A good change **ends every login of the user** on the backend (gap G19): a
+  /// stolen login or a lost phone stops there. The answer gives this phone a new
+  /// login, which this returns (`null` when the backend gives none: an older
+  /// backend, where the old login stays good). `ChangePassword` saves it.
   ///
   /// Throws an [ApiException] when it fails: `invalid` (400) says that the
   /// current password is wrong (`Incorrect current password.`, in the message),
   /// or that a field is not accepted (`fieldErrors` has `old_password` or
   /// `new_password`, for example *Ensure this field has at least 8 characters.*).
-  Future<void> changePassword({
+  Future<AuthSession?> changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
-    await _post('auth/change-password/', {
+    final response = await _post('auth/change-password/', {
       'old_password': currentPassword,
       'new_password': newPassword,
     });
+    return AuthSession.fromAnswer(response.data);
   }
 
   /// Signs in with Google: `POST auth/social/ {provider, token}`.

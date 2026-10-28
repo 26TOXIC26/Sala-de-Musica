@@ -14,7 +14,7 @@ from .serializers import (
 )
 from .services import (
     send_verification_email, send_password_reset_email,
-    verify_google_token, verify_facebook_token
+    verify_google_token, verify_facebook_token, end_every_login
 )
 from core.api_docs import ErrorAnswer, MessageAnswer, TokensAnswer
 
@@ -201,6 +201,8 @@ class ResetPasswordView(views.APIView):
             user.set_password(new_password)
             user.save(update_fields=['password'])
             token_obj.delete()
+            # A new password ends every login of the user (gap G19).
+            end_every_login(user)
 
             return Response({'message': 'Password has been successfully reset.'}, status=status.HTTP_200_OK)
         except PasswordResetToken.DoesNotExist:
@@ -353,8 +355,19 @@ class ChangePasswordView(views.APIView):
     Change password for an authenticated user.
     """
     permission_classes = [permissions.IsAuthenticated]
+    # Somebody with a login could try current passwords without end (gap G19).
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'change_password'
 
-    @extend_schema(request=ChangePasswordSerializer, responses={200: MessageAnswer})
+    @extend_schema(
+        request=ChangePasswordSerializer,
+        # The new login of this phone: the change ended every other one.
+        responses={200: inline_serializer('PasswordChangedAnswer', {
+            'message': serializers.CharField(),
+            'tokens': TokensAnswer(),
+            'user': UserSummarySerializer(),
+        })},
+    )
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data)
         if not serializer.is_valid():
@@ -368,7 +381,14 @@ class ChangePasswordView(views.APIView):
 
         request.user.set_password(new_password)
         request.user.save(update_fields=['password'])
-        return Response({'message': 'Password has been successfully updated.'}, status=status.HTTP_200_OK)
+        # Every login of the user ends (gap G19): a stolen login, or a lost phone, stops here.
+        # This phone gets a new login (made after, so it is not ended).
+        end_every_login(request.user)
+        return Response({
+            'message': 'Password has been successfully updated.',
+            'tokens': get_tokens_for_user(request.user),
+            'user': UserSummarySerializer(request.user).data,
+        }, status=status.HTTP_200_OK)
 
 @extend_schema(tags=['Authentication'])
 class AuthMeView(views.APIView):

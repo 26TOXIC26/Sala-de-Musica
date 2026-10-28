@@ -621,7 +621,8 @@ void main() {
         'POST auth/change-password/', () async {
       final adapter = FakeHttpAdapter.answers(
         200,
-        '{"message": "Password has been successfully updated."}',
+        '{"message": "Password has been successfully updated.", '
+        '"tokens": {"access": "access-9", "refresh": "refresh-9"}}',
       );
 
       await _repositoryWith(adapter).changePassword(
@@ -640,6 +641,36 @@ void main() {
         'old_password': ' Old Secret 1 ',
         'new_password': ' New Secret 99 ',
       });
+    });
+
+    test('gives the new login of the answer: the change ended every login '
+        '(gap G19)', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Password has been successfully updated.", '
+        '"tokens": {"access": "access-9", "refresh": "refresh-9"}, '
+        '"user": {"id": "u-1", "email": "maya@studio.cc"}}',
+      );
+
+      final session = await _repositoryWith(adapter)
+          .changePassword(currentPassword: 'x', newPassword: 'abcd1234');
+
+      expect(
+        session,
+        const AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9'),
+      );
+    });
+
+    test('an answer without a login gives none', () async {
+      final adapter = FakeHttpAdapter.answers(
+        200,
+        '{"message": "Password has been successfully updated."}',
+      );
+
+      final session = await _repositoryWith(adapter)
+          .changePassword(currentPassword: 'x', newPassword: 'abcd1234');
+
+      expect(session, isNull);
     });
 
     test('a current password that is wrong (400 with an error)', () async {

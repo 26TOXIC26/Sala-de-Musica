@@ -2045,8 +2045,10 @@ class FakeAuthBackend {
 
     // Change password: it needs a good access token. The new password needs 8
     // characters (checked first, like the serializer of the real backend), and
-    // the current password must be the right one. A good change blocks no token:
-    // the real backend does not (the login of this phone stays good).
+    // the current password must be the right one. A good change ends every login
+    // of the user (gap G19): the old tokens stop working, and the answer gives
+    // this phone a new pair (like the real backend; there the old access token
+    // still works until its end, here it stops at once, which is stricter).
     if (options.path == 'auth/change-password/') {
       if (token != 'Bearer $validAccess') {
         return jsonAnswer(
@@ -2068,8 +2070,19 @@ class FakeAuthBackend {
         return jsonAnswer('{"error": "Incorrect current password."}', 400);
       }
       password = newPassword;
+      final number = _next++;
+      validAccess = 'access-$number';
+      validRefresh = 'refresh-$number';
       return jsonAnswer(
-        '{"message": "Password has been successfully updated."}',
+        jsonEncode({
+          'message': 'Password has been successfully updated.',
+          'tokens': {'access': validAccess, 'refresh': validRefresh},
+          'user': {
+            'id': profile['id'],
+            'email': profile['email'],
+            'display_name': profile['display_name'],
+          },
+        }),
         200,
       );
     }

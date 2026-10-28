@@ -3463,6 +3463,20 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend G19: password jdid kaysed ga3 l-logins
+
+**Chno kan**: ila bddelti password (wla dertih b code dyal email), **ga3 l-logins l-9dam kanu kaybqaw khddamin**: ila chi wa7ed s9ret lik login, wla telefon dyalek tsre9, kan kayb9a dakhel. W `change-password` ma kan 3ndha ta limite dyal l-mo7awalat.
+
+**Chno tsl7**:
+- Mli kat bddel password (wla reset b code), backend kaysed **ga3 l-logins** dyalek (refresh tokens).
+- Telefon li bddel password kaykhod **login jdid** f jawab, w l-app kat sjlo (b7al refresh): ma kaykhrjch.
+- `change-password`: **5 mo7awalat f d9i9a**, mn ba3d **429**.
+- Mola7da: access token l-9dim kayb9a khddam 7ta ysali (60 d9i9a max), hadi 9a3ida dyal JWT.
+
+**Kifach tchecki**: dkhol b nfs compte f Chrome w f telefon. Bddel password f wa7ed → l-akhor kaykhrej (mn ba3d ma ysali access token dyalo). Li bddelti fih kayb9a dakhel.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3594,7 +3608,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `f63b10f` | BACKEND G18 Emails whatever the capitals |
 | `ed0c243` | BACKEND G17 Register when the mail server is off |
 | `0cb7d16` | BACKEND G22 Music search says when Deezer is down |
-| (had l-commit) | BACKEND G25 Only friends in a playlist or an event |
+| `89c8c6c` | BACKEND G25 Only friends in a playlist or an event |
+| (had l-commit) | BACKEND G19 A new password ends every login |
 
 ---
 
@@ -3623,7 +3638,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | — | Backend G18: email b l7oruf sghar | `f63b10f` | 5131 |
 | — | Backend G17: Register mli serveur dyal email ta7 | `ed0c243` | 5131 |
 | — | Backend G22: recherche dyal music mli Deezer ta7 | `0cb7d16` | 5131 |
-| — | Backend G25: ghir s7ab f playlist w event | «BACKEND G25 Only friends in a playlist or an event» (chof `git log`) | 5131 |
+| — | Backend G25: ghir s7ab f playlist w event | `89c8c6c` | 5131 |
+| — | Backend G19: password jdid kaysed ga3 l-logins | «BACKEND G19 A new password ends every login» (chof `git log`) | 5136 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |

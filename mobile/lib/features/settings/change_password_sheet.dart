@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/validation/field_rules.dart';
-import '../../data/auth_repository.dart';
+import '../../data/change_password.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -132,9 +132,11 @@ class _ChangePasswordSheetState extends ConsumerState<ChangePasswordSheet> {
     });
 
     try {
+      // The new login of this phone is saved even if the sheet is closed while
+      // we wait (see `ChangePassword`).
       await ref
-          .read(authRepositoryProvider)
-          .changePassword(
+          .read(changePasswordProvider)
+          .run(
             currentPassword: _current.controller.text,
             newPassword: _new.controller.text,
           );
