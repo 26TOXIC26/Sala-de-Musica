@@ -3407,6 +3407,21 @@ L-app ma kanetch katsift jouj mrat, ya3ni hadchi kaykhess ghir Swagger wla clien
 
 ---
 
+## Backend G18: email b l7oruf sghar
+
+**Chno kan**: backend kan kayfre9 bin `Alice@42.fr` w `alice@42.fr`: Register b `Alice@42.fr` kan kaysawb **compte tani**, `alice@42.FR` kan kaytih (**500**), w Log in kan khasso nfs l7oruf.
+
+**Chno tsl7**:
+- Kol email jdid kaytsjel b **l7oruf sghar**.
+- Register b email li kayfre9 ghir f l7oruf kbar → *user with this email already exists.*
+- Log in, Forgot password, Resend w Google kayl9aw l-compte **kifma kanu l7oruf**.
+
+L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clients akhrin.
+
+**Kifach tchecki**: f l-app, Log in b `ALICE@42.FR` w `Password123!` → kaydkhol (9bel kan *Wrong email or password*).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3534,7 +3549,8 @@ L-app ma kanetch katsift jouj mrat, ya3ni hadchi kaykhess ghir Swagger wla clien
 | `b22089b` | 7.7 Phase 7 check |
 | `47f2a31` | Check of all phases |
 | `9e902ad` | BACKEND API docs: every answer |
-| (had l-commit) | BACKEND G21 One friend request between two people |
+| `27c20cd` | BACKEND G21 One friend request between two people |
+| (had l-commit) | BACKEND G18 Emails whatever the capitals |
 
 ---
 
@@ -3559,7 +3575,8 @@ L-app ma kanetch katsift jouj mrat, ya3ni hadchi kaykhess ghir Swagger wla clien
 | — | iOS: ma zdnach l-exception dyal App Transport Security (khassna Mac bach n-jerrbouha) | `plan.md` 2.5 |
 | — | App release msign b l-clé dyal debug, w page "Not found" mazal default dyal go_router: Phase 6 | `plan.md` 3.5 |
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
-| — | Backend G21: demande dyal s7oubiya mra wa7da | «BACKEND G21 One friend request between two people» (chof `git log`) | 5131 |
+| — | Backend G21: demande dyal s7oubiya mra wa7da | `27c20cd` | 5131 |
+| — | Backend G18: email b l7oruf sghar | «BACKEND G18 Emails whatever the capitals» (chof `git log`) | 5131 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |

@@ -124,9 +124,8 @@ class LoginView(views.APIView):
         email = serializer.validated_data['email']
         password = serializer.validated_data['password']
 
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
+        user = User.objects.find_by_email(email)
+        if user is None:
             return Response({'error': 'Invalid email or password.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not user.check_password(password):
@@ -155,7 +154,7 @@ class ForgotPasswordView(views.APIView):
         serializer = ForgotPasswordSerializer(data=request.data)
         if serializer.is_valid():
             email = serializer.validated_data['email']
-            user = User.objects.filter(email=email).first()
+            user = User.objects.find_by_email(email)
             if user:
                 send_password_reset_email(user)
             # Always return 200 to prevent user enumeration
@@ -256,7 +255,7 @@ class SocialAuthView(views.APIView):
             if not email:
                 return Response({'error': 'Social account provided no email.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            user = User.objects.filter(email=email).first()
+            user = User.objects.find_by_email(email)
             if not user:
                 # Create brand new user verified by social provider
                 user = User.objects.create_user(
@@ -316,7 +315,7 @@ class ResendVerificationView(views.APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         email = serializer.validated_data['email']
-        user = User.objects.filter(email=email).first()
+        user = User.objects.find_by_email(email)
         if user and not user.is_email_verified:
             EmailVerificationToken.objects.filter(user=user).delete()
             send_verification_email(user)

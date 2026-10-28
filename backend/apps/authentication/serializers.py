@@ -18,6 +18,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
         return user
 
+    def validate_email(self, value):
+        # The same person whatever the capital letters (gap G18): an email that only differs by them
+        # is taken (the sentence of Django, which the app knows). `create_user` keeps it in lower case.
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('user with this email already exists.')
+        return value
+
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
