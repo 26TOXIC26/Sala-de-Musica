@@ -21,9 +21,9 @@ class MusicRepository {
   /// Throws an [ApiException] when it fails. An answer that is not a list is an
   /// `unknown` problem; a row that is not a song is left out.
   ///
-  /// **Careful:** when Deezer itself cannot be reached the backend still answers
-  /// `200` with an empty list (gap G22), so *no songs* may also mean *Deezer is
-  /// down*.
+  /// When Deezer itself cannot be reached, the backend answers `503` with a
+  /// sentence (*The music service is not available.*; gap G22, fixed): it comes
+  /// here as an [ApiException], like any other problem.
   Future<List<Track>> search(String query, {int limit = searchLimit}) async {
     final text = query.trim();
     if (text.isEmpty) return const [];

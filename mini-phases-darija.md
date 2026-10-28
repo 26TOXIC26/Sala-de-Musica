@@ -3431,7 +3431,20 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 - Forgot password w Resend kayjawbo nfs 503 (machi 500), w Resend kaykhlli l-lien l-9dim.
 - Serveur dyal email 3ndo **10 secondes** bach yjawb (9bel ma kanch 3ndo limite).
 
-**Kifach tchecki**: `docker stop musicroom_mailhog`, dir Register f l-app → message *The email could not be sent...*. `docker start musicroom_mailhog`, 3awed b nfs email → kaykhdem.
+**Kifach tchecki**: `docker stop musicroom_mailhog`, dir Register f l-app → l-app katgoul *The server has a problem. Try again in a moment.* (l-app 3ndha jomla dyalha l kol mochkil dyal serveur; f Swagger katchouf jomla dyal backend: *The email could not be sent...*). `docker start musicroom_mailhog`, 3awed b nfs email → kaykhdem (l-compte ma tsjelch l-mra lowla).
+
+---
+
+## Backend G22: recherche dyal music mli Deezer ta7
+
+**Chno kan**: ila **Deezer** ma jawbch (ta7 wla bta2), backend kan kayjawb **200 b liste khawya**, w l-app kat goul *No songs found* walakin l-mochkil f Deezer. W `limit=abc` wla `limit=3.5` kan kaytih (**500**); `limit=0` wla `-1` kan kay3ti chi 3adad 3chwa2i.
+
+**Chno tsl7**:
+- Ila Deezer ta7, bta2 (5 secondes), jawb b erreur, wla jawb b 200 fih `error` (b7al quota) → backend kayjawb **503** *The music service is not available.* L-app katbyyen erreur m3a *Try again* (machi *No songs found*).
+- `limit` khasso ykoun **3adad kamel mn 1 l 50**, sinon **400** b jomla.
+- Kteb f plan: lien dyal preview kay3ich ~**3 swaya3**.
+
+**Kifach tchecki**: f Swagger, **GET /api/music/search/** b `q=daft punk` w `limit=abc` → 400 b jomla (9bel kan 500).
 
 ---
 
@@ -3564,7 +3577,8 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 | `9e902ad` | BACKEND API docs: every answer |
 | `27c20cd` | BACKEND G21 One friend request between two people |
 | `f63b10f` | BACKEND G18 Emails whatever the capitals |
-| (had l-commit) | BACKEND G17 Register when the mail server is off |
+| `ed0c243` | BACKEND G17 Register when the mail server is off |
+| (had l-commit) | BACKEND G22 Music search says when Deezer is down |
 
 ---
 
@@ -3591,7 +3605,8 @@ L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clie
 | — | 8 fichiers dyal `.claude/skills/figma` mchaw l Trash: n-rj3ouhom? | — |
 | — | Backend G21: demande dyal s7oubiya mra wa7da | `27c20cd` | 5131 |
 | — | Backend G18: email b l7oruf sghar | `f63b10f` | 5131 |
-| — | Backend G17: Register mli serveur dyal email ta7 | «BACKEND G17 Register when the mail server is off» (chof `git log`) | 5131 |
+| — | Backend G17: Register mli serveur dyal email ta7 | `ed0c243` | 5131 |
+| — | Backend G22: recherche dyal music mli Deezer ta7 | «BACKEND G22 Music search says when Deezer is down» (chof `git log`) | 5131 |
 | 1.5 | L-**titles** (Plus Jakarta Sans) kaybano **b 1 pixel o3la** men Figma (l-font dyal l-app 3ndha metrics okhra). N-sle7ouha (font dyal Google wla n-nzzlou l-Title styles) wla n-khlliwha? | `plan.md` 4.6 |
 | G17 | **[BACKEND]** `POST auth/register/` kay-sna3 l-compte w mor-ha kay-sift l-email: ila Mailhog mtfi → **500** w l-compte **deja kayn** (mor-ha "already exists"). N-sle7ouh (qbd ghalat l-mail wla `transaction.atomic()`)? | `plan.md` 7 (G17) |
 | G18 | **[BACKEND]** L-email ma-kaytqarnch b l-7orouf l-kbar/s-sghar: `ALICE@42.fr` kayt-sna3 ka compte jdid, `alice@42.FR` kay-dir 500, w l-login 7arf b 7arf. N-sle7ouh (kolchi b 7orouf sghar + unique 3la `Lower(email)`)? L-app daba kat-sift dima 7orouf sghar. | `plan.md` 7 (G18) |
