@@ -142,7 +142,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Makefile: `up` / `down` global (backend + phone) | `e102f6e` | — |
 | — | Backend G27: l-app kat-tsnna l-link dyal email | `ca25f8b` | 379 |
 | — | App D6: page Verify email kat-tsnna l-link | `c5884f0` | 5162 |
-| — | Makefile: `make up` kay-3awd ila l-emulator t-crashat | «MAKE The phone starts again after a crash» (chof `git log`) | — |
+| — | Makefile: `make up` kay-3awd ila l-emulator t-crashat | `6540396` | — |
+| — | App D6b: page *Email verified* f l-app | «APP D6 The app shows Email verified before Home» (chof `git log`) | 5170 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3652,6 +3653,29 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App D6b: page *Email verified* f l-app (nafs l-page dyal l-browser)
+
+**Chno tlbti**: chfti f l-browser l-page *Email verified* (dayra b check) w gelti **"same page in mobile"**: bghiti nfs l-page f l-app.
+
+**Kifach khddamt** (f `verify_email_page.dart`, bla page jdida):
+- Mli l-link yt-fta7 w l-backend y3ti l-login, **page Verify email katweli "good news"**: nafs d-dayra (kant fiha l-mail, daba **check cyan**), l-titre *Email **verified*** (kelma *verified* italic w cyan, b7al *inbox.* mn 9bl), w s-ster *Taking you to Music Room…*. Kaytmsa7 kolchi mn l-page li kat-tsna: l-fleche dyal retour, spinner, *Resend email*, *Use a different email*.
+- Mor **1.8 tanya** (`verifiedPause`) l-app kat-dkhl l **Home**.
+- **3lach l-login kaytsjjl mor l-pause machi 9bl**: sign in kay-khrrj l-user mn l-page f nafs l-lo7da (l-guard dyal router kay-sift user msjjl mn `/verify-email` l Home). Donc l-login kayb9a f l-memoire dyal had 2 tawani; ila tsedd l-app f dak l-wa9t, l-email mverifi w l-user ghir kay-dkhl b login.
+- **Bouton retour dyal telifoun** ma-kaydir walou f had 2 tawani (`PopScope`), 7it kay-sedd l-app 9bl ma yt-sjjl l-login. L-fleche tmsa7t.
+- Ila l-user khrj mn l-page b tari9a okhra, l-timer kaymchi m3a l-page w ma-kayt-sjjl walou.
+- **Figma ma-fih ta frame** l had l-page: dert dyal-i (l-badge dyal page 9bl, w l-titre b7al *Password updated*).
+
+**Kifach tchecki** (nta, f terminal dyalk):
+1. `make up`, *Create account* b email jdid, fta7 l-link mn Mailhog (`http://localhost:8025`) f browser dyal l-ordinateur.
+2. F l-emulator: l-mail kaywlli **check**, kayban *Email verified* w *Taking you to Music Room…*, w mor ~2 tawani **Home**.
+3. Jrrb dir Back (dyal telifoun) f dak l-wa9t: ma-kaydir walou.
+
+**Chno ana tchecki**: **5170 test** (8 jdad: nass w li t-7ayed, check f blasto, kelma italic cyan, live region l screen reader, Home mor ~2 tawani machi 9bl, ma-kaysoul walou mor good news, bouton retour, w user li kay-khrj); 2 test l-9dam tbddlo (daba kay-tsnaw good news 9bl Home); **16 kasr b yddi** kolhom tfshlo test; w **check 7a9i9i f Chrome 26 mn 26**: good news tban **1.6 tanya** mor l-link w b9at **1.8 tanya** b l-klam s7i7 w bla fleche, w Home t-7al **3.4 tanya** mor l-link. Chft l-screenshot: nafs d-dayra, check cyan.
+
+**Mazal khassek t-tchecki**: l-emulator (ana ma-lancitch `flutter run`). W ila bghiti **Figma** y-tbddel (frame `17:48746`), 9ol liya.
+
+---
+
 ---
 
 ## Git: kifach dernah l-commits
@@ -3794,7 +3818,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `e102f6e` | MAKE Global up and down for the backend and the phone |
 | `ca25f8b` | BACKEND G27 The app waits for the link of the email |
 | `c5884f0` | APP D6 The Verify email page waits for the link |
-| (had l-commit) | MAKE The phone starts again after a crash |
+| `6540396` | MAKE The phone starts again after a crash |
+| (had l-commit) | APP D6 The app shows Email verified before Home |
 
 ---
 

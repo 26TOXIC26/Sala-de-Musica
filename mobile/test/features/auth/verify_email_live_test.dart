@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app/app/music_room_app.dart';
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/app/theme/app_colors.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/pending_verification.dart';
 import 'package:app/features/auth/verify_email_page.dart';
@@ -9,7 +10,9 @@ import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,9 +25,10 @@ import '../../helpers/pump_app.dart';
 
 // What the Verify email page does: it waits for the user to open the link of the email,
 // and goes on by itself (the wait for the link replaced the code field on 2026-10-29,
-// decision D6). It asks the backend every 3 seconds, signs the user in when the link was
-// opened, shows the problems, and lets the user ask for a new email after a wait of 30
-// seconds. The look is tested in `verify_email_page_test.dart`.
+// decision D6). It asks the backend every 3 seconds, shows the good news (*Email
+// verified*) for about 2 seconds when the link was opened and then signs the user in,
+// shows the problems, and lets the user ask for a new email after a wait of 30 seconds.
+// The look of the page that waits is tested in `verify_email_page_test.dart`.
 
 const _email = 'maya@studio.cc';
 const _secret = 'secret-of-this-phone';
@@ -57,6 +61,11 @@ const _resendPath = 'auth/resend-verification/';
 Finder get _resendLink => find.widgetWithText(TextButton, 'Resend email');
 Finder get _waitingLine => find.text('Waiting for you to open the link…');
 Finder get _logInButton => find.byType(PrimaryButton);
+
+// The good news: the title is one text with two looks (*Email* and the italic *verified*).
+Finder get _goodNews => find.text('Email verified', findRichText: true);
+Finder get _goodNewsLine => find.text('Taking you to Music Room…');
+Finder get _backArrow => find.byTooltip('Back');
 
 /// A fake backend that answers the two calls of the page. By default the link is not
 /// opened yet and the email is sent. A test gives a function to change an answer.
@@ -199,33 +208,46 @@ void main() {
       expect(_address(router), '/verify-email?email=maya%40studio.cc');
     });
 
-    testWidgets('when the link is opened: the login is saved, the secret is '
-        'forgotten and the app opens Home', (tester) async {
-      var linkOpened = false;
-      final adapter = _backend(
-        status: (_) => jsonAnswer(linkOpened ? _verified : _notYet, 200),
-      );
-      final store = MemoryTokenStore();
-      final router = await _openVerify(tester, adapter, store: store);
-      await _wait(tester, 6);
-      expect(find.byType(VerifyEmailPage), findsOneWidget);
-      expect(store.session, isNull);
+    testWidgets(
+      'when the link is opened: the page shows the good news, then the '
+      'login is saved and the app opens Home',
+      (tester) async {
+        var linkOpened = false;
+        final adapter = _backend(
+          status: (_) => jsonAnswer(linkOpened ? _verified : _notYet, 200),
+        );
+        final store = MemoryTokenStore();
+        final router = await _openVerify(tester, adapter, store: store);
+        await _wait(tester, 6);
+        expect(find.byType(VerifyEmailPage), findsOneWidget);
+        expect(_goodNews, findsNothing);
+        expect(store.session, isNull);
 
-      // The user opens the link of the email in a browser.
-      linkOpened = true;
-      await _wait(tester, 3);
-      await _settleABit(tester);
+        // The user opens the link of the email in a browser.
+        linkOpened = true;
+        await _wait(tester, 3);
+        await _settleABit(tester);
 
-      // The user is signed in, and the login is saved on the phone.
-      expect(store.session, _loggedIn);
-      // And the app opens Home.
-      expect(_address(router), AppRoutes.home);
-      expect(find.byType(VerifyEmailPage), findsNothing);
-      // The secret is used up: the page forgot it.
-      expect(_container(tester).read(pendingVerificationProvider), isNull);
-      // Home opens and asks for the profile (since 6.1): let it finish.
-      await tester.pumpAndSettle();
-    });
+        // The page shows the good news, and stays on its address. The user is not signed
+        // in yet: the sign in would send them away from the page at once.
+        expect(_goodNews, findsOneWidget);
+        expect(_goodNewsLine, findsOneWidget);
+        expect(_address(router), startsWith('/verify-email'));
+        expect(store.session, isNull);
+        // The secret is used up: the page forgot it.
+        expect(_container(tester).read(pendingVerificationProvider), isNull);
+
+        // A moment later the user is signed in, and the login is saved on the phone.
+        await tester.pump(verifiedPause);
+        await _settleABit(tester);
+        expect(store.session, _loggedIn);
+        // And the app opens Home.
+        expect(_address(router), AppRoutes.home);
+        expect(find.byType(VerifyEmailPage), findsNothing);
+        // Home opens and asks for the profile (since 6.1): let it finish.
+        await tester.pumpAndSettle();
+      },
+    );
 
     testWidgets('an answer "verified" without the login is a problem, not a '
         'sign in', (tester) async {
@@ -305,6 +327,195 @@ void main() {
     });
   });
 
+  group('the good news', () {
+    // Opens the page, and lets the link be opened: it stops when the good news is on the
+    // screen, so the pause before Home is not over yet.
+    Future<({FakeHttpAdapter adapter, MemoryTokenStore store, GoRouter router})>
+    openGoodNews(WidgetTester tester) async {
+      final adapter = _backend(status: (_) => jsonAnswer(_verified, 200));
+      final store = MemoryTokenStore();
+      final router = await _openVerify(tester, adapter, store: store);
+      // The page that waits has its back arrow.
+      expect(_backArrow, findsOneWidget);
+      await _wait(tester, 3);
+      await _settleABit(tester);
+      expect(_goodNews, findsOneWidget);
+      return (adapter: adapter, store: store, router: router);
+    }
+
+    testWidgets('shows the title and the line, and nothing of the page that '
+        'waits', (tester) async {
+      await openGoodNews(tester);
+
+      expect(_goodNewsLine, findsOneWidget);
+      expect(find.text('Verify email'), findsOneWidget); // the top bar stays
+      // Nothing of the page that waits stays: not the title with the mail, not the
+      // spinner, not the links, not a banner, not the Log in button, not the arrow
+      // (the user is on the way in).
+      expect(find.text('Check your inbox.', findRichText: true), findsNothing);
+      expect(_waitingLine, findsNothing);
+      expect(_resendLink, findsNothing);
+      expect(find.text('Use a different email'), findsNothing);
+      expect(_logInButton, findsNothing);
+      expect(find.byType(AppBanner), findsNothing);
+      expect(_backArrow, findsNothing);
+    });
+
+    testWidgets('the badge stays in its place and shows a check mark in cyan', (
+      tester,
+    ) async {
+      await openGoodNews(tester);
+
+      final check = find.byWidgetPredicate((widget) {
+        final loader = widget is SvgPicture ? widget.bytesLoader : null;
+        return loader is SvgAssetLoader &&
+            loader.assetName == 'assets/icons/check_badge.svg' &&
+            widget is SvgPicture &&
+            widget.colorFilter ==
+                const ColorFilter.mode(
+                  AppColors.actionPrimary,
+                  BlendMode.srcIn,
+                );
+      });
+      expect(check, findsOneWidget);
+      // The mail is gone.
+      expect(
+        find.byWidgetPredicate((widget) {
+          final loader = widget is SvgPicture ? widget.bytesLoader : null;
+          return loader is SvgAssetLoader &&
+              loader.assetName == 'assets/icons/mail.svg';
+        }),
+        findsNothing,
+      );
+
+      // The same place as the mail: 40 pixels, in the middle of the circle of 96 that
+      // is 60 pixels under the top bar.
+      final box = tester.getRect(check);
+      expect(box.size, const Size(40, 40));
+      expect(box.center.dx, closeTo(195, 0.01));
+      expect(box.center.dy, closeTo(124 + 48, 0.01));
+    });
+
+    testWidgets('the word "verified" has the italic style and the cyan color', (
+      tester,
+    ) async {
+      await openGoodNews(tester);
+
+      final title = tester.widget<Text>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.textSpan?.toPlainText() == 'Email verified',
+        ),
+      );
+      final spans = (title.textSpan! as TextSpan).children!.cast<TextSpan>();
+      expect(spans.map((span) => span.text), ['Email ', 'verified']);
+      expect(spans[1].style!.fontStyle, FontStyle.italic);
+      expect(spans[1].style!.color, AppColors.actionPrimary);
+    });
+
+    testWidgets('a screen reader says the title when it comes', (tester) async {
+      await openGoodNews(tester);
+
+      final liveRegion = find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.liveRegion == true,
+      );
+      expect(find.descendant(of: liveRegion, matching: _goodNews), findsOne);
+    });
+
+    testWidgets('Home opens after about two seconds, not before', (
+      tester,
+    ) async {
+      final good = await openGoodNews(tester);
+
+      // The user can read the good news for a moment...
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(_goodNews, findsOneWidget);
+      expect(good.store.session, isNull);
+
+      // ...and then the app opens Home.
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settleABit(tester);
+      expect(good.store.session, _loggedIn);
+      expect(_address(good.router), AppRoutes.home);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the questions stop: coming back to the front asks nothing', (
+      tester,
+    ) async {
+      final good = await openGoodNews(tester);
+      expect(_asks(good.adapter), hasLength(1));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_asks(good.adapter), hasLength(1));
+
+      await tester.pump(verifiedPause);
+      await _settleABit(tester);
+      expect(_asks(good.adapter), hasLength(1));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the back button of the phone does nothing until Home opens', (
+      tester,
+    ) async {
+      // Counts how many times the phone is told to close the app.
+      var closed = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemNavigator.pop') closed++;
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      final adapter = _backend(status: (_) => jsonAnswer(_verified, 200));
+      await _openVerify(tester, adapter);
+
+      // While the page waits, the button leaves the page as it does on any first page.
+      await tester.binding.handlePopRoute();
+      expect(closed, 1);
+
+      // The link is opened: the good news is on the screen, and the button does nothing.
+      await _wait(tester, 3);
+      await _settleABit(tester);
+      expect(_goodNews, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(closed, 1);
+      expect(_goodNews, findsOneWidget);
+
+      await tester.pump(verifiedPause);
+      await _settleABit(tester);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the user leaves during the good news: nothing is saved and '
+        'nothing breaks', (tester) async {
+      final good = await openGoodNews(tester);
+
+      // The old page is removed when its leaving animation is over (a few frames, like
+      // on a real phone), and its timer goes with it. Then the pause passes.
+      good.router.go(AppRoutes.register);
+      await tester.pumpAndSettle();
+      await tester.pump(verifiedPause);
+      await _settleABit(tester);
+
+      // The email is verified, and the user can log in as usual.
+      expect(good.store.session, isNull);
+      expect(_address(good.router), AppRoutes.register);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('the app goes to the background and comes back', () {
     testWidgets('it does not ask while it is away, and asks at once when it '
         'comes back', (tester) async {
@@ -348,6 +559,11 @@ void main() {
       await _settleABit(tester);
       await _settleABit(tester);
 
+      // The good news at once, and Home a moment later.
+      expect(_goodNews, findsOneWidget);
+      expect(store.session, isNull);
+      await tester.pump(verifiedPause);
+      await _settleABit(tester);
       expect(store.session, _loggedIn);
       expect(_address(router), AppRoutes.home);
       await tester.pumpAndSettle();

@@ -53,8 +53,8 @@ Then:
 | The admin of Django (every table, every log row) | http://localhost:8000/admin/ |
 
 **A new account:** the app says *Check your inbox* and waits. Open the email in Mailhog and open its
-link in the browser: the page says *Email verified*, and the app signs in by itself (it asks the backend
-every few seconds).
+link in the browser: the page says *Email verified*. The app (which asks the backend every few seconds)
+shows the same *Email verified* for two seconds, and then signs in by itself.
 
 **The demo accounts** of `make backend-seed` (only for the demo, never for a real server):
 `alice@42.fr` and `bob@42.fr` with the password `Password123!`, and the admin

@@ -37,8 +37,10 @@ import '../../shared/widgets/primary_button.dart';
 ///   front (the user may have opened the link in a browser or in their email app).
 ///   While the user is away, in the background, it does not ask. When the user opens
 ///   the link, the email is verified **and the user is signed in** (the backend gives
-///   the login), and the app opens Home. If the backend cannot be reached, a banner says
-///   so, and goes when the next question works.
+///   the login). The page then shows the good news, *Email verified* (the same page as
+///   the one that the browser shows after the link: a round badge with a check mark),
+///   for [verifiedPause], and the app opens Home. If the backend cannot be reached, a
+///   banner says so, and goes when the next question works.
 /// - **Without the secret** (the page was loaded again in a browser, the backend is an
 ///   older one, or the secret is too old or already used) the page cannot go on by
 ///   itself: it says to open the link and then log in, with a *Log in* button.
@@ -79,6 +81,16 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
   /// Asks the backend again after a few seconds (see [_scheduleAsk]).
   Timer? _asker;
 
+  /// The login that the backend gave when the link was opened. While it is here the page
+  /// shows the good news. It is saved, and the user signed in, when [verifiedPause] is
+  /// over: the sign in sends the user away from this page (the guard of the router), so
+  /// it must come after the good news was shown. (If the app is closed in these two
+  /// seconds, the email is verified and the user only has to log in.)
+  AuthSession? _verified;
+
+  /// Waits [verifiedPause], then signs the user in (see [_finish]).
+  Timer? _finisher;
+
   /// `true` while a question is on its way, so two never run together.
   bool _isAsking = false;
 
@@ -106,6 +118,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _asker?.cancel();
+    _finisher?.cancel();
     super.dispose();
   }
 
@@ -197,10 +210,22 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
       return;
     }
 
-    // The link was opened: the email is verified and the user is signed in. The secret
-    // is used up, so it is forgotten, and the login is saved. (Before the sign in: it
-    // sends the user away from this page.)
+    // The link was opened: the email is verified and the backend gave the login. The
+    // secret is used up, so it is forgotten (and without it the page asks nothing
+    // more). It shows the good news now, and signs the user in when [verifiedPause] is
+    // over.
     ref.read(pendingVerificationProvider.notifier).clear();
+    setState(() {
+      _waitToken = null;
+      _verified = session;
+    });
+    _finisher = Timer(verifiedPause, _finish);
+  }
+
+  /// The good news was shown: saves the login, signs the user in, and opens Home.
+  Future<void> _finish() async {
+    final session = _verified;
+    if (session == null) return;
     await ref.read(authControllerProvider.notifier).signIn(session);
     if (!mounted) return;
     context.go(AppRoutes.home);
@@ -263,60 +288,74 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Figma: the Top bar, with the back arrow and no profile button.
-            // The user has no account to go back to, so the arrow leads to
-            // Register (where the email can be written again).
-            AppTopBar(
-              title: 'Verify email',
-              onBack: () => context.go(AppRoutes.register),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                // Figma: 60 pixels under the top bar, 28 pixels between the
-                // groups.
-                padding: const EdgeInsets.fromLTRB(20, 60, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Introduction(email: widget.email, waiting: _waiting),
-                    // A banner sits under the introduction (like the banner of
-                    // the Log in page of Figma sits under its title).
-                    if (_notice != null) ...[
-                      const SizedBox(height: 28),
-                      AppBanner(kind: _notice!.kind, message: _notice!.message),
-                    ],
-                    const SizedBox(height: 28),
-                    // The page waits (a line with a spinner), or it cannot go on
-                    // by itself (the user logs in after the link).
-                    if (_waiting)
-                      const _WaitingLine()
-                    else
-                      PrimaryButton(
-                        label: 'Log in',
-                        onPressed: () => context.go(AppRoutes.login),
-                      ),
-                    const SizedBox(height: 28),
-                    _ResendBlock(
-                      secondsLeft: _secondsLeft,
-                      // Without an email we cannot ask for a new one, so there
-                      // is nothing to count.
-                      showCountdown: widget.email != null && _secondsLeft > 0,
-                      onResend: _canResend ? _resend : null,
-                    ),
-                    const SizedBox(height: 28),
-                    const _DifferentEmailLink(),
-                  ],
+    final goodNews = _verified != null;
+    // While the good news is on the screen the user is on the way in, and the back
+    // button does nothing: it would close the app before the login is saved.
+    return PopScope(
+      canPop: !goodNews,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Figma: the Top bar, with the back arrow and no profile button.
+              // The user has no account to go back to, so the arrow leads to
+              // Register (where the email can be written again). The good news
+              // has no arrow.
+              AppTopBar(
+                title: 'Verify email',
+                onBack: goodNews ? null : () => context.go(AppRoutes.register),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  // Figma: 60 pixels under the top bar, 28 pixels between the
+                  // groups.
+                  padding: const EdgeInsets.fromLTRB(20, 60, 20, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: goodNews
+                        ? const [_VerifiedIntroduction()]
+                        : _waitingContent(),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  /// What the page shows while it waits for the link, or when it cannot go on by itself.
+  List<Widget> _waitingContent() {
+    return [
+      _Introduction(email: widget.email, waiting: _waiting),
+      // A banner sits under the introduction (like the banner of the Log in
+      // page of Figma sits under its title).
+      if (_notice != null) ...[
+        const SizedBox(height: 28),
+        AppBanner(kind: _notice!.kind, message: _notice!.message),
+      ],
+      const SizedBox(height: 28),
+      // The page waits (a line with a spinner), or it cannot go on by itself
+      // (the user logs in after the link).
+      if (_waiting)
+        const _WaitingLine()
+      else
+        PrimaryButton(
+          label: 'Log in',
+          onPressed: () => context.go(AppRoutes.login),
+        ),
+      const SizedBox(height: 28),
+      _ResendBlock(
+        secondsLeft: _secondsLeft,
+        // Without an email we cannot ask for a new one, so there is nothing
+        // to count.
+        showCountdown: widget.email != null && _secondsLeft > 0,
+        onResend: _canResend ? _resend : null,
+      ),
+      const SizedBox(height: 28),
+      const _DifferentEmailLink(),
+    ];
   }
 }
 
@@ -350,6 +389,10 @@ const int fastAsks = 40;
 /// How often the page asks after [fastAsks] questions.
 const Duration askSlowlyEvery = Duration(seconds: 10);
 
+/// How long the page shows the good news (*Email verified*) before it signs the user in
+/// and opens Home: long enough to read it, short enough not to be in the way.
+const Duration verifiedPause = Duration(milliseconds: 1800);
+
 /// Writes a number of seconds like a clock: `30` is `0:30`, `75` is `1:15`.
 String formatCountdown(int seconds) {
   final minutes = seconds ~/ 60;
@@ -377,25 +420,7 @@ class _Introduction extends StatelessWidget {
     return Column(
       children: [
         // Figma: a dark circle of 96, with a mail icon of 40 in cyan.
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.surfaceChip,
-          ),
-          child: SizedBox(
-            width: 96,
-            height: 96,
-            child: Center(
-              child: SvgPicture.asset(
-                'assets/icons/mail.svg',
-                colorFilter: const ColorFilter.mode(
-                  AppColors.actionPrimary,
-                  BlendMode.srcIn,
-                ),
-              ),
-            ),
-          ),
-        ),
+        const _Badge(icon: 'assets/icons/mail.svg'),
         const SizedBox(height: 24),
         // Figma: Title/28/SemiBold, and the word "inbox." in the italic style
         // and the cyan color.
@@ -432,6 +457,83 @@ class _Introduction extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The round badge: a dark circle of 96 with an icon of 40 in cyan. The Verify email page
+/// has the mail in it, and the good news has the check mark: the badge stays in the same
+/// place, and only the icon changes.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon});
+
+  /// The SVG file in `assets/icons`.
+  final String icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.surfaceChip,
+      ),
+      child: SizedBox(
+        width: 96,
+        height: 96,
+        child: Center(
+          child: SvgPicture.asset(
+            icon,
+            colorFilter: const ColorFilter.mode(
+              AppColors.actionPrimary,
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The good news: the badge with a check mark, the title *Email verified*, and a line
+/// that says what comes next. The page that the browser shows after the link looks the
+/// same (a round badge with a check mark, *Email verified*).
+class _VerifiedIntroduction extends StatelessWidget {
+  const _VerifiedIntroduction();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const _Badge(icon: 'assets/icons/check_badge.svg'),
+        const SizedBox(height: 24),
+        // The page changes by itself, so a screen reader must say the title when it
+        // comes. Title/28/SemiBold, and the word "verified" in the italic style and
+        // the cyan color, like "inbox." on the page before.
+        Semantics(
+          liveRegion: true,
+          child: Text.rich(
+            textAlign: TextAlign.center,
+            TextSpan(
+              style: AppText.title28,
+              children: [
+                const TextSpan(text: 'Email '),
+                TextSpan(
+                  text: 'verified',
+                  style: AppText.title28Italic.copyWith(
+                    color: AppColors.actionPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Taking you to Music Room…',
+          textAlign: TextAlign.center,
+          style: AppText.body14.copyWith(color: AppColors.textSoft),
         ),
       ],
     );
