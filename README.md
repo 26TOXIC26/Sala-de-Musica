@@ -15,7 +15,8 @@ subject are built:
   *Manage Delegated Control*).
 
 Around them: accounts (email or Google), email check and password reset, profiles with three privacy
-levels, friends, the search of songs (Deezer), and the 30-second previews.
+levels and a photo, friends (every name and picture of a person opens their profile, with *Add friend*),
+the search of songs (Deezer), and the 30-second previews.
 
 | Part | Technology | Folder |
 |---|---|---|

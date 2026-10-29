@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.6)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.7)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -149,7 +149,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 8.3 | App: Edit profile, tbddel s-sora | `63aae4e` | 5227 |
 | 8.4 | App: s-sora dyal header kat-fte7 l-profile | `2f72466` | 5244 |
 | 8.5 | App: host w curator, smiya w sora kat-fte7 l-profile | `897c25a` | 5278 |
-| 8.6 | App: members, Added by, devices | (had l-commit) | 5289 |
+| 8.6 | App: members, Added by, devices | `79ee232` | 5289 |
+| 8.7 | Phase 8 check (3d phase: photo w links) | (had l-commit) | 423 (backend) + 5289 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3804,6 +3805,27 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## 8.7: Phase 8 check (s-sora w l-links)
+
+**Chno tlbti**: 3 7ajat: (1) tbddl s-sora dyal profile, (2) kol smiya dyal 7ed link l profile dyalo (w t9dr tsift *friend invite*), (3) s-sora dyal header kat-fte7 l-profile. Hadchi kamel tdar f **7 mini phases** (8.1 → 8.7), commit l kol wa7da, **ma-tpushaw walou**.
+
+**Chno kayn daba**:
+- F *Profile → Edit profile*: kat-khtar sora (galerie, camera f telifoun, file chooser f Chrome) wla t7yedha; l-backend kay-chouf bli hiya sora, kaydirha carré 512, w kaysifthha b address kamla li kat-nasb l-host dyal li ysowwl (`localhost`, `10.0.2.2`, IP).
+- Smiya w sora dyal l-host, l-curator, member, li zad song, friend li kay-t7kmo f device w malek dyal device = **links** (smiya **cyan**). Klik: ila nta → tab Profile; ila 7ed akhor → page dyalo; hna **kayban *Add friend*** (stranger) wla *Friends*.
+- S-sora sghira f header kat-fte7 tab Profile dyalek.
+
+**Chno tchecka (3la l-code lkhrani)**: **423 test backend** (44 jdad), `makemigrations --check` w `manage.py check` nqiyin, Swagger b la warnings; **5289 test app** (119 zyada 3la 9bl Phase 8), `dart format` w `flutter analyze` nqiyin; **f Chrome 7a9i9i m3a l-backend 7a9i9i** (profil Chrome jdid kol mra; kolchi li dar l-check t-msa7): `check803` (s-sora) **26/26** w `check807` (l-links) **37/37**: 3 users (Ben kay-chouf room dyal Hanna, sa7btou li 3ndha sora, w room dyal Cara, wa7da ghrib); f Home, Events, live room, Library, editor, members w devices kol smiya w sora kat-fte7 dak l-7ed; page dyal Cara fiha *Add friend* w klik katsift talab (PENDING f database) w page kat-gol *Request sent*; page dyal Hanna kat-gol *Friends*; s-sora 7mra dyal Hanna kat-t9ra mn l-backend f card, f member row w f page dyalha (CORS s7i7); s-sora dyal header kat-fte7 profile dyal Ben mn Home, mn live room w mn page dyal devices; **release app dyal Android kat-t-built m3a l-plugin jdid** (`flutter build apk --release`: 71.1 MB, w classes dyal `image_picker_android` kaynin f `dex`: R8 ma-7ayedhomch); **162 break b yedd** (8.1: 27, 8.2: 17, 8.3: 43, 8.4: 16, 8.5: 37, 8.6: 22): 145 t-sdo mn lowel; 17 la: 13 **test gaps** (kol wa7ed zdt lih test w t-sda), 3 stor zayd t-7ayedo mn l-code, w wa7ed ma-kaybddel walou.
+
+**Chno tl9it**: (1) playlist li t-dar b yedd f l-shell (bla row dyal l-owner f members) l-app kat-7ayed row li ma-3ndhach `id`, donc ma-kayban-ch l-owner f page dyal Members; playlist li t-dar f l-app wla b l-API dima fiha row (ma-bddlt-ch). (2) Awel `make backend-up` mor Pillow dam **19 d9i9a** (l-cache dyal Docker khawi mn mor `make clean`, w l-internet bti2).
+
+**Ma-tchecktch**: l-emulator (ana ma-lancitch `flutter run`: l-galerie, l-camera w l-install dyal l-plugin ma-jrrbthomch; l-emulator ma-3ndouch sora f l-galerie: jjer sora 3la l-window dyalo wla st3ml l-camera), iOS (ma-3ndich iPhone), l-checks l-9dom dyal l-phases li kay7tajo demo data (database khawya mn mor `make clean` dyalk 17:54, w ana ma-ndir `make backend-seed` ila ma-tlbtich), w **ma-pushit walou**.
+
+**Khassk t-9rrer**: **l-field *Avatar link* t-7ayed** mn Edit profile (Figma mazal kay-rssmou: 9ol liya ila bghiti link tani 7da s-sora), **smiya dyal l-hosts w l-curators cyan** (Figma kay-rssmha byda wla soft), w l-9dom: 2.5, 1 px dyal l-titres, D4, D5, C3, C8.
+
+**Kifach tjrrb** (nta): `make up` (l-lowel ghadi ydoum 7it Pillow), sjjl 2 users, a7d-hom 3ti-h sora (Profile → Edit profile), dir room, w mn user tani chof Home: klik 3la smiya dyal l-host.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3951,7 +3973,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `63aae4e` | APP 8.3 Edit profile: change the photo |
 | `2f72466` | APP 8.4 The picture in the header opens a profile |
 | `897c25a` | APP 8.5 Hosts and curators are links to their profile |
-| (had l-commit) | APP 8.6 Members, songs and devices are links to their profile |
+| `79ee232` | APP 8.6 Members, songs and devices are links to their profile |
+| (had l-commit) | 8.7 Phase 8 check |
 
 ---
 
