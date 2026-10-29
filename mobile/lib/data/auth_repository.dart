@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'auth_session.dart';
+import 'pending_verification.dart';
 
-/// The calls of the account: Register, Verify email, Resend the email, Log in,
-/// the check of the saved login, Forgot password, Reset password, Change
-/// password, the Google sign-in and Log out. The others come in the next mini
-/// phases.
+/// The calls of the account: Register, the wait for the link of the email, Resend
+/// the email, Log in, the check of the saved login, Forgot password, Reset
+/// password, Change password, the Google sign-in and Log out. The others come in
+/// the next mini phases.
 ///
 /// A page does not talk to Dio itself, it asks this class. When a call fails,
 /// the class throws an [ApiException] (so the page does not have to know the
@@ -24,12 +25,13 @@ class AuthRepository {
   /// The spaces around the name and the email are cut, and the email is sent in
   /// lower case (see [cleanEmail]). The password is sent as it was typed.
   ///
-  /// Gives back the email as the backend saved it. The next calls (resend the
-  /// email, verify...) must use this one.
+  /// Gives back the email as the backend saved it (the next calls, like resend the
+  /// email, must use this one) and the secret of this phone, to wait for the link
+  /// of the email (`wait_token`, see [checkVerification]).
   ///
   /// Throws an [ApiException] when it fails: `invalid` (400) has the problems
   /// of the fields in `fieldErrors`, for example the email is already used.
-  Future<String> register({
+  Future<PendingVerification> register({
     required String email,
     required String password,
     required String displayName,
@@ -41,9 +43,13 @@ class AuthRepository {
       'password': password,
       'display_name': displayName.trim(),
     });
-    // The answer is `{message, user: {id, email, ...}}`. If it ever looks
-    // different, the email that we sent is the best we have.
-    return _savedEmail(response.data) ?? sentEmail;
+    // The answer is `{message, user: {id, email, ...}, wait_token}`. If it ever
+    // looks different, the email that we sent is the best we have, and without
+    // the secret the page cannot go on by itself.
+    return PendingVerification(
+      email: _savedEmail(response.data) ?? sentEmail,
+      waitToken: _waitToken(response.data),
+    );
   }
 
   /// Logs in: `POST auth/login/`. The email is sent through [cleanEmail], the
@@ -187,26 +193,35 @@ class AuthRepository {
     }
   }
 
-  /// Checks the code of the email: `POST auth/verify-email/`. If the code is
-  /// good, the email is verified **and the user is logged in**: the backend
-  /// gives the tokens.
+  /// Asks if the user opened the link of the email: `POST auth/verification-status/
+  /// {wait_token}` (gap G27). [waitToken] is the secret that Register (or Log in)
+  /// gave to this phone.
   ///
-  /// The spaces around the code are cut (a code never has them).
+  /// Gives back `null` while the link is not opened. When it is, the email is
+  /// verified **and the user is logged in**: the backend gives the login, once (the
+  /// secret is used up).
   ///
-  /// Throws an [ApiException] when it fails: `invalid` (400) says that the code
-  /// is wrong or too old (`Invalid verification token.`, `Verification token
-  /// has expired.`).
-  Future<AuthSession> verifyEmail(String code) async {
-    final response = await _post('auth/verify-email/', {'token': code.trim()});
-    final session = AuthSession.fromAnswer(response.data);
+  /// Throws an [ApiException] when it fails: `invalid` (400) says that the secret is
+  /// unknown, already used or too old (more than 24 hours), so this phone cannot
+  /// wait any more and the user logs in as usual. The other kinds (`noNetwork`,
+  /// `timeout`, `server`, `tooManyRequests`) say that we could not find out: the
+  /// page asks again.
+  Future<AuthSession?> checkVerification(String waitToken) async {
+    final response = await _post('auth/verification-status/', {
+      'wait_token': waitToken,
+    });
+    final body = response.data;
+    if (body is! Map || body['verified'] != true) return null;
+    final session = AuthSession.fromAnswer(body);
     if (session == null) {
-      // The backend said "yes" but did not give the login. We cannot go on.
+      // The backend said "verified" but did not give the login. We cannot go on.
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return session;
   }
 
-  /// Asks for a new email with the code: `POST auth/resend-verification/`.
+  /// Asks for a new email with the link: `POST auth/resend-verification/`. The secret
+  /// of this phone stays good: the page goes on when the new link is opened.
   ///
   /// The backend always answers "yes", even for an email that it does not
   /// know (so nobody can find out who has an account).
@@ -236,6 +251,14 @@ class AuthRepository {
 /// email still uses this function, so the app sends the email that the backend
 /// keeps.
 String cleanEmail(String email) => email.trim().toLowerCase();
+
+/// The secret to wait for the link inside the answer of Register, or `null` if it
+/// is not there.
+String? _waitToken(Object? body) {
+  if (body is! Map) return null;
+  final token = body['wait_token'];
+  return token is String && token.isNotEmpty ? token : null;
+}
 
 /// The email inside the answer of Register, or `null` if it is not there.
 String? _savedEmail(Object? body) {

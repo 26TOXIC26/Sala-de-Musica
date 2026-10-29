@@ -9,6 +9,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/validation/field_rules.dart';
 import '../../data/auth_repository.dart';
 import '../../data/google_sign_in_service.dart';
+import '../../data/pending_verification.dart';
 import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -181,9 +182,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       }
     });
 
-    final String savedEmail;
+    final PendingVerification pending;
     try {
-      savedEmail = await ref
+      pending = await ref
           .read(authRepositoryProvider)
           .register(
             // The repository cuts the spaces and writes the email in lower
@@ -203,10 +204,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
 
     if (!mounted) return;
-    // The account is made, and the backend sent the email. `go` replaces this
-    // page, so a "back" does not come to a filled form. The page stays in the
-    // "loading" look until it is gone.
-    context.go(AppRoutes.verifyEmailFor(savedEmail));
+    // The account is made, and the backend sent the email. The secret of this
+    // phone waits in memory for the Verify page, which uses it to go on when the
+    // user opens the link of the email. `go` replaces this page, so a "back" does
+    // not come to a filled form. The page stays in the "loading" look until it is
+    // gone.
+    ref.read(pendingVerificationProvider.notifier).set(pending);
+    context.go(AppRoutes.verifyEmailFor(pending.email));
   }
 
   /// Shows what went wrong: under the field that the backend names (for

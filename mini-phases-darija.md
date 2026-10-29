@@ -140,7 +140,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Backend C2: player.html t7ayed | `20ef809` | 5139 |
 | — | Backend: l-khulasa dyal check | `d2db3ff` | 5139 |
 | — | Makefile: `up` / `down` global (backend + phone) | `e102f6e` | — |
-| — | Backend G27: l-app kat-tsnna l-link dyal email | «BACKEND G27 The app waits for the link of the email» (chof `git log`) | 379 |
+| — | Backend G27: l-app kat-tsnna l-link dyal email | `ca25f8b` | 379 |
+| — | App D6: page Verify email kat-tsnna l-link | «APP D6 The Verify email page waits for the link» (chof `git log`) | 5162 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3596,6 +3597,36 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App D6: page Verify email kat-tsnna l-link
+
+**Chno tlbti**: page *Verify email* bla input dyal token: ghir "Check your inbox". Mli nclicki 3la l-link f l-email w l-backend yjawb 200, l-app **tdkhl wa7dha l Home** w dik page tdouz.
+
+**Kifach khddamt** (l-app f had l-commit, l-backend f li 9bel-o: G27):
+- **Page jdida**: bla input, bla *Paste*, bla bouton *Verify email*. Katban: *Check your inbox.*, *We sent a verification link to X. Open the link in the email: this page goes on by itself.*, w s-ster *Waiting for you to open the link…* b spinner sghir. Mazal kaynin *Resend email* (30 tanya) w *Use a different email*.
+- **`PendingVerification`** (`lib/data/pending_verification.dart`): l-email + l-secret (`wait_token`) dyal had t-telifoun. Register (w Log in mli l-403) kay7to **f l-memoire ghir**: ma-kayt-sjjelch f t-telifoun w ma-kayban-ch f l-adresse dyal page.
+- L-page kat-soul l-backend (`POST auth/verification-status/`) kol **3 tawani**, w **f nafs l-lo7da mli trje3 l-app l l-front** (mli tkoun mchiti l email app wla l browser). Ma-katsolch mli l-app f l-background, w ma-katsolch jouj so2alat f nafs l-wa9t. Mor 2 d9ayeq kat-soul kol 10 tawani.
+- Mli l-link yt-fta7: l-backend kay3ti l-login (**merra wa7da**) → l-app kat-sjjlo, kat-nsa l-secret w kat-fta7 Home.
+- **Mochkilat**: ma-kayn-ch internet wla server 7ar9 → banner khmar w kayt-msa7 mli yn-ja7 so2al jay; 429 → walo (kat-3awd tsoul); **secret mat** (400: stkhdm, wla ma-m3roufch, wla kbr mn 24 sa3a) → banner kha7el *This page cannot go on by itself any more. Open the link in the email, then log in.* + bouton **Log in** + ma-3ad kat-soul; page **bla secret** (reload f browser, wla backend qdim) → *Open the link in the email, then log in.* + bouton **Log in**.
+- **Log in**: l-403 *email not verified* daba kayjib `wait_token` (ghir mli l-password s7i7) w *Verify now* kay3tih l-page → hiya t-tsnna 7ta hiya.
+- 7aydt `verifyEmail(code)` mn `AuthRepository` (ma-3ad kayn li kay-stkhdmha) w zdt `auth/verification-status/` f l-appels public dyal `AuthInterceptor`.
+- **Figma ma-bdeltoch**: frame `17:48746` mazal fih input. Hada 9rar dyalk (D6).
+
+**Kifach tchecki** (nta):
+1. `make up` (kay-lanci backend w l-emulator w l-app).  Ila l-backend kan khddam 9bel had l-commits: `make down` w `make up` (bach yt-applica l-migration jdida).
+2. F l-app: *Create account* b email jdid → page *Check your inbox.* m3a spinner, **bla input**.
+3. F browser dyal l-ordinateur fta7 Mailhog (`http://localhost:8025`), fta7 l-email w klik 3la l-link: kayban *Email verified*. (F browser dyal l-emulator ma-kaykhdemch: tma `localhost` howa l-emulator nafso.)
+4. L-app (f l-emulator) **kat-dkhl wa7dha l Home** f 3 tawani.
+5. Jrrb zayda: mli page katsna, dir l-app f l-background (Home button), fta7 l-link, w rj3 l l-app: kat-dkhl f nafs l-lo7da.
+6. Jrrb Log in b compte ma-mverifich → banner *Verify now* → page katsna → l-link → Home.
+
+**Chno ana tchecki**: **5162 test** (23 jdad: 14 l-look, 30 live, 6 `PendingVerification`, w l-bqiya f repository, `ApiException`, interceptor, Register w Log in); **25 kasr b yddi** kolhom tfshlo test; w **check 7a9i9i f Chrome** (profil jdid, backend 7a9i9i, email 7a9i9i f Mailhog): **22 mn 22** (Register → l-page katsna w kat-soul kol 3.1 tanya → l-link → Home mor 1.7 tanya; Log in ma-mverifich → Verify now → l-link → Home; page m3awda bla secret → bouton Log in). Data li dert tmsa7at.
+
+**Mazal khassek t-tchecki**: l-emulator (ana ma-lancitch `flutter run` bach ma-n-7bssch l-emulator dyalk).
+
+---
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3734,7 +3765,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `20ef809` | BACKEND C2 Remove the old web player |
 | `d2db3ff` | Backend check report |
 | `e102f6e` | MAKE Global up and down for the backend and the phone |
-| (had l-commit) | BACKEND G27 The app waits for the link of the email |
+| `ca25f8b` | BACKEND G27 The app waits for the link of the email |
+| (had l-commit) | APP D6 The Verify email page waits for the link |
 
 ---
 

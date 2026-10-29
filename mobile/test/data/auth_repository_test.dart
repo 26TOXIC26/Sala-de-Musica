@@ -2,12 +2,14 @@ import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
 import 'package:app/data/auth_repository.dart';
 import 'package:app/data/auth_session.dart';
+import 'package:app/data/pending_verification.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/pump_app.dart';
 
-// What the real backend answers to `POST auth/register/` (checked in 1.7).
+// What the real backend answers to `POST auth/register/` (checked in 1.7; the secret
+// `wait_token` since 2026-10-29, gap G27).
 const _created = '''
 {
   "message": "Registration successful. A verification email has been sent.",
@@ -17,19 +19,23 @@ const _created = '''
     "display_name": "Maya",
     "avatar_url": null,
     "is_email_verified": false
-  }
+  },
+  "wait_token": "secret-of-this-phone"
 }
 ''';
 
-// What the real backend answers to `POST auth/verify-email/` with a good code.
+// What the real backend answers to `POST auth/verification-status/` once the link of the
+// email was opened (tried on 2026-10-29), and before.
 const _verified = '''
 {
+  "verified": true,
   "message": "Email successfully verified.",
   "tokens": {"refresh": "refresh-token-1", "access": "access-token-1"},
   "user": {"id": "a3b3", "email": "maya@studio.cc", "display_name": "Maya",
            "avatar_url": null, "is_email_verified": true}
 }
 ''';
+const _notYet = '{"verified": false}';
 
 /// An [AuthRepository] that talks to a fake network.
 AuthRepository _repositoryWith(FakeHttpAdapter adapter) {
@@ -91,30 +97,72 @@ void main() {
       });
     });
 
-    test('gives back the email as the backend saved it', () async {
+    test('gives back the email as the backend saved it, and the secret of '
+        'this phone', () async {
       // The answer says `Maya@studio.cc`: that one is used, whatever we sent.
       final adapter = FakeHttpAdapter.answers(201, _created);
 
-      final email = await _repositoryWith(adapter).register(
+      final pending = await _repositoryWith(adapter).register(
         email: 'maya@studio.cc',
         password: 'secret1234',
         displayName: 'Maya',
       );
 
-      expect(email, 'Maya@studio.cc');
+      expect(
+        pending,
+        const PendingVerification(
+          email: 'Maya@studio.cc',
+          waitToken: 'secret-of-this-phone',
+        ),
+      );
     });
 
-    test('keeps the email that we sent when the answer has none', () async {
+    test('keeps the email that we sent when the answer has none, and has no '
+        'secret', () async {
       for (final body in ['{}', '{"user": {}}', '{"user": 5}', '[]', '']) {
         final adapter = FakeHttpAdapter.answers(201, body);
 
-        final email = await _repositoryWith(adapter).register(
+        final pending = await _repositoryWith(adapter).register(
           email: ' Maya@Studio.cc ',
           password: 'secret1234',
           displayName: 'Maya',
         );
 
-        expect(email, 'maya@studio.cc', reason: 'answer: $body');
+        expect(pending.email, 'maya@studio.cc', reason: 'answer: $body');
+        expect(pending.waitToken, isNull, reason: 'answer: $body');
+      }
+    });
+
+    test('an older backend gives no secret: the email is still kept', () async {
+      // The answer of Register before gap G27: no `wait_token`.
+      final adapter = FakeHttpAdapter.answers(
+        201,
+        '{"message": "ok", "user": {"email": "maya@studio.cc"}}',
+      );
+
+      final pending = await _repositoryWith(adapter).register(
+        email: 'maya@studio.cc',
+        password: 'secret1234',
+        displayName: 'Maya',
+      );
+
+      expect(pending, const PendingVerification(email: 'maya@studio.cc'));
+    });
+
+    test('an empty or odd secret is no secret', () async {
+      for (final secret in ['""', '5', 'null', '[]']) {
+        final adapter = FakeHttpAdapter.answers(
+          201,
+          '{"user": {"email": "maya@studio.cc"}, "wait_token": $secret}',
+        );
+
+        final pending = await _repositoryWith(adapter).register(
+          email: 'maya@studio.cc',
+          password: 'secret1234',
+          displayName: 'Maya',
+        );
+
+        expect(pending.waitToken, isNull, reason: 'secret: $secret');
       }
     });
 
@@ -187,65 +235,108 @@ void main() {
     });
   });
 
-  group('verifyEmail', () {
+  group('checkVerification', () {
+    test('sends the secret and gives back the login once the link was '
+        'opened', () async {
+      final adapter = FakeHttpAdapter.answers(200, _verified);
+
+      final session = await _repositoryWith(adapter)
+          .checkVerification('secret-of-this-phone');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'http://localhost:8000/api/auth/verification-status/',
+      );
+      // The name of the field is the one of the backend.
+      expect(request.data, {'wait_token': 'secret-of-this-phone'});
+      expect(
+        session,
+        const AuthSession(
+          accessToken: 'access-token-1',
+          refreshToken: 'refresh-token-1',
+        ),
+      );
+    });
+
+    test('gives back null while the link is not opened', () async {
+      final adapter = FakeHttpAdapter.answers(200, _notYet);
+
+      final session = await _repositoryWith(adapter).checkVerification('s');
+
+      expect(session, isNull);
+    });
+
     test(
-      'sends the code, without the spaces, and gives back the login',
+      'an answer that is not "verified" gives null (never a login)',
       () async {
-        final adapter = FakeHttpAdapter.answers(200, _verified);
+        for (final body in [
+          '{}',
+          '[]',
+          '',
+          '{"verified": "yes"}',
+          '{"tokens": {}}',
+        ]) {
+          final adapter = FakeHttpAdapter.answers(200, body);
 
-        final session = await _repositoryWith(adapter)
-            .verifyEmail('  Xk3-9fT_abc ');
+          final session = await _repositoryWith(adapter).checkVerification('s');
 
-        final request = adapter.requests.single;
-        expect(request.method, 'POST');
-        expect(
-          request.uri.toString(),
-          'http://localhost:8000/api/auth/verify-email/',
-        );
-        // The name of the field is the one of the backend.
-        expect(request.data, {'token': 'Xk3-9fT_abc'});
-        expect(
-          session,
-          const AuthSession(
-            accessToken: 'access-token-1',
-            refreshToken: 'refresh-token-1',
-          ),
-        );
+          expect(session, isNull, reason: 'answer: $body');
+        }
       },
     );
 
-    test('a wrong code: the sentence of the backend', () async {
+    test('"verified" without the tokens is an error, not a login', () async {
+      final adapter = FakeHttpAdapter.answers(200, '{"verified": true}');
+
+      await expectLater(
+        _repositoryWith(adapter).checkVerification('s'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('a dead secret: the sentence of the backend', () async {
       final adapter = FakeHttpAdapter.answers(
         400,
-        '{"error": "Invalid verification token."}',
+        '{"error": "Invalid or expired wait token."}',
       );
 
       await expectLater(
-        _repositoryWith(adapter).verifyEmail('nope'),
+        _repositoryWith(adapter).checkVerification('old'),
         throwsA(
           isA<ApiException>()
               .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
               .having(
                 (e) => e.message,
                 'message',
-                'Invalid verification token.',
+                'Invalid or expired wait token.',
               ),
         ),
       );
     });
 
-    test('an answer without the tokens is an error, not a login', () async {
-      final adapter = FakeHttpAdapter.answers(200, '{"message": "ok"}');
+    test('too many questions (429): the exception says so', () async {
+      final adapter = FakeHttpAdapter.answers(
+        429,
+        '{"detail": "Request was throttled. Expected available in 30 seconds."}',
+      );
 
       await expectLater(
-        _repositoryWith(adapter).verifyEmail('Xk3-9fT_abc'),
-        throwsA(isA<ApiException>()),
+        _repositoryWith(adapter).checkVerification('s'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.tooManyRequests,
+          ),
+        ),
       );
     });
 
     test('no server: the exception says so', () async {
       await expectLater(
-        _repositoryWith(FakeHttpAdapter.down()).verifyEmail('Xk3-9fT_abc'),
+        _repositoryWith(FakeHttpAdapter.down()).checkVerification('s'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.kind,

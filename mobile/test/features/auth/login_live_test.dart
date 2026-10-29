@@ -1,14 +1,17 @@
 import 'dart:async';
 
+import 'package:app/app/music_room_app.dart';
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/data/auth_session.dart';
+import 'package:app/data/pending_verification.dart';
 import 'package:app/features/auth/login_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -33,6 +36,11 @@ const _wrong = '{"error": "Invalid email or password."}';
 const _notVerified =
     '{"error": "Email is not verified. Please check your inbox (Mailhog).", '
     '"needs_verification": true}';
+// The same answer since gap G27 (2026-10-29): after the right password it also gives the
+// secret to wait for the link of the email.
+const _notVerifiedWithSecret =
+    '{"error": "Email is not verified. Please check your inbox (Mailhog).", '
+    '"needs_verification": true, "wait_token": "secret-of-this-phone"}';
 
 const _session = AuthSession(
   accessToken: 'access-token-1',
@@ -403,6 +411,40 @@ void main() {
       expect(_address(router), '/verify-email?email=alice%4042.fr');
       expect(find.byType(VerifyEmailPage), findsOneWidget);
       expect(store.session, isNull); // not signed in yet
+      // An older backend gave no secret: the page cannot go on by itself.
+      expect(find.text('Waiting for you to open the link…'), findsNothing);
+    });
+
+    testWidgets('"Verify now" gives the secret of the answer to the Verify '
+        'page, which waits for the link', (tester) async {
+      final router = await _openLogin(
+        tester,
+        _backend(_notVerifiedWithSecret, 403),
+      );
+      await _fill(tester);
+      await _tapLogIn(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Verify now'));
+      await tester.pump();
+      // The page waits and its spinner never stops: no `pumpAndSettle`.
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(VerifyEmailPage), findsOneWidget);
+      expect(find.text('Waiting for you to open the link…'), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MusicRoomApp)),
+        listen: false,
+      );
+      expect(
+        container.read(pendingVerificationProvider),
+        const PendingVerification(
+          email: 'alice@42.fr',
+          waitToken: 'secret-of-this-phone',
+        ),
+      );
+      // The secret is not in the address.
+      expect(_address(router), '/verify-email?email=alice%4042.fr');
     });
   });
 

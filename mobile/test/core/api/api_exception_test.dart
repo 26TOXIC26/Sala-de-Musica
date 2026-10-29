@@ -60,6 +60,50 @@ void main() {
       expect(problem.fieldErrors, isEmpty);
     });
 
+    test('403 with needs_verification also carries the secret to wait for the '
+        'link, and it is not written in a log', () {
+      // What the real backend sends since gap G27 (2026-10-29): only after the right
+      // password.
+      final problem = answer(403, {
+        'error': 'Email is not verified. Please check your inbox (Mailhog).',
+        'needs_verification': true,
+        'wait_token': 'secret-of-this-phone',
+      });
+
+      expect(problem.kind, ApiErrorKind.emailNotVerified);
+      expect(problem.waitToken, 'secret-of-this-phone');
+      expect(problem.toString(), isNot(contains('secret-of-this-phone')));
+      // An older backend gives none, and an odd value is none.
+      expect(
+        answer(403, {'error': 'x', 'needs_verification': true}).waitToken,
+        isNull,
+      );
+      expect(
+        answer(403, {
+          'error': 'x',
+          'needs_verification': true,
+          'wait_token': '',
+        }).waitToken,
+        isNull,
+      );
+    });
+
+    test('a secret is only read from the answer *email not verified*', () {
+      expect(answer(401, {'wait_token': 'secret'}).waitToken, isNull);
+      expect(answer(400, {'wait_token': 'secret'}).waitToken, isNull);
+      expect(
+        answer(403, {'error': 'No.', 'wait_token': 'secret'}).waitToken,
+        isNull,
+      );
+      expect(
+        answer(403, {
+          'needs_verification': false,
+          'wait_token': 'secret',
+        }).waitToken,
+        isNull,
+      );
+    });
+
     test('needs_verification must be true and the status must be 403', () {
       expect(
         answer(403, {'error': 'No.', 'needs_verification': false}).kind,

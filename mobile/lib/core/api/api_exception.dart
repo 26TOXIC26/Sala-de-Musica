@@ -76,6 +76,7 @@ class ApiException implements Exception {
     required this.message,
     this.statusCode,
     this.fieldErrors = const {},
+    this.waitToken,
   });
 
   /// Turns anything that was thrown into an [ApiException]. Use this in a
@@ -150,9 +151,13 @@ class ApiException implements Exception {
     // The sentence that the server wrote for the user, if there is one.
     String? text;
     var fieldErrors = <String, String>{};
+    String? waitToken;
 
     if (data is Map) {
       text = _firstText(data['error']);
+      // After the right password the backend also gives the secret that lets this
+      // phone wait for the link of the email (gap G27).
+      if (needsVerification) waitToken = _firstText(data['wait_token']);
       // `detail` is the technical text of Django ("Authentication credentials
       // were not provided."), so for a 401 we say our own sentence instead.
       // (`error` is different: for a wrong login it is a good sentence.)
@@ -183,6 +188,7 @@ class ApiException implements Exception {
       statusCode: statusCode,
       message: text ?? _defaultMessage(kind),
       fieldErrors: fieldErrors,
+      waitToken: waitToken,
     );
   }
 
@@ -201,6 +207,11 @@ class ApiException implements Exception {
   /// `non_field_errors` is a problem that belongs to no field. It is empty when
   /// the server did not talk about fields.
   final Map<String, String> fieldErrors;
+
+  /// The secret to wait for the link of the email: only in an
+  /// [ApiErrorKind.emailNotVerified] answer, and only when the backend gave it. It
+  /// is not in [toString] (a secret must not be written in a log).
+  final String? waitToken;
 
   @override
   String toString() {

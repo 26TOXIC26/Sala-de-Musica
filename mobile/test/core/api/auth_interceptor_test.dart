@@ -87,6 +87,7 @@ void main() {
       for (final path in [
         'auth/register/',
         'auth/verify-email/',
+        'auth/verification-status/',
         'auth/resend-verification/',
         'auth/login/',
         'auth/forgot-password/',
@@ -99,7 +100,7 @@ void main() {
             );
       }
 
-      expect(backend.log, hasLength(6));
+      expect(backend.log, hasLength(7));
       for (final call in backend.log) {
         expect(call, endsWith(' -'), reason: call);
       }
@@ -502,10 +503,11 @@ void main() {
     RequestOptions at(String path) =>
         RequestOptions(path: path, baseUrl: 'http://localhost:8000/api/');
 
-    test('the 7 public calls', () {
+    test('the 8 public calls', () {
       for (final path in [
         'auth/register/',
         'auth/verify-email/',
+        'auth/verification-status/',
         'auth/resend-verification/',
         'auth/login/',
         'auth/refresh/',

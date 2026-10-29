@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:app/app/music_room_app.dart';
 import 'package:app/app/router/app_routes.dart';
+import 'package:app/data/pending_verification.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/auth/verify_email_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +27,16 @@ const _created = '''
   "message": "Registration successful. A verification email has been sent.",
   "user": {"id": "a3b3", "email": "maya@studio.cc", "display_name": "Maya",
            "avatar_url": null, "is_email_verified": false}
+}
+''';
+
+// The same answer since gap G27 (2026-10-29): it also gives the secret of this phone.
+const _createdWithSecret = '''
+{
+  "message": "Registration successful. A verification email has been sent.",
+  "user": {"id": "a3b3", "email": "maya@studio.cc", "display_name": "Maya",
+           "avatar_url": null, "is_email_verified": false},
+  "wait_token": "secret-of-this-phone"
 }
 ''';
 
@@ -293,6 +306,50 @@ void main() {
         find.textContaining('Maya@studio.cc', findRichText: true),
         findsOneWidget,
       );
+    });
+
+    testWidgets(
+      'gives the secret of this phone to the Verify page, which waits '
+      'for the link',
+      (tester) async {
+        final adapter = FakeHttpAdapter.answers(201, _createdWithSecret);
+        final router = await _openRegister(tester, adapter);
+        await _fillAllFine(tester);
+
+        await _tapCreate(tester);
+        // The page waits and its spinner never stops: no `pumpAndSettle`.
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.byType(VerifyEmailPage), findsOneWidget);
+        expect(find.text('Waiting for you to open the link…'), findsOneWidget);
+        // The secret is in memory for the Verify page, and not in the address.
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(MusicRoomApp)),
+          listen: false,
+        );
+        expect(
+          container.read(pendingVerificationProvider),
+          const PendingVerification(
+            email: 'maya@studio.cc',
+            waitToken: 'secret-of-this-phone',
+          ),
+        );
+        expect(_address(router), '/verify-email?email=maya%40studio.cc');
+      },
+    );
+
+    testWidgets('an older backend gives no secret: the Verify page cannot go '
+        'on by itself, and says to log in', (tester) async {
+      final adapter = FakeHttpAdapter.answers(201, _created);
+      await _openRegister(tester, adapter);
+      await _fillAllFine(tester);
+
+      await _tapCreate(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VerifyEmailPage), findsOneWidget);
+      expect(find.text('Waiting for you to open the link…'), findsNothing);
+      expect(find.widgetWithText(PrimaryButton, 'Log in'), findsOneWidget);
     });
   });
 

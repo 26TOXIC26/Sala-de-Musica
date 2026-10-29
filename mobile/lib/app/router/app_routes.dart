@@ -115,7 +115,7 @@ class AppRoutes {
   /// The Log in page. Not a tab either.
   static const String login = '/login';
 
-  /// The Verify email page: the user types the code from the email.
+  /// The Verify email page: it waits for the user to open the link of the email.
   static const String verifyEmail = '/verify-email';
 
   /// The Forgot password page: the user asks for an email with a reset code.

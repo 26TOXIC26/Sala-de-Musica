@@ -25,6 +25,7 @@ abstract class SessionAccess {
 const List<String> _publicPaths = [
   '/auth/register/',
   '/auth/verify-email/',
+  '/auth/verification-status/',
   '/auth/resend-verification/',
   '/auth/login/',
   '/auth/refresh/',

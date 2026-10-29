@@ -9,6 +9,7 @@ import '../../data/auth_controller.dart';
 import '../../data/auth_repository.dart';
 import '../../data/auth_session.dart';
 import '../../data/google_sign_in_service.dart';
+import '../../data/pending_verification.dart';
 import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -93,6 +94,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   /// The sentence of a [LoginProblem.other].
   String? _problemMessage;
 
+  /// The secret that the backend gave with the answer *email not verified* (only
+  /// after the right password). *Verify now* hands it to the Verify page, which
+  /// waits for the link of the email with it.
+  String? _waitToken;
+
   /// `true` while the sign-in with Google works.
   bool _signingIn = false;
 
@@ -136,6 +142,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     setState(() {
       _problem = null;
       _problemMessage = null;
+      _waitToken = null;
     });
   }
 
@@ -232,6 +239,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             _problem = LoginProblem.wrongPassword;
           case ApiErrorKind.emailNotVerified:
             _problem = LoginProblem.notVerified;
+            _waitToken = problem.waitToken;
           default:
             _problem = LoginProblem.other;
             _problemMessage = problem.message;
@@ -251,12 +259,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     context.go(AppRoutes.home);
   }
 
-  /// *Verify now*: opens the Verify page with the email that was written.
+  /// *Verify now*: opens the Verify page with the email that was written, and
+  /// with the secret to wait for its link (the banner of a debug address has none:
+  /// then the page asks the user to log in after the link).
   void _openVerify() {
     final email = cleanEmail(_email.controller.text);
-    context.go(
-      email.isEmpty ? AppRoutes.verifyEmail : AppRoutes.verifyEmailFor(email),
-    );
+    if (email.isEmpty) {
+      context.go(AppRoutes.verifyEmail);
+      return;
+    }
+    ref
+        .read(pendingVerificationProvider.notifier)
+        .set(PendingVerification(email: email, waitToken: _waitToken));
+    context.go(AppRoutes.verifyEmailFor(email));
   }
 
   /// The banner is in the top part of the page, and the user may have scrolled

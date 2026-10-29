@@ -9,61 +9,65 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
-import '../../core/clipboard/clipboard_text.dart';
 import '../../data/auth_controller.dart';
 import '../../data/auth_repository.dart';
 import '../../data/auth_session.dart';
+import '../../data/pending_verification.dart';
 import '../../shared/widgets/app_banner.dart';
-import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/link_button.dart';
 import '../../shared/widgets/primary_button.dart';
 
-/// The Verify email page: the backend sent an email with a code, and the user
-/// types (or pastes) it here.
+/// The Verify email page: the backend sent an email with a link, and this page waits
+/// for the user to open it.
 ///
-/// Figma: "Music Room — Verify email" (`17:48746`).
+/// Figma: "Music Room — Verify email" (`17:48746`), **without** the code field, the
+/// *Verify email* button and *Paste* (decision D6 in `plan.md`: the user does not copy a
+/// code, the page goes on by itself).
 ///
-/// The email comes from the address of the page (`/verify-email?email=...`).
+/// The email comes from the address of the page (`/verify-email?email=...`). The secret
+/// that lets this phone go on comes from [pendingVerificationProvider]: Register (or Log
+/// in, for an email that is not verified yet) put it there.
 ///
-/// The look came in mini phase 1.8, and the real work in 1.10:
+/// The look came in mini phase 1.8, the real work in 1.10, and the wait for the link
+/// replaced the code field on 2026-10-29:
 ///
-/// - The big button is pale until there is a code. A tap sends the code
-///   (`POST auth/verify-email/`). If it is good, the email is verified **and the
-///   user is signed in** (the backend gives the tokens), and the app opens Home.
-///   If the backend says that the code is wrong or too old, the message shows
-///   under the code field. Any other problem (no network...) shows in a banner.
-/// - *Resend email* asks for a new email (`POST auth/resend-verification/`). It
-///   is pale for 30 seconds, and the text under it counts down. The 30 seconds
-///   start when the page opens, because the email was sent a moment ago, by
-///   Register.
+/// - **With the secret** the page waits. It asks the backend every 3 seconds
+///   (`POST auth/verification-status/`), and at once when the app comes back to the
+///   front (the user may have opened the link in a browser or in their email app).
+///   While the user is away, in the background, it does not ask. When the user opens
+///   the link, the email is verified **and the user is signed in** (the backend gives
+///   the login), and the app opens Home. If the backend cannot be reached, a banner says
+///   so, and goes when the next question works.
+/// - **Without the secret** (the page was loaded again in a browser, the backend is an
+///   older one, or the secret is too old or already used) the page cannot go on by
+///   itself: it says to open the link and then log in, with a *Log in* button.
+/// - *Resend email* asks for a new email (`POST auth/resend-verification/`). It is pale
+///   for 30 seconds, and the text under it counts down. The 30 seconds start when the
+///   page opens, because the email was sent a moment ago, by Register. The secret stays
+///   good: the page goes on when the new link is opened.
 class VerifyEmailPage extends ConsumerStatefulWidget {
   const VerifyEmailPage({super.key, this.email});
 
-  /// The email that the code was sent to. `null` when the page was opened
-  /// without it (then the user cannot ask for a new email here).
+  /// The email that the link was sent to. `null` when the page was opened without it
+  /// (then the user cannot ask for a new email here).
   final String? email;
 
   @override
   ConsumerState<VerifyEmailPage> createState() => _VerifyEmailPageState();
 }
 
-class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
-  /// Holds the text of the code field.
-  final _code = TextEditingController();
-
-  /// `true` while we wait for the backend to check the code.
-  bool _isVerifying = false;
+class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
+    with WidgetsBindingObserver {
+  /// The secret of this phone, to ask if the link was opened. `null`: the page cannot go
+  /// on by itself (see the class comment).
+  String? _waitToken;
 
   /// `true` while we wait for the backend to send a new email.
   bool _isResending = false;
 
-  /// What the backend says about the code (*wrong*, *too old*), shown under the
-  /// field. `null` means: nothing to say.
-  String? _codeProblem;
-
-  /// A message in a banner under the introduction: a problem that is not about
-  /// the code (no network...), or the good news that a new email was sent.
+  /// A message in a banner under the introduction: the good news that a new email was
+  /// sent, a problem (no network...), or the news that the page cannot go on by itself.
   _Notice? _notice;
 
   /// How many seconds before the user can ask for a new email.
@@ -72,29 +76,50 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
   /// Makes `_secondsLeft` smaller every second.
   Timer? _ticker;
 
+  /// Asks the backend again after a few seconds (see [_scheduleAsk]).
+  Timer? _asker;
+
+  /// `true` while a question is on its way, so two never run together.
+  bool _isAsking = false;
+
+  /// How many questions were asked. After [fastAsks] the page asks less often.
+  int _asked = 0;
+
+  /// `false` while the app is in the background: the page does not ask then.
+  bool _inFront = true;
+
+  /// Is the page waiting for the link (it has the secret)?
+  bool get _waiting => _waitToken != null;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _waitToken = _secretOfThisEmail();
     // The email was sent a moment ago (by Register), so the wait starts now.
     _startCountdown();
+    _scheduleAsk();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
-    _code.dispose();
+    _asker?.cancel();
     super.dispose();
   }
 
-  /// Is there something in the code field? (The spaces do not count.)
-  bool get _hasCode => _code.text.trim().isNotEmpty;
+  /// The secret that Register (or Log in) made for the email of this page. A secret
+  /// belongs to one email, so the one of another email is not used.
+  String? _secretOfThisEmail() {
+    final pending = ref.read(pendingVerificationProvider);
+    if (pending == null || pending.email != widget.email) return null;
+    return pending.waitToken;
+  }
 
   /// Can the user ask for a new email now?
   bool get _canResend {
-    return widget.email != null &&
-        _secondsLeft == 0 &&
-        !_isResending &&
-        !_isVerifying;
+    return widget.email != null && _secondsLeft == 0 && !_isResending;
   }
 
   /// Starts the wait of 30 seconds again.
@@ -107,69 +132,103 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
     });
   }
 
-  /// The user wrote in the code field: the old messages are not true any more,
-  /// and the big button may change.
-  void _onCodeChanged() {
-    setState(() {
-      _codeProblem = null;
-      _notice = null;
-    });
+  /// The app goes to the background (the user opens their email app or a browser) or
+  /// comes back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _inFront = true;
+        // The user may have opened the link while they were away: ask at once, so the
+        // page goes on the moment they come back. (The question starts the next wait
+        // when it ends.)
+        _asker?.cancel();
+        _ask();
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        _inFront = false;
+        _asker?.cancel();
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
+    }
   }
 
-  /// The *Paste* action: puts the text of the clipboard in the code field.
-  Future<void> _paste() async {
-    final text = await readClipboardText();
-    // The user may have left the page while we waited for the clipboard.
-    if (!mounted || text == null) return;
-
-    // The cursor goes to the end of the text, like after a normal paste.
-    _code.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    _onCodeChanged();
+  /// Plans the next question to the backend: every [askEvery] seconds, and every
+  /// [askSlowlyEvery] seconds after [fastAsks] questions (about 2 minutes). It plans
+  /// nothing when the page has no secret, or the app is in the background.
+  void _scheduleAsk() {
+    _asker?.cancel();
+    if (!_waiting || !_inFront) return;
+    _asker = Timer(_asked < fastAsks ? askEvery : askSlowlyEvery, _ask);
   }
 
-  /// What the big button does: sends the code to the backend.
-  Future<void> _verify() async {
-    // A second tap while we wait must not send it twice.
-    if (_isVerifying || !_hasCode) return;
+  /// Asks the backend if the user opened the link. When they did, the user is signed in
+  /// and the app opens Home.
+  Future<void> _ask() async {
+    final secret = _waitToken;
+    // A second question while one is on its way would only repeat it.
+    if (secret == null || _isAsking) return;
+    _isAsking = true;
+    _asked++;
 
-    setState(() {
-      _isVerifying = true;
-      _codeProblem = null;
-      _notice = null;
-    });
-
-    final AuthSession session;
+    final AuthSession? session;
     try {
-      session = await ref.read(authRepositoryProvider).verifyEmail(_code.text);
+      session = await ref
+          .read(authRepositoryProvider)
+          .checkVerification(secret);
     } catch (error) {
+      _isAsking = false;
       // The user may have left the page while we waited.
       if (!mounted) return;
-      final problem = ApiException.from(error);
-      setState(() {
-        _isVerifying = false;
-        if (problem.kind == ApiErrorKind.invalid) {
-          // "Invalid verification token." or "...has expired.": it is about the
-          // code, so it goes under the code.
-          _codeProblem = problem.message;
-        } else {
-          _notice = _Notice.error(problem.message);
-        }
-      });
+      _questionFailed(ApiException.from(error));
+      return;
+    }
+    _isAsking = false;
+
+    // The user may have left the page while we waited. Then we do nothing: the email is
+    // verified, and they can log in as usual. (A page that is gone cannot use `ref`.)
+    if (!mounted) return;
+
+    if (session == null) {
+      // Not yet. A banner about the network is old news now.
+      if (_notice?.fromQuestion ?? false) setState(() => _notice = null);
+      _scheduleAsk();
       return;
     }
 
-    // The user may have left the page while we waited. Then we do nothing: the
-    // email is verified, and they can log in as usual. (A page that is gone
-    // cannot use `ref` any more.)
-    if (!mounted) return;
-
-    // The email is verified and the user is signed in: save the login.
+    // The link was opened: the email is verified and the user is signed in. The secret
+    // is used up, so it is forgotten, and the login is saved. (Before the sign in: it
+    // sends the user away from this page.)
+    ref.read(pendingVerificationProvider.notifier).clear();
     await ref.read(authControllerProvider.notifier).signIn(session);
     if (!mounted) return;
     context.go(AppRoutes.home);
+  }
+
+  /// A question had no answer. A *400* means that the secret is dead (unknown, used, or
+  /// older than 24 hours): the page cannot go on by itself any more, so it says so. Any
+  /// other problem is probably a moment, so the page asks again (and says so in a banner,
+  /// except for *too many tries*, which the next question will not meet).
+  void _questionFailed(ApiException problem) {
+    if (problem.kind == ApiErrorKind.invalid) {
+      _asker?.cancel();
+      ref.read(pendingVerificationProvider.notifier).clear();
+      setState(() {
+        _waitToken = null;
+        _notice = const _Notice.info(
+          'This page cannot go on by itself any more. Open the link in the '
+          'email, then log in.',
+        );
+      });
+      return;
+    }
+    if (problem.kind != ApiErrorKind.tooManyRequests) {
+      setState(
+        () => _notice = _Notice.error(problem.message, fromQuestion: true),
+      );
+    }
+    _scheduleAsk();
   }
 
   /// What *Resend email* does: asks the backend for a new email.
@@ -179,7 +238,6 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
 
     setState(() {
       _isResending = true;
-      _codeProblem = null;
       _notice = null;
     });
 
@@ -224,7 +282,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Introduction(email: widget.email),
+                    _Introduction(email: widget.email, waiting: _waiting),
                     // A banner sits under the introduction (like the banner of
                     // the Log in page of Figma sits under its title).
                     if (_notice != null) ...[
@@ -232,33 +290,15 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
                       AppBanner(kind: _notice!.kind, message: _notice!.message),
                     ],
                     const SizedBox(height: 28),
-                    AppTextField(
-                      controller: _code,
-                      // The cursor is in the code field at once, so the user
-                      // can paste (Figma draws the field with its cyan line).
-                      autofocus: true,
-                      // Pale while we wait for the backend.
-                      enabled: !_isVerifying,
-                      label: 'Verification code',
-                      hintText: 'Enter your code',
-                      errorText: _codeProblem,
-                      actionLabel: 'Paste',
-                      onActionPressed: _paste,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => _onCodeChanged(),
-                      // The *done* key does the same as the big button.
-                      onSubmitted: (_) => _verify(),
-                    ),
-                    const SizedBox(height: 28),
-                    // `onPressed: null` gives the pale look (Figma draws only
-                    // the active button). `isLoading` shows a spinner and
-                    // ignores taps while we wait for the backend.
-                    PrimaryButton(
-                      label: 'Verify email',
-                      isLoading: _isVerifying,
-                      onPressed: _hasCode ? _verify : null,
-                    ),
+                    // The page waits (a line with a spinner), or it cannot go on
+                    // by itself (the user logs in after the link).
+                    if (_waiting)
+                      const _WaitingLine()
+                    else
+                      PrimaryButton(
+                        label: 'Log in',
+                        onPressed: () => context.go(AppRoutes.login),
+                      ),
                     const SizedBox(height: 28),
                     _ResendBlock(
                       secondsLeft: _secondsLeft,
@@ -280,17 +320,35 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
   }
 }
 
-/// A message in a banner: its kind (error or good news) and its text.
+/// A message in a banner: its kind, its text, and whether it is about a question to
+/// the backend (such a banner goes by itself when the next question works).
 class _Notice {
-  const _Notice.error(this.message) : kind = AppBannerKind.error;
-  const _Notice.success(this.message) : kind = AppBannerKind.success;
+  const _Notice.error(this.message, {this.fromQuestion = false})
+    : kind = AppBannerKind.error;
+  const _Notice.success(this.message)
+    : kind = AppBannerKind.success,
+      fromQuestion = false;
+  const _Notice.info(this.message)
+    : kind = AppBannerKind.info,
+      fromQuestion = false;
 
   final AppBannerKind kind;
   final String message;
+  final bool fromQuestion;
 }
 
 /// How long the user must wait before the email can be sent again.
 const int resendWaitSeconds = 30;
+
+/// How often the page asks the backend if the link was opened.
+const Duration askEvery = Duration(seconds: 3);
+
+/// After this many questions (about 2 minutes) the page asks less often, so a phone
+/// that stays on this page for hours does not keep the backend busy.
+const int fastAsks = 40;
+
+/// How often the page asks after [fastAsks] questions.
+const Duration askSlowlyEvery = Duration(seconds: 10);
 
 /// Writes a number of seconds like a clock: `30` is `0:30`, `75` is `1:15`.
 String formatCountdown(int seconds) {
@@ -301,11 +359,14 @@ String formatCountdown(int seconds) {
 
 /// The round mail badge, the title and the text with the email.
 ///
-/// Figma: the "Verification introduction" frame, 24 pixels between its parts.
+/// Figma: the "Verification introduction" frame, 24 pixels between its parts. The text
+/// of Figma speaks of a code; here it speaks of the link ([waiting]: the page goes on by
+/// itself, or the user must log in after the link).
 class _Introduction extends StatelessWidget {
-  const _Introduction({required this.email});
+  const _Introduction({required this.email, required this.waiting});
 
   final String? email;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -361,13 +422,46 @@ class _Introduction extends StatelessWidget {
           TextSpan(
             style: soft,
             children: [
-              const TextSpan(text: 'We sent a verification code to '),
+              const TextSpan(text: 'We sent a verification link to '),
               TextSpan(text: '${email ?? 'your email'}.', style: strong),
-              const TextSpan(
-                text: ' Copy the code from the email and paste it here.',
+              TextSpan(
+                text: waiting
+                    ? ' Open the link in the email: this page goes on by '
+                          'itself.'
+                    : ' Open the link in the email, then log in.',
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The line that says the page waits: a small spinner and a sentence.
+class _WaitingLine extends StatelessWidget {
+  const _WaitingLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // The spinner is only a picture: the sentence next to it says it all.
+        const ExcludeSemantics(
+          child: SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.accentCyan,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          'Waiting for you to open the link…',
+          style: AppText.body14.copyWith(color: AppColors.textSoft),
         ),
       ],
     );

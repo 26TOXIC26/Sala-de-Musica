@@ -68,7 +68,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 **Checks**
 
-- **Tests:** about 5,140 tests for the app (`flutter test`) and about 380 for the backend (`make backend-test`).
+- **Tests:** about 5,160 tests for the app (`flutter test`) and about 380 for the backend (`make backend-test`).
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).
@@ -115,7 +115,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **The first version of the backend** came in the first commit (2026-10-16, by elmahdidiab).
   *(team: how it was written, and with which tools.)*
 - **The design** is the Figma file. *(team: who made it, and how.)*
-- **From 2026-10-19 on, 128 of the 130 commits were made with Claude Code** (an AI coding assistant;
+- **From 2026-10-19 on, 131 of the 133 commits were made with Claude Code** (an AI coding assistant;
   each of these commits says `Co-Authored-By: Claude`). It wrote, from the plan and the Figma file:
   `plan.md` and `mini-phases-darija.md`, **the whole Flutter app** (`mobile/`: the code and its tests),
   the changes of the backend after the first version (the gap fixes, their tests), the CI, the load
