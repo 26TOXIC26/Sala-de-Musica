@@ -1,5 +1,6 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from apps.users.avatars import AvatarAddressField
 from .models import EventRoom, EventTrack, TrackVote, EventInvite
 
 class EventTrackSerializer(serializers.ModelSerializer):
@@ -29,12 +30,13 @@ class EventTrackSerializer(serializers.ModelSerializer):
 
 class EventRoomSerializer(serializers.ModelSerializer):
     creator_name = serializers.CharField(source='creator.display_name', read_only=True)
+    creator_avatar = AvatarAddressField(source='creator')
     tracks_count = serializers.IntegerField(source='tracks.count', read_only=True)
 
     class Meta:
         model = EventRoom
         fields = [
-            'id', 'title', 'description', 'creator', 'creator_name',
+            'id', 'title', 'description', 'creator', 'creator_name', 'creator_avatar',
             'is_public', 'requires_invite_license', 'requires_geo_time_license',
             'geo_latitude', 'geo_longitude', 'geo_radius_meters',
             'time_window_start', 'time_window_end', 'tracks_count',

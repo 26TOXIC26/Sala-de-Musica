@@ -83,7 +83,7 @@ class RegisterView(views.APIView):
                 return Response({'error': MAIL_DOWN}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
             return Response({
                 'message': 'Registration successful. A verification email has been sent.',
-                'user': UserSummarySerializer(user).data,
+                'user': UserSummarySerializer(user, context={'request': request}).data,
                 'wait_token': wait_token,
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -122,7 +122,7 @@ class VerifyEmailView(views.APIView):
         return Response({
             'message': 'Email successfully verified.',
             'tokens': get_tokens_for_user(user),
-            'user': UserSummarySerializer(user).data
+            'user': UserSummarySerializer(user, context={'request': request}).data
         }, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -184,7 +184,7 @@ class VerificationStatusView(views.APIView):
             'verified': True,
             'message': 'Email successfully verified.',
             'tokens': get_tokens_for_user(user),
-            'user': UserSummarySerializer(user).data,
+            'user': UserSummarySerializer(user, context={'request': request}).data,
         }, status=status.HTTP_200_OK)
 
 @extend_schema(tags=['Authentication'])
@@ -232,7 +232,7 @@ class LoginView(views.APIView):
         tokens = get_tokens_for_user(user)
         return Response({
             'tokens': tokens,
-            'user': UserSummarySerializer(user).data
+            'user': UserSummarySerializer(user, context={'request': request}).data
         }, status=status.HTTP_200_OK)
 
 @extend_schema(tags=['Authentication'])
@@ -333,7 +333,7 @@ class SocialAuthView(views.APIView):
                     return Response({'error': 'This social account is already linked to another profile.'}, status=status.HTTP_400_BAD_REQUEST)
                 return Response({
                     'message': f'{provider.capitalize()} account is already linked to your profile.',
-                    'user': UserSummarySerializer(request.user).data
+                    'user': UserSummarySerializer(request.user, context={'request': request}).data
                 }, status=status.HTTP_200_OK)
 
             SocialAccount.objects.create(
@@ -343,7 +343,7 @@ class SocialAuthView(views.APIView):
             )
             return Response({
                 'message': f'{provider.capitalize()} account linked successfully.',
-                'user': UserSummarySerializer(request.user).data
+                'user': UserSummarySerializer(request.user, context={'request': request}).data
             }, status=status.HTTP_200_OK)
 
         # Case B: Unauthenticated user logging in or registering via social provider
@@ -372,7 +372,7 @@ class SocialAuthView(views.APIView):
         tokens = get_tokens_for_user(user)
         return Response({
             'tokens': tokens,
-            'user': UserSummarySerializer(user).data
+            'user': UserSummarySerializer(user, context={'request': request}).data
         }, status=status.HTTP_200_OK)
 
 @extend_schema(tags=['Authentication'])
@@ -465,7 +465,7 @@ class ChangePasswordView(views.APIView):
         return Response({
             'message': 'Password has been successfully updated.',
             'tokens': get_tokens_for_user(request.user),
-            'user': UserSummarySerializer(request.user).data,
+            'user': UserSummarySerializer(request.user, context={'request': request}).data,
         }, status=status.HTTP_200_OK)
 
 @extend_schema(tags=['Authentication'])
@@ -477,5 +477,5 @@ class AuthMeView(views.APIView):
 
     @extend_schema(responses={200: UserSummarySerializer})
     def get(self, request):
-        return Response(UserSummarySerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(UserSummarySerializer(request.user, context={'request': request}).data, status=status.HTTP_200_OK)
 

@@ -16,6 +16,8 @@ redis==8.1.0
 requests==2.34.2
 python-dotenv==1.2.4
 argon2-cffi==25.1.0
+# Reads and re-draws the pictures that the users upload (profile photos, mini phase 8.1)
+Pillow==12.3.0
 
 # What those packages need (exact too, so every build is the same)
 argon2-cffi-bindings==26.1.0

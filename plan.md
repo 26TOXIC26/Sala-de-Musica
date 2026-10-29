@@ -270,6 +270,7 @@ All paths start with `/api/`. Lists are **not paged** (they return a plain JSON 
 | | `POST auth/social/` | `{provider:"google" or "facebook", token}` (the backend knows both; the app only uses `google`, decision D2). Without Bearer = log in or register: 200 `{tokens, user}` (a new email gets a new user, already verified; an email that exists signs in that user). **With Bearer = link the account to me** (200 `{message, user}`, no tokens). 400 `{error: "Failed to verify google token."}` for a token that is not accepted, or `{error: "Social account provided no email."}`. While `DEBUG=True` the token `dev-google-token:<email>` (or `dev-facebook-token:<email>`) is accepted and signs in the user of that email. |
 | | `GET auth/me/` | → my short user object |
 | Users | `GET` / `PATCH users/me/` | my full profile (see 3.3) |
+| | `PUT users/me/avatar/` and `DELETE users/me/avatar/` | my profile photo (8.1, G13). `PUT` is a form (`multipart/form-data`) with the file in the field `avatar`: a JPEG, PNG, WebP or GIF of 5 MB at most. The backend draws it again (a square of 512 pixels at most, no EXIF) and answers my whole profile, with the new `avatar_url`. `DELETE` removes the photo. 400 `{"avatar": ["This file is not a picture..."]}` for a wrong file; 20 calls an hour |
 | | `GET users/search/?q=` | up to 20 users (public fields), not me |
 | | `GET users/{id}/` | someone's profile. Friends also get `friends_only_bio`. |
 | | `GET users/friendships/` | all my friend rows (all statuses) |
@@ -299,13 +300,13 @@ All paths start with `/api/`. Lists are **not paged** (they return a plain JSON 
 | Object | Fields |
 |---|---|
 | User (login) | `id, email, display_name, avatar_url, is_email_verified, linked_providers` (2.4: a list of names like `["google"]`) |
-| My profile | `id, email, display_name, avatar_url, public_bio, friends_only_bio, private_notes, music_preferences (list of text), date_joined` |
+| My profile | `id, email, display_name, avatar_url (a full address, 8.1), public_bio, friends_only_bio, private_notes, music_preferences (list of text), date_joined` |
 | Other profile | `id, display_name, avatar_url, public_bio, music_preferences` (+ `friends_only_bio` for friends) |
 | Friendship | `id, sender, sender_name, sender_avatar, receiver, receiver_name, receiver_avatar, status (PENDING, ACCEPTED, REJECTED), created_at` |
 | Track (search) | `track_id, title, artist, album, album_art_url, duration_sec, preview_audio_url` |
-| Event | `id, title, description, creator, creator_name, is_public, requires_invite_license, requires_geo_time_license, geo_latitude, geo_longitude, geo_radius_meters, time_window_start, time_window_end, tracks_count, created_at` |
+| Event | `id, title, description, creator, creator_name, creator_avatar (8.1), is_public, requires_invite_license, requires_geo_time_license, geo_latitude, geo_longitude, geo_radius_meters, time_window_start, time_window_end, tracks_count, created_at` |
 | Event track | `id, track_id, title, artist, album_art_url, duration_sec, preview_audio_url, score, added_by (id only), added_at, my_vote (1, -1 or 0)` |
-| Playlist | `id, title, description, creator, creator_name, is_public, requires_license, version, tracks_count, tracks, created_at, updated_at` |
+| Playlist | `id, title, description, creator, creator_name, creator_avatar (8.1), is_public, requires_license, version, tracks_count, tracks, created_at, updated_at` |
 | Playlist track | `id, track_id, title, artist, album_art_url, preview_audio_url, duration_sec, position (decimal), added_by (id only), added_at` |
 
 **Two ids per track.** `track_id` is the Deezer id (text). `id` is our own row id (UUID). Voting, removing and reordering use the row `id`. In the reorder body the field is called `track_id`, but it must be the row `id`.
@@ -1062,7 +1063,7 @@ Found by reading the code (not by running it). **A** is security and privacy. Th
 | G10 | Event tracks and playlist tracks give `added_by` as an id only. | Add `added_by_name`. **Fixed in 5.3:** `added_by_name` is next to `added_by` in `EventTrackSerializer` and `PlaylistTrackSerializer`: the `display_name` of the person (today's name, not a copy), or `null` when the account is gone (`added_by` is `SET_NULL`). It is in the queue and in the answer of a suggestion, in the songs of a playlist (the list of songs, the detail, the list of playlists, the answer of an add and of an update) and in the messages of the two sockets (`QUEUE_UPDATED` and the playlist message). The lists load the person with the song (`select_related`, and a `Prefetch` for the playlists), so a song costs no query more; tests check that 3 songs and 30 songs cost the same. 21 backend tests, 16 deliberate breaks all caught. |
 | G11 | An event has **no "now playing"**: no current track, start time, or next. Phones cannot agree on what is on air. | Add `current_track` and `current_started_at`, a host-only `POST events/{id}/next/`, and a WebSocket message `NOW_PLAYING`. Skip votes are optional. |
 | G12 | Event list has no status (live, soon, ended), listener count, cover, genre, server search or filters. Invitations have no accept or decline. | Add only what the UI really uses. |
-| G13 | No avatar upload (only `avatar_url`). | Later. Use the social picture. |
+| G13 | No avatar upload (only `avatar_url`). | **Fixed in 8.1 (your request of 2026-10-29: *I cannot change my profile photo*).** The user has a new field `avatar` (an image file; migration `0003_user_avatar`), and `PUT users/me/avatar/` / `DELETE users/me/avatar/` change it (see 3.2). The backend checks that the file is a picture (Pillow: JPEG, PNG, WebP or GIF, 5 MB and 5000 x 5000 pixels at most), turns it as the EXIF says, cuts a centered square, reduces it to 512 pixels, drops the EXIF (the place and the phone of a photo) and keeps it under a random name, so the file that the user sent is never kept as it is and a new photo never has the address of the old one (a phone keeps a picture by its address). A file that is not a picture, or is too big, is a 400 with a sentence; 20 uploads an hour. The files are in `MEDIA_ROOT` (in Docker the volume `media_data`, deleted by `make clean`) and `core/urls.py` serves them at `/media/` for a year (the file name changes with the photo). **The address in every answer follows the host of the caller:** `avatar_url` is a full address built with the host that the request used (`localhost`, `10.0.2.2` in the Android emulator, the IP of the computer), so a photo sent from Chrome shows in the emulator too; a web address (the picture of Google, or a link written by hand) still works, and a photo wins over it. A serializer that is built by hand in a view needs `context={'request': request}` (about 30 places were changed; `test_avatar_in_answers.py` calls every answer that has a person and checks the full address). The event and the playlist also give `creator_avatar` (the picture of the host / the curator). `PATCH users/me/` with a web address (or `null`) replaces the photo; a client that sends back the address of the photo changes nothing. Pillow is pinned (`Pillow==12.3.0`, C7). |
 | G14 | The delegation service does not exist. | **Fixed:** the backend in 7.2 (`apps/devices`, see 5.11), the app in 7.3 to 7.5. |
 | G15 | Bonus items (paid plan, offline sync, iBeacon, web) have nothing in the backend. | Only after the mandatory part is perfect: the plan is section 9.1 (7.6). |
 | G16 | `GET auth/me/` does not say which social accounts are linked, so Settings cannot show "Linked". The friend calls also have no bio, only name and picture. | Add `linked_providers` to `auth/me/`. For friends, show name and picture only. **Fixed in 2.4 for `auth/me/`** (the friends part is only a rule for the app: name and picture). |
@@ -1151,6 +1152,7 @@ The big **Phases 0–7** stay. But we do not build a whole Phase in one go. Each
 | 5 Playlists (service 2) | Library, Editor (drag, versions, WebSocket), Members | 18 | Two devices drag at the same time and end with the same order |
 | 6 Home, safety, polish | Home, states, security fixes, load test, CI, README | 12 | The whole mandatory part works with no known bug |
 | 7 Delegation, bonuses | Devices and delegation (service 3), the plan of the bonuses | 7 | A friend plays and pauses the music of my phone, only with the license that I gave |
+| 8 Photo and profile links | The profile photo (backend and app), and a link to the profile on every name and every picture | 7 | You choose a photo, and a tap on a name or a picture opens that person |
 
 How to read the tables below: **Done** is the box we tick. **Figma · Backend** says which frame and which calls the step uses (the details are in sections 3, 5 and 6). **Check** is what you can do yourself to see that it works.
 
@@ -1562,6 +1564,20 @@ clone** (`git clone`, `make env`, `make backend-up`, `make backend-seed`, as the
 the playlists, the real Deezer search, register with the email in Mailhog, and passes the 362 tests. **Still open (your
 decisions):** 2.5 (your Google client ID), the 1 px of the titles, D4, D5, C3, C8.
 
+### Phase 8 — The profile photo and the links to profiles (your request of 2026-10-29)
+
+You wrote (in Darija): *I cannot change my profile photo; wherever a user's name is written (like* created by amousaid*) it must be a link to their profile, where I can send a friend invite; and a tap on the picture in the header must open my profile page, or the profile of the user who owns the picture.* Three things, so seven mini phases (one commit each, no push):
+
+| Done | ID | Mini phase (what we build) | Figma · Backend | Check |
+|---|---|---|---|---|
+| [x] | 8.1 | **[BACKEND] The profile photo.** `PUT` and `DELETE users/me/avatar/`, the file kept in a volume and served at `/media/`, the full address (host of the caller) in every answer that has a person, and `creator_avatar` in events and playlists. | G13 | Send a photo with `curl`; every list shows its address. |
+| [ ] | 8.2 | **The photo, the data.** `image_picker` (gallery and camera), `PhotoPicker`, `ProfileRepository.uploadAvatar` / `removeAvatar`, `MyProfileController.setPhoto` / `removePhoto`; the token refresh repeats a form. | `users/me/avatar/` | Tests only (no page yet). |
+| [ ] | 8.3 | **Edit profile: change the photo.** Tap the photo (a camera badge): *Choose from gallery*, *Take a photo*, *Remove photo*; the photo is shown at once and sent with *Save*. The *Avatar link* box goes. | Figma `17:48887` (the photo ring) | Pick a file in Chrome, save, and the header shows it. |
+| [ ] | 8.4 | **The picture in the header opens a profile.** One widget (`ProfileLink`) that opens the Profile tab for the user and the page `/profile/<id>` for anybody else; `MyAvatar` uses it. | `/profile/:userId` | A tap on the picture of any tab opens my profile. |
+| [ ] | 8.5 | **Hosts and curators.** The host of an event and the curator of a playlist (Home, Events, Live room, Library, Editor): the name and the picture open the profile; the pictures come from `creator_avatar`. | `creator_avatar` | A tap on *Hosted by Maya* opens Maya, with *Add friend*. |
+| [ ] | 8.6 | **Members, added-by, devices.** The members of a playlist, *Added by …* under a song, the owner and the friends on the devices page. | | The same tap everywhere a person is written. |
+| [ ] | 8.7 | **Phase 8 check.** Two users in two browsers: a photo in one is seen by the other, every link opens the right person, and a stranger gets *Add friend*. | | The old checks again. |
+
 ---
 
 ## 9. Subject checklist
@@ -1622,7 +1638,7 @@ Google to an account in the app (it needs your Google client ID to be tried for 
 | **VI.4 Offline mode** | The app keeps the last data (rooms, playlists, songs), lets the user change things without the network, and sends them when it comes back. | The app says *Can't reach the server* (6.5); a playlist has versions, and the backend answers 409 when it changed (5.x). | A local store, a queue of changes, the sync when the network comes back, the conflicts (votes, the order of a playlist) and the old data; many tests. About **6 mini phases or more**. | **Last**: the most work and the most risk. |
 
 **My recommendation:** 2.5 first. Then **VI.3** (the paid plan), then **VI.1** (the web layout). VI.2 as a geofence if there is time; VI.4
-only when everything else is done. **You choose**: say which bonuses you want, and the mini phases are added to part 8 (Phase 8).
+only when everything else is done. **You choose**: say which bonuses you want, and the mini phases are added to part 8 (Phase 9: Phase 8 is the profile photo and the links, 2026-10-29).
 
 ## 10. Be ready to explain
 

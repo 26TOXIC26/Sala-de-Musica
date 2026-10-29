@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 →)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -143,7 +143,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Backend G27: l-app kat-tsnna l-link dyal email | `ca25f8b` | 379 |
 | — | App D6: page Verify email kat-tsnna l-link | `c5884f0` | 5162 |
 | — | Makefile: `make up` kay-3awd ila l-emulator t-crashat | `6540396` | — |
-| — | App D6b: page *Email verified* f l-app | «APP D6 The app shows Email verified before Home» (chof `git log`) | 5170 |
+| — | App D6b: page *Email verified* f l-app | `d8e5808` | 5170 |
+| 8.1 | Backend: photo dyal profile (upload) | (had l-commit) | 421 (backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3676,6 +3677,29 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend 8.1: photo dyal profile (upload)
+
+**Chno tlbti**: gelti **"maymknch liya nbdl profile image"**. Fe l-page *Edit profile* kan ghir *Avatar link* (khassk t-lsse9 link dyal sora), w hadchi ma-kaykfich. Daba l-backend kay9bel **photo** mn telifoun wla mn l-ordinateur (l-app jaya f 8.2 w 8.3).
+
+**Kifach khddamt** (backend bla l-app):
+- Jdid: `PUT users/me/avatar/` (formulaire fih l-fichier f l-champ `avatar`) w `DELETE users/me/avatar/` (kay7ayed s-sora). Zdt champ `avatar` l l-user (migration `0003_user_avatar`).
+- L-backend **ma-kaykhelli-ch l-fichier kif jah**: kaychouf wach hiya sora (JPEG, PNG, WebP wla GIF; 5 MB w 5000×5000 pixel bzaf), kaddiha kif kay9ol l-EXIF (telifoun kaykteb "dour had s-sora"), kay9ta3 **carré mn l-west**, kay9ellel-ha l **512 pixel**, w kay7ayed l-EXIF (blasa fin t-sawret w model dyal telifoun). Kayskhdem **Pillow** (tzad l `requirements.txt` b version tabta: `Pillow==12.3.0`).
+- L-ism dyal l-fichier **random**, w **kol photo jdida kat-akhod ism jdid**: telifoun kay7bs s-sora b l-address dyalha, donc ila b9at nfs l-address ma-kaybdl walou. L-fichiers f **volume Docker** (`media_data`): kay-b9aw mli l-backend yt-3awd yt-builda, w `make clean` kaymsa7hom m3a database. L-address: `/media/avatars/...` (l-backend kaysifthom l 3am kamel).
+- **L-address kamla f kol jawab**: `avatar_url` daba howa `http://<l-host li khddam b-ha l-app>/media/avatars/...` (`localhost` f Chrome, `10.0.2.2` f l-emulator, IP dyal l-ordinateur f telifoun 7a9i9i). Hakka photo li t-siftat mn Chrome katban f l-emulator. Hadchi khassou **request** f kol serializer li t-dar b-yedd (~30 blasa t-bddlo), w kayn test li kay-3iyyet 3la kol jawab fih chi wa7ed w kaychouf l-address kamla.
+- Zdt `creator_avatar` f l-event w l-playlist (sora dyal l-host / l-curator), bach l-app tban f l-cards.
+- Ila l-user kteb link (`PATCH users/me/` b `avatar_url`), l-link kay-7el m7el s-sora; w ila client sift l-address dyal s-sora kif jat, ma-kaybdl walou.
+- Limit: **20 upload f s-sa3a**.
+
+**Chno tl9it w sl7t**: (1) `/media/` kant kat9ra l-dossier mra wa7da mli kayb9a server (test ma-kaychoufch l-dossier dyalo) → daba kat9ra `MEDIA_ROOT` f kol talab. (2) `PATCH` b l-address dyal s-sora kant kat-t-refusa f validation 7it host b-la point (`testserver`) machi "URL s7i7" → daba kan9arn l-address 9bl validation.
+
+**Kifach tchecki** (nta): `make backend-up` (l-lowel ghadi ydoum, Pillow jdid), mn mor hadchi `http://localhost:8000/api/docs/` → *Users* → `PUT /api/users/me/avatar/` (b token dyal login), 3ti sora, w fta7 l-`avatar_url` li rje3 f Chrome.
+
+**Chno ana tchecki**: **44 test jdad** (421 backend kamlin): upload, carré w 512, EXIF (kat-t7ayed w kat-tdor), PNG b trans, GIF/WebP, sora jdida kat-msa7 l-9dima, delete, fichier machi sora, > 5 MB, bzaf pixel, ma-kayn-ch login, 20 f s-sa3a, host dyal caller, kol jawab (profile, search, friends, login, devices, playlists, events); **27 break b yedd**: 25 t-sdo mn lowel w 2 la (l-EXIF kayb9a nfs l-7ajm 7it carré, w login b Google) → zdt lihom test, daba 27/27. Jrrbt 3la backend 7ay (user mo2a99at, tmsa7): upload 200, l-fichier f l-volume, `GET /media/...` b `Origin` kay3ti CORS + cache d sna, w host `10.0.2.2` kay3ti l-address s7i7a. Swagger b la warnings.
+
+**Mazal**: s-sora ma-katban-ch f l-app 7ta 8.3. **Ma-ntsach**: database dyalk khawya (dert `make clean` f 17:54): sjjl account jdid wla `make backend-seed`.
+
+---
+
 ---
 
 ## Git: kifach dernah l-commits
@@ -3819,7 +3843,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `ca25f8b` | BACKEND G27 The app waits for the link of the email |
 | `c5884f0` | APP D6 The Verify email page waits for the link |
 | `6540396` | MAKE The phone starts again after a crash |
-| (had l-commit) | APP D6 The app shows Email verified before Home |
+| `d8e5808` | APP D6 The app shows Email verified before Home |
+| (had l-commit) | BACKEND 8.1 The profile photo: upload, storage and the address in every answer |
 
 ---
 

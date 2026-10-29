@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
+from apps.users.avatars import AvatarAddressField
 from .models import User
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -53,6 +54,7 @@ class UserSummarySerializer(serializers.ModelSerializer):
     # carries the user (register, verify-email, login, social, me), so a phone can
     # read the new list right after it links an account.
     linked_providers = serializers.SerializerMethodField()
+    avatar_url = AvatarAddressField()
 
     class Meta:
         model = User

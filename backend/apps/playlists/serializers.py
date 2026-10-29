@@ -1,5 +1,6 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from apps.users.avatars import AvatarAddressField
 from .models import Playlist, PlaylistMember, PlaylistTrack
 from .services import playlist_roles
 
@@ -22,7 +23,7 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
 
 class PlaylistMemberSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.display_name', read_only=True)
-    user_avatar = serializers.URLField(source='user.avatar_url', read_only=True)
+    user_avatar = AvatarAddressField(source='user')
 
     class Meta:
         model = PlaylistMember
@@ -30,6 +31,7 @@ class PlaylistMemberSerializer(serializers.ModelSerializer):
 
 class PlaylistSerializer(serializers.ModelSerializer):
     creator_name = serializers.CharField(source='creator.display_name', read_only=True)
+    creator_avatar = AvatarAddressField(source='creator')
     tracks_count = serializers.IntegerField(source='tracks.count', read_only=True)
     tracks = PlaylistTrackSerializer(many=True, read_only=True)
     my_role = serializers.SerializerMethodField()
@@ -38,7 +40,7 @@ class PlaylistSerializer(serializers.ModelSerializer):
     class Meta:
         model = Playlist
         fields = [
-            'id', 'title', 'description', 'creator', 'creator_name',
+            'id', 'title', 'description', 'creator', 'creator_name', 'creator_avatar',
             'is_public', 'requires_license', 'version', 'tracks_count',
             'my_role', 'members_count',
             'tracks', 'created_at', 'updated_at'

@@ -55,8 +55,13 @@ services:
       - .env
     ports:
       - "8000:8000"
+    # The pictures that the users upload live in a volume, so they stay when the backend is built
+    # again; `make clean` deletes them with the database.
+    environment:
+      MEDIA_ROOT: /media
     volumes:
       - ./backend:/app
+      - media_data:/media
     command: >
       sh -c "python manage.py wait_for_db &&
              python manage.py migrate &&
@@ -65,3 +70,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  media_data:

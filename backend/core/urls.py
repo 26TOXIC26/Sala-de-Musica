@@ -1,6 +1,18 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.decorators.cache import cache_control
+from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
+
+@cache_control(public=True, max_age=31536000, immutable=True)
+def media_file(request, path):
+    """Sends a picture that a user uploaded. A picture has a random name and a new picture never takes the
+    name of the old one, so a phone may keep it for a year. `serve` is the simple way to send a file, fine for
+    this project; a real server would let a web server (nginx) or a storage service send the folder
+    `MEDIA_ROOT`. The folder is read at each call, so a test can use a folder of its own."""
+    return serve(request, path, document_root=settings.MEDIA_ROOT)
+
 
 urlpatterns = [
     # Admin Interface (Useful for evaluator to inspect live records)
@@ -19,4 +31,7 @@ urlpatterns = [
     path('api/playlists/', include('apps.playlists.urls')),
     path('api/logs/', include('apps.audit_logs.urls')),
     path('api/devices/', include('apps.devices.urls')),
+
+    # The pictures that the users upload (profile photos, mini phase 8.1).
+    re_path(r'^media/(?P<path>.*)$', media_file),
 ]

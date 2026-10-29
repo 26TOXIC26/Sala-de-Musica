@@ -1,6 +1,7 @@
 from django.core.validators import URLValidator
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from .avatars import AvatarAddressField, avatar_address, delete_avatar_file, prepare_avatar
 from .models import Friendship
 
 User = get_user_model()
@@ -35,14 +36,52 @@ class MyProfileSerializer(serializers.ModelSerializer):
             'private_notes': {'max_length': OTHER_TEXT_MAX},
         }
 
+    def to_representation(self, user):
+        data = super().to_representation(user)
+        # The picture of the user: the uploaded one (its address follows the host of the caller), or the
+        # web address (mini phase 8.1).
+        data['avatar_url'] = avatar_address(user, self.context.get('request'))
+        return data
+
+    def to_internal_value(self, data):
+        user = self.instance
+        if user is not None and user.avatar and data.get('avatar_url') == avatar_address(user, self.context.get('request')):
+            # A client that sends back the whole profile sends the address of the upload: it is not a change
+            # (and it is not checked: a host like `backend` or `testserver` is not a "valid URL").
+            data = data.copy()
+            data.pop('avatar_url')
+        return super().to_internal_value(data)
+
+    def update(self, user, validated_data):
+        if 'avatar_url' in validated_data and user.avatar:
+            # A web address (or `null`) replaces the uploaded picture.
+            old = user.avatar.name
+            user.avatar = None
+            user = super().update(user, validated_data)
+            delete_avatar_file(old)
+            return user
+        return super().update(user, validated_data)
+
+
+class AvatarUploadSerializer(serializers.Serializer):
+    """The body of `PUT users/me/avatar/`: the file of the new picture."""
+    avatar = serializers.FileField(help_text='A JPEG, PNG, WebP or GIF picture, 5 MB at most.')
+
+    def validate_avatar(self, upload):
+        return prepare_avatar(upload)
+
 class PublicProfileSerializer(serializers.ModelSerializer):
     """Profile visible to strangers (only public bio & music tastes)."""
+    avatar_url = AvatarAddressField()
+
     class Meta:
         model = User
         fields = ['id', 'display_name', 'avatar_url', 'public_bio', 'music_preferences']
 
 class FriendProfileSerializer(serializers.ModelSerializer):
     """Profile visible to accepted friends (public + friends-only bio)."""
+    avatar_url = AvatarAddressField()
+
     class Meta:
         model = User
         fields = [
@@ -52,9 +91,9 @@ class FriendProfileSerializer(serializers.ModelSerializer):
 
 class FriendshipSerializer(serializers.ModelSerializer):
     sender_name = serializers.CharField(source='sender.display_name', read_only=True)
-    sender_avatar = serializers.URLField(source='sender.avatar_url', read_only=True)
+    sender_avatar = AvatarAddressField(source='sender')
     receiver_name = serializers.CharField(source='receiver.display_name', read_only=True)
-    receiver_avatar = serializers.URLField(source='receiver.avatar_url', read_only=True)
+    receiver_avatar = AvatarAddressField(source='receiver')
 
     class Meta:
         model = Friendship

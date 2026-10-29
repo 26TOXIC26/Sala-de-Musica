@@ -1,12 +1,15 @@
-from rest_framework import generics, viewsets, permissions, status, serializers
+from rest_framework import generics, viewsets, permissions, status, serializers, views
 from rest_framework.response import Response
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
+from rest_framework.throttling import ScopedRateThrottle
 from django.db.models import Q
 from django.contrib.auth import get_user_model
-from drf_spectacular.utils import extend_schema, OpenApiParameter, PolymorphicProxySerializer
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse, PolymorphicProxySerializer
+from .avatars import AVATAR_MAX_BYTES, TOO_BIG, delete_avatar_file
 from .models import Friendship
 from .serializers import (
-    MyProfileSerializer, PublicProfileSerializer,
+    AvatarUploadSerializer, MyProfileSerializer, PublicProfileSerializer,
     FriendProfileSerializer, FriendshipSerializer
 )
 
@@ -22,6 +25,51 @@ class MyProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+@extend_schema(tags=['Users'])
+class MyAvatarView(views.APIView):
+    """
+    The profile photo of the authenticated user (mini phase 8.1).
+
+    `PUT` sends a new picture (a form with the file in the field `avatar`): the backend checks it,
+    draws it again as a square of 512 pixels at most (no EXIF) and keeps it. `DELETE` removes the
+    photo. Both answer with the whole profile, like `GET users/me/`.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'avatar'
+
+    @extend_schema(
+        request={'multipart/form-data': AvatarUploadSerializer},
+        responses={200: MyProfileSerializer, 400: OpenApiResponse(description='The file is not a picture, or it is too big.')},
+    )
+    def put(self, request):
+        # A body that is much bigger than the most is refused before it is read at all.
+        if int(request.META.get('CONTENT_LENGTH') or 0) > AVATAR_MAX_BYTES + 1024 * 1024:
+            return Response({'avatar': [TOO_BIG]}, status=status.HTTP_400_BAD_REQUEST)
+        body = AvatarUploadSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        picture = body.validated_data['avatar']
+
+        user = request.user
+        old = user.avatar.name if user.avatar else None
+        user.avatar.save(picture.name, picture, save=False)
+        # The upload wins over a web address, and the address is not needed any more.
+        user.avatar_url = None
+        user.save(update_fields=['avatar', 'avatar_url'])
+        delete_avatar_file(old)
+        return Response(MyProfileSerializer(user, context={'request': request}).data)
+
+    @extend_schema(request=None, responses={200: MyProfileSerializer})
+    def delete(self, request):
+        user = request.user
+        old = user.avatar.name if user.avatar else None
+        user.avatar = None
+        user.avatar_url = None
+        user.save(update_fields=['avatar', 'avatar_url'])
+        delete_avatar_file(old)
+        return Response(MyProfileSerializer(user, context={'request': request}).data)
 
 @extend_schema(
     tags=['Users'],
@@ -49,7 +97,7 @@ class UserProfileDetailView(generics.RetrieveAPIView):
         current_user = request.user
 
         if target_user == current_user:
-            return Response(MyProfileSerializer(target_user).data)
+            return Response(MyProfileSerializer(target_user, context={'request': request}).data)
 
         # Check if accepted friendship exists
         is_friend = Friendship.objects.filter(
@@ -58,9 +106,9 @@ class UserProfileDetailView(generics.RetrieveAPIView):
         ).exists()
 
         if is_friend:
-            serializer = FriendProfileSerializer(target_user)
+            serializer = FriendProfileSerializer(target_user, context={'request': request})
         else:
-            serializer = PublicProfileSerializer(target_user)
+            serializer = PublicProfileSerializer(target_user, context={'request': request})
 
         return Response(serializer.data)
 
@@ -133,7 +181,7 @@ class FriendshipViewSet(viewsets.ModelViewSet):
         List incoming pending friend requests received by the authenticated user.
         """
         pending = Friendship.objects.filter(receiver=request.user, status='PENDING').order_by('-created_at')
-        serializer = FriendshipSerializer(pending, many=True)
+        serializer = FriendshipSerializer(pending, many=True, context={'request': request})
         return Response(serializer.data)
 
     @action(detail=False, methods=['get'])
@@ -142,7 +190,7 @@ class FriendshipViewSet(viewsets.ModelViewSet):
         List outgoing friend requests sent by the authenticated user.
         """
         sent_reqs = Friendship.objects.filter(sender=request.user).order_by('-created_at')
-        serializer = FriendshipSerializer(sent_reqs, many=True)
+        serializer = FriendshipSerializer(sent_reqs, many=True, context={'request': request})
         return Response(serializer.data)
 
     @action(detail=True, methods=['post'])
@@ -152,7 +200,7 @@ class FriendshipViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Only the recipient can accept a friend request.'}, status=status.HTTP_403_FORBIDDEN)
         friendship.status = 'ACCEPTED'
         friendship.save(update_fields=['status', 'updated_at'])
-        return Response({'message': 'Friend request accepted.', 'friendship': FriendshipSerializer(friendship).data})
+        return Response({'message': 'Friend request accepted.', 'friendship': FriendshipSerializer(friendship, context={'request': request}).data})
 
     @action(detail=True, methods=['post'])
     def reject(self, request, pk=None):

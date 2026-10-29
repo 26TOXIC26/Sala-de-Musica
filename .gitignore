@@ -12,6 +12,8 @@
 __pycache__/
 *.py[cod]
 *.sqlite3
+# The pictures that users upload when the backend runs without Docker (in Docker they are in a volume).
+backend/media/
 .venv/
 venv/
 .pytest_cache/

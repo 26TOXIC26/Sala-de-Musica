@@ -64,7 +64,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         """
         playlist = self.get_object()
         if request.method == 'GET':
-            return Response(self._members_of(playlist))
+            return Response(self._members_of(playlist, request))
 
         if playlist.creator != request.user:
             return Response({'error': 'Only the playlist creator can invite members.'}, status=status.HTTP_403_FORBIDDEN)
@@ -113,7 +113,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
             member = get_object_or_404(PlaylistMember, playlist=playlist, user_id=user_id)
             member.role = serializer.validated_data['role']
             member.save(update_fields=['role'])
-            return Response(PlaylistMemberSerializer(member).data)
+            return Response(PlaylistMemberSerializer(member, context={'request': request}).data)
 
         leaving = str(request.user.id) == str(user_id).lower()
         if not is_creator and not leaving:
@@ -125,7 +125,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         member.delete()
         return Response({'message': 'You left the playlist.' if leaving else f'{name} removed from the playlist.'})
 
-    def _members_of(self, playlist):
+    def _members_of(self, playlist, request):
         """The members for the list: the owner first, then the editors, then the viewers (the oldest first)."""
         rows = list(playlist.members.select_related('user'))
         for row in rows:
@@ -136,7 +136,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
             rows.append(PlaylistMember(id=None, playlist=playlist, user=playlist.creator, role='OWNER', joined_at=playlist.created_at))
         rank = {'OWNER': 0, 'EDITOR': 1, 'VIEWER': 2}
         rows.sort(key=lambda row: (rank.get(row.role, 3), row.joined_at))
-        return PlaylistMemberSerializer(rows, many=True).data
+        return PlaylistMemberSerializer(rows, many=True, context={'request': request}).data
 
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class AddTrackToPlaylistView(views.APIView):

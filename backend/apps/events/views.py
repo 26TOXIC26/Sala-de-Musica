@@ -70,7 +70,7 @@ class EventRoomViewSet(viewsets.ModelViewSet):
     def invitations(self, request):
         """List private event rooms that the user was invited to."""
         events = EventRoom.objects.filter(invitations__user=request.user).order_by('-created_at')
-        serializer = EventRoomSerializer(events, many=True)
+        serializer = EventRoomSerializer(events, many=True, context={'request': request})
         return Response(serializer.data)
 
 @extend_schema(tags=['Events & Live Voting'])

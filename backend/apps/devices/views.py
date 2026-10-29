@@ -31,7 +31,7 @@ class DeviceListView(generics.GenericAPIView):
 
     @extend_schema(responses=DeviceSerializer(many=True))
     def get(self, request):
-        return Response(DeviceSerializer(self.get_queryset(), many=True).data)
+        return Response(DeviceSerializer(self.get_queryset(), many=True, context={'request': request}).data)
 
     @extend_schema(
         request=RegisterDeviceSerializer,
@@ -41,7 +41,7 @@ class DeviceListView(generics.GenericAPIView):
         body = RegisterDeviceSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         device, created = register_device(request.user, **body.validated_data)
-        return Response(DeviceSerializer(device).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        return Response(DeviceSerializer(device, context={'request': request}).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
 @extend_schema(tags=['Devices'])
@@ -64,9 +64,9 @@ class DeviceDetailView(APIView):
     def get(self, request, device_id):
         device = visible_device_or_404(request.user, device_id)
         if device.owner_id == request.user.id:
-            return Response(DeviceSerializer(device).data)
+            return Response(DeviceSerializer(device, context={'request': request}).data)
         delegation = delegations_of(request.user).select_related('device__owner').get(device=device)
-        return Response(SharedDeviceSerializer(delegation).data)
+        return Response(SharedDeviceSerializer(delegation, context={'request': request}).data)
 
     @extend_schema(responses={204: None})
     def delete(self, request, device_id):
@@ -99,7 +99,7 @@ class DelegateView(APIView):
             raise serializers.ValidationError({'user_id': ['You can give the control only to an accepted friend.']})
         delegation, created = DeviceDelegation.objects.update_or_create(
             device=device, user_id=friend_id, defaults={'scope': body.validated_data['scope']})
-        return Response(DelegationSerializer(delegation).data,
+        return Response(DelegationSerializer(delegation, context={'request': request}).data,
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
