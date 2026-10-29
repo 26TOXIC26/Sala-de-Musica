@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.3)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.4)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -146,7 +146,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | App D6b: page *Email verified* f l-app | `d8e5808` | 5170 |
 | 8.1 | Backend: photo dyal profile (upload) | `d199a8a` | 423 (backend) |
 | 8.2 | App: l-photo, l-data (picker, upload, controller) | `6eaf9f4` | 5191 |
-| 8.3 | App: Edit profile, tbddel s-sora | (had l-commit) | 5227 |
+| 8.3 | App: Edit profile, tbddel s-sora | `63aae4e` | 5227 |
+| 8.4 | App: s-sora dyal header kat-fte7 l-profile | (had l-commit) | 5244 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3745,6 +3746,24 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App 8.4: s-sora dyal header kat-fte7 l-profile
+
+**Chno tlbti**: **"mli nclicki 3la profile image f header ydini nichan profile page dyali wla dyal dak user mol image"**.
+
+**Kifach khddamt**:
+- **S-sora sghira f header** (f Home, Events, Playlists, Profile, f live room w f page dyal devices): klik 3liha kat-fte7 **tab Profile dyalek** (`MyAvatar`: `context.go(AppRoutes.profile)`). Khddama 7ta l-profile mazal kay-t-7mml wla ma-t-7mmlch (tab Profile kayban fih *Try again*). L-screen reader kay-sm3ha *My profile* (button); f browser l-fer2a kat-wlli yed.
+- **Widget wa7ed l kol chi 7ed akhor**: `ProfileLink(userId:, child:)` (f `lib/shared/widgets/profile_link.dart`): l-child dyalo kayweli link. Klik 3liha kat-st3ml `openProfile`: ila l-id **dyalek nta** kat-fte7 **tab Profile**; ila l-id **dyal 7ed akhor** kat-fte7 **page `/profile/<id>`** (b `push`, donc l-fleche dyal dik l-page katrje3 l l-page li ft7at-ha) w hna **kayban *Add friend*** (ila ma-ntoma-ch friends). Bla id: ghir l-child.
+- `linkNameStyle(base)`: l-look dyal smiya li hiya link: **cyan** (b7al l-links lokhra dyal l-app) w tqila chwiya. 8.5 w 8.6 kay-st3mloha.
+- Hadchi howa **l-asas** f hadi: f 8.5 w 8.6 kan-7ettou `ProfileLink` 3la kol smiya w sora dyal 7ed.
+
+**Chno tl9it w sl7t**: (1) `Semantics(container: true)` kan-dir l-klam dyal l-child f node wa7da w l-button f wa7da okhra: l-button b tap bla klam; `MergeSemantics` kay-dir node wa7da (test dyal semantics tl3 lih). (2) Ila kayna sora, l-node kan-weli *image* l l-screen reader: daba s-sora f `ExcludeSemantics` (test b photo). (3) `router.routeInformationProvider.value` ma-kay-werrich-ch page li t-dar 3liha `push` (l-address dyal l-browser ma-kaybddel-ch): l-tests daba kay9raw `routerDelegate.currentConfiguration.last.matchedLocation`.
+
+**Kifach tchecki** (nta): `make up`, dkhl l-app, klik 3la s-sora sghira f header dyal ay tab: kat-fte7 profile dyalek. (Ila bghiti n-chofou 7ed akhor: 8.5 w 8.6.)
+
+**Chno ana tchecki**: **5244 test** (17 jdad: `MyAvatar` 6, `ProfileLink` 11); **16 break b yedd**: 14 t-sdo mn lowel, w 2 ma-bddlo walou (s-ster `onTap` dyal `Semantics`: `GestureDetector` li taht-ha kayddi tap l l-node, donc t-7ayedo mn l-code); l-check f Chrome 7a9i9i m3a 2 users f 8.7.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3889,7 +3908,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `d8e5808` | APP D6 The app shows Email verified before Home |
 | `d199a8a` | BACKEND 8.1 The profile photo: upload, storage and the address in every answer |
 | `6eaf9f4` | APP 8.2 The profile photo, the data: picker, upload and remove |
-| (had l-commit) | APP 8.3 Edit profile: change the photo |
+| `63aae4e` | APP 8.3 Edit profile: change the photo |
+| (had l-commit) | APP 8.4 The picture in the header opens a profile |
 
 ---
 
