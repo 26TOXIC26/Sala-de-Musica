@@ -137,7 +137,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Backend G19: password jdid kaysed ga3 l-logins | `e4aebea` | 5136 |
 | — | Backend G20: limites dyal profil | `041dc40` | 5139 |
 | — | Backend C7: versions tabtin | `89a7d5c` | 5139 |
-| — | Backend C2: player.html t7ayed | «BACKEND C2 Remove the old web player» (chof `git log`) | 5139 |
+| — | Backend C2: player.html t7ayed | `20ef809` | 5139 |
+| — | Backend: l-khulasa dyal check | «Backend check report» (chof `git log`) | 5139 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3520,6 +3521,19 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend: l-khulasa dyal check
+
+**Chno tlbti**: tchecki backend wach kolchi khddam w wajed l **push** b7al projet kamel.
+
+**L-jawab: iyeh, khddam.**
+- **362 test** dyal backend PASS (43 jdad), `manage.py check` n9i, ma kayn ta migration na9sa, ma kayn ta secret f git.
+- **Tsl7o** (b OK dyalek, commit l kol wa7ed): docs dyal API (Swagger), G21, G18, G17, G22, G25, G19, G20, C7, C2.
+- **Tchecka**: 5139 test dyal l-app; ga3 l-checks f Chrome; image tbnat **bla cache** w daz fiha kolchi; w **clone jdid** dyal repo (`git clone`, `make env`, `make up`, `make seed`, b7al README) khdem: Swagger, admin, login, rooms, playlists, Deezer, register b email f Mailhog, w 362 test.
+
+**Mazal 9rar dyalek**: 2.5 (client ID dyal Google), 1 px dyal titres, D4, D5, C3, C8. W **push**: 9olha liya mli tbghi.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3655,7 +3669,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `e4aebea` | BACKEND G19 A new password ends every login |
 | `041dc40` | BACKEND G20 Limits of a profile |
 | `89a7d5c` | BACKEND C7 Exact versions of the packages |
-| (had l-commit) | BACKEND C2 Remove the old web player |
+| `20ef809` | BACKEND C2 Remove the old web player |
+| (had l-commit) | Backend check report |
 
 ---
 

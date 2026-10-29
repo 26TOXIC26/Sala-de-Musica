@@ -55,7 +55,12 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   or a playlist (G1), the sockets check the login (G3), the login and the forms are limited against
   brute force (G6), the logs give a user only their own rows (G4), and **safe defaults** (G7, C6):
   `DEBUG` off unless `.env` says so, no default `SECRET_KEY`, no password in `docker-compose.yml`, a
-  Google token must be made for our own client ID.
+  Google token must be made for our own client ID. The backend check (2026-10-28) fixed the rest: a new
+  password ends every other login and change-password is limited (G19), one friend request between two
+  people (G21), an email is the same whatever its capitals (G18), only friends are put in a playlist or
+  invited to an event (G25), a profile has limits (G20), the music search says when Deezer is down
+  (G22), Register keeps no account when the email cannot be sent (G17), and the backend packages
+  have exact versions (C7).
 - **No secret in git:** every key and password is in `.env` (ignored by git); `.env.example` has none;
   the CI makes its own key at each run. The demo passwords of `make seed` are only for the demo
   accounts.
@@ -63,7 +68,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 **Checks**
 
-- **Tests:** about 5,130 tests for the app (`flutter test`) and about 320 for the backend (`make test`).
+- **Tests:** about 5,140 tests for the app (`flutter test`) and about 360 for the backend (`make test`).
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).
@@ -93,8 +98,6 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
 - **No avatar upload** (G13): only a picture address.
-- Smaller backend issues found on the way and written down (G17–G22, G25 in `plan.md`): for example
-  a second friend request to the same person, or the email compared with its capital letters.
 - **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
   client ID.
 - **C8:** the old password of the local database is in the pushed history (before 6.8) and is still the local one, while
@@ -112,7 +115,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **The first version of the backend** came in the first commit (2026-10-16, by elmahdidiab).
   *(team: how it was written, and with which tools.)*
 - **The design** is the Figma file. *(team: who made it, and how.)*
-- **From 2026-10-19 on, 117 of the 119 commits were made with Claude Code** (an AI coding assistant;
+- **From 2026-10-19 on, 128 of the 130 commits were made with Claude Code** (an AI coding assistant;
   each of these commits says `Co-Authored-By: Claude`). It wrote, from the plan and the Figma file:
   `plan.md` and `mini-phases-darija.md`, **the whole Flutter app** (`mobile/`: the code and its tests),
   the changes of the backend after the first version (the gap fixes, their tests), the CI, the load

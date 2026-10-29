@@ -1533,6 +1533,19 @@ of Alice and Bob.
 title of *Can't reach the server* is 1 to 2 px higher; moved 1 px it matches like in 6.5; the page did not change since 6.5);
 D4, C8, D5 (part 7).
 
+
+**Backend check (2026-10-28 and 29, after the check of all phases).** You asked to check the backend and if it is ready to push
+as a completed project. **It works:** 362 backend tests (43 new), `manage.py check` clean (and `check --deploy` with
+`DEBUG=False`: only the 4 warnings about HTTPS, which a local `http` setup does not use), no missing migration, no secret in
+git. **Fixed** (your OK, one commit each, with tests and hand-made breaks): the API docs say what every call answers (G26),
+G21, G18, G17, G22, G25, G19 (with the app: the phone that changes the password keeps its login), G20 (with the app: 20
+genres at most), C7 (exact versions) and C2 (the old web player removed). **Checked:** 5139 app tests; every real check in
+Chrome on the new build (the subject check `check612` now makes S a friend before inviting, and checks that a stranger cannot
+be invited: 33/33); the image built **without any cache** installs the exact versions and passes every test; and **a fresh
+clone** (`git clone`, `make env`, `make up`, `make seed`, as the README says) answers Swagger, the admin, log in, the rooms,
+the playlists, the real Deezer search, register with the email in Mailhog, and passes the 362 tests. **Still open (your
+decisions):** 2.5 (your Google client ID), the 1 px of the titles, D4, D5, C3, C8.
+
 ---
 
 ## 9. Subject checklist
