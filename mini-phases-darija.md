@@ -141,7 +141,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Backend: l-khulasa dyal check | `d2db3ff` | 5139 |
 | — | Makefile: `up` / `down` global (backend + phone) | `e102f6e` | — |
 | — | Backend G27: l-app kat-tsnna l-link dyal email | `ca25f8b` | 379 |
-| — | App D6: page Verify email kat-tsnna l-link | «APP D6 The Verify email page waits for the link» (chof `git log`) | 5162 |
+| — | App D6: page Verify email kat-tsnna l-link | `c5884f0` | 5162 |
+| — | Makefile: `make up` kay-3awd ila l-emulator t-crashat | «MAKE The phone starts again after a crash» (chof `git log`) | — |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3625,6 +3626,32 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Makefile: `make up` kay-3awd ila l-emulator t-crashat
+
+**Chno tlbti**: dert `make up` w tlaa3 lik: `adb: failed to install ... app-debug.apk:` (mor `:` **walou**), `Error launching application on sdk gphone64 x86 64`, `make: *** [mobile-run] Error 1`.
+
+**Chno lqit**:
+- Mochkil **machi f l-app w machi f Makefile**: l-emulator **nafso mat**. Chft-ha b `coredumpctl list`: `qemu-system-x86_64` t-crashat **joj mrrat** (15:48 w 16:01), signal 11. 3lach adb ma-9al ta sbab: l-telifoun tfa f west l-install.
+- Hadi **nafs l-crash dyal 22 Oct** (chof 2.5). L-4 crashat dyal mode `host` (joj f 22 Oct w joj lyoum) kolhom b **nafs l-stack**: `strlen` ← `TextureResize::TextureResize` ← `ColorBufferGl::create` (l-telifoun kay-sna3 buffer l-écran jdid). Qrit l-code open-source dyal l-emulator: had l-constructor kay-soul l-driver graphique 3la **la liste dyal extensions** (`glGetString(GL_EXTENSIONS)`) w **ma-kaychekich ila l-jawab khawi**. Ila l-driver ma-jawbch, l-emulator kay-mout. Kaytra **3chwa2i**.
+- Jerrebt **nafs l-APK w nafs l-état dyal telifoun**: boot f 10 tawani, install f **1 sanya**, 40 tanya bla crash. F run dyalk l-install khda **23.5 sanya**: l-ordinateur kan **bti2 bzzaf**. Kan **na9es f l-memoire**: l-telifoun wa7do 3.9 GB, Chrome 2.8 GB, w swap 5 GB plein (w Gradle kayzid 2 l 3 GB).
+- Li ma-kaykhdemch: software graphics kat-crashi b signal 4 3la had l-CPU (chof 2.5), w `Vulkan = off` ghalban ma-ghadi ydir walou 7it l-crash f code dyal OpenGL.
+
+**Kifach 9ddt** (l-9alb f fichier jdid `mobile/tool/phone.sh`, w Makefile kaynadih):
+- Ila l-app ma-khdmtch **w l-telifoun ma-b9ach** → kay-9ol *The phone is gone: it crashed* → kaystnna l-telifoun l-9dim yt-sedd (l-système kay-kteb dump dyal 1 GB, ~20 tanya) → kay-lanci l-telifoun **mn zero** (`flutter emulators --launch musicroom_pixel --cold`: bla l-état l-msjjel) → kay-3awd l-app. **3 mrrat f ga3** (`make up PHONE_TRIES=5` bach tbddel).
+- Ila l-telifoun mat **w howa kay-bda**: kay-3awd b nafs tari9a.
+- Ila khddam khayb mn dak chi (khta2 f code, build ma-nja7ch, w l-telifoun **mazal khddam**): **ma-kay-3awdch**, kay-bin l-khta2 b7al ma howa (7it 3awd ghadi y-3awd nafs l-khta2).
+- Ila nta **sdditi l-telifoun b yeddk** wla dkhlti `q`: Flutter kay-khrj b 0 (*Lost connection to device*) → ma-kay-3awdch (ma-ghadich yrj3 y-fta7 l-telifoun li sdditi).
+- `make up PHONE_COLD=1` (wla `make mobile-emulator PHONE_COLD=1`): kay-bda mn zero mn l-lowel.
+- Mor 3 mrrat kolhom crash: kay-9ol bli hada bug dyal l-emulator w khassk t-sedd Chrome w l-programat l-kbar, w t-3awd `make up`.
+
+**Kifach tchecki** (nta): `make up`. Ila l-telifoun t-crashat ghadi tchouf *The phone is gone: it crashed* w *Trying again (2 of 3). This time the phone starts from zero.* w kaykml. Ila bghiti tjrrb b yeddk: mli l-app kat-tlanca, f terminal akhor `kill -9 $(pgrep -f "[q]emu-system")` w chouf kifach kay-3awd.
+
+**Chno ana tchecki**: **52 test** l-script b `adb`, `flutter`, `make`, `pgrep` w `sleep` m9lbin (19 hala: crash f run, crash f boot, 3 crashat mtwaliyin, build error, telifoun ma-kaynch, l-9dim mazal kay-sed, l-9dim ma-kay-sedch, `PHONE_COLD`, `PHONE_TRIES=1`, telifoun msdod b l-yedd, adb mazal kay-chufo *offline*...); **10 kasr b yddi** f l-script kolhom tfshlo test; w **tjriba 7a9i9iya** 3la l-telifoun: `kill -9` f l-run lowel → l-script chaf → bda telifoun mn zero (~15 tanya) → l-run tani install w tlanca l-app (32 tanya f l-koul). `flutter run` ana ma-lancitou.
+
+**Mazal khassek t-tchecki**: `make up` b nafsk. L-bug dyal l-emulator ma-t7ayedch (hadi makhdma dyal Google): ghir `make up` daba kay-9dr ykmmel.
+
+---
+
 ---
 
 ## Git: kifach dernah l-commits
@@ -3766,7 +3793,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `d2db3ff` | Backend check report |
 | `e102f6e` | MAKE Global up and down for the backend and the phone |
 | `ca25f8b` | BACKEND G27 The app waits for the link of the email |
-| (had l-commit) | APP D6 The Verify email page waits for the link |
+| `c5884f0` | APP D6 The Verify email page waits for the link |
+| (had l-commit) | MAKE The phone starts again after a crash |
 
 ---
 

@@ -80,6 +80,9 @@ only when `DEBUG=True`.
 **One command for everything:** `make up` (also plain `make`) starts the backend, opens the virtual
 Android phone and runs the app in it; `make down` closes the phone and stops the backend (the data
 stays). `make clean` also deletes the data. `make re` deletes everything and builds it again (slow).
+The Android emulator has a bug that kills it now and then, at random (more often when the computer is
+short of memory). When it does, `make up` and `make mobile-run-phone` start the phone again, from
+zero, and run the app again (3 tries in all; `PHONE_TRIES=5` changes it, see `plan.md` section 2.5).
 The rules that start with `backend-` touch only the backend (`backend-up`, `backend-down`,
 `backend-seed`, `backend-test`, `backend-logs`...), and the rules that start with `mobile-` touch only
 the app (`mobile-run`, `mobile-run-phone`, `mobile-down`, `mobile-test`...).

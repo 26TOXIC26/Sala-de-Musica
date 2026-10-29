@@ -125,6 +125,15 @@ AVD ?= musicroom_pixel
 # `adb` talks to the virtual phone. The first virtual phone is always called emulator-5554.
 ADB ?= $(shell which adb 2>/dev/null || echo $(HOME)/Android/Sdk/platform-tools/adb)
 PHONE ?= emulator-5554
+# The phone can crash by itself: the Android emulator has a bug in its graphics code that
+# kills it now and then (plan.md, section 2.5). So the phone rules start it again, from zero,
+# and run the app again. Settings:
+#   make up PHONE_TRIES=5     how many tries in all (3)
+#   make up PHONE_COLD=1      start the phone from zero from the first try (no saved state)
+PHONE_TRIES ?= 3
+PHONE_COLD ?=
+# The phone rules do their work in mobile/tool/phone.sh, with the settings above.
+PHONE_SCRIPT = ADB="$(ADB)" FLUTTER="$(FLUTTER)" AVD="$(AVD)" PHONE="$(PHONE)" PHONE_TRIES="$(PHONE_TRIES)" PHONE_COLD="$(PHONE_COLD)" MAKE="$(MAKE)" sh mobile/tool/phone.sh
 # The OAuth client ID of Google (a *web* client, see plan.md 5.1): it turns on the real
 # Google sign-in. Write  GOOGLE_CLIENT_ID=...  in .env (best), or give it here:
 #   make mobile-run GOOGLE_CLIENT_ID=...
@@ -151,29 +160,22 @@ mobile-run: check-flutter
 # and Flutter hides that error, so a second `make mobile-emulator` used to do nothing.
 # In the emulator the computer is `10.0.2.2`, and the app already knows it.
 # If the window closes by itself after a second, see plan.md section 2.5
-# (the graphics setting of the virtual phone).
+# (the graphics setting of the virtual phone). If the phone crashes while it starts, run the
+# command again (PHONE_COLD=1 starts it from zero).
 mobile-emulator: phone-start
 	@echo "To run the app in the phone:  make mobile-run-phone"
 
 # The part of the two phone commands that starts the phone and waits for it.
 phone-start: check-flutter
-	@if "$(ADB)" -s $(PHONE) get-state >/dev/null 2>&1; then \
-		echo "The phone is already running (its window may be behind other windows)."; \
-	else \
-		echo "Starting the phone $(AVD) ..."; \
-		( cd mobile && $(FLUTTER) emulators --launch $(AVD) ) || exit 1; \
-		ready=no; \
-		for i in $$(seq 1 90); do \
-			if [ "$$("$(ADB)" -s $(PHONE) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then ready=yes; break; fi; \
-			sleep 2; \
-		done; \
-		if [ "$$ready" = yes ]; then echo "The phone is ready."; else echo "The phone is still starting: wait for its home screen."; fi; \
-	fi
+	@$(PHONE_SCRIPT) start
 
 # Run the app in the virtual phone. It starts the phone first when it is not running.
 # (The same as   make mobile-run DEVICE=emulator-5554   after   make mobile-emulator.)
-mobile-run-phone: phone-start
-	@$(MAKE) --no-print-directory mobile-run DEVICE=$(PHONE)
+# When the phone crashes (the bug of the emulator), it starts the phone from zero and runs
+# the app again, up to PHONE_TRIES tries in all. When the phone is still on, the failure is
+# not the phone (a mistake in the code, for example), so it is not tried again.
+mobile-run-phone: check-flutter
+	@$(PHONE_SCRIPT) run
 
 # Close the virtual phone, and stop the Gradle daemon that built the app (it keeps about 1 GB
 # of memory). The app that runs in the phone ends by itself when the phone closes. It never
