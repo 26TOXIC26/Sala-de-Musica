@@ -80,6 +80,62 @@ void main() {
     });
   });
 
+  group('addedByParts (mini phase 8.6)', () {
+    test('a recent song: the name and the time, with its space', () {
+      expect(addedByParts(_track(addedAt: '2026-10-27T11:58:00Z'), now: _now), (
+        name: 'Sara',
+        after: ' 2m ago',
+      ));
+      expect(addedByParts(_track(addedAt: '2026-10-27T11:59:40Z'), now: _now), (
+        name: 'Sara',
+        after: ' just now',
+      ));
+    });
+
+    test('an older song, and a song with no time: the name and nothing after '
+        'it', () {
+      expect(addedByParts(_track(addedAt: '2026-10-26T09:00:00Z'), now: _now), (
+        name: 'Sara',
+        after: '',
+      ));
+      expect(addedByParts(_track(), now: _now), (name: 'Sara', after: ''));
+    });
+
+    test('the song of the user has the name You', () {
+      expect(
+        addedByParts(
+          _track(
+            addedBy: 'u-me',
+            name: 'Maya',
+            addedAt: '2026-10-27T11:58:00Z',
+          ),
+          now: _now,
+          myId: 'u-me',
+        ),
+        (name: 'You', after: ' 2m ago'),
+      );
+    });
+
+    test('nobody is known: null', () {
+      expect(addedByParts(_track(name: null), now: _now), isNull);
+    });
+
+    test('Added by and the two parts are the line of addedByText', () {
+      for (final added in [
+        null,
+        '2026-10-27T11:58:00Z',
+        '2026-10-26T09:00:00Z',
+      ]) {
+        final track = _track(addedAt: added);
+        final parts = addedByParts(track, now: _now)!;
+        expect(
+          addedByText(track, now: _now),
+          'Added by ${parts.name}${parts.after}',
+        );
+      }
+    });
+  });
+
   group('addedByText', () {
     test('a recent song has the time: Added by Sara 2m ago', () {
       expect(

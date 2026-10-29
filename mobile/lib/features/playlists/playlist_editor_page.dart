@@ -151,6 +151,7 @@ class PlaylistEditorPage extends ConsumerWidget {
 
     Widget row(int i) {
       final track = tracks[i];
+      final added = addedByParts(track, now: now, myId: myId);
       return Padding(
         // The key lets the list follow a row when it moves.
         key: ValueKey(track.id),
@@ -160,6 +161,10 @@ class PlaylistEditorPage extends ConsumerWidget {
           artist: track.artist,
           lengthText: trackLengthText(track),
           addedText: addedByText(track, now: now, myId: myId),
+          addedName: added?.name,
+          addedAfter: added?.after ?? '',
+          // The songs of the user have no link (*Added by You*).
+          addedById: track.addedById == myId ? null : track.addedById,
           isRecent: isRecentlyAdded(track, now),
           cover: _cover(track),
           showMore: canChange,

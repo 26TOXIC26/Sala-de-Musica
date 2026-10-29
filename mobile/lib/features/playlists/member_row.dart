@@ -5,7 +5,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/playlist.dart';
-import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/name_line.dart';
+import '../../shared/widgets/person_avatar.dart';
 import '../../shared/widgets/status_pill.dart';
 
 /// One person of a playlist on the Members page: the picture, the name, the pill of the
@@ -24,6 +25,7 @@ class MemberRow extends StatelessWidget {
     required this.name,
     required this.role,
     this.avatar,
+    this.userId,
     this.onMore,
     this.menuOpen = false,
     this.onChangeRole,
@@ -37,6 +39,10 @@ class MemberRow extends StatelessWidget {
 
   /// The picture of the person, or `null` for the default one.
   final ImageProvider? avatar;
+
+  /// The id of the person. With it the picture and the name open their profile (mini phase
+  /// 8.6); without it they are only a picture and words.
+  final String? userId;
 
   /// What the three dots do. `null`: the button is not drawn (the user cannot change this
   /// person).
@@ -65,13 +71,17 @@ class MemberRow extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                AppAvatar(size: 44, image: avatar),
+                PersonAvatar(
+                  name: name,
+                  size: 44,
+                  image: avatar,
+                  userId: userId,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: NameLine(
+                    name: name,
+                    userId: userId,
                     style: AppText.body14SemiBold.copyWith(height: 22 / 14),
                   ),
                 ),

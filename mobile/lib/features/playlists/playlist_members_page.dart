@@ -11,6 +11,7 @@ import '../../data/my_profile_controller.dart';
 import '../../data/playlist.dart';
 import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_member.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
@@ -222,15 +223,14 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
   }) {
     final isMe = myId != null && member.userId == myId;
     final canChange = iAmOwner && member.role != PlaylistRole.owner;
-    final avatar = member.avatarUrl == null
-        ? null
-        : NetworkImage(member.avatarUrl!);
+    final avatar = avatarImage(member.avatarUrl);
     final open = _menuOf == member.userId;
     return MemberRow(
       key: ValueKey(member.userId),
       name: isMe ? '${member.name} (You)' : member.name,
       role: member.role,
       avatar: avatar,
+      userId: member.userId,
       menuOpen: open,
       onMore: canChange && !_busy.contains(member.userId)
           ? () => setState(() => _menuOf = open ? null : member.userId)

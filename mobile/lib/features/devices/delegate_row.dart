@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/person_avatar.dart';
+import '../../shared/widgets/profile_link.dart';
 import 'devices_buttons.dart';
 
 /// A friend who controls a device, in its card: the picture (32), the name with
@@ -20,6 +21,7 @@ class DelegateRow extends StatelessWidget {
     required this.scopeText,
     required this.onRevoke,
     this.picture,
+    this.friendId,
   });
 
   /// The name of the friend.
@@ -31,8 +33,39 @@ class DelegateRow extends StatelessWidget {
   /// The picture of the friend. `null` means: a person on a dark disc.
   final ImageProvider? picture;
 
+  /// The id of the friend. With it the picture and the name open their profile (mini phase
+  /// 8.6); without it they are only a picture and words.
+  final String? friendId;
+
   /// What *Revoke* does. `null` makes it pale (while it works, for example).
   final VoidCallback? onRevoke;
+
+  /// The name and *(Delegated)*. With a [friendId] the name is cyan and the line is a link
+  /// to the profile of the friend.
+  Widget _nameLine(TextStyle nameStyle) {
+    final id = friendId;
+    final isLink = id != null && id.isNotEmpty;
+    final line = Text.rich(
+      TextSpan(
+        children: [
+          // Without a link the name and its space are one piece, as they always were.
+          if (isLink) ...[
+            TextSpan(text: name, style: linkNameStyle(nameStyle)),
+            const TextSpan(text: ' '),
+          ] else
+            TextSpan(text: '$name '),
+          TextSpan(
+            text: '(Delegated)',
+            style: nameStyle.copyWith(color: AppColors.textWarning),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: nameStyle,
+    );
+    return isLink ? ProfileLink(userId: id, child: line) : line;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +86,11 @@ class DelegateRow extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: AppShadows.subtle,
               ),
-              child: ExcludeSemantics(
-                child: AppAvatar(size: 32, image: picture),
+              child: PersonAvatar(
+                name: name,
+                size: 32,
+                image: picture,
+                userId: friendId,
               ),
             ),
             const SizedBox(width: 8),
@@ -63,22 +99,7 @@ class DelegateRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$name '),
-                        TextSpan(
-                          text: '(Delegated)',
-                          style: nameStyle.copyWith(
-                            color: AppColors.textWarning,
-                          ),
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: nameStyle,
-                  ),
+                  _nameLine(nameStyle),
                   Text(
                     scopeText,
                     maxLines: 1,

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/name_line.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// One song in the list of the editor: a handle to drag, the cover, the title with its
@@ -28,6 +29,9 @@ class EditorTrackRow extends StatelessWidget {
     required this.artist,
     this.lengthText,
     this.addedText,
+    this.addedName,
+    this.addedAfter = '',
+    this.addedById,
     this.isRecent = false,
     this.cover,
     this.onMore,
@@ -45,6 +49,14 @@ class EditorTrackRow extends StatelessWidget {
   /// The line about who added the song, for example *Added by Sara 2m ago*. `null` draws no
   /// line.
   final String? addedText;
+
+  /// The name in that line, what comes after it (` 2m ago`) and the id of the person: with
+  /// the name and the id the line is *Added by* and the name as a link to their profile
+  /// (mini phase 8.6), and [addedText] is only the words for the tests and the screen reader
+  /// of a row without them. Leave the id out for the user's own songs (*You*).
+  final String? addedName;
+  final String addedAfter;
+  final String? addedById;
 
   /// `true`: the line is green, with a dot (the song was added a short while ago).
   final bool isRecent;
@@ -151,16 +163,28 @@ class EditorTrackRow extends StatelessWidget {
                             const SizedBox(width: 4),
                           ],
                           Flexible(
-                            child: Text(
-                              line,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: isRecent
-                                  ? soft.copyWith(
-                                      color: AppColors.statusSuccess,
-                                    )
-                                  : soft,
-                            ),
+                            child: addedName != null
+                                ? NameLine(
+                                    before: 'Added by ',
+                                    name: addedName!,
+                                    after: addedAfter,
+                                    userId: addedById,
+                                    style: isRecent
+                                        ? soft.copyWith(
+                                            color: AppColors.statusSuccess,
+                                          )
+                                        : soft,
+                                  )
+                                : Text(
+                                    line,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: isRecent
+                                        ? soft.copyWith(
+                                            color: AppColors.statusSuccess,
+                                          )
+                                        : soft,
+                                  ),
                           ),
                         ],
                       ),

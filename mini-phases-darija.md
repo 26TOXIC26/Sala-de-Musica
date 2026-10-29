@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.5)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.6)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -148,7 +148,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 8.2 | App: l-photo, l-data (picker, upload, controller) | `6eaf9f4` | 5191 |
 | 8.3 | App: Edit profile, tbddel s-sora | `63aae4e` | 5227 |
 | 8.4 | App: s-sora dyal header kat-fte7 l-profile | `2f72466` | 5244 |
-| 8.5 | App: host w curator, smiya w sora kat-fte7 l-profile | (had l-commit) | 5278 |
+| 8.5 | App: host w curator, smiya w sora kat-fte7 l-profile | `897c25a` | 5278 |
+| 8.6 | App: members, Added by, devices | (had l-commit) | 5289 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3785,6 +3786,24 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App 8.6: members, *Added by*, devices
+
+**Chno tlbti**: nfs l-9ssa: **kol blasa** kayn fiha smiya dyal 7ed khassha t-kon link.
+
+**Kifach khddamt**: nfs `NameLine` w `PersonAvatar` (8.5) 3la:
+- **Members dyal playlist**: s-sora (44) w smiya; s-ster dyalek (*… (You)*) kat-fte7 tab Profile.
+- **Song**: *Added by …* taht titre f l-editor: smiya cyan w s-ster kamel link; **l-song dyalek kat-gol *Added by You* w machi link**. Zdt `addedByParts` (f `editor_text.dart`) li katbddl s-ster *Added by Sara 2m ago* l 9tae3 (smiya + li mor-ha), w `addedByText` ban mn-ha: ma-kay-khtalfo-ch.
+- **Friends li kay-t7kmo f device dyalek** (s-sora 32 w smiya 9bl *(Delegated)*) w **malek dyal device li sahb-ek chrk-lek** (*Hanna Host · Playing …* f *Shared with me*): `DeviceCard.owner` (hna `line` ghir li mor smiya).
+- Ma-dertch: friends / requests / *Find people* kan-fte7o l-profile mn 2.16, w l-listat fin kat-khtar 7ed (*Invite friends*, *Delegate Control*) kat-b9a tap kay-khtar.
+
+**Chno tl9it w sl7t**: l-helper `styleOf` dyal l-tests kan-9ra `Text.style` w hiya `null` f `Text.rich`: daba kay9ra style dyal s-ster mn root dyal rich text.
+
+**Kifach tchecki** (nta): f playlist dyal sa7bek: l-members → klik 3la s-sora wla smiya; f editor klik 3la *Added by …*; f *Devices* klik 3la smiya dyal friend wla dyal malek.
+
+**Chno ana tchecki**: **5289 test** (11 jdad); **22 break b yedd**: 20 t-sdo mn lowel w 2 la, joj **test gaps** (l-wa9t *2m ago* f s-ster dyal song w smiya cyan f row dyal delegate) zdt lihom test w daba t-sdo; l-check f Chrome 7a9i9i m3a 3 users f 8.7 (37/37).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3931,7 +3950,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `6eaf9f4` | APP 8.2 The profile photo, the data: picker, upload and remove |
 | `63aae4e` | APP 8.3 Edit profile: change the photo |
 | `2f72466` | APP 8.4 The picture in the header opens a profile |
-| (had l-commit) | APP 8.5 Hosts and curators are links to their profile |
+| `897c25a` | APP 8.5 Hosts and curators are links to their profile |
+| (had l-commit) | APP 8.6 Members, songs and devices are links to their profile |
 
 ---
 

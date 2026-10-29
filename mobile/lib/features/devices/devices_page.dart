@@ -13,6 +13,7 @@ import '../../data/device_link.dart';
 import '../../data/devices_controller.dart';
 import '../../data/shared_devices.dart';
 import '../../data/this_device.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/back_top_bar.dart';
 import '../../shared/widgets/list_states.dart';
@@ -233,9 +234,8 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
           DelegateRow(
             name: delegation.friend.name,
             scopeText: delegation.scope.words,
-            picture: delegation.friend.avatarUrl == null
-                ? null
-                : NetworkImage(delegation.friend.avatarUrl!),
+            picture: avatarImage(delegation.friend.avatarUrl),
+            friendId: delegation.friend.id,
             onRevoke:
                 _busy.contains('revoke ${device.id} ${delegation.friend.id}')
                 ? null
@@ -297,7 +297,8 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
     return DeviceCard(
       look: device.isOnline ? DeviceCardLook.shared : DeviceCardLook.standby,
       name: device.name,
-      line: '${device.owner.name} · $state',
+      owner: device.owner,
+      line: state,
       controls: SharedControls(
         scope: device.scope,
         playing: device.nowPlaying?.playing ?? false,

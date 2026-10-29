@@ -37,9 +37,11 @@ ColorFilter? iconColor(WidgetTester tester, String name) {
   return tester.widget<SvgPicture>(iconNamed(name)).colorFilter;
 }
 
-/// The style of the text [text].
+/// The style of the text [text]. A line that has the name of a person as a link (mini phase 8.5)
+/// is a `Text.rich`: its style is the one of its first piece.
 TextStyle styleOf(WidgetTester tester, String text) {
-  return tester.widget<Text>(find.text(text)).style!;
+  final widget = tester.widget<Text>(find.text(text));
+  return widget.style ?? widget.textSpan!.style!;
 }
 
 /// The nearest box that draws a color or a shadow around [of] (a pill, a card...).

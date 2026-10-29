@@ -550,10 +550,14 @@ void main() {
       expect(heading.rescan, isFalse);
       final bob = sharedCard(tester, 'Bob phone');
       expect(bob.look, DeviceCardLook.shared);
-      expect(bob.line, 'Bob Dylan · Playing Midnight City');
+      // The line is the state, and the owner (a link to their profile) comes first.
+      expect(bob.owner!.name, 'Bob Dylan');
+      expect(bob.line, 'Playing Midnight City');
+      expect(find.text('Bob Dylan · Playing Midnight City'), findsOneWidget);
       final dina = sharedCard(tester, 'Dina laptop');
       expect(dina.look, DeviceCardLook.standby);
-      expect(dina.line, 'dina Lopez · Last seen 3d ago');
+      expect(dina.owner!.name, 'dina Lopez');
+      expect(dina.line, 'Last seen 3d ago');
       // The devices of the friends come after the devices of the user, 24 under them.
       final mine = tester.getRect(find.byType(DeviceCard).at(3));
       final sharedHeading = tester.getRect(find.byType(DevicesHeading).last);
@@ -598,10 +602,8 @@ void main() {
           ];
         await _open(tester, backend: backend, height: 2200);
 
-        expect(
-          sharedCard(tester, 'Eve tablet').line,
-          'Bob Dylan · Nothing playing',
-        );
+        expect(sharedCard(tester, 'Eve tablet').line, 'Nothing playing');
+        expect(sharedCard(tester, 'Eve tablet').owner!.name, 'Bob Dylan');
         expect(button('Eve tablet', 'Pause'), findsNothing);
         await tester.tap(button('Eve tablet', 'Play'));
         await tester.pumpAndSettle();
@@ -766,10 +768,8 @@ void main() {
         '{"type": "STATE", "online": true, "now_playing": {"track": null, "playing": false}}',
       );
       await tester.pump();
-      expect(
-        sharedCard(tester, 'Bob phone').line,
-        'Bob Dylan · Nothing playing',
-      );
+      expect(sharedCard(tester, 'Bob phone').line, 'Nothing playing');
+      expect(sharedCard(tester, 'Bob phone').owner!.name, 'Bob Dylan');
       expect(button('Bob phone', 'Play'), findsOneWidget);
 
       bob.receive('{"type": "REVOKED"}');

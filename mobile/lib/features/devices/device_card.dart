@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../data/person.dart';
+import '../../shared/widgets/name_line.dart';
 import 'devices_buttons.dart';
 
 /// The three looks of a [DeviceCard]. Figma (`1:2360`) draws one card of each.
@@ -38,6 +40,7 @@ class DeviceCard extends StatelessWidget {
     required this.look,
     required this.name,
     required this.line,
+    this.owner,
     this.delegates = const [],
     this.footnote,
     this.onDelegate,
@@ -54,6 +57,11 @@ class DeviceCard extends StatelessWidget {
   /// The small line under the pill: what the device plays, who controls it, or when it
   /// was seen.
   final String line;
+
+  /// The friend who owns the device, for a device that is shared with the user. With it the
+  /// line starts with their name, as a link to their profile, and a dot (mini phase 8.6):
+  /// *Hanna Host · Playing Borderline*.
+  final Person? owner;
 
   /// The rows of the friends who control the device.
   final List<Widget> delegates;
@@ -145,7 +153,7 @@ class DeviceCard extends StatelessWidget {
                           ),
                   ),
                   const SizedBox(width: 4),
-                  Expanded(child: _Line(line)),
+                  Expanded(child: _Line(line, owner: owner)),
                 ],
               ),
             ],
@@ -179,7 +187,7 @@ class DeviceCard extends StatelessWidget {
                   const _StatePill(online: false),
                 ],
               ),
-              _Line(line),
+              _Line(line, owner: owner),
             ],
           ),
         ),
@@ -351,20 +359,31 @@ class _StatePill extends StatelessWidget {
 
 /// The small line: Inter Regular 12, a line of 18, tracking 0.12, soft.
 class _Line extends StatelessWidget {
-  const _Line(this.text);
+  const _Line(this.text, {this.owner});
 
   final String text;
+  final Person? owner;
 
   @override
   Widget build(BuildContext context) {
+    final style = AppText.body12.copyWith(
+      letterSpacing: 0.12,
+      color: AppColors.textSoft,
+    );
+    final person = owner;
+    if (person != null) {
+      return NameLine(
+        name: person.name,
+        after: ' · $text',
+        userId: person.id,
+        style: style,
+      );
+    }
     return Text(
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppText.body12.copyWith(
-        letterSpacing: 0.12,
-        color: AppColors.textSoft,
-      ),
+      style: style,
     );
   }
 }
