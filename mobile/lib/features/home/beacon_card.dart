@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/name_line.dart';
 
 /// The card of the Home page that shows one live room: a square with sound bars, a small
 /// green badge (*120M AWAY* or *LIVE NOW*) and the words *Live Beacon*, the name of the
@@ -27,6 +28,8 @@ class BeaconCard extends StatelessWidget {
     required this.badge,
     required this.title,
     this.subtitle,
+    this.hostName,
+    this.hostId,
     this.onJoin,
   });
 
@@ -39,6 +42,14 @@ class BeaconCard extends StatelessWidget {
 
   /// The line under the name (*Playing: Borderline · Tame Impala*). `null`: no line.
   final String? subtitle;
+
+  /// The name of the host. When it is given, the line under the name is *Hosted by* and the
+  /// name, and **replaces** [subtitle]; with the [hostId] the name is a link to the profile
+  /// of the host (mini phase 8.5).
+  final String? hostName;
+
+  /// The id of the host.
+  final String? hostId;
 
   /// What *Join* does.
   final VoidCallback? onJoin;
@@ -93,6 +104,10 @@ class BeaconCard extends StatelessWidget {
     );
   }
 
+  /// Figma: Inter Regular 12, a line of 18, soft.
+  static TextStyle get _lineStyle =>
+      AppText.body12.copyWith(letterSpacing: 0.12, color: AppColors.textSoft);
+
   Widget _words() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -143,15 +158,19 @@ class BeaconCard extends StatelessWidget {
             letterSpacing: 0.14,
           ),
         ),
-        if (subtitle != null)
+        if (hostName != null)
+          NameLine(
+            before: 'Hosted by ',
+            name: hostName!,
+            userId: hostId,
+            style: _lineStyle,
+          )
+        else if (subtitle != null)
           Text(
             subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.body12.copyWith(
-              letterSpacing: 0.12,
-              color: AppColors.textSoft,
-            ),
+            style: _lineStyle,
           ),
       ],
     );

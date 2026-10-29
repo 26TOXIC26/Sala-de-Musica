@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.4)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.5)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -147,7 +147,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 8.1 | Backend: photo dyal profile (upload) | `d199a8a` | 423 (backend) |
 | 8.2 | App: l-photo, l-data (picker, upload, controller) | `6eaf9f4` | 5191 |
 | 8.3 | App: Edit profile, tbddel s-sora | `63aae4e` | 5227 |
-| 8.4 | App: s-sora dyal header kat-fte7 l-profile | (had l-commit) | 5244 |
+| 8.4 | App: s-sora dyal header kat-fte7 l-profile | `2f72466` | 5244 |
+| 8.5 | App: host w curator, smiya w sora kat-fte7 l-profile | (had l-commit) | 5278 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3764,6 +3765,26 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App 8.5: host w curator (smiya w sora kat-fte7 l-profile)
+
+**Chno tlbti**: **"finma tkon mktoba chi smiya dyal chi user like (created by amousaid) dik smiya tkon link l profile dyalo w nsift liha friend invite"**.
+
+**Kifach khddamt**: **l-smiya** dyal l-host wla l-curator daba **cyan** (b7al l-links) w **s-sora** dyal l-host hiya **s-sora l-7a9i9iya** (l-backend kayssift `creator_avatar` mn 8.1). Klik 3la smiya wla 3la s-sora kat-fte7 dak l-7ed:
+- **Home**: l-beacon *Hosted by …* w kol card dyal room (s-sora sghira + *Hosted by …*).
+- **Events**: *Live Near You* (*… hosting*), *Your Invitations* (s-sora b l-enveloppe w *… invited you*), *Popular Tonight* (smiya taht l-titre).
+- **Live room**: *Hosted by* w smiya f l-header.
+- **Library**: *Curated by …* f playlist li t-cherkat m3ak; **editor dyal playlist**: s-ster *Curated by … · 28 tracks* taht l-titre.
+- Ila l-host **nta**: kat-fte7 tab Profile. Ila **7ed akhor**: page dyalo (`/profile/<id>`), w **hna kayban *Add friend*** (hada howa *friend invite* li tlbti) wla *Friends* ila ntoma friends.
+- Kolchi khddam b **joj widgets sghar**: `NameLine` (kelmat + smiya + kelmat, f s-ster wa7ed w katsali b `…` ila twal; **bla id hiya nfs `Text` l-9dima**, donc page li ma-3ndhach l-id ma-katbddel walou) w `PersonAvatar` (s-sora li hiya `ProfileLink` ila kan l-id). L-cards li kan fihom `String` b s-ster (`BeaconCard.subtitle`) 3tawhom `hostName` w `hostId`; b9iyat l-cards ghir zdna `hostId`/`inviterId`/`curatorId` (optionnel).
+- **Chno tbddel f Figma**: smiya **cyan** blasa l-byed/soft: hiya l-3alama bli link (nta tlbtiha); l-7ajm w l-blasa ma-tbddlo-ch. `linkNameStyle` daba kay-khelli t-tqal dyal s-ster ila kan Medium wla ta9il (f l-awal kant smiya dyal *Hanna Host invited you* khfifa mn b9i s-ster: chftha f screenshot).
+- **Ma-dertch**: *Curated by …* taht card dyal taste f Home (l-card hiya button, w s-ster fiha artists).
+
+**Kifach tchecki** (nta): `make up`, sjjl 2 users (wla zid friends), a7d-hom y-dir room w y-3ti s-sora; mn l-user tani: Home → klik 3la *Hosted by …* wla 3la s-sora dyal l-host.
+
+**Chno ana tchecki**: **5278 test** (34 jdad); **37 break b yedd**: 32 t-sdo mn lowel w 5 la, kolhom **test gaps** (id khawi = bla id; card *Live Near You* li host kay-dkhl ghir mli l-position m3roufa; smiya cyan f card dyal Library) zdt lihom test w daba t-sdo; l-check f Chrome 7a9i9i m3a 3 users f 8.7 (37/37).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3909,7 +3930,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `d199a8a` | BACKEND 8.1 The profile photo: upload, storage and the address in every answer |
 | `6eaf9f4` | APP 8.2 The profile photo, the data: picker, upload and remove |
 | `63aae4e` | APP 8.3 Edit profile: change the photo |
-| (had l-commit) | APP 8.4 The picture in the header opens a profile |
+| `2f72466` | APP 8.4 The picture in the header opens a profile |
+| (had l-commit) | APP 8.5 Hosts and curators are links to their profile |
 
 ---
 

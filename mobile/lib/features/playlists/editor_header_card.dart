@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/profile_link.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// The card at the top of the playlist editor: the cover, the title with two round buttons,
@@ -32,6 +33,7 @@ class EditorHeaderCard extends StatelessWidget {
     required this.title,
     required this.isPublic,
     required this.curatorName,
+    this.curatorId,
     required this.tracksText,
     this.durationText,
     this.cover,
@@ -51,6 +53,10 @@ class EditorHeaderCard extends StatelessWidget {
 
   /// The name after *Curated by*.
   final String curatorName;
+
+  /// The id of the curator. With it the line is a link to their profile, and the name is
+  /// cyan (mini phase 8.5); without it the name is white, as Figma has it.
+  final String? curatorId;
 
   /// For example *28 tracks*, and *1 hr 54 min*. Without [durationText] there is no second
   /// number.
@@ -227,6 +233,38 @@ class _Details extends StatelessWidget {
 
   final EditorHeaderCard card;
 
+  /// *Curated by Name · 28 tracks · 1 hr 54 min*. With a [EditorHeaderCard.curatorId] the
+  /// whole line is a link and the name is cyan.
+  Widget _curatedBy(TextStyle soft, String? length) {
+    final id = card.curatorId;
+    final isLink = id != null && id.isNotEmpty;
+    final line = Text.rich(
+      TextSpan(
+        style: soft,
+        children: [
+          const TextSpan(text: 'Curated by '),
+          TextSpan(
+            text: card.curatorName,
+            style: isLink
+                ? linkNameStyle(soft)
+                : AppText.body12Medium.copyWith(
+                    color: AppColors.textPrimary,
+                    letterSpacing: 0.12,
+                  ),
+          ),
+          TextSpan(
+            text:
+                ' · ${card.tracksText}'
+                '${length == null ? '' : ' · $length'}',
+          ),
+        ],
+      ),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    return isLink ? ProfileLink(userId: id, child: line) : line;
+  }
+
   @override
   Widget build(BuildContext context) {
     final soft = AppText.body12.copyWith(
@@ -285,28 +323,7 @@ class _Details extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text.rich(
-                  TextSpan(
-                    style: soft,
-                    children: [
-                      const TextSpan(text: 'Curated by '),
-                      TextSpan(
-                        text: card.curatorName,
-                        style: AppText.body12Medium.copyWith(
-                          color: AppColors.textPrimary,
-                          letterSpacing: 0.12,
-                        ),
-                      ),
-                      TextSpan(
-                        text:
-                            ' · ${card.tracksText}'
-                            '${length == null ? '' : ' · $length'}',
-                      ),
-                    ],
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                _curatedBy(soft, length),
               ],
             ),
           ),

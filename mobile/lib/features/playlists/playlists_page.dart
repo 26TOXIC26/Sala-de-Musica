@@ -330,6 +330,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
         SharedPlaylistCard(
           title: list[i].title,
           curatorName: list[i].creatorName,
+          curatorId: list[i].creatorId,
           // The creator is not a collaborator of their own playlist.
           collaborators: list[i].membersCount > 1
               ? list[i].membersCount - 1

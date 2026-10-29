@@ -69,3 +69,10 @@ class _NoPicture extends StatelessWidget {
     );
   }
 }
+
+/// The picture to give to an [AppAvatar] for the address [url] of a person (`avatar_url`
+/// of the backend): a network picture, or `null` (the person on a dark disc) when there
+/// is no address.
+ImageProvider? avatarImage(String? url) {
+  return url == null || url.isEmpty ? null : NetworkImage(url);
+}

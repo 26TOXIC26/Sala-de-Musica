@@ -365,6 +365,7 @@ class _Room extends StatelessWidget {
               chipLabel: data.statusLabel,
               title: data.title,
               hostName: data.hostName,
+              hostId: data.hostId,
               isPublic: data.isPublic,
               votingLabel: data.votingLabel,
             ),

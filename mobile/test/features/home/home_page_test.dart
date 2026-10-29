@@ -409,7 +409,16 @@ void main() {
         final card = tester.widget<BeaconCard>(find.byType(BeaconCard));
         expect(card.badge, 'Live now');
         expect(card.title, '42 School Rooftop Party');
-        expect(card.subtitle, 'Hosted by Alice Wonder');
+        // The line is *Hosted by* and the host, who is a link to their profile (8.5).
+        expect(card.hostName, 'Alice Wonder');
+        expect(card.hostId, '68b53d36-6477-48ac-b1c1-5bd535e9d10d');
+        expect(
+          find.descendant(
+            of: find.byType(BeaconCard),
+            matching: find.text('Hosted by Alice Wonder'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('LIVE NOW'), findsOneWidget);
 
         await tester.tap(find.text('Join'));

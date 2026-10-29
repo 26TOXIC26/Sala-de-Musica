@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/name_line.dart';
 import 'event_cover_placeholder.dart';
 
 /// The small line at the bottom of a *Popular Tonight* card: an icon, a gray word
@@ -85,6 +86,7 @@ class PopularEventCard extends StatelessWidget {
     this.startsIn,
     required this.title,
     required this.hostName,
+    this.hostId,
     required this.info,
     this.onTap,
   });
@@ -103,6 +105,9 @@ class PopularEventCard extends StatelessWidget {
 
   /// The name of the host.
   final String hostName;
+
+  /// The id of the host. With it the name opens the profile of the host (mini phase 8.5).
+  final String? hostId;
 
   /// The line at the bottom.
   final PopularEventInfo info;
@@ -143,6 +148,7 @@ class PopularEventCard extends StatelessWidget {
                   startsIn: startsIn,
                   title: title,
                   hostName: hostName,
+                  hostId: hostId,
                 ),
               ),
             ],
@@ -184,12 +190,14 @@ class _Texts extends StatelessWidget {
     required this.startsIn,
     required this.title,
     required this.hostName,
+    required this.hostId,
   });
 
   final bool isPublic;
   final String? startsIn;
   final String title;
   final String hostName;
+  final String? hostId;
 
   @override
   Widget build(BuildContext context) {
@@ -227,12 +235,7 @@ class _Texts extends StatelessWidget {
             ),
           ),
         ),
-        Text(
-          hostName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _soft12,
-        ),
+        NameLine(name: hostName, userId: hostId, style: _soft12),
       ],
     );
   }

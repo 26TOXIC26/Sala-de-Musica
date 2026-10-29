@@ -151,6 +151,41 @@ void main() {
     });
   });
 
+  group('the photo of the host (mini phase 8.5)', () {
+    test('is the address of creator_avatar', () {
+      final event = EventRoom.fromAnswer(
+        sampleEvent(creatorAvatar: 'https://example.com/hanna.png'),
+      )!;
+
+      expect(event.creatorAvatarUrl, 'https://example.com/hanna.png');
+    });
+
+    test('is null for none, an empty text or a value of the wrong type', () {
+      for (final value in [null, '', '   ', 7, true, <String>[]]) {
+        final row = {...sampleEvent(), 'creator_avatar': value};
+        expect(
+          EventRoom.fromAnswer(row)!.creatorAvatarUrl,
+          isNull,
+          reason: '$value',
+        );
+      }
+      final without = sampleEvent()..remove('creator_avatar');
+      expect(EventRoom.fromAnswer(without)!.creatorAvatarUrl, isNull);
+    });
+
+    test('has no spaces around it', () {
+      final row = {
+        ...sampleEvent(),
+        'creator_avatar': '  https://x.test/a.png ',
+      };
+
+      expect(
+        EventRoom.fromAnswer(row)!.creatorAvatarUrl,
+        'https://x.test/a.png',
+      );
+    });
+  });
+
   group('location', () {
     test('is the venue when both numbers are there', () {
       final point = EventRoom.fromAnswer(sampleEvent())!.location!;

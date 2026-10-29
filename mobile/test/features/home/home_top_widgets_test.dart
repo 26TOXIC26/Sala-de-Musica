@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
+import 'package:app/data/my_profile.dart';
+import 'package:app/data/my_profile_controller.dart';
 import 'package:app/features/home/beacon_card.dart';
 import 'package:app/features/home/home_greeting.dart';
 import 'package:app/features/home/quick_actions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/events_card_helpers.dart';
@@ -39,6 +43,12 @@ Widget _beacon({
 );
 
 Finder _chip() => find.byType(SyncChip);
+
+/// A profile that never comes (the link only needs to build).
+class _Nobody extends MyProfileController {
+  @override
+  Future<MyProfile> build() => Completer<MyProfile>().future;
+}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -566,6 +576,74 @@ void main() {
         handle.dispose();
       },
     );
+  });
+
+  group('the host of the card (mini phase 8.5)', () {
+    testWidgets(
+      'a host name gives the line Hosted by, in the style of the line '
+      'it replaces, and replaces the subtitle',
+      (tester) async {
+        await tester.pumpWidget(
+          _top(
+            const BeaconCard(
+              badge: 'Live now',
+              title: 'Room',
+              subtitle: 'Not this one',
+              hostName: 'Maya',
+            ),
+          ),
+        );
+
+        expect(find.text('Not this one'), findsNothing);
+        final text = tester.widget<Text>(find.text('Hosted by Maya'));
+        expect(text.style!.color, AppColors.textSoft);
+        expect(text.style!.letterSpacing, 0.12);
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        // Without an id the name is not a link: no cyan, nothing to tap.
+        expect(text.textSpan, isNull);
+      },
+    );
+
+    testWidgets('with an id the name is cyan and the line is a link', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          // A link reads who the user is (it opens the Profile tab for the user).
+          overrides: [myProfileProvider.overrideWith(_Nobody.new)],
+          child: _top(
+            const BeaconCard(
+              badge: 'Live now',
+              title: 'Room',
+              hostName: 'Maya',
+              hostId: 'u-maya',
+            ),
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text('Hosted by Maya'));
+      final spans = (text.textSpan! as TextSpan).children!.cast<TextSpan>();
+      expect(spans.map((span) => span.text), ['Hosted by ', 'Maya']);
+      expect(spans.last.style!.color, AppColors.accentCyan);
+    });
+
+    testWidgets('without a host name the subtitle is as it was', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _top(
+          const BeaconCard(
+            badge: 'Live now',
+            title: 'Room',
+            subtitle: 'Playing: Borderline',
+          ),
+        ),
+      );
+
+      expect(find.text('Playing: Borderline'), findsOneWidget);
+    });
   });
 
   group('the three buttons', () {

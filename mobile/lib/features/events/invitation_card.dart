@@ -4,7 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/name_line.dart';
+import '../../shared/widgets/person_avatar.dart';
 import 'event_button.dart';
 
 /// The card of *Your Invitations*: who invited you, the name of the event in cyan,
@@ -20,6 +21,7 @@ class InvitationCard extends StatelessWidget {
     super.key,
     required this.inviterName,
     this.inviterAvatar,
+    this.inviterId,
     required this.eventTitle,
     required this.when,
     this.onAccept,
@@ -31,6 +33,10 @@ class InvitationCard extends StatelessWidget {
 
   /// The photo of that person. `null` shows the person on a dark disc.
   final ImageProvider? inviterAvatar;
+
+  /// The id of that person. With it the photo and the name open their profile (mini phase
+  /// 8.5); without it they are only a picture and words.
+  final String? inviterId;
 
   /// The name of the event (the card puts it between quotes).
   final String eventTitle;
@@ -61,11 +67,16 @@ class InvitationCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Photo(image: inviterAvatar),
+                _Photo(
+                  image: inviterAvatar,
+                  name: inviterName,
+                  userId: inviterId,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Texts(
                     inviterName: inviterName,
+                    inviterId: inviterId,
                     eventTitle: eventTitle,
                     when: when,
                   ),
@@ -115,9 +126,11 @@ class InvitationCard extends StatelessWidget {
 
 /// The round photo of 40 with the cyan envelope badge of 14 on its corner.
 class _Photo extends StatelessWidget {
-  const _Photo({required this.image});
+  const _Photo({required this.image, required this.name, required this.userId});
 
   final ImageProvider? image;
+  final String name;
+  final String? userId;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +145,12 @@ class _Photo extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: AppShadows.subtle,
             ),
-            child: AppAvatar(size: 40, image: image),
+            child: PersonAvatar(
+              name: name,
+              size: 40,
+              image: image,
+              userId: userId,
+            ),
           ),
           Positioned(
             right: -2,
@@ -170,11 +188,13 @@ class _Photo extends StatelessWidget {
 class _Texts extends StatelessWidget {
   const _Texts({
     required this.inviterName,
+    required this.inviterId,
     required this.eventTitle,
     required this.when,
   });
 
   final String inviterName;
+  final String? inviterId;
   final String eventTitle;
   final String when;
 
@@ -184,10 +204,10 @@ class _Texts extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '$inviterName invited you',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        NameLine(
+          name: inviterName,
+          after: ' invited you',
+          userId: inviterId,
           // Figma: Inter SemiBold 14, a line of 20, tracking 0.14.
           style: AppText.body14SemiBold.copyWith(
             height: 20 / 14,

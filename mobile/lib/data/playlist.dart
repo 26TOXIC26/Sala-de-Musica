@@ -141,6 +141,7 @@ class Playlist {
     this.description = '',
     this.creatorId = '',
     this.creatorName = 'Someone',
+    this.creatorAvatarUrl,
     this.isPublic = true,
     this.requiresLicense = false,
     this.version = 1,
@@ -156,9 +157,10 @@ class Playlist {
   final String title;
   final String description;
 
-  /// The id and the name of the creator.
+  /// The id and the name of the creator, and the address of their photo (`null`: none).
   final String creatorId;
   final String creatorName;
+  final String? creatorAvatarUrl;
 
   /// `true`: anybody can find and open the playlist. `false`: only its members.
   final bool isPublic;
@@ -211,6 +213,7 @@ class Playlist {
       description: description,
       creatorId: creatorId,
       creatorName: creatorName,
+      creatorAvatarUrl: creatorAvatarUrl,
       isPublic: isPublic,
       requiresLicense: requiresLicense,
       version: version ?? this.version,
@@ -234,6 +237,7 @@ class Playlist {
       description: fresh.description,
       creatorId: creatorId,
       creatorName: creatorName,
+      creatorAvatarUrl: creatorAvatarUrl,
       isPublic: fresh.isPublic,
       requiresLicense: fresh.requiresLicense,
       version: version,
@@ -255,6 +259,7 @@ class Playlist {
       description: description,
       creatorId: creatorId,
       creatorName: creatorName,
+      creatorAvatarUrl: creatorAvatarUrl,
       isPublic: isPublic,
       requiresLicense: requiresLicense,
       version: version,
@@ -304,6 +309,7 @@ class Playlist {
       description: _text(body['description']).trim(),
       creatorId: _text(body['creator']).trim(),
       creatorName: creator.isEmpty ? 'Someone' : creator,
+      creatorAvatarUrl: _address(body['creator_avatar']),
       isPublic: body['is_public'] != false,
       requiresLicense: body['requires_license'] == true,
       version: _number(body['version'])?.toInt() ?? 1,

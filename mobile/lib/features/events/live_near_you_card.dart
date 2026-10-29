@@ -4,7 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/name_line.dart';
+import '../../shared/widgets/person_avatar.dart';
 import 'event_button.dart';
 import 'event_cover_placeholder.dart';
 
@@ -28,6 +29,7 @@ class LiveNearYouCard extends StatelessWidget {
     required this.title,
     required this.hostName,
     this.hostAvatar,
+    this.hostId,
     this.nowPlaying,
     this.onJoin,
     this.onPreview,
@@ -49,6 +51,10 @@ class LiveNearYouCard extends StatelessWidget {
 
   /// The photo of the host. `null` shows the person on a dark disc.
   final ImageProvider? hostAvatar;
+
+  /// The id of the host. With it the picture and the name open the profile of the host
+  /// (mini phase 8.5); without it they are only a picture and words.
+  final String? hostId;
 
   /// The track that plays (`Daylight — Harry Styles`). `null` hides the block.
   final String? nowPlaying;
@@ -91,6 +97,7 @@ class LiveNearYouCard extends StatelessWidget {
                       title: title,
                       hostName: hostName,
                       hostAvatar: hostAvatar,
+                      hostId: hostId,
                     ),
                     if (nowPlaying != null) ...[
                       const SizedBox(height: 16),
@@ -210,11 +217,13 @@ class _Heading extends StatelessWidget {
     required this.title,
     required this.hostName,
     required this.hostAvatar,
+    required this.hostId,
   });
 
   final String title;
   final String hostName;
   final ImageProvider? hostAvatar;
+  final String? hostId;
 
   @override
   Widget build(BuildContext context) {
@@ -239,14 +248,19 @@ class _Heading extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: AppShadows.subtle,
               ),
-              child: AppAvatar(size: 24, image: hostAvatar),
+              child: PersonAvatar(
+                name: hostName,
+                size: 24,
+                image: hostAvatar,
+                userId: hostId,
+              ),
             ),
             const SizedBox(width: 8),
             Flexible(
-              child: Text(
-                '$hostName hosting',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: NameLine(
+                name: hostName,
+                after: ' hosting',
+                userId: hostId,
                 style: AppText.body12.copyWith(
                   color: AppColors.textSoft,
                   letterSpacing: 0.12,

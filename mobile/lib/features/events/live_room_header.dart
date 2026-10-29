@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/name_line.dart';
 
 /// The top of the live room page, under the bar: a chip (*LIVE ROOM*), the name of the
 /// room, who hosts it, and a line about the voting.
@@ -21,6 +22,7 @@ class LiveRoomHeader extends StatelessWidget {
     this.chipLabel = 'LIVE ROOM',
     required this.title,
     required this.hostName,
+    this.hostId,
     required this.isPublic,
     this.votingLabel,
   });
@@ -33,6 +35,9 @@ class LiveRoomHeader extends StatelessWidget {
 
   /// The name of the host.
   final String hostName;
+
+  /// The id of the host. With it the name is a link to their profile (mini phase 8.5).
+  final String? hostId;
 
   /// *Public Room* or *Private Room*.
   final bool isPublic;
@@ -62,7 +67,7 @@ class LiveRoomHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        _Meta(hostName: hostName, isPublic: isPublic),
+        _Meta(hostName: hostName, hostId: hostId, isPublic: isPublic),
         if (voting != null) ...[
           const SizedBox(height: 3.75),
           _Voting(label: voting),
@@ -120,9 +125,14 @@ class _Chip extends StatelessWidget {
 
 /// *Hosted by Name • Public Room*.
 class _Meta extends StatelessWidget {
-  const _Meta({required this.hostName, required this.isPublic});
+  const _Meta({
+    required this.hostName,
+    required this.hostId,
+    required this.isPublic,
+  });
 
   final String hostName;
+  final String? hostId;
   final bool isPublic;
 
   @override
@@ -136,10 +146,9 @@ class _Meta extends StatelessWidget {
         Text('Hosted by', style: soft),
         const SizedBox(width: 4),
         Flexible(
-          child: Text(
-            hostName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: NameLine(
+            name: hostName,
+            userId: hostId,
             // Inter Medium 12, a line of 16, tracking 0.24.
             style: AppText.body12Medium.copyWith(
               height: 16 / 12,

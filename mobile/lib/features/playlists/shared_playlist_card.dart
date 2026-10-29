@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/profile_link.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// A playlist of the section *Shared With You*: a wide card with a small picture on the left
@@ -25,6 +26,7 @@ class SharedPlaylistCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.curatorName,
+    this.curatorId,
     this.collaborators,
     this.everyoneCanEdit = false,
     required this.metricsText,
@@ -37,6 +39,10 @@ class SharedPlaylistCard extends StatelessWidget {
 
   /// The name after *Curated by*.
   final String curatorName;
+
+  /// The id of the curator. With it the line is a link to their profile, and the name is
+  /// cyan (mini phase 8.5); without it the name is white, as Figma has it.
+  final String? curatorId;
 
   /// The number after the name (*3 collaborators*). `null` hides it.
   final int? collaborators;
@@ -54,6 +60,35 @@ class SharedPlaylistCard extends StatelessWidget {
   /// yet.
   final VoidCallback? onTap;
   final VoidCallback? onMenu;
+
+  /// *Curated by Name · 3 collaborators*. With a [curatorId] the whole line is a link and
+  /// the name is cyan.
+  Widget _curatedBy(TextStyle soft, int? count) {
+    final id = curatorId;
+    final isLink = id != null && id.isNotEmpty;
+    final line = Text.rich(
+      TextSpan(
+        style: soft,
+        children: [
+          const TextSpan(text: 'Curated by '),
+          TextSpan(
+            text: curatorName,
+            style: isLink
+                ? linkNameStyle(soft)
+                : AppText.body12Medium.copyWith(
+                    color: AppColors.textPrimary,
+                    letterSpacing: 0.12,
+                  ),
+          ),
+          if (count != null)
+            TextSpan(text: ' · $count collaborator${count == 1 ? '' : 's'}'),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    return isLink ? ProfileLink(userId: id, child: line) : line;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,28 +129,7 @@ class SharedPlaylistCard extends StatelessWidget {
                         _MenuButton(title: title, onPressed: onMenu),
                       ],
                     ),
-                    Text.rich(
-                      TextSpan(
-                        style: soft,
-                        children: [
-                          const TextSpan(text: 'Curated by '),
-                          TextSpan(
-                            text: curatorName,
-                            style: AppText.body12Medium.copyWith(
-                              color: AppColors.textPrimary,
-                              letterSpacing: 0.12,
-                            ),
-                          ),
-                          if (count != null)
-                            TextSpan(
-                              text:
-                                  ' · $count collaborator${count == 1 ? '' : 's'}',
-                            ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    _curatedBy(soft, count),
                     if (everyoneCanEdit)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),

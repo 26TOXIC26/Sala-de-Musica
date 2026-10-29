@@ -13,6 +13,7 @@ import '../../data/my_profile_controller.dart';
 import '../../data/player_controller.dart';
 import '../../data/playlist.dart';
 import '../../data/playlists_controller.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/list_states.dart';
@@ -131,7 +132,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                           BeaconCard(
                             badge: 'Live now',
                             title: beacon.title,
-                            subtitle: 'Hosted by ${beacon.creatorName}',
+                            hostName: beacon.creatorName,
+                            hostId: beacon.creatorId,
                             onJoin: () => _openRoom(beacon),
                           ),
                         ],
@@ -259,6 +261,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               ? '${queue.top.title} · ${queue.top.artist}'
               : null,
           hostName: rooms[i].creatorName,
+          hostId: rooms[i].creatorId,
+          hostAvatar: avatarImage(rooms[i].creatorAvatarUrl),
           onTuneIn: () => _openRoom(rooms[i]),
         ),
       ],

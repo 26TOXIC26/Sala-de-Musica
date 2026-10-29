@@ -106,4 +106,21 @@ void main() {
     // No person on top of a picture.
     expect(find.byType(SvgPicture), findsNothing);
   });
+
+  group('avatarImage', () {
+    test('is a network picture for an address', () {
+      final image = avatarImage('https://example.com/me.png');
+
+      expect(image, isA<NetworkImage>());
+      expect((image! as NetworkImage).url, 'https://example.com/me.png');
+    });
+
+    test(
+      'is null for no address or an empty one (the person on a dark disc)',
+      () {
+        expect(avatarImage(null), isNull);
+        expect(avatarImage(''), isNull);
+      },
+    );
+  });
 }

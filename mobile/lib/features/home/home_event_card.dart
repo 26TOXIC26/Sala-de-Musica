@@ -4,7 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/name_line.dart';
+import '../../shared/widgets/person_avatar.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// One card of *Curated Active Events* on the Home page: a room that is live or that starts
@@ -37,6 +38,7 @@ class HomeEventCard extends StatelessWidget {
     this.nowPlaying,
     required this.hostName,
     this.hostAvatar,
+    this.hostId,
     this.onTuneIn,
   });
 
@@ -59,6 +61,10 @@ class HomeEventCard extends StatelessWidget {
 
   final String hostName;
   final ImageProvider? hostAvatar;
+
+  /// The id of the host. With it the picture and the name open the profile of the host
+  /// (mini phase 8.5); without it they are only a picture and words.
+  final String? hostId;
 
   /// What *Tune In* does.
   final VoidCallback? onTuneIn;
@@ -92,13 +98,18 @@ class HomeEventCard extends StatelessWidget {
             const SizedBox(height: 8 + 4),
             Row(
               children: [
-                AppAvatar(size: 16, image: hostAvatar),
+                PersonAvatar(
+                  name: hostName,
+                  size: 16,
+                  image: hostAvatar,
+                  userId: hostId,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    'Hosted by $hostName',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: NameLine(
+                    before: 'Hosted by ',
+                    name: hostName,
+                    userId: hostId,
                     style: AppText.body12.copyWith(
                       letterSpacing: 0.12,
                       color: AppColors.textSoft,

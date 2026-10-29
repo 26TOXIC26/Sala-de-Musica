@@ -14,6 +14,7 @@ class EventRoom {
     this.description = '',
     required this.creatorId,
     required this.creatorName,
+    this.creatorAvatarUrl,
     required this.isPublic,
     this.requiresInviteLicense = false,
     this.requiresGeoTimeLicense = false,
@@ -30,9 +31,10 @@ class EventRoom {
   final String title;
   final String description;
 
-  /// The id and the name of the host.
+  /// The id and the name of the host, and the address of their photo (`null`: none).
   final String creatorId;
   final String creatorName;
+  final String? creatorAvatarUrl;
 
   /// `true`: anybody can find the event. `false`: only the host and the people who
   /// are invited can see it.
@@ -110,6 +112,7 @@ class EventRoom {
       description: _text(body['description']).trim(),
       creatorId: _text(body['creator']).trim(),
       creatorName: host.isEmpty ? 'Someone' : host,
+      creatorAvatarUrl: _address(body['creator_avatar']),
       isPublic: body['is_public'] != false,
       requiresInviteLicense: body['requires_invite_license'] == true,
       requiresGeoTimeLicense: body['requires_geo_time_license'] == true,
@@ -125,6 +128,12 @@ class EventRoom {
 }
 
 String _text(Object? value) => value is String ? value : '';
+
+/// A web address, or `null` when it is missing or empty.
+String? _address(Object? value) {
+  final text = _text(value).trim();
+  return text.isEmpty ? null : text;
+}
 
 double? _number(Object? value) => value is num ? value.toDouble() : null;
 

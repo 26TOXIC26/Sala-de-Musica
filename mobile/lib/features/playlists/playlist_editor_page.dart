@@ -180,6 +180,7 @@ class PlaylistEditorPage extends ConsumerWidget {
               title: playlist.title,
               isPublic: playlist.isPublic,
               curatorName: playlist.creatorName,
+              curatorId: playlist.creatorId,
               tracksText: tracksCountText(playlist.tracksCount),
               durationText: playlist.totalSeconds > 0
                   ? longDurationText(playlist.totalSeconds)

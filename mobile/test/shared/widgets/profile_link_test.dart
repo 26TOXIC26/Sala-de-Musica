@@ -199,21 +199,41 @@ void main() {
   });
 
   group('linkNameStyle', () {
+    const base = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+      color: Colors.white,
+      letterSpacing: 0.12,
+    );
+
     test('is the cyan of the links, a little bolder, with the size of the '
         'line around it', () {
-      const base = TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: Colors.white,
-        letterSpacing: 0.12,
-      );
-
       final style = linkNameStyle(base);
 
       expect(style.color, AppColors.accentCyan);
       expect(style.fontWeight, FontWeight.w500);
       expect(style.fontSize, 12);
       expect(style.letterSpacing, 0.12);
+    });
+
+    test('a line with no weight gets Medium', () {
+      expect(
+        linkNameStyle(const TextStyle(fontSize: 12)).fontWeight,
+        FontWeight.w500,
+      );
+    });
+
+    test('a line that is Medium or heavier keeps its weight', () {
+      for (final weight in [
+        FontWeight.w500,
+        FontWeight.w600,
+        FontWeight.w700,
+      ]) {
+        expect(
+          linkNameStyle(base.copyWith(fontWeight: weight)).fontWeight,
+          weight,
+        );
+      }
     });
   });
 }

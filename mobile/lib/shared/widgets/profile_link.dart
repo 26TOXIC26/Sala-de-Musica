@@ -85,7 +85,8 @@ class ProfileLink extends ConsumerWidget {
 }
 
 /// The look of the name of a person who is a link: the same words in the cyan of the other
-/// links of the app, a little bolder. [base] is the style of the line around it.
+/// links of the app, and a little bolder when the line is light (Regular becomes Medium; a line
+/// that is Medium or heavier keeps its weight). [base] is the style of the line around it.
 ///
 /// ```dart
 /// Text.rich(TextSpan(text: 'Hosted by ', children: [
@@ -93,8 +94,11 @@ class ProfileLink extends ConsumerWidget {
 /// ]))
 /// ```
 TextStyle linkNameStyle(TextStyle base) {
+  final weight = base.fontWeight;
   return base.copyWith(
     color: AppColors.accentCyan,
-    fontWeight: FontWeight.w500,
+    fontWeight: weight != null && weight.value >= FontWeight.w500.value
+        ? weight
+        : FontWeight.w500,
   );
 }

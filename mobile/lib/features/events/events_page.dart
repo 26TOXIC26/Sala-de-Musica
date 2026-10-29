@@ -12,6 +12,7 @@ import '../../core/location/distance.dart';
 import '../../core/location/location_service.dart';
 import '../../data/event_room.dart';
 import '../../data/events_controller.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -231,6 +232,8 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           distance: distanceText(sections.liveDistance!),
           title: live.title,
           hostName: live.creatorName,
+          hostId: live.creatorId,
+          hostAvatar: avatarImage(live.creatorAvatarUrl),
           onJoin: () => _openRoom(live),
         ),
       ],
@@ -266,6 +269,8 @@ class _EventsPageState extends ConsumerState<EventsPage> {
   Widget _invitation(EventRoom event, DateTime now) {
     return InvitationCard(
       inviterName: event.creatorName,
+      inviterId: event.creatorId,
+      inviterAvatar: avatarImage(event.creatorAvatarUrl),
       eventTitle: event.title,
       when: invitationTimeText(
         start: event.windowStart,
@@ -288,6 +293,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       ),
       title: event.title,
       hostName: event.creatorName,
+      hostId: event.creatorId,
       info: PopularEventInfo.queue(event.tracksCount),
       onTap: () => _openRoom(event),
     );

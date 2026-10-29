@@ -183,6 +183,47 @@ void main() {
     });
   });
 
+  group('the photo of the creator (mini phase 8.5)', () {
+    test('is the address of creator_avatar', () {
+      final playlist = Playlist.fromAnswer(
+        samplePlaylist(creatorAvatar: 'https://example.com/bob.png'),
+      )!;
+
+      expect(playlist.creatorAvatarUrl, 'https://example.com/bob.png');
+    });
+
+    test('is null for none, an empty text or a value of the wrong type', () {
+      for (final value in [null, '', '  ', 3, false, <String>[]]) {
+        final row = {...samplePlaylist(), 'creator_avatar': value};
+        expect(
+          Playlist.fromAnswer(row)!.creatorAvatarUrl,
+          isNull,
+          reason: '$value',
+        );
+      }
+    });
+
+    test('stays when the playlist gets new songs, new settings or a new count '
+        'of people', () {
+      final playlist = Playlist.fromAnswer(
+        samplePlaylist(creatorAvatar: 'https://example.com/bob.png'),
+      )!;
+
+      expect(
+        playlist.withTracks(const [], count: 0).creatorAvatarUrl,
+        'https://example.com/bob.png',
+      );
+      expect(
+        playlist.withSettingsOf(playlist).creatorAvatarUrl,
+        'https://example.com/bob.png',
+      );
+      expect(
+        playlist.withMembersCount(5).creatorAvatarUrl,
+        'https://example.com/bob.png',
+      );
+    });
+  });
+
   group('a playlist made by hand', () {
     test('has plain values for everything that is not given', () {
       const playlist = Playlist(id: 'p', title: 'T');

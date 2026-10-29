@@ -36,6 +36,7 @@ class LiveRoomData {
   const LiveRoomData({
     required this.title,
     required this.hostName,
+    this.hostId,
     required this.isPublic,
     this.statusLabel = 'LIVE ROOM',
     this.votingLabel,
@@ -45,6 +46,9 @@ class LiveRoomData {
 
   final String title;
   final String hostName;
+
+  /// The id of the host (the name in the header opens their profile), or `null`.
+  final String? hostId;
   final bool isPublic;
 
   /// The word in the chip above the title (`LIVE ROOM`).
@@ -89,6 +93,7 @@ class LiveRoomData {
     return LiveRoomData(
       title: event.title,
       hostName: event.creatorName,
+      hostId: event.creatorId,
       isPublic: event.isPublic,
       statusLabel: ended
           ? 'ENDED'
