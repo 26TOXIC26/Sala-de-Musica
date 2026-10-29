@@ -156,6 +156,27 @@ void main() {
       },
     );
 
+    test('a form (the profile photo) is repeated too, with a copy: its stream '
+        'can be read only once', () async {
+      backend.validAccess = 'access-0';
+      final session = _MemorySession(_first);
+      final dio = _clientFor(backend, session);
+
+      final response = await dio.put<Map<String, dynamic>>(
+        'things/',
+        data: FormData.fromMap({
+          'avatar': MultipartFile.fromBytes([1, 2, 3], filename: 'me.jpg'),
+        }),
+      );
+
+      expect(response.statusCode, 200);
+      expect(backend.log, [
+        'PUT things/ Bearer access-1',
+        'POST auth/refresh/ -',
+        'PUT things/ Bearer access-2',
+      ]);
+    });
+
     test('5 calls that fail together make only 1 refresh', () async {
       backend.validAccess = 'access-0';
       final session = _MemorySession(_first);

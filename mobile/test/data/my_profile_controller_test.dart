@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/api_exception.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/core/photos/photo_picker.dart';
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/my_profile.dart';
@@ -373,6 +375,150 @@ void main() {
 
       // The test fails by itself if an error came out of nowhere. The profile of
       // the user who left is not shown to anybody.
+      expect(app.profile.value?.displayName, isNot('Late answer'));
+    });
+  });
+
+  group('the photo (mini phase 8.2)', () {
+    PickedPhoto photo(String name) =>
+        PickedPhoto(bytes: Uint8List.fromList([1, 2, 3]), fileName: name);
+
+    Future<_App> loadedApp({FakeAuthBackend? backend}) async {
+      final app = await _start(backend: backend);
+      app.container.listen(myProfileProvider, (_, _) {});
+      await app.loaded();
+      expect(app.profile.hasValue, isTrue);
+      return app;
+    }
+
+    test('a new photo is sent, and the profile of the backend is kept with '
+        'its new address (no second GET)', () async {
+      final app = await loadedApp();
+      expect(app.profile.value?.avatarUrl, isNull);
+
+      await app.container
+          .read(myProfileProvider.notifier)
+          .setPhoto(photo('me.jpg'));
+
+      expect(app.backend.photoCalls, ['me.jpg 3']);
+      expect(
+        app.profile.value?.avatarUrl,
+        'http://localhost:8000/media/avatars/photo-1.jpg',
+      );
+      // The rest of the profile is the one of the backend.
+      expect(app.profile.value?.displayName, 'Maya Lin');
+      expect(app.backend.log.last, 'PUT users/me/avatar/ Bearer access-1');
+      expect(app.backend.profileCalls, 1);
+    });
+
+    test('a second photo has another address (the phones keep a picture by '
+        'its address)', () async {
+      final app = await loadedApp();
+      final notifier = app.container.read(myProfileProvider.notifier);
+
+      await notifier.setPhoto(photo('one.jpg'));
+      final first = app.profile.value?.avatarUrl;
+      await notifier.setPhoto(photo('two.jpg'));
+
+      expect(app.profile.value?.avatarUrl, isNot(first));
+    });
+
+    test('removing the photo keeps the profile with no address', () async {
+      final app = await loadedApp();
+      final notifier = app.container.read(myProfileProvider.notifier);
+      await notifier.setPhoto(photo('me.jpg'));
+      expect(app.profile.value?.avatarUrl, isNotNull);
+
+      await notifier.removePhoto();
+
+      expect(app.profile.value?.avatarUrl, isNull);
+      expect(app.backend.photoCalls.last, 'removed');
+      expect(app.backend.log.last, 'DELETE users/me/avatar/ Bearer access-1');
+      expect(app.profile.value?.displayName, 'Maya Lin');
+    });
+
+    test('a file that is not a picture is thrown with the sentence of the '
+        'backend, and the profile does not change', () async {
+      final app = await loadedApp();
+      final before = app.profile.value;
+
+      await expectLater(
+        app.container
+            .read(myProfileProvider.notifier)
+            .setPhoto(photo('notes.txt')),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.invalid)
+              .having(
+                (e) => e.fieldErrors['avatar'],
+                'sentence',
+                'This file is not a picture. Use a JPEG, PNG, WebP or GIF.',
+              ),
+        ),
+      );
+
+      expect(app.profile.value, before);
+      expect(app.profile.hasError, isFalse);
+    });
+
+    test(
+      'the server is down: the problem is thrown and the profile stays',
+      () async {
+        final backend = FakeAuthBackend();
+        final app = await loadedApp(backend: backend);
+        final before = app.profile.value;
+        backend.photoAnswer = (options) async {
+          throw DioException.connectionError(
+            requestOptions: options,
+            reason: 'The server is off (a fake, for the test).',
+          );
+        };
+
+        await expectLater(
+          app.container
+              .read(myProfileProvider.notifier)
+              .setPhoto(photo('me.jpg')),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.kind,
+              'kind',
+              ApiErrorKind.noNetwork,
+            ),
+          ),
+        );
+        await expectLater(
+          app.container.read(myProfileProvider.notifier).removePhoto(),
+          throwsA(isA<ApiException>()),
+        );
+
+        expect(app.profile.value, before);
+      },
+    );
+
+    test('a user who logs out while the photo goes does not break anything, '
+        'and the old answer is lost', () async {
+      final answer = Completer<void>();
+      final backend = FakeAuthBackend();
+      final app = await loadedApp(backend: backend);
+      backend.photoAnswer = (options) async {
+        await answer.future;
+        return jsonAnswer(
+          '{"id": "u1", "email": "maya@studio.cc", '
+          '"display_name": "Late answer"}',
+          200,
+        );
+      };
+
+      final sending = app.container
+          .read(myProfileProvider.notifier)
+          .setPhoto(photo('me.jpg'));
+      await pumpEventQueue();
+      await app.container.read(authControllerProvider.notifier).signOut();
+      await pumpEventQueue();
+      answer.complete();
+      await sending;
+      await pumpEventQueue();
+
       expect(app.profile.value?.displayName, isNot('Late answer'));
     });
   });

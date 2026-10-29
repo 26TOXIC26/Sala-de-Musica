@@ -144,7 +144,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | App D6: page Verify email kat-tsnna l-link | `c5884f0` | 5162 |
 | — | Makefile: `make up` kay-3awd ila l-emulator t-crashat | `6540396` | — |
 | — | App D6b: page *Email verified* f l-app | `d8e5808` | 5170 |
-| 8.1 | Backend: photo dyal profile (upload) | (had l-commit) | 421 (backend) |
+| 8.1 | Backend: photo dyal profile (upload) | `d199a8a` | 423 (backend) |
+| 8.2 | App: l-photo, l-data (picker, upload, controller) | (had l-commit) | 5191 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3702,6 +3703,24 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App 8.2: l-photo, l-data (bla page jdida)
+
+**Chno tlbti**: l-app khassha t9dr **tkhtar sora** mn l-galerie wla l-camera w tsifetha l-backend (li dert f 8.1). Hadi **l-data ghir** (bla page): l-page jaya f 8.3.
+
+**Kifach khddamt** (f `mobile/`):
+- Package jdid: **`image_picker`** (rasmi dyal Flutter: Android, iOS w web; f Chrome kayft7 l-file chooser). F l-tests zdt `image_picker_platform_interface` bach ndir galerie mzyyfa.
+- `lib/core/photos/photo_picker.dart`: `PhotoSource` (`gallery` wla `camera`), `PickedPhoto` (l-bytes w ism l-fichier, f l-memoire: f Chrome ma-kayn-ch fichier), `PhotoPicker` (l-interface li t-khdem biha l-page w t-zyyf f test) w `DevicePhotoPicker` (l-7a9i9i). Kayt-lb sora **1024 pixel b 85%** 3la l-akthar (telifoun kay3ti sora dyal 4000 pixel w 3 MB: ay9al kaytsift, w l-backend dyalo kaydir carré dyal 512). Ila l-user gal *la* l-camera (`PlatformException`), kat-tl3 jomla: *The camera could not be opened.*
+- `ProfileRepository.uploadAvatar(photo)` (`PUT users/me/avatar/`, formulaire b l-champ `avatar`; ila telifoun ma-3tach ism l-fichier, kan-3tiw `photo.jpg`) w `removeAvatar()` (`DELETE`). L-jawab dyalhom howa l-profile kamel. Fichier machi sora → `invalid` w jomla dyal l-backend f `fieldErrors['avatar']`.
+- `MyProfileController.setPhoto(photo)` w `removePhoto()`: kay-7ssbo l-profile li rje3 mn l-backend, donc s-sora f header w f tab Profile kat-tbddel f nafs l-wa9t (bla `GET` tani). `save` w had joj dyal methods katsta3mlo method wa7da private (`_keep`), donc l-9a3ida *"user li khrj mli l-call mazal msh, ma-ya5odch jawab 9dim"* mktouba mra wa7da.
+
+**Chno tl9it w sl7t**: mli l-access token (3mro 60 d9i9a) kayweli 9dim, l-interceptor kay3awd l-call bi token jdid, walakin **l-formulaire (l-photo) kayt9ra ghir mra wa7da**: l-call l-ola kat-khddm-ha, donc mli kan-3awdo l-call kayl3 l-error *The FormData has already been finalized* w l-photo ma-katt-sift-ch. Daba l-interceptor kaysift **copie** (`FormData.clone()`); fih test (formulaire + 401).
+
+**Kifach tchecki**: mazal (bla page). Tests: `flutter test test/core/photos test/data/profile_repository_test.dart test/data/my_profile_controller_test.dart test/core/api/auth_interceptor_test.dart`.
+
+**Chno ana tchecki**: tests jdad: picker 6, repository 7, controller 6, interceptor 1; l-fake backend dyal tests t3llem `PUT`/`DELETE users/me/avatar/` (kaychouf ghir **ism** l-fichier: `.jpg`, `.png`, `.webp`, `.gif`; l-7a9i9i kaychouf l-west). **17 break b yedd**, kolhom t-sdo (wa7ed menhom, *galerie msdouda machi null*, kaykhli l-code ma-ytcompilich: hadchi howa checking dyal type system).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3844,7 +3863,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `c5884f0` | APP D6 The Verify email page waits for the link |
 | `6540396` | MAKE The phone starts again after a crash |
 | `d8e5808` | APP D6 The app shows Email verified before Home |
-| (had l-commit) | BACKEND 8.1 The profile photo: upload, storage and the address in every answer |
+| `d199a8a` | BACKEND 8.1 The profile photo: upload, storage and the address in every answer |
+| (had l-commit) | APP 8.2 The profile photo, the data: picker, upload and remove |
 
 ---
 

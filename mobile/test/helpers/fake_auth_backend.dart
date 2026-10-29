@@ -802,6 +802,14 @@ class FakeAuthBackend {
   /// Changes how `PATCH users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? patchAnswer;
 
+  /// The photos that `PUT users/me/avatar/` received (mini phase 8.2): the name of each
+  /// file and its length, in order (`'me.jpg 3'`). `DELETE users/me/avatar/` adds `'removed'`.
+  final List<String> photoCalls = [];
+
+  /// Changes how `PUT` and `DELETE users/me/avatar/` answer (to make it slow or to make it
+  /// fail).
+  Future<ResponseBody> Function(RequestOptions options)? photoAnswer;
+
   /// The devices of the user, as `GET devices/` answers them (mini phase 7.4). `POST
   /// devices/` adds this device or changes it, and the calls of a device change it: a
   /// small backend in memory.
@@ -2040,6 +2048,45 @@ class FakeAuthBackend {
             ? (value! as String).trim()
             : value;
       }
+      return jsonAnswer(jsonEncode(profile), 200);
+    }
+
+    // The profile photo (mini phase 8.1): `PUT` takes a form with the file in the field
+    // `avatar`, `DELETE` removes the photo. Both need a good access token and answer the whole
+    // profile. The real backend looks inside the file; this fake can only look at its name: a
+    // file that does not end like a picture (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`) is a 400
+    // with the sentence of the real backend. The address of a new photo is new each time (the
+    // real backend gives a random name).
+    if (options.path == 'users/me/avatar/' &&
+        (options.method == 'PUT' || options.method == 'DELETE')) {
+      if (photoAnswer != null) return photoAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      if (options.method == 'DELETE') {
+        photoCalls.add('removed');
+        profile['avatar_url'] = null;
+        return jsonAnswer(jsonEncode(profile), 200);
+      }
+      final file = (options.data as FormData).files.single.value;
+      final name = file.filename ?? '';
+      photoCalls.add('$name ${file.length}');
+      final isPicture = RegExp(
+        r'\.(jpe?g|png|webp|gif)$',
+        caseSensitive: false,
+      ).hasMatch(name);
+      if (!isPicture) {
+        return jsonAnswer(
+          '{"avatar": ["This file is not a picture. Use a JPEG, PNG, WebP or GIF."]}',
+          400,
+        );
+      }
+      profile['avatar_url'] =
+          'http://localhost:8000/media/avatars/photo-${photoCalls.length}.jpg';
       return jsonAnswer(jsonEncode(profile), 200);
     }
 

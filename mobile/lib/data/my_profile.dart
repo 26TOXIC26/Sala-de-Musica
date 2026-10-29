@@ -25,8 +25,9 @@ class MyProfile {
 
   final String displayName;
 
-  /// The address of the picture, or `null` when the user has none (the backend
-  /// has no upload: the user gives an address, plan.md G13).
+  /// The address of the picture, or `null` when the user has none. It is the photo that
+  /// the user sent (`PUT users/me/avatar/`, mini phase 8.1: an address on the same host
+  /// as the API), or a web address (the picture of Google).
   final String? avatarUrl;
 
   /// A text that is not written is an empty text (never `null`): the page does

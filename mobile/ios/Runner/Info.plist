@@ -16,6 +16,10 @@
 	<string>6.0</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Music Room uses your position for the rooms that only let people vote near the venue, and to show the events near you.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Music Room lets you choose a photo from your library as your profile picture.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Music Room lets you take a photo with the camera as your profile picture.</string>
 	<key>CFBundleName</key>
 	<string>Music Room</string>
 	<key>CFBundlePackageType</key>

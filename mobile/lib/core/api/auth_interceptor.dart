@@ -141,6 +141,10 @@ class AuthInterceptor extends Interceptor {
 
     // Repeat the call, once. `onRequest` puts the new token on it.
     options.extra[_repeated] = true;
+    // A form (the profile photo) can be read only once: the first try used it up, so the
+    // repeat sends a copy.
+    final body = options.data;
+    if (body is FormData) options.data = body.clone();
     try {
       handler.resolve(await dio.fetch<dynamic>(options));
     } on DioException catch (second) {

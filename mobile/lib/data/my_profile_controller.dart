@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/photos/photo_picker.dart';
 import 'auth_controller.dart';
 import 'my_profile.dart';
 import 'profile_repository.dart';
@@ -49,9 +50,28 @@ class MyProfileController extends AsyncNotifier<MyProfile> {
   /// that the backend answers, so every page shows it at once, with no second
   /// call. A problem is thrown to the caller (the Edit profile page shows it) and
   /// the profile that we have does not change.
-  Future<void> save(Map<String, Object?> changes) async {
+  Future<void> save(Map<String, Object?> changes) {
+    return _keep((repository) => repository.updateMine(changes));
+  }
+
+  /// Sends a new profile photo (see [ProfileRepository.uploadAvatar]) and keeps the profile
+  /// that the backend answers, so the picture of the user changes everywhere at once (the
+  /// header of the tabs, the Profile tab). A problem is thrown to the caller.
+  Future<void> setPhoto(PickedPhoto photo) {
+    return _keep((repository) => repository.uploadAvatar(photo));
+  }
+
+  /// Removes the profile photo (see [ProfileRepository.removeAvatar]).
+  Future<void> removePhoto() {
+    return _keep((repository) => repository.removeAvatar());
+  }
+
+  /// Makes a call that answers with the whole profile and keeps that profile.
+  Future<void> _keep(
+    Future<MyProfile> Function(ProfileRepository repository) call,
+  ) async {
     final build = _builds;
-    final saved = await ref.read(profileRepositoryProvider).updateMine(changes);
+    final saved = await call(ref.read(profileRepositoryProvider));
     // The user may have logged out while we waited: the profile of the first
     // user must never be shown to the second one.
     if (!ref.mounted || build != _builds) return;

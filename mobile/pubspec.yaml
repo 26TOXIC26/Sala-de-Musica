@@ -42,6 +42,9 @@ dependencies:
   share_plus: ^13.3.1
   geolocator: ^14.1.2
   web_socket_channel: ^3.0.3
+  # Lets the user choose a photo from the gallery (or take one with the camera) for the
+  # profile picture (mini phase 8.3). In Chrome it opens the file chooser.
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -55,6 +58,8 @@ dev_dependencies:
   just_audio_platform_interface: ^4.6.0
   share_plus_platform_interface: ^7.2.0
   geolocator_platform_interface: ^4.4.1
+  # The tests put a fake gallery under `image_picker` (no gallery, no camera in a test).
+  image_picker_platform_interface: ^2.11.2
 
 flutter:
   uses-material-design: true

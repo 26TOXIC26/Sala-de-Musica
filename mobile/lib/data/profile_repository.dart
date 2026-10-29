@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import '../core/photos/photo_picker.dart';
 import 'my_profile.dart';
 
 /// The calls of the profile of the user who is logged in. Like [AuthRepository],
@@ -49,6 +50,51 @@ class ProfileRepository {
     final Response<Object?> response;
     try {
       response = await _dio.patch<Object?>('users/me/', data: changes);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final profile = MyProfile.fromAnswer(response.data);
+    if (profile == null) {
+      // The backend said "yes" but sent something that is not a profile.
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return profile;
+  }
+
+  /// Sends a new profile photo: `PUT users/me/avatar/`, a form with the file in the field
+  /// `avatar`. The backend checks that it is a picture (a JPEG, PNG, WebP or GIF of 5 MB
+  /// at most), draws it again as a square and keeps it; the old photo is deleted.
+  ///
+  /// Gives the whole profile as the backend has it now: its `avatarUrl` is the address of
+  /// the new photo. A refusal is an [ApiException] `invalid` (400) with the sentence of the
+  /// backend in `fieldErrors['avatar']` (*This file is not a picture...*); the other kinds
+  /// are the same as for [fetchMine].
+  Future<MyProfile> uploadAvatar(PickedPhoto photo) async {
+    final form = FormData.fromMap({
+      'avatar': MultipartFile.fromBytes(
+        photo.bytes,
+        // A phone can give no name at all. The backend does not look at the name.
+        filename: photo.fileName.isEmpty ? 'photo.jpg' : photo.fileName,
+      ),
+    });
+    return _profileFrom(
+      () => _dio.put<Object?>('users/me/avatar/', data: form),
+    );
+  }
+
+  /// Removes the profile photo: `DELETE users/me/avatar/`. Gives the whole profile (with no
+  /// `avatarUrl`). The problems are the ones of [fetchMine].
+  Future<MyProfile> removeAvatar() {
+    return _profileFrom(() => _dio.delete<Object?>('users/me/avatar/'));
+  }
+
+  /// Makes one call that answers with the profile, and reads the answer.
+  Future<MyProfile> _profileFrom(
+    Future<Response<Object?>> Function() call,
+  ) async {
+    final Response<Object?> response;
+    try {
+      response = await call();
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
     }
