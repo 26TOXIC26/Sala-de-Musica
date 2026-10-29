@@ -26,7 +26,7 @@ void main() {
       expect(await source.tokenFor('google'), 'dev-google-token:bob@42.fr');
     });
 
-    test('alice is the user of `make seed`', () {
+    test('alice is the user of `make backend-seed`', () {
       // (Without `--dart-define=DEV_SOCIAL_EMAIL=...`.)
       expect(defaultDevSocialEmail, 'alice@42.fr');
     });

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'google_sign_in_service.dart';
 
 /// The email that the **dev token** signs in as. `alice@42.fr` is the user that
-/// `make seed` makes. To use another one, start the app with
+/// `make backend-seed` makes. To use another one, start the app with
 /// `--dart-define=DEV_SOCIAL_EMAIL=bob@42.fr`.
 const String defaultDevSocialEmail = String.fromEnvironment(
   'DEV_SOCIAL_EMAIL',

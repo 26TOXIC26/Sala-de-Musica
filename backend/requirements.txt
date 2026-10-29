@@ -1,6 +1,6 @@
 # The packages of the backend, with the exact versions of the image that passed every test on
 # 2026-10-28 (gap C7: with `>=`, a new build could take a new version that breaks the backend).
-# To move to a newer version: change its line, then `make up` and `make test`.
+# To move to a newer version: change its line, then `make backend-up` and `make backend-test`.
 
 # What the backend uses
 Django==5.1.15

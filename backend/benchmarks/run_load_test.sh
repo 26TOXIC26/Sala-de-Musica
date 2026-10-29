@@ -2,7 +2,7 @@
 # The load test of mini phase 6.9 (subject V.7): how many people can use Music Track Vote and
 # Music Playlist Editor at the same time.
 #
-#   make up                                  (the backend, Postgres and Redis must run)
+#   make backend-up                          (the backend, Postgres and Redis must run)
 #   backend/benchmarks/run_load_test.sh      (10, 25, 50, 100, 200 and 400 users, 30 s each)
 #   backend/benchmarks/run_load_test.sh 50 100   (only these numbers of users)
 #   LOADTEST_SERVER="<command>" backend/benchmarks/run_load_test.sh   (try another server command)

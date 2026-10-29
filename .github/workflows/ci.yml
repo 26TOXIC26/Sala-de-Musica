@@ -1,5 +1,5 @@
 # The checks of every push and pull request (mini phase 6.10, subject V.8, gap C4):
-#   backend: the tests of Django with a real Postgres and Redis, like `make test`;
+#   backend: the tests of Django with a real Postgres and Redis, like `make backend-test`;
 #   mobile:  `dart format`, `flutter analyze` and `flutter test`, like `make mobile-test`.
 #
 # No secret is written here (the subject: credentials live only in .env): Postgres lets the

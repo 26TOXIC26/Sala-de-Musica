@@ -62,13 +62,13 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   (G22), Register keeps no account when the email cannot be sent (G17), and the backend packages
   have exact versions (C7).
 - **No secret in git:** every key and password is in `.env` (ignored by git); `.env.example` has none;
-  the CI makes its own key at each run. The demo passwords of `make seed` are only for the demo
+  the CI makes its own key at each run. The demo passwords of `make backend-seed` are only for the demo
   accounts.
 - **Every request is logged** (subject): platform, device and version of the app, in three headers.
 
 **Checks**
 
-- **Tests:** about 5,140 tests for the app (`flutter test`) and about 360 for the backend (`make test`).
+- **Tests:** about 5,140 tests for the app (`flutter test`) and about 360 for the backend (`make backend-test`).
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).
@@ -131,7 +131,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 ## 5. A demo in 10 minutes
 
-1. `make env && make up && make seed`, then `make mobile-run` (Chrome) — and a second window in
+1. `make env && make backend-up && make backend-seed`, then `make mobile-run` (Chrome) — and a second window in
    **private mode**.
 2. Log in as **alice@42.fr** in one window and **bob@42.fr** in the other (`Password123!`).
 3. **Music Track Vote:** both open *42 School Rooftop Party*; Bob suggests a song (the Deezer search),

@@ -138,7 +138,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Backend G20: limites dyal profil | `041dc40` | 5139 |
 | — | Backend C7: versions tabtin | `89a7d5c` | 5139 |
 | — | Backend C2: player.html t7ayed | `20ef809` | 5139 |
-| — | Backend: l-khulasa dyal check | «Backend check report» (chof `git log`) | 5139 |
+| — | Backend: l-khulasa dyal check | `d2db3ff` | 5139 |
+| — | Makefile: `up` / `down` global (backend + phone) | «MAKE Global up and down for the backend and the phone» (chof `git log`) | — |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -191,11 +192,11 @@ Kol mini phase katmchi b nfs l-tartib:
 4. 7aydna joj fichiers **`.DS_Store`** men git (wa7ed f root w wa7ed f `backend/`).
 
 **Achno tsl7 (mochkil → 7all)**
-- *Mochkil*: `docker-compose.yml` kay9ra `.env`; ila ma kaynch, `make up` w `make seed` kaywqfou b "`.env` not found".
+- *Mochkil*: `docker-compose.yml` kay9ra `.env`; ila ma kaynch, `make backend-up` w `make backend-seed` kaywqfou b "`.env` not found".
   *7all*: dernaha `.env` + `.env.example`. (Gap **C1** f `plan.md`.)
 - `.DS_Store`: tsl7 (jzé2i men gap **C2**). Walakin `backend/player.html` mazal f git → **9rar dyalk**: n7aydouh awla nkhalliwh?
 
-**Kifach tchecki**: `git status` ma ykhrej-ch fih `.env` abadan, w `make up` kaykhdem.
+**Kifach tchecki**: `git status` ma ykhrej-ch fih `.env` abadan, w `make backend-up` kaykhdem.
 
 **Kelmat jdad**: *secret*, `.env`, `.gitignore`, *ignored*.
 
@@ -206,17 +207,17 @@ Kol mini phase katmchi b nfs l-tartib:
 **Chno bghina**: nfhmou chno kaydir l-backend 9bel ma nbdaw nkhdmou b Flutter.
 
 **Achno dernah** (ma tzad ta fichier):
-- `make seed`: kay3mr l-database b data dyal demo w users:
+- `make backend-seed`: kay3mr l-database b data dyal demo w users:
   - `alice@42.fr` / `Password123!`
   - `bob@42.fr` / `Password123!`
   - `admin@musicroom.local` / `AdminPassword123!`
-  - (**intiba**: `make seed` kay3awd kay-reset had l-passwords.)
+  - (**intiba**: `make backend-seed` kay3awd kay-reset had l-passwords.)
 - **Swagger** (`http://localhost:8000/api/docs/`): documentation interactive dyal l-API; tqdr t-jreb l-requests men l-browser.
 - **Mailhog** (`http://localhost:8025`): kay9bed kol l-emails li kayssifto l-backend (verify email, reset password) w kay-warrihom lik, bla ma yskhdem email 7a9i9i. Kan fih email dyal tjrba.
 - Login b `curl`: `POST /api/auth/login/` → l-jawab `{"tokens": {"access": ..., "refresh": ...}, "user": ...}`.
 - Fhemna l-**4 containers**: `backend` (Django), `postgres` (database), `redis` (messages dyal WebSocket), `mailhog` (emails).
 
-**Mor ma kmelna**: gelti "tfi servers" → wqqfna backend w Mailhog (Postgres w Redis b9aw khdamin; `make up` kayrje3 kolchi).
+**Mor ma kmelna**: gelti "tfi servers" → wqqfna backend w Mailhog (Postgres w Redis b9aw khdamin; `make backend-up` kayrje3 kolchi).
 
 **Achno tsl7**: walou, hadi phase dyal t7a99oq.
 
@@ -468,7 +469,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 0. **Twqqaf `flutter run`** (`q` f terminal) — 7it zdna plugins.
-1. `make up` (kay-lanci backend + Mailhog; kay9bel chwiya d l-wa9t).
+1. `make backend-up` (kay-lanci backend + Mailhog; kay9bel chwiya d l-wa9t).
 2. `make mobile-run` → Chrome f `http://localhost:5000` → tab **Profile** → **Settings** → **Test connection** → pill **Connected** (akhdar).
 3. `docker stop musicroom_backend` → **Test connection** → **Can't reach the server**. Mor `docker start musicroom_backend` → **Test connection** → Connected men jdid.
 4. `http://localhost:8000/admin/` (`admin@musicroom.local` / `AdminPassword123!`) → **Audit logs** → l-ligne l-jdida: Platform `Web`, Device `Chrome on Linux x86_64`, Version `0.1.0`.
@@ -521,7 +522,7 @@ Kol mini phase katmchi b nfs l-tartib:
 4. *Mlla7ada*: l-dossier `~/.android/avd/musicroom_pixel.avd/snapshots` (2.5 GB) kay-tzad mli kan-sddo l-emulator (kay-7fd l-7ala bach y-bda b sra3a). Ila bghiti t7ayd l-blasa: sdd l-emulator w ms7 had l-dossier (ghadi y3awd y-tsna3 mor).
 
 **Kifach tchecki**
-1. Backend: `docker start musicroom_backend` (wla `make up`).
+1. Backend: `docker start musicroom_backend` (wla `make backend-up`).
 2. `make mobile-emulator` → tsna l-home screen dyal telefon (~15 tawani).
 3. `make mobile-run DEVICE=emulator-5554` (l-mra lawla ghadi y-build ~3 dqayq).
 4. F telefon: tab **Profile** → **Settings** → l-adresse hiya `http://10.0.2.2:8000` → **Test connection** → pill **Connected** (akhdar).
@@ -553,7 +554,7 @@ Kol mini phase katmchi b nfs l-tartib:
 **Chno bghina**: gelti *"go 0.11 w dir strict check l kol l-phases li fatu"*. Ya3ni ma kan-zidouch feature jdida: kan-3awdo **kol check dyal Phase 0 (men 0.1 7ta 0.10) b sarama w 3la l-vrai**, w ila l9ina chi ghalat n-sle7ouh. Hadi hiya l-phase li kat-sdd Phase 0.
 
 **Achno dert (kifach tchecka b sarama)**
-- **Backend (0.1, 0.2)**: `make up`; `.env` ma f git w ma kan 3umro f l-historique; Docker kay9ra `.env` (l-`SECRET_KEY` f container random, machi dyal l-example); `make seed`; Swagger w Mailhog 200; login dyal alice; `make test` (**25 tests**).
+- **Backend (0.1, 0.2)**: `make backend-up`; `.env` ma f git w ma kan 3umro f l-historique; Docker kay9ra `.env` (l-`SECRET_KEY` f container random, machi dyal l-example); `make backend-seed`; Swagger w Mailhog 200; login dyal alice; `make backend-test` (**25 tests**).
 - **Makefile (0.4)**: kol target b dry run (`make -n`), w mli Flutter ma kaynch kayjib message wad7.
 - **Figma (0.5, 0.6)**: 9rit men jdid men Figma l-**27 couleur** (smiyat w qiyam, w 7ta l-6 li fihom transparency: l-couleur l-asliya + opacity) w l-**22 text style**, w 9arnthom m3a l-code w m3a **dak li kayban f page `/dev` f Chrome 7a9i9i**: kolchi b nfs l-qiyam.
 - **Chrome 7a9i9i (0.7, 0.8, 0.9)**: script kay-fta7 Chrome headless, kay9ra l-écran men **l-accessibility tree** dyal Flutter (kol text w bouton m3a blasto), w kay-dir clics w typing 7a9i9iyin. **50 check, kolhom nj7o, w 0 ghalat f l-console dyal Chrome.** Chno tchecka: tabs w l-adresse w Back; deep link; Settings w Back; Save / reload / Use default; **7 adresses ghalat** (kol wa7da b message dyalha) w 2 s7a7; Connected; `docker stop` → *Can't reach the server*; `docker start` → Connected; adresse ghalat; Test connection **ma kay-7fedch**; l-ligne f `AuditLog` (`Web | Chrome on Linux x86_64 | 0.1.0`) w nfs chi f `/admin`; w f **build release dyal web** ma kayn la `/dev` la link dyalo.
@@ -902,7 +903,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**381 tests**) w `make mobile-analyze`.
-2. **Chghl l-backend w Mailhog**: `make up` (khassek Docker). Mailhog: `http://localhost:8025`.
+2. **Chghl l-backend w Mailhog**: `make backend-up` (khassek Docker). Mailhog: `http://localhost:8025`.
 3. `make mobile-run` (dir **`R`**: zdna route jdida w l-page tbddlat) → Home → "Open the Register page (/register)".
 4. Kteb smiya, email **jdid** (mataln `maya1@example.com`), password 8+ → dghat **Create account** (wla Enter f password): **spinner** → page "Check your email". F Mailhog: message "Verify your Music Room Account".
 5. Raje3 l Register w 3awd **nfs l-email**: te7t l-champ "User with this email already exists."
@@ -1046,7 +1047,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**463 tests**) w `make mobile-analyze`.
-2. `make up` (backend + Mailhog) w `make mobile-run`: Home → Register → email jdid → **Verify**: l-bouton pale w "You can resend in 0:30.". Ktb code ghalat → "Invalid verification token." te7t l-champ.
+2. `make backend-up` (backend + Mailhog) w `make mobile-run`: Home → Register → email jdid → **Verify**: l-bouton pale w "You can resend in 0:30.". Ktb code ghalat → "Invalid verification token." te7t l-champ.
 3. Fta7 Mailhog (`http://localhost:8025`), copier l-code men "Token: …", dghat **Paste** w **Verify email** → **Home**.
 4. Nsa 30 tanya → dghat **Resend email** → banner khdr + email tani f Mailhog.
 5. Mse7 l-users dyal t-jarib men DB (b l-email dyalhom).
@@ -1137,7 +1138,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**523 tests**) w `make mobile-analyze`.
-2. `make up` (backend + Mailhog) w `make mobile-run`: Home → "Open the Log in page (/login)": dkhl `alice@42.fr` / `Password123!` → **Home**. 3awd b password ghalat → banner + khat error.
+2. `make backend-up` (backend + Mailhog) w `make mobile-run`: Home → "Open the Log in page (/login)": dkhl `alice@42.fr` / `Password123!` → **Home**. 3awd b password ghalat → banner + khat error.
 3. Sjjel compte jdid (Register) w **ma-t-verifih**; mor-ha Log in b nafs l-email → banner "not verified" → **Verify now** → page Verify.
 4. Tfi l-backend (`docker stop musicroom_backend`) w jrreb: "Can't reach the server…".
 
@@ -1219,7 +1220,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**626 tests**) w `make mobile-analyze`.
-2. `make up` w `make mobile-run`: bla login (Chrome DevTools → Application → *Clear site data*) → `/` kay-dkhlk l **Welcome**; `/home` w `/events` kay-rjj3ouk l Welcome.
+2. `make backend-up` w `make mobile-run`: bla login (Chrome DevTools → Application → *Clear site data*) → `/` kay-dkhlk l **Welcome**; `/home` w `/events` kay-rjj3ouk l Welcome.
 3. Log in b `alice@42.fr`: `/home`. 3awd reload (F5): b9iti signed in w b9iti f nafs l-page (`/events` kayb9a `/events`).
 4. W nta signed in: jrreb `/login` → kay-rj3ek l `/home`.
 
@@ -1263,7 +1264,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**660 tests**) w `make mobile-analyze`.
-2. `make up` (backend + Mailhog) w `make mobile-run`: `/login` → "Forgot password?" → ktb `alice@42.fr` → **Send reset code** → banner khdar. F Mailhog (`http://localhost:8025`) kayn email jdid l alice: "Reset your Music Room Password" b "Token: ...".
+2. `make backend-up` (backend + Mailhog) w `make mobile-run`: `/login` → "Forgot password?" → ktb `alice@42.fr` → **Send reset code** → banner khdar. F Mailhog (`http://localhost:8025`) kayn email jdid l alice: "Reset your Music Room Password" b "Token: ...".
 3. Jrreb email ma-3ndou compte (`nobody@nowhere.cc`): **nfs banner**, w **ma-kayn email jdid** f Mailhog.
 4. `maya@studio..cc` → jomla dyal l-backend te7t l-champ.
 
@@ -1305,7 +1306,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**719 tests**) w `make mobile-analyze`.
-2. `make up` w `make mobile-run`: sjjel compte w verifih (wla stkhdem compte jrrb), `/login` → "Forgot password?" → ktb l-email → **Send reset code** → "I already have a code".
+2. `make backend-up` w `make mobile-run`: sjjel compte w verifih (wla stkhdem compte jrrb), `/login` → "Forgot password?" → ktb l-email → **Send reset code** → "I already have a code".
 3. F Mailhog (`http://localhost:8025`) 7ell l-email w **copi "Token: ..."**. F l-page: **Paste** (wla ktb), password jdid mrtayn → **Reset password** → "Password updated" → "Back to log in".
 4. Dkhl b l-password jdid (kaydkhl). Jrreb **nfs l-code mra tanya** → "Invalid reset token.".
 5. Jrreb joj passwords mkhtalfin → "The passwords do not match.".
@@ -1383,7 +1384,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**812 tests**) w analyze.
-2. `make up` w `make mobile-run` (debug): bla login → Welcome → **Google** → **Home** (alice). 3awd b Facebook 3la Register wla Login.
+2. `make backend-up` w `make mobile-run` (debug): bla login → Welcome → **Google** → **Home** (alice). 3awd b Facebook 3la Register wla Login.
 3. Tfi l-backend (`docker stop musicroom_backend`) w dghat Google: Welcome kat-wri snack bar, w Register/Login banner "Can't reach the server…".
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend `DEBUG=True`):
@@ -1407,7 +1408,7 @@ Kol mini phase katmchi b nfs l-tartib:
 - **Backend** (`apps/authentication/views.py`): 4 views zdt `throttle_classes = [ScopedRateThrottle]` w `throttle_scope`. Kol call **kayt7seb** (s7i7 wla ghalat: 7ta login s7i7 kayt7seb). Mli kayfoq l-7add: **429** m3a header `Retry-After` (chhal mn tania), w l-call **ma-kaydir walou** (ma-kaytsna3-ch compte, ma-kaytsift-ch email).
 - Ila **Redis mtfi**, had l-4 calls kayrddo **500** (l-calls l-okhra kaykhdmo 3adi; jarrebtha). `docker-compose.yml` kay-bda Redis 9bel l-backend, donc f l-7ala l-3adiya ma-kayt-sra walou.
 - L-7add **b l-address dyal l-connexion**. `NUM_PROXIES: 0` = l-backend **ma-kayt-9ch** f header `X-Forwarded-For` (7it wa7ed y9dr y-bddlo f kol call w yhrb mn l-7add).
-- **Tests dyal backend**: fichier jdid `test_throttling.py` (**10 tests**: 5 ghalat → 6 = 429 7ta b password s7i7, kol call w 7addo, `Retry-After`, call mrfoud ma-kaydir walou, mor d9i9a kaydkhl, kol call 3ndou count dyalo, kol address 3ndha count dyalha, X-Forwarded-For ma-kayhrbch, l-calls l-okhra ma-3ndhomch 7add). `make test` = **35** (men 25).
+- **Tests dyal backend**: fichier jdid `test_throttling.py` (**10 tests**: 5 ghalat → 6 = 429 7ta b password s7i7, kol call w 7addo, `Retry-After`, call mrfoud ma-kaydir walou, mor d9i9a kaydkhl, kol call 3ndou count dyalo, kol address 3ndha count dyalha, X-Forwarded-For ma-kayhrbch, l-calls l-okhra ma-3ndhomch 7add). `make backend-test` = **35** (men 25).
 - **App**: `ApiErrorKind.tooManyRequests` (429) w l-jomla "Too many tries. Wait a minute." (l-jomla dyal l-backend, "Request was throttled. Expected available in 60 seconds.", technique w kat-tbdl, donc l-app 3ndha jomlatha). L-4 pages kay-st3mlo `problem.message` dima, donc **ma-tbddlo walou**: ghir zedt test l kol page. Tests dyal Flutter: **819** (men 812).
 
 **Achno tsl7 (mochkil → 7all)**
@@ -1417,7 +1418,7 @@ Kol mini phase katmchi b nfs l-tartib:
 4. **L-IP f dev**: mn l-laptop kolchi (Chrome, emulator) kayban b `172.18.0.1` (l-gateway dyal Docker), donc f dev kolchi f nfs l-count. F production, ila 7titi proxy (Caddy/Nginx) khass `NUM_PROXIES` = **1**, wla kolchi ghadi yban b7al l-proxy (mktouba f `plan.md` 2.x).
 
 **Kifach tchecki**
-1. `make test` (backend, **35 tests**), `make mobile-test` (**819**) w `make mobile-analyze`.
+1. `make backend-test` (backend, **35 tests**), `make mobile-test` (**819**) w `make mobile-analyze`.
 2. `docker restart musicroom_backend` (daphne ma-kaydir-ch reload mli kat-bddel Python), w mn **Log in** dir 6 mrrat password ghalat: f 6 kayban "Too many tries. Wait a minute.".
 3. Tsna d9i9a, w dkhl b password s7i7: kaydkhl.
 
@@ -1459,7 +1460,7 @@ Kol mini phase katmchi b nfs l-tartib:
 **Kifach tchecki**
 1. `make mobile-test` (**899**) w `make mobile-analyze`.
 2. **Bla client ID**: `make mobile-run` → Welcome → Google → kaydkhl Home (alice, b token dyal dev) b7al dima.
-3. **B client ID dyalk** (chof l-khatawat f `plan.md` 5.1): kteb f `.env` `GOOGLE_CLIENT_ID=...`, `make up`, `make mobile-run`. F Welcome w Register w Login l-bouton dyal Google daba **hiya li Google rsmat** ("Sign in"): dghat 3lih, khtar compte dyalek, w l-app kaydkhl l Home b had l-compte.
+3. **B client ID dyalk** (chof l-khatawat f `plan.md` 5.1): kteb f `.env` `GOOGLE_CLIENT_ID=...`, `make backend-up`, `make mobile-run`. F Welcome w Register w Login l-bouton dyal Google daba **hiya li Google rsmat** ("Sign in"): dghat 3lih, khtar compte dyalek, w l-app kaydkhl l Home b had l-compte.
 
 **Natija dyal t-jriba dyali**
 - Chrome 7a9i9i, **bla client ID**: Welcome > Google > `POST /api/auth/social/ 200` > `/home`. Ila `accounts.google.com` mmnou3: nfs l-7aja (l-app ma-t7ssach).
@@ -1484,11 +1485,11 @@ Kol mini phase katmchi b nfs l-tartib:
 2. **Mra tanya `make mobile-emulator` w t-telifoun mazal m7loul = ma-kaydir walou.** Android kay-refd ("Running multiple emulators with the same AVD is an experimental feature"), walakin Flutter kay-khbbi had l-message w `make` kay-9ol OK. *7all*: `make mobile-emulator` daba **kay-tsna t-telifoun ykoun jahez** (wla kay-9ol "The phone is already running") w kay-9ol achno t-dir mor-ha. Zedt **`make mobile-run-phone`**: kay-lanci t-telifoun ila ma-kaynch w kay-fta7 l-app fih (b7al `make mobile-run DEVICE=emulator-5554`).
 3. **L-emulator kay-t-crashi mn wa9t l-wa9t** (signal 11 f `libgfxstream_backend`, l-code dyal l-GPU): 2 mrrat l-yom (wa7da mor `adb uninstall`), w ma-9drtch n3awd n-sna3ha b rassi (jerrebt `uninstall` joj mrrat, ma-t-crashach). Ma-9drtch n-7ellha: ktebt-ha f `plan.md` 2.5 (mor-ha n9dro njerrbou `Vulkan = off`). Kol crash kaykhelli fichier ~1 GB f `/var/lib/systemd/coredump` (Linux kaymse7hom b rassou mor chwiya d-iyam).
 4. **L-check "too many tries" fshel mra**, walakin **ghalat f script dyali**: l-page kat-wri l-message mra wa7da, walakin f l-accessibility tree kaybano mrrten, w script kan-9ssed mra. L-backend kay-3ti `429` s7i7 (chof l-log). Sla7t l-script w 3awdt: nja7.
-5. **Nta dert `make down`** (7ta Postgres w Redis tfaw) wst l-check: 3awdt `make up` bach n9dr nkmml, w f l-lekhr n-dir `make down` (kif tfitihom nta).
+5. **Nta dert `make backend-down`** (7ta Postgres w Redis tfaw) wst l-check: 3awdt `make backend-up` bach n9dr nkmml, w f l-lekhr n-dir `make backend-down` (kif tfitihom nta).
 6. **Ma-lancit-ch `flutter run`** (7it howa l-amr dyalk): bnit l-app dyal debug (172 MB), tlancat b `adb install`, nfs t-tari9a dyal 0.10.
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome): Register jdid, fta7 Mailhog (`http://localhost:8025`), nsekh l-code, Verify → Home.
+1. `make backend-up`, `make mobile-run` (Chrome): Register jdid, fta7 Mailhog (`http://localhost:8025`), nsekh l-code, Verify → Home.
 2. `make mobile-emulator` (kay-tsna w kay-9ol "The phone is ready."), mor-ha `make mobile-run-phone` (3 dqayq f l-mra lawla).
 3. 3awd `make mobile-emulator` w t-telifoun mazal m7loul: kaydir "The phone is already running".
 
@@ -1583,7 +1584,7 @@ Kol mini phase katmchi b nfs l-tartib:
 1. **Kssra wa7da ma-tfshlch f l-lowl**: joj rows f l-card (*Platform* w *Device*) mbdlin. L-test kan ghir y9ra l-9iyam, daba kay-chouf **fin** kol row. (Joj kssrat okhra ma-kanoch s7a7: l-code ma-kan-ch kay-t-compila, 3awdthom b tari9a okhra w tfshlo.) Natija: **24 mn 24** tfshlo.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` / `Password123!`.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` / `Password123!`.
 2. Mchi l `/settings`: **This device** = Platform *Web*, Device *Chrome on ...*, App version *0.1.0*.
 3. Dghet **Log out**: katwlli f **Welcome**. Fta7 `/home`: kayrdd lik l Welcome.
 4. Bach tchouf 7alat "l-server ma-3rfch": tfi l-backend (`docker stop musicroom_backend`), dkhl, w dghet **Log out**: Welcome + snack bar. (Mor-ha: `docker start musicroom_backend`.)
@@ -1632,7 +1633,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 4. `Navigator.pop()` 9bl `go(profile)`: go_router kay-7yd l-sheet bo7do, donc l-ligne ma-kanch khdama (kssra "équivalente") → 7aydtha.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl b alice. Settings → Security → **Change password**.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b alice. Settings → Security → **Change password**.
 2. Ktb `wrong` f Current → **Incorrect current password.** te7t l-champ.
 3. Ktb `Password123!` + password jdid (8 7orouf) mrratayn → **Update password**: l-sheet kaytsed w kayban **Password updated.**
 4. Log out, w dkhl b l-password jdid. (Ma-nsach tdir Change password mra okhra bach trje3 `Password123!`.)
@@ -1660,7 +1661,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 - Tests: **10 jdad** f `test_linked_providers.py` (w **45** f l-backend kolo): bla compte → `[]`; google → `["google"]`; 2 google + facebook → `["facebook", "google"]` (mra mra, b tartib); compte dyal chi wa7ed akhor ma-kaybanch; l-champs l-okhra mazal kaynin; `me` b la login mazal 401; jawab dyal link; awal sign-in b Google; jawab dyal login; query wa7da.
 
 **Kifach tchecki**
-1. `make up`, w `make test` → **45 tests OK**.
+1. `make backend-up`, w `make backend-test` → **45 tests OK**.
 2. Dkhl b alice (Swagger `http://localhost:8000/api/docs/` → `POST /api/auth/login/`), copy l-`access`, w f **Authorize** dkhlo. `GET /api/auth/me/` → `"linked_providers": []`.
 3. `POST /api/auth/social/` b `{"provider": "google", "token": "dev-google-token:alice@42.fr"}` (l-dev token kaykhdem ghir f `DEBUG=True`): l-jawab fih `"linked_providers": ["google"]`; `GET /api/auth/me/` kayqol nafs-ha.
 
@@ -1698,7 +1699,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 4. Mn 96 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**: lon dyal l-murabba3 dyal l-globe, lon cyan dyal l-3onwan s-sghir, tswira dyal l-carte (t9dr t-tbddl b s-sghira bla ma ytfshl chi test), w 3rd dyal l-3onwan. Zedt test l kol wa7da w daba kolhom tfshlo.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl b alice, w kli9 3la tab **Profile**.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b alice, w kli9 3la tab **Profile**.
 2. Qarn m3a Figma `1:1569` (foug bark): header, gear, carte b tswira, "Information Access Layers", **Public Information** b bio w 4 chips.
 3. Dghet l-gear → **Settings** kaytl3. Back → Profile.
 4. Dghet **Edit Profile**: ma-kayt-dir walou (hta 2.9).
@@ -1732,13 +1733,13 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 4. Bouton **Verify** twel pill khder **Verified**: wa7ed b email ma-mverifiéch ma-ydkhl-ch, donc l-bouton ma-kayban-ch.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl, w kli9 3la **Profile**. Scroll l-te7t.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl, w kli9 3la **Profile**. Scroll l-te7t.
 2. Chouf **Friends-Only Circle** (pill khder "Friends Only") w **Private Vault** (pill cyan "Private · Only you") b l-ktaba w l-email `m***@studio.cc` m3a "Verified".
 3. Qarn m3a Figma `1:1569`.
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + Figma, **24 mn 24**): f kol carte l-titre, s-satr s-sghir, l-pill w l-labels f blasthom (< 1.5 px). L-fra9 dyal s-sora: header dyal Friends 5.9 / 255, Private 10 (7it s-satr s-sghir bddlnah), satr l-email 8.7 (l-ktaba tqila chwiya + pill blast l-bouton). **53 kssra 3la qasd**, wa7da ma-tfshlch f l-lowl (lon l-icon sghira dyal mail) w zedt lha test.
 
-**7aja jdida li l9it (C7)**: `make up` **3awd bna** l-image dyal l-backend (l-cache dyal Docker t7ayyd) w `requirements.txt` ma-3ndouch l-versions (`>=`), donc pip jib **l-jdid** (Django 5.1.15, DRF 3.17.2, redis 8.1.0...). L-45 test dyal l-backend ba9yin khdamin, walakin yawm okhor l-bina' y9dr y-kssr l-backend. Zedtha f `plan.md` (C7): n-thabbtou l-versions 9bl l-demo?
+**7aja jdida li l9it (C7)**: `make backend-up` **3awd bna** l-image dyal l-backend (l-cache dyal Docker t7ayyd) w `requirements.txt` ma-3ndouch l-versions (`>=`), donc pip jib **l-jdid** (Django 5.1.15, DRF 3.17.2, redis 8.1.0...). L-45 test dyal l-backend ba9yin khdamin, walakin yawm okhor l-bina' y9dr y-kssr l-backend. Zedtha f `plan.md` (C7): n-thabbtou l-versions 9bl l-demo?
 
 **Kelmat jdad**
 - **layer (tbqa)**: wa7da mn l-3 tbaqat dyal l-profile (public, friends only, private).
@@ -1766,7 +1767,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 3. Wa7da mn 46 kssra ma-tfshlch (lon cyan dyal l-spinner) → zedt test.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr`, w kli9 3la **Profile**: "Alice Wonder", l-bio dyalha, l-genres (Electronic, Synthwave, French Touch), l-email `a***@42.fr`.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr`, w kli9 3la **Profile**: "Alice Wonder", l-bio dyalha, l-genres (Electronic, Synthwave, French Touch), l-email `a***@42.fr`.
 2. Tfi l-backend (`docker stop musicroom_backend`), w 3awd t-7ml l-page (F5): **error** + "Try again". Dghet **Try again** (mazal mtfi): error mra okhra.
 3. Chghl l-backend (`docker start musicroom_backend`), w dghet **Try again**: l-profile jat.
 4. Log out, w dkhl b `bob@42.fr`: l-profile dyalo bohdo.
@@ -1800,7 +1801,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 5. **16 kssra ma-tfshlch (mn 191)**: 3 mnhom **ma-kay-bddlo walou** (7aydt had s-stoura mn l-code: `readOnly` li l-text field kay-dirha b rasso, `opaque` li l-chip l-mdawr 3ndo deja, w l-"home line" li `SafeArea` kat-zidha deja), w 13 zdt lihom test. 3awdt 32 kssra (had 13 + jirankom): **kolhom tfshlo**.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` w kli9 3la **Profile**, mor-ha 3la **Edit Profile** (wla **Privacy Controls**, nfs l-page).
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` w kli9 3la **Profile**, mor-ha 3la **Edit Profile** (wla **Privacy Controls**, nfs l-page).
 2. Chouf: l-top bar b **Save** 3la limin, l-email m9fol ("You cannot change your email."), l-3 cards, l-genres (Electronic, Synthwave, French Touch) w **Suggestions** (bla Synthwave 7it 3ndha).
 3. Kteb f **Public bio**: l-counter kay-t-bddl (`N / 300`). Kteb f l-email: ma-kay-t-bddl walou.
 4. Dghet **Save** w **Save changes**: walou ma-kay-wqa3 (l-mazal 2.10). Dghet 3la s-sahm: kat-rje3 l Profile.
@@ -1836,7 +1837,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 4. **Chrome 7a9i9i**: mra wa7da (mn 3 mrrat) l-script fshl 7it l-ktaba f champ l-smiya ma-tkhdmatch f dak l-wa9t (Chrome headless: l-curseur kan 9dd t-tfta7 mn l-app); 3awdto w daz **45 mn 45**. Ma-l9it ta mochkil f l-app.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr`, Profile, mor-ha Edit Profile.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr`, Profile, mor-ha Edit Profile.
 2. Bddl **Public bio** w dghet **Save changes**: l-Profile kayban fih l-bio jdida w "Profile saved.". (Rjje3 l-bio l-lowla mn Edit Profile.)
 3. Msa7 **Display name** w dghet Save: "Write your name." w walou ma-tsifta. Kteb `nope` f **Avatar link**: message dyal l-web address.
 4. Kteb `https://example` f **Avatar link** w Save: l-backend kay-refuza ("Enter a valid URL.") te7t l-champ.
@@ -1870,7 +1871,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 2. 6 kssrat mn 92 ma-tfshlo; 5 zdt lihom test; wa7da (`container` f `PersonRow`) **ma-kat-bddl walou** → 7aydt-ha.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run`. Dkhl b alice, Profile, nzzl l-te7t l-Friends-Only Circle: row **Friends**. Dghet 3lih: page Friends.
+1. `make backend-up` w `make mobile-run`. Dkhl b alice, Profile, nzzl l-te7t l-Friends-Only Circle: row **Friends**. Dghet 3lih: page Friends.
 2. 9arn m3a Figma: tabs, search, 5 rows. Dghet s-sahm: kat-rje3 l Profile. (`/profile/friends?empty=true` l-empty state.)
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i, **54 mn 54**): tabs, search w rows f amakinhom dyal Figma b pixel; l-page kamla bla l-avatars kat-khtalf b **0.77 mn 255**; l-empty state tab9 (l-titre b pixel o3la, 3adi: 4.6).
@@ -1896,10 +1897,10 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 **Achno tsl7 (mochkil → 7all)**
 1. **Bug li ghir Chrome 7a9i9i l9ah**: mli l-backend mtfi, l-page kanet kat-9ol "Something went wrong" b blast "Can't reach the server". Riverpod 3 kay-lef l-ghalat dyal provider (l-profile) f `ProviderException` mli provider akhor (friends) kay-stenna-h. Daba kan-fta7-ha w kan-3tiw l-ghalat l-asli (9a3ida jdida 17 f `plan.md` 4.4), w zdt test.
 2. 52 kssra: 48 tfshlo mn l-lowl (jouj mnhom bayno "ma-tfshlch" 7it script dyali ghlat b kelma "loading" f smiyt test), 3 zdt lihom test, w wa7da **ma-kat-bddl walou** (7aydtha).
-3. Docker kan mtfi f l-wst (container kolhom ma-kaynch): `make up` w kml.
+3. Docker kan mtfi f l-wst (container kolhom ma-kaynch): `make backend-up` w kml.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run`. Dkhl b alice, Profile, row **Friends**: katchouf "Bob Dylan". Dkhl b bob: katchouf "Alice Wonder".
+1. `make backend-up` w `make mobile-run`. Dkhl b alice, Profile, row **Friends**: katchouf "Bob Dylan". Dkhl b bob: katchouf "Alice Wonder".
 2. Kteb "dyl" f search: kay-bqa Bob. Kteb "zzz": "No friends match your search.".
 3. Tfi l-backend (`docker stop musicroom_backend`), 3awd l-page: error "Can't reach the server..." + Try again. Chghl-o w dghet Try again: l-friends rj3o.
 
@@ -1929,7 +1930,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 3. 86 kssra: 81 tfshlo mn l-lowl, 2 zdt lihom test, 3 ma-kay-bddlo walou.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run`. Dkhl b alice → Profile → Friends. F `docker exec musicroom_backend python manage.py shell` sna3 chi talab (wla 7ta Swagger): Requests kat-chouf-hom. Dghet Accept: kay-ban f Friends.
+1. `make backend-up` w `make mobile-run`. Dkhl b alice → Profile → Friends. F `docker exec musicroom_backend python manage.py shell` sna3 chi talab (wla 7ta Swagger): Requests kat-chouf-hom. Dghet Accept: kay-ban f Friends.
 2. Reject: kay-tm7a. Sent: l-talab li sifti.
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **28 mn 28**): b 2 users jdad (Elena Rostova w Marcus, mn 2 sa3at) kat-ban l-page b l-pixel (0.9 mn 255 mn Figma bla avatars); Accept → ACCEPTED f DB; Reject → REJECTED; Sent kat-wri "Dave Check, Sent 3d ago". L-users dyal t-tjriba tm7aw.
@@ -1950,7 +1951,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 - L-app ma-kanet kat-st3ml `PATCH` 3la friendships: ma-tbddl walou f Flutter.
 
 **Kifach tchecki**
-1. `make up` w `make test`: 48 tests k-yduzo. L-test jdid **kayfshl** ila 7ayydti s-stor dyal `http_method_names` (jarrabt: `200 != 405`).
+1. `make backend-up` w `make backend-test`: 48 tests k-yduzo. L-test jdid **kayfshl** ila 7ayydti s-stor dyal `http_method_names` (jarrabt: `200 != 405`).
 2. B Swagger wla curl: sna3 talab, w jarreb `PATCH` b l-sender: **405**.
 
 **Natija dyal t-jriba dyali** (backend 7a9i9i): qbl: PATCH → 200 w ACCEPTED; b3d: PATCH w PUT → 405 w status PENDING; `accept` dyal sender mazal 403. L-user dyal t-tjriba tm7a.
@@ -1980,7 +1981,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 2. **G21 (jdid f backend)**: ila sifti talab 2 mrat l nfs l-chakhs, l-backend kay-dir **500** (page HTML, `IntegrityError`). W l-ittijah l-akhor ma-t-checkach: Bob sifet talab l Alice w homa sdaqa deja → **201** (l-row dyal t-tjriba tm7at). L-app ma-kat-siftha-ch (carte dyal chi wa7ed 3ndo row ma-fiha-ch Add friend). N-sle7ouha? (chof "L-7ajat").
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run`. Dkhl b alice → Profile → Friends → **Find people**. Ktb `bob`: kat-tban carte dyal Bob b **Friends** (sdi9ha).
+1. `make backend-up` w `make mobile-run`. Dkhl b alice → Profile → Friends → **Find people**. Ktb `bob`: kat-tban carte dyal Bob b **Friends** (sdi9ha).
 2. B user jdid: Register → Verify → Log in → Friends → Find people → `bob` → **Add friend** → **Request sent**. Dkhl b bob: Friends → **Requests 1**: kat-chouf talab dyalo.
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Figma `17:49097`, **44 mn 44**): b 4 users dyal tjriba b7al 4 dyal Figma (Julian K., Sara Chen, Devon Vance, Elena Rostova) l-cartes f `y` 202, 334, 460, 586, 3rd 350 w tol 120/114/114/120, l-bouton Add friend 85×32, w l-page (bla avatars, tabs w ktaba dyal l-box) t-khtalf b **1.49 mn 255** 3la Figma. User jdid (Nina Newbie) ktb `bob` w dghet Add friend: l-carte 9alt **Request sent**; f DB `Nina Newbie -> Bob Dylan PENDING`; call wa7ed `POST` jawb 201; bob chaf **Requests 1**. Backend mtfi: banner m3a **Try again**, w Try again jab Julian. L-users dyal t-tjriba tm7aw; sdaqa alice↔bob b9at `ACCEPTED`.
@@ -2013,7 +2014,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 3. **L-adresse f l-browser ma-katbddlch** mli kat-dghet (push): go_router kay-khlli l-adresse dyal l-page li mn te7t (w howa nsa7 b ma-ybddelhach). Donc ila 3awdti t-charger f l-page dyal chi wa7ed, kat-tl3 3la **Friends**. L-page katt7ell b l-adresse `/profile/<id>` 3adi.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run`. Dkhl b alice → Profile → Friends → dghet 3la **Bob Dylan**: kat-chouf "Playing bass at weekend jams" (hiya friends-only dyal Bob) w pill **Friends**.
+1. `make backend-up` w `make mobile-run`. Dkhl b alice → Profile → Friends → dghet 3la **Bob Dylan**: kat-chouf "Playing bass at weekend jams" (hiya friends-only dyal Bob) w pill **Friends**.
 2. Dkhl b user jdid (Register) → Friends → Find people → `bob` → dghet 3la carte: kat-chouf **ghir** l-public w **lock**; dghet **Add friend** → **Request sent**; l-lock mazal.
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Figma `17:49214` w `17:49266`, **65 mn 65**): b user `Julian K.` (b l-ktaba dyal Figma) w `Nina Newbie`: Nina (gharib) tchouf l-page b **1.9 mn 255** farq 3la Figma (bla l-ring dyal tswira); l-API ma-3tathach `friends_only_bio` w la `private_notes`; dghet Add friend → `Nina Newbie -> Julian K. PENDING`. Julian chaf **Requests 1**, dagh 3la carte dyal Nina (page dyalha: Accept w lock), rj3 l nfs l-tab, dagh **Accept** → ban l-ktaba dyalha w pill Friends, f DB `ACCEPTED`. Nina daba (sdi9a) chafat Julian b **1.8 mn 255**: "Playing bass at weekend jams.", bla lock, w l-private notes dyalo ma-ban ta fin. L-id dyalha hiya katmchi l Profile; id ma-kaynch w id ghalat kat-9ol "Not found." m3a Try again; l-backend mtfi → banner w Try again kay-rja3 l-page; w user ma-dakhelch kay-wsl l Welcome. L-users dyal t-tjriba tm7aw.
@@ -2100,9 +2101,9 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 3. **G22 (jdid f backend)**: ila Deezer tfa wla kharej, l-backend kay-jawb `200` b lista khawya → l-app katgol "No songs found" w Deezer tfa. W `limit=3.5` wla `abc` = **500**. W l-links dyal preview kay-mchiw mor ~3 sa3at (khass 3.3 y3awd y-qelleb). N-sle7ouh? (chof "L-7ajat").
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run`, dkhl b alice, ftah `/dev`, nzel l-lekhr w dghet "Track search sheet".
+1. `make backend-up`, `make mobile-run`, dkhl b alice, ftah `/dev`, nzel l-lekhr w dghet "Track search sheet".
 2. Ktb `daft punk`: 20 ghnya b cover. Dghet **Add** → "Added". Dghet x → kayban chip "daft punk" (RECENT). 3awd t-charger l-page w ftah l-sheet: l-chip mazal.
-3. Ktb `qzxwvjkqzxwvj1234567890` → "No songs found". Tfi l-backend (`make down`) w ktb: banner "Can't reach the server" m3a Try again.
+3. Ktb `qzxwvjkqzxwvj1234567890` → "No songs found". Tfi l-backend (`make backend-down`) w ktb: banner "Can't reach the server" m3a Try again.
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i + Deezer 7a9i9i, **26 mn 26**): 9 7oruf bin kol wa7ed w wa7ed 120 ms = **search wa7da** (`GET /api/music/search/ 200`); 20 ghnya b cover 7a9i9i (mashi l-nota); Add → Added; chip `daft punk` t-7ffed w b9a mor reload; tap 3la chip kay-qelleb f l-7in; backend mtfi → banner + Try again kay-rje3 ghnyat `tame impala`.
 
@@ -2133,7 +2134,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 4. 91 kssra: 90 tfshlo mn l-lowl, wa7da (play ytkssr mtkhr 3la ghnya btlat) zdt lha test. 2 ma-compilaw, 1 ma-kat-bddl walou.
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), dkhl b alice, `/dev` → "Track search sheet" → ktb `daft punk`.
+1. `make backend-up`, `make mobile-run` (Chrome), dkhl b alice, `/dev` → "Track search sheet" → ktb `daft punk`.
 2. Dghet 3la **play** dyal ghnya lowla: kat-sm3 (7ta Chrome kay-wri icon d s-sout) w l-bouton kay-wlli "joj khtout". Dghet 3la ghnya tanya: lowla kat-wqef. Dghet 3la ghnya li kat-khdem: pause. Dghet play: kat-kml mn blasa. Sed l-sheet (s-sahm): s-sout kaykml.
 3. **Ma-jerrebtch f t-telifoun**: l-sheet ma-kayn-ch f l-app dyal release (l-bouton ghir f `/dev`). Bniit l-`apk --release` (64.6 MB): nja7 m3a l-plugin.
 
@@ -2166,7 +2167,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 2. 75 kssra: 72 tfshlo mn l-lowl; wa7da ma-kat-bddl walou (`container: true` f l-card) wla t-7yydat mn code; wa7da kant test ktsr (l-cover kay-t9ra b7al sora) w zdt lha test; wa7da ma-t-compilat. Mor l-7all zdt 4 kssra, w 2 ma-kat-bddlou walou (reset dyal l-flag) t-7yydo.
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), dkhl b alice. F **Home** ma-kayn-ch l-card.
+1. `make backend-up`, `make mobile-run` (Chrome), dkhl b alice. F **Home** ma-kayn-ch l-card.
 2. Mchi l `/dev` → "Track search sheet" → ktb `daft punk` → dghet **play** 3la ghnya → sed l-sheet w dghet s-sahm "Back to the app" (**ma-t-3awd-ch l-page b F5**: l-player kay-mshi).
 3. Foq l-tabs kayban l-card: s-sout kay-khdem, l-khat cyan kay-kber. Mchi l Events, Playlists, Profile: l-card **mazal tamm**, nfs l-ghnya, nfs s-sout.
 4. Dghet 3la l-bouton mdawwar: kay-pausi w l-khat kay-wqef; dghet mra tanya: kaykml mn blasa.
@@ -2199,7 +2200,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 3. Qa3ida 18 (container: true) tshra7at: kat-7taj-ha ghir l-bouton li **dakhl** card 3ndha label.
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), dkhl b alice, mchi l `/dev` w tell3 l t7t l section **Sheets**, dghet **Now Playing page**.
+1. `make backend-up`, `make mobile-run` (Chrome), dkhl b alice, mchi l `/dev` w tell3 l t7t l section **Sheets**, dghet **Now Playing page**.
 2. Qarn m3a Figma `1:1906`: l-header, l-room bar, l-cover, smiya w l-9alb, l-khat, l-5 boutonat, Save/Share, "Up next in queue", Suggest. Ma-kayn-ch: 2/5, Lossless, Proximity, Vinyl Groove, SYNCHRONIZED, Sonos.
 3. Dghet 3la l-bouton l-kbir: kay-bddl pause/play. Dghet 3la s-sahm l-lt7t (foq lyssar): kay-sed l-page w kayrja3 l-style guide.
 4. **Ma-jerrebtch f t-telifoun** (l-page kayn ghir f `/dev`, w `/dev` ma-kayn-ch f l-app dyal release).
@@ -2235,7 +2236,7 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 5. Mra wa7da l-script dyal Chrome tweqqef f n-nos (`window.__media` khawi); l-mra lli mor-ha **37 mn 37**. Ma-9dertch n3awd l-mochkil.
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), dkhl b alice → `/dev` → "Track search sheet" → ktb `daft punk` → play.
+1. `make backend-up`, `make mobile-run` (Chrome), dkhl b alice → `/dev` → "Track search sheet" → ktb `daft punk` → play.
 2. Sed l-sheet, dghet s-sahm "Back to the app" (**ma-t3awdch F5**). Dghet 3la l-card → t-7ll l-page. Chof: nfs l-ghnya, nfs l-wa9t.
 3. Dghet 3la l-khat f 75%: l-ghnya kat-mchi l 0:22. Jerr mn 50% l 20%: kat-rj3 l 0:06. Pause, w jerr: kat-bqa mpausiya. Sir l n-nihaya, w dghet play: kat-bda mn l-blasa li khtariti.
 4. Dghet **Share Session**: f Chrome 3la Linux kayt-7ll mail (7it l-browser ma-3ndouch share sheet); f t-telifoun kayt-7ll share sheet dyal n-nidam.
@@ -2290,7 +2291,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 **Kssra (deliberate breaks)**: **26** f l-backend, kolhom tfshlo f n-nihaya (wa7da kant mkhtlfa walou: `or not tokens[0]` 7ydtha mn l-code).
 
 **Kifach tchecki**
-1. `make up`, `make test` (**79 OK**).
+1. `make backend-up`, `make backend-test` (**79 OK**).
 2. Mn Chrome: f consola dyal `http://localhost:8000/admin/login/` jrrb `new WebSocket("ws://localhost:8000/ws/events/<id>/")` bla token → kay-fashal; m3a `?token=<access>` mn login → kay-7ll.
 3. **Ma-t3wlch 3la `about:blank`**: Chrome kay-7ber l-websocket mn `about:blank` l-localhost; mn page dyal `localhost` kay-khdem (l-app f 5003 → ws 8000 kayt-jrrb f 4.x).
 
@@ -2312,7 +2313,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Tests**: **89** f l-backend (men 79): 10 jdad. **Kssra**: 8 jdad, kolhom tfshlo (**34** f l-kol).
 - Jrrabtha 3la backend 7a9i9i (**12 mn 12**): bob (ma-mdawwa3ch) → 403 w l-queue khawya; b3d-ma alice dawwa3to → 201; l-vote kay-3ti nfs l-jomla; event public b nfs l-7ala l-9dima; l-ghnya mra tanya → 400; bla login → 401; event ma-kaynch → 404.
 
-**Kifach tchecki**: `make test` (89 OK); f Swagger (`/api/docs/`) b token dyal bob: `POST /api/events/<id private dyal alice>/tracks/` → 403.
+**Kifach tchecki**: `make backend-test` (89 OK); f Swagger (`/api/docs/`) b token dyal bob: `POST /api/events/<id private dyal alice>/tracks/` → 403.
 
 ---
 
@@ -2407,7 +2408,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **2573** (men 2428): 145 jdad. Kssra: **476** (programme + b l-yed), kolhom tfshlo 3ada **32** li ma-kay-bddlo walou f l-chacha.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome) → login b alice → tab **Events**: kayban *42 School Rooftop Party* (Popular Tonight, *Public*, *Live now*, *Queue: 3 tracks*).
+1. `make backend-up` w `make mobile-run` (Chrome) → login b alice → tab **Events**: kayban *42 School Rooftop Party* (Popular Tonight, *Public*, *Live now*, *Queue: 3 tracks*).
 2. Dghet 3la chips w kteb f l-bahth. Dghet 3la **Nearby** → Chrome kay-sowlk (Allow) → *Live Near You* b `Live now · ... m away`.
 3. Event privé: b Swagger dir event b `is_public: false` b alice. Login b bob: ma-kaybanch. Dir `POST events/{id}/invite/` l bob: kayban f *Your Invitations*.
 
@@ -2508,7 +2509,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **2896** (men 2771): 125 jdad. Kssra: **169**, kolhom tfshlo 3ada **10** li ma-kay-bddlo walou f l-chacha. L-programme l9a 8 tghrat 7a9i9iya (mthl: l-qima l-mohmala, fraghat 6 w 8, l-wa9t li toulo sifr) w kol wa7da 3titha test; w satr wa7d ma-kan kay-khdem 3la walou (nssinah).
 
 **Kifach tchecki**
-1. `make up` w mn ba3d `make mobile-run` (Chrome), login b alice, `/events/create`.
+1. `make backend-up` w mn ba3d `make mobile-run` (Chrome), login b alice, `/events/create`.
 2. Dghet 3la **Review Room** w l-title khawi → kat-bayn *Give your room a name.* t7t l-box. Kteb chi smiya → t-mchi l-jomla.
 3. Dghet 3la **Starts** → calendar → OK → sa3a → OK. Bddl **Closes** l wa9t 9bel l-start → kat-bayn *It must close after it starts.*
 4. Khtar **Location + Time Restricted** w dghet **Review Room** → *Add your position to use this rule.* Dghet **Use my position** → kat-tl3 l-blasa (f Chrome khass t-semah l-location).
@@ -2538,7 +2539,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3049** (men 2896): 153 jdad. Kssra: **468**; 358 tfshlo 3ada, w men l-baqi 49 kano 3youb 7a9i9iya f t-tests (dwa2, fraghat, style dyal text, jomla kamla...): kol wa7da 3titha test; l-baqiyin ma-kay-bddlo walou f l-chacha.
 
 **Kifach tchecki**
-1. `make up` w `make mobile-run` (Chrome), login b alice, `/events/create`.
+1. `make backend-up` w `make mobile-run` (Chrome), login b alice, `/events/create`.
 2. Kteb smiya w description, khtar **Location + Time Restricted**, dghet **Use my position** (semah l-location), w dghet **Review Room**.
 3. Chouf s-safha: l-3enwan, l-pills, l-bitaqat. Dghet **Edit** → kolchi mazal f l-form. Dghet **Review Room** mn jdid, w mn ba3d s-sahm li foq-lli-isar → kat-rje3 l Events.
 4. Fta7 `/events/create/review` b yddk (reload) → kat-rje3k l l-form (l-draft khawi).
@@ -2566,7 +2567,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3098** (men 3049): 49 jdad. Kssra: **40** (37 tfshlo 3ada, 2 kano 3youb 7a9i9iya: t-tests dima kay-3tiw l-licenses b yddhom, daba kayn test b l-qiyam l-asliya; w wa7da hiya 3ard dyal icon).
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), login b alice, `/events/create`.
+1. `make backend-up`, `make mobile-run` (Chrome), login b alice, `/events/create`.
 2. Kteb smiya, dghet **Use my position** (semah l-location), dghet **Review Room** w mn ba3d **Launch Room & Open Queue** → kat-mchi l Events.
 3. Dghet 3la chip **Starting soon** → l-room jdida katban f *Popular Tonight*.
 4. T2akkad f l-backend: Swagger `http://localhost:8000/api/docs/` wla `GET /api/events/` (b token) → l-room kayna b koul l-qiyam.
@@ -2598,7 +2599,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3223** (men 3098): 125 jdad. Kssra: **349** (294 tfshlo 3ada; men l-baqi 26 kano 3youb f t-tests w kol wa7da 3titha test; 29 ma-kay-bddlo walou f l-chacha).
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), login b alice, w fta7 `http://localhost:5000/events/abc` (b yddk, ma-kayn 7ta zorr kay-7ellha mazal).
+1. `make backend-up`, `make mobile-run` (Chrome), login b alice, w fta7 `http://localhost:5000/events/abc` (b yddk, ma-kayn 7ta zorr kay-7ellha mazal).
 2. Qarn b Figma `1:1355`: l-3enwan, l-card l-kbira, l-qors, zorr l-cyan, w t-tlata dyal l-ghnayat.
 3. Dghet 3la sahm l-wra2 → kat-mchi l tab Events (7it fta7ti l-address b yddk).
 4. Fta7 `/events/create` → kat-ban l-form dyal Create Room (mchi room).
@@ -2627,7 +2628,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3288** (men 3223): 65 jdad. Kssra: **92** (72 tfshlo 3ada; men l-baqi 12 kano 3youb f t-tests w kol wa7da 3titha test; 8 ma-kay-bddlo walou f l-chacha).
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), login b alice, tab **Events** → dghet 3la **42 School Rooftop Party** → kat-7ell l-room: 3 ghnayat (Harder, Better, Faster, Stronger = 15, One More Time = 12, Around the World = 7).
+1. `make backend-up`, `make mobile-run` (Chrome), login b alice, tab **Events** → dghet 3la **42 School Rooftop Party** → kat-7ell l-room: 3 ghnayat (Harder, Better, Faster, Stronger = 15, One More Time = 12, Around the World = 7).
 2. Mn Swagger (`/api/docs/`) sawwet tswit b alice 3la l-ghnia t-tania (`POST events/{id}/tracks/{trackId}/vote/` b `{"value": 1}`), w 3awd fta7 l-room → kat-ban 13 w zorr cyan. Rje3 t-tswit (nfs talab mra tanya).
 3. Sawwet room jdida mn Create Room w dghet **Launch** → kat-7ell l-room jdida (b *No songs yet*). Dghet 3la s-sahm → Events.
 4. `docker stop musicroom_backend` w 3awd fta7 l-room → *Can't reach the server...*; `docker start musicroom_backend` w dghet **Try again** → kat-7ml.
@@ -2657,7 +2658,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3359** (men 3288): 71 jdad. Kssra: **70** (62 tfshlo 3ada; men l-baqi 6 kano 3youb f t-tests w kol wa7da 3titha test; 2 ma-kay-bddlo walou).
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome), login b alice, tab **Events** → **42 School Rooftop Party**.
+1. `make backend-up`, `make mobile-run` (Chrome), login b alice, tab **Events** → **42 School Rooftop Party**.
 2. Dghet 3la zorr l-thumb dyal **One More Time** (12) → kat-wlli **13** w l-zorr cyan. Dghet tanya → **12** w l-zorr rmadi.
 3. Sawwet room jdida (**Create Room**), zid fiha ghnayatin mn Swagger (`POST events/{id}/tracks/`); sawwet 3la t-tania → katt-tlle3 lfoq l-lowla, w l-card l-kbira kat-ban biha.
 4. Sawwet room b rule **Location and time** b blasa b3ida mnk, w sawwet 3la ghnia → kat-ban toast: *You are outside the event perimeter ...*, w l-ghnia kat-b9a 0; kat-mchi mn rasha mn ba3d 5 tawani. Mn b3d mni t-mn3 l-location f l-browser: kat-ban *Location is blocked ...*.
@@ -2687,7 +2688,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - 3youb f l-app: **walo** had l-merra. L-check lowl kan 30 mn 32 b sbab l-probe dyali (browser kay-7et l-pill f node wa7da m3a s-safha kolha), daba kay-9ra l-box w l-loun mn s-soura.
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor (wla window incognito).
+1. `make backend-up`, `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor (wla window incognito).
 2. Sawwet room (Create Room) b alice, zid fiha joj ghnayat (Swagger: `POST events/{id}/tracks/`), w fta7ha f joj windows (`/events/<id>`).
 3. Dghet 3la zorr t-tswit f window dyal bob → **f window dyal alice** t-tbddel l-lista b wa7da (bla refresh). 3awd b alice → window dyal bob kat-t-bddl w tswit dyal kol wa7d kat-b9a cyan.
 4. Zid ghnia mn Swagger b bob → kat-ban f joj windows b wa7da.
@@ -2712,12 +2713,12 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - `EventsRepository.suggestTrack`: `POST events/{id}/tracks/` b `track_id`, `title`, `artist`, `duration_sec`, w `album_art_url` / `preview_audio_url` **ghir ila kanou** (l-backend ma-kay-9blch `null`).
 - `LiveRoomController.suggest(track)`: kat-rj3 `added` wla `alreadyQueued` (l-backend kay-jawb 400 b jomla *Track is already in the queue...*; ma-kay-sift ta code, donc l-klimat *already in the queue* hiya t-tari9a l-wa7ida bach n-3erfo). Ay moshkil akhor kay-t-t-rma w l-sheet kat-golo f banner 7mer. L-ghnia l-jdida kat-t-zad f lkher d l-lista (b 0 tswit) w **ma-kat-tkrrrech** (l-socket y9dar yjib nfs s-satr 9bl jawab d l-POST); jawab li wsl mn ba3d ma-t-sedt s-safha wla mn ba3d *Try again* kay-t-rma.
 - L-page: `_suggest` kat-3ti l-sheet smiyt l-room, ids d l-ghnayat li f l-queue (kat-ban *Added* bla zorr *Add*), `onAdd`, w `onGoToQueue` (rabit *Go to the queue* kay-sedd l-sheet). Z-zorr ma-kayn ghir mli l-room t-7mlat.
-- **3eyb f l-BACKEND (G24)**: f Chrome 7a9i9i, **kol ghnia 7a9i9ia** kant kat-3ti *The server has a problem*: l-backend kan kay-jawb **500** (`value too long for type character varying(200)`): l-preview dyal Deezer 266 7arf w l-column kant 200. **Sla77to f l-backend**: `max_length=1000` l joj d l-3nawin (+ migration), w `SuggestTrackSerializer` fih l-7doud d l-columns (daba l-klam t-twil = 400 bjomla, mchi 500). 6 tests f l-backend (5 kay-fshlo bla l-fix b nfs l-khta). `make test` daba **95** tests. **Mazal ma-m-ssouch** `PlaylistTrack` (nfs l-moshkil): Phase 5 ghadi y-7taj nfs t-tbdil.
+- **3eyb f l-BACKEND (G24)**: f Chrome 7a9i9i, **kol ghnia 7a9i9ia** kant kat-3ti *The server has a problem*: l-backend kan kay-jawb **500** (`value too long for type character varying(200)`): l-preview dyal Deezer 266 7arf w l-column kant 200. **Sla77to f l-backend**: `max_length=1000` l joj d l-3nawin (+ migration), w `SuggestTrackSerializer` fih l-7doud d l-columns (daba l-klam t-twil = 400 bjomla, mchi 500). 6 tests f l-backend (5 kay-fshlo bla l-fix b nfs l-khta). `make backend-test` daba **95** tests. **Mazal ma-m-ssouch** `PlaylistTrack` (nfs l-moshkil): Phase 5 ghadi y-7taj nfs t-tbdil.
 - 3eyb tani l9ito t-test: `suggest` kan kay-9ra l-state 9bl ma-ychouf `ref.mounted`, donc jawab li wsl mn ba3d ma-t-sedt s-safha kan kay-3ti khta.
 - Tests: **3471** (men 3449): 22 jdad. Kssra: **18** (13 tfshlo b test, w 5 kano compile error f s-satr li bddlna).
 
 **Kifach tchecki**
-1. `make up` (mn ba3d `git pull` ila kan migration jdid: `docker compose restart backend` kay-dir `migrate`), `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor.
+1. `make backend-up` (mn ba3d `git pull` ila kan migration jdid: `docker compose restart backend` kay-dir `migrate`), `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor.
 2. Sawwet room b alice, fta7ha f joj windows (`/events/<id>`).
 3. F window dyal alice dghet **Suggest a track** → kat-7ell sheet *Add a track* b *Adding to: smiyt l-room*. Kteb *daft punk* → kat-ban l-ghnayat. Dghet **Add** 3la lowla → kat-wlli *Added*. Sedd l-sheet (dghta foq) → l-ghnia f l-lista; **f window dyal bob kat-ban b wa7da**.
 4. F window dyal bob 7ell l-sheet w kteb *daft punk* → l-ghnia li zadha alice kat-ban *Added* (bla zorr Add). W l-sheet m7loula, zid ghnia akhra b alice mn Swagger (`POST events/{id}/tracks/`), mn ba3d dghet **Add** 3la nfs l-ghnia f window dyal bob → banner s-sfer **This track is already in the queue** + rabit **Go to the queue** (kay-sedd l-sheet).
@@ -2745,7 +2746,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3554** (men 3471): 83 jdad. Kssra: **124** (96 tfshlo 3ada, 4 mnhom compile error; men l-baqi 17 kano 3youb f t-tests w kol wa7da 3titha test; 11 ma-kay-bddlo walou f l-chacha).
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor (alice w bob sa7ab f l-seed).
+1. `make backend-up`, `make mobile-run` (Chrome). Dkhol b **alice** f window w b **bob** f window akhor (alice w bob sa7ab f l-seed).
 2. B alice: Create Room, khtar **Private**, Launch. Mli kat-7ell l-room: zorr **Invite** kayn 3la jnb **Suggest a track**.
 3. B bob: 7ell `/events/<id>` dyal had l-room → *This room does not exist, or it is private and you are not invited.*
 4. B alice: dghet **Invite** → sheet **Invite friends** → dghet 3la **Bob Dylan** (dayra kat-wlli cyan b check) → **Send invites (1)**. L-sheet kat-t-sedd w kat-ban **Invited 1 friend.** (kat-mchi mn rasha mn ba3d 5 tawani).
@@ -2772,7 +2773,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - Tests: **3605** (men 3554): 51 jdad. Kssra: **45** (39 tfshlo 3ada; l-baqi kano l-bug li fo9 w 4 3youb f t-tests, kol wa7da 3titha test).
 
 **Kifach tchecki**
-1. `make up`, `make mobile-run` (Chrome). Dkhol b alice. **Mn l-app** (tab Events → dghet 3la room) 7ell room fiha ghnayat b preview (b7al li sawwatna f 4.17).
+1. `make backend-up`, `make mobile-run` (Chrome). Dkhol b alice. **Mn l-app** (tab Events → dghet 3la room) 7ell room fiha ghnayat b preview (b7al li sawwatna f 4.17).
 2. L-ghnia l-fougania kat-bda (sma3 s-sout): f l-card zorr **pause**, l-khat w l-wa9t kay-t-7rko, w t-t7t **mini player** b smiyt l-ghnia.
 3. Dghet zorr dyal l-card → kat-w9f; dghet tani → kat-kml mn nfs l-blasa.
 4. B bob (window akhor) sawwet 3la ghnia t-tania hta t-wlli hiya l-lowla → **l-preview kat-t-bddl l-ghnia t-tania** f window dyal alice.
@@ -2822,7 +2823,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Tests**: **115** f l-backend (men 95): 20 jdad (19 + 1). **15 mn l-19 lowlin kay-fshlo** 3la l-code l-9dim (l-4 lokhrin kay-9olo ach ma-khassch y-tbddel). **Kssra**: 10 jdad f l-code jdid, kolhom tfshlo.
 - Jrrabtha 3la backend 7a9i9i (**19 mn 19**): playlist l-seed *Late Night Coding Radio* kat-3ti 3 ghnayat (*Resonance*, *Midnight City*, *Strobe*) l alice w bob; playlist private ma-kat-bano-ch l bob (404) 7ta kat-dir-o viewer; ghnia 7a9i9ia (preview 266 7arf) kat-t-zad b 201 (kant 500); title b 256 7arf = 400; mn ba3d reorder l-lista kat-tbddl.
 
-**Kifach tchecki**: `make test` (115 OK); f Swagger (`/api/docs/`) b token dyal alice: `GET /api/playlists/<id>/tracks/` → 200 m3a l-ghnayat.
+**Kifach tchecki**: `make backend-test` (115 OK); f Swagger (`/api/docs/`) b token dyal alice: `GET /api/playlists/<id>/tracks/` → 200 m3a l-ghnayat.
 
 ---
 
@@ -2839,7 +2840,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Tests**: **151** f l-backend (men 115): 36 jdad. **29 mn l-33 lowlin kay-fshlo** 3la l-code l-9dim. **Kssra**: 19 jdad, kolhom tfshlo (wa7da fatet lowla: l-serializer bla request, w 3titha test).
 - Jrrabtha 3la backend 7a9i9i (**28 mn 28**): playlist l-seed: *Bob Dylan* OWNER, *Alice Wonder* EDITOR; playlist jdida: 1 member, mn ba3d alice t-invity bob (2), bob VIEWER → EDITOR; bob ma-y9der ybddl role dyalo wla y-7yd l-owner (403), 7ta wa7d ma-y9der y-7yd l-owner (400); alice kat-7yd bob, w bob kay-khrj b rasso; mn ba3d ma-khrj, playlist private = 404; f playlist b license: viewer 403, editor 201, mn ba3d ma-t-7yd 403; Swagger fih l-calls w l-fields.
 
-**Kifach tchecki**: `make test` (151 OK); f Swagger (`/api/docs/`) b token dyal bob (owner dyal playlist l-seed): `GET /api/playlists/<id>/members/` → *Bob Dylan* OWNER, *Alice Wonder* EDITOR.
+**Kifach tchecki**: `make backend-test` (151 OK); f Swagger (`/api/docs/`) b token dyal bob (owner dyal playlist l-seed): `GET /api/playlists/<id>/members/` → *Bob Dylan* OWNER, *Alice Wonder* EDITOR.
 
 ---
 
@@ -2854,7 +2855,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Tests**: **172** f l-backend (men 151): 21 jdad. **13 mn l-20 lowlin kay-fshlo** 3la l-code l-9dim (lokhrin kay-7miw t-tkalfa: 3 ghnayat wla 30 = nfs l-queries). **Kssra**: 16 jdad, kolhom tfshlo.
 - Jrrabtha 3la backend w sockets 7a9i9in (**12 mn 12**): queue dyal l-seed = *Alice Wonder* x3, playlist l-seed = *Bob Dylan*; bob kay-zid ghnia f event: l-jawab, l-queue **w message `QUEUE_UPDATED` mn l-socket l-7a9i9i** fihom *Bob Dylan*; nfs chi l playlist (add, message dyal socket, lista, detail, lista dyal playlists, update); Swagger fih l-field.
 
-**Kifach tchecki**: `make test` (172 OK); f Swagger (`/api/docs/`) b token: `GET /api/events/<id>/queue/` → kol star fih `added_by_name`.
+**Kifach tchecki**: `make backend-test` (172 OK); f Swagger (`/api/docs/`) b token: `GET /api/events/<id>/queue/` → kol star fih `added_by_name`.
 
 ---
 
@@ -2906,7 +2907,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **3eyb li l9ito b test**: mnin l-playlists kayt-7mlo, l-sater tht l-title kan khawi w kan **7 px bs 41** (3wd 42), donc l-page kat-tmchi 1 px mnin kat-ji l-klam. Daba l-sater 3ndo 3ali tabit.
 - Jrrabtha f **Chrome 7a9i9i + backend 7a9i9i (30 mn 30)**: Bob b l-playlist dyal seed ghir; mn ba3d dert **6 playlists** b l-API (public w private, b swar, wa7da m3a Alice editor): l-grid kay-ban 4 w *View all (6)* kay-ban 6, l-swar kay-ban 7a9i9iin, Alice kat-chouf l-playlists dyalha, **backend f pause** = banner w *Try again* kay-rje3 kolchi. L-playlists li dert tms7o.
 
-**Kifach tchecki**: `make up` w `make mobile-run-phone` (wlla Chrome): login b bob@42.fr, tab *Playlists* = *Late Night Coding Radio* f l-card l-kbira; login b alice@42.fr = nfs l-playlist f *Shared With You*.
+**Kifach tchecki**: `make backend-up` w `make mobile-run-phone` (wlla Chrome): login b bob@42.fr, tab *Playlists* = *Late Night Coding Radio* f l-card l-kbira; login b alice@42.fr = nfs l-playlist f *Shared With You*.
 
 ---
 
@@ -2922,7 +2923,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **3youb li l9ina**: (1) `SwitchRow` kan kay-tkber 7ta l-3ali kollo ila 3titih blasa fiha 3ali (test l9a-ha). (2) **Chrome 7a9i9i bayyen** bli l-sheet li kat-tft7 foq tab kant te7t **l-bottom bar** (l-bar kayban foqha w t9der tdghat 3liha) w f Figma ma-kaynch bar; daba `showAppBottomSheet` kat-fta7 3la l-root navigator, donc **kol l-sheets** kat-ghti l-ecran kamel (7ta *Add genre* f Profile). Test kay-7mi had l-7aja.
 - Jrrabtha f **Chrome 7a9i9i + backend 7a9i9i (22 mn 22)**: l-sheet b7al Figma (l-far9 mn 1.0 l 3.3 mn 255), l-playlist kat-t-sawb b l-ma3lomat li ktebt (private, only invited can edit, Bob owner), l-backend f pause = banner w mnin kay-rje3 l-button kay-sawb l-playlist mra w7da. L-playlists li sawbt tms7o.
 
-**Kifach tchecki**: `make up` w `make mobile-run-phone` (wlla Chrome): login b bob@42.fr, tab *Playlists* → *New Playlist*: kteb smiya, dir switch, w dghat *Create playlist*.
+**Kifach tchecki**: `make backend-up` w `make mobile-run-phone` (wlla Chrome): login b bob@42.fr, tab *Playlists* → *New Playlist*: kteb smiya, dir switch, w dghat *Create playlist*.
 
 ---
 
@@ -2956,7 +2957,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **3eyb li l9ina f Chrome**: `context.push` ma-kay-bddl-ch l-adress dyal l-browser (kay-b9a `/playlists`), w test ma-kay-chofouch. Daba l-cards kay-khdmo b `context.go` (l-Library kat-b9a tahto, w l-back kat-rje3 liha).
 - **Tests**: **4142** (85 jdad). **Kssra**: 82; 64 tfshlo mn lowl, 12 kano 3youb f tests w tzado lihom tests, w 6 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 43 mn 43 (Bob w Alice, 404, backend paused + *Try again*, reload dyal l-adress, back dyal l-browser).
 
-**Kifach tchecki**: `make up`, login b `bob@42.fr`, tab Playlists, dghet 3la *Edit Tracks*: kayban *Late Night Coding Radio* b 3 ghnayat (*Resonance*, *Midnight City*, *Strobe*).
+**Kifach tchecki**: `make backend-up`, login b `bob@42.fr`, tab Playlists, dghet 3la *Edit Tracks*: kayban *Late Night Coding Radio* b 3 ghnayat (*Resonance*, *Midnight City*, *Strobe*).
 
 ---
 
@@ -2972,7 +2973,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **3eyb li l9ina**: Deezer kay-3ti n-natija b tartib mokhtalif f kol search w l-link dyal preview kay-tbddel (kay-t-sign men jdid); l-minimum dyal 280 dyal l-sheet ma-kan kay-khdm 7ta (l-content 320) → daba 0; spinner ma-kay-w9ef-ch → tests kay-st-nnaw wa9t m7dd; f Chrome l-sheet kat-tl3 b animation (check kay-st-nna 1 s).
 - **Tests**: **4203** (61 jdad). **Kssra**: 66; 57 tfshlo mn lowl, 5 kano 3youb f tests w tzado, 1 ma-kan kay-khdm walou (l-minimum), w 3 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 38 mn 38 (Bob kayzid w kay7yed, backend paused, Alice viewer bla controls w 403, Alice editor kat-zid).
 
-**Kifach tchecki**: `make up`, login b `bob@42.fr`, Playlists > *Edit Tracks* > *Add Track* > search "daft punk" > *Add*; men b3d l-noqat l-tlata > *Remove from playlist*.
+**Kifach tchecki**: `make backend-up`, login b `bob@42.fr`, Playlists > *Edit Tracks* > *Add Track* > search "daft punk" > *Add*; men b3d l-noqat l-tlata > *Remove from playlist*.
 
 ---
 
@@ -2988,7 +2989,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **3eyb li l9ina**: Flutter 3.47 hayyd `onReorder` w zad `onReorderItem` (kay3ti l-blasa dyal b3d l-hrka mn gher "wa7d zayd"); drag b 300 px bzzaf kan kay-wqf blasa 9bl (7it l-7afa dyal l-ghnya kat-twsl b dba dba l-lekher dyal l-lista = 7alat 7ada dyal Flutter, 1 pixel) → test kay-st3mel 320; l-satr dyal viewer daba **node wa7da** l screen reader.
 - **Tests**: **4261** (58 jdad). **Kssra**: 62; 56 tfshlo mn lowl, 1 kan 3eyb f test (dell dyal l-satr li f ydk) w tzad lih test, w 5 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 18 mn 18 (mouse drag: l-isfl, l-fo9, l-ras, 7rka sghira ma-kat-bddl walou; ma-t-sift ta PUT; reload kay-rj3 l-tartib l-9dim; Alice viewer bla grip; l-page kat-scroll f lista dyal 14).
 
-**Kifach tchecki**: `make up`, login b `bob@42.fr`, Playlists > *Edit Tracks* > jerr l-grip dyal ghnya l t7t wlla l fo9: kat-bddl blasatha; 3awd l-page: kayrj3 l-tartib l-9dim (5.12 ghadi t-sjl-o).
+**Kifach tchecki**: `make backend-up`, login b `bob@42.fr`, Playlists > *Edit Tracks* > jerr l-grip dyal ghnya l t7t wlla l fo9: kat-bddl blasatha; 3awd l-page: kayrj3 l-tartib l-9dim (5.12 ghadi t-sjl-o).
 
 ---
 
@@ -3004,7 +3005,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **3eyb li l9ina**: soura dyal Figma 360 x 162 w l-card f **(5, 1)** machi (5, 5): l-muqarana lowla kant ghalta b 4 pixels (l-icon mn 11.3 l 0.8 mnin sa77na); l-text band kayb9a farqo 9 mn 255 7it anti-aliasing; `Column` f l-card khasso `mainAxisSize.min`; request li tsift w l-backend m-jmmd mumkin y-tnfdh mn b3d (l-satr kayrj3, w drag jay kay-3ti 409 = l-card).
 - **Tests**: **4344** (83 jdad). **Kssra**: 92; 79 tfshlo mn lowl, 13 b9aw: 2 kano 3youb f tests (zdna tests), 5 kano s-tour mayta (7ydna-hom), w 6 ma-kay-tbddlo walou f l-ecran. **Chrome 7a9i9i**: 27 mn 27 (drag kay-t-sjl: l-page w l-backend nfs tartib, version 2, position 3500; joj drags sarii3in; 409 b Alice mn l-API: l-card kat-ban w l-far9 m3a Figma 0.8 / 8.8 / 4.5; Acknowledge; backend paused: l-satr kayrj3 w banner).
 
-**Kifach tchecki**: `make up` (wlla `docker compose up -d`), login b `bob@42.fr`, Edit Tracks, jerr ghnya: 3awd l-page, l-tartib b9a. Bach tchouf l-conflict: fte7 Swagger, `PUT /api/playlists/<id>/reorder/` b token dyal Alice w `expected_version` s7i7, men b3d jerr ghnya f l-app: kat-ban l-card.
+**Kifach tchecki**: `make backend-up` (wlla `docker compose up -d`), login b `bob@42.fr`, Edit Tracks, jerr ghnya: 3awd l-page, l-tartib b9a. Bach tchouf l-conflict: fte7 Swagger, `PUT /api/playlists/<id>/reorder/` b token dyal Alice w `expected_version` s7i7, men b3d jerr ghnya f l-app: kat-ban l-card.
 
 ---
 
@@ -3197,7 +3198,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Tests**: 7 jdad f `test_audit_logs.py`. Backend: 32 + 169 OK. **Kssra b yeddi**: 6; 5 tchdo, w `order_by` kan ster mayt (l-model kay-rteb deja) → t7ayed.
 - **Backend 7a9i9i**: Alice kat-chouf 100 log dyalha bou7dha, Bob dyalo, w bla login 401.
 
-**Kifach tchecki**: `make up`, login b Alice f Swagger (`/api/docs/`), `GET /api/logs/`: ga3 l-rows fihom `user` dyal Alice.
+**Kifach tchecki**: `make backend-up`, login b Alice f Swagger (`/api/docs/`), `GET /api/logs/`: ga3 l-rows fihom `user` dyal Alice.
 
 ---
 
@@ -3211,9 +3212,9 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Google**: token 7a9i9i khasso ykoun dyal l-client ID dyalna (`aud`), m-signé men Google, w l-email verified. Dev token ghir f DEBUG.
 - **Facebook** (t7ayed f D2): token 7a9i9i kay-trefusa.
 - **Password dyal database** khrej men `docker-compose.yml` w `settings.py` → daba f `.env` (`DB_NAME`, `DB_USER`, `DB_PASSWORD`). Zedt had 3 stour f `.env` dyalek b nafs l-password li 3ndek, bach ma-ytbeddel walo.
-- **Tests**: 33 jdad. Backend: 65 + 169 OK, `make test` 244 OK. **Kssra b yeddi**: 19, kamlin tchdo.
+- **Tests**: 33 jdad. Backend: 65 + 169 OK, `make backend-test` 244 OK. **Kssra b yeddi**: 19, kamlin tchdo.
 
-**Kifach tchecki**: `make up` (khdam), w `DB_PASSWORD= docker compose config` → kay-goul lik *Write DB_PASSWORD in .env*.
+**Kifach tchecki**: `make backend-up` (khdam), w `DB_PASSWORD= docker compose config` → kay-goul lik *Write DB_PASSWORD in .env*.
 
 ---
 
@@ -3229,7 +3230,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **9rar D5 dyalk**: nbeddlo server (uvicorn workers) w nzido pool dyal connections?
 - **Tests**: 3 backend jdad. Kssra b yeddi: 5, kamlin tchdo. Ma-b9at 7ta data dyal test.
 
-**Kifach tchecki**: `make up`, w `backend/benchmarks/run_load_test.sh 10 50`.
+**Kifach tchecki**: `make backend-up`, w `backend/benchmarks/run_load_test.sh 10 50`.
 
 ---
 
@@ -3252,7 +3253,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 **Chno bghina**: chi wa7ed men l-équipe y9der ykhdem kolchi men clone jdid b README bou7do, w notes bach ndéfendiw l-projet.
 
 **Achno tzad**
-- **`README.md`**: chno hiya l-app, kifach tkhdemha (`make env`, `make up`, `make seed`, `make mobile-run`), l-adresses, l-comptes dyal demo, tests, CI, load test.
+- **`README.md`**: chno hiya l-app, kifach tkhdemha (`make env`, `make backend-up`, `make backend-seed`, `make mobile-run`), l-adresses, l-comptes dyal demo, tests, CI, load test.
 - **`DEFENSE.md`**: l-ikhtiyarat w 3lach, l-9rarat D1–D5, chno mazal ma-tdar, **kifach st3mlna AI** (men git: 107 mn 109 commits b Claude Code), w demo f 10 d9i9.
 - **`make env`**: kay-sawb `.env` b SECRET_KEY w DB_PASSWORD jdad (ma-kay-mess-ch `.env` ila kayn).
 - **Tchecka**: clone jdid f dossier akhor, b README bou7do: kolchi khdem (247 backend tests, 4957 tests dyal l-app). Tsl7 sater wa7ed: `/api/` bou7dha kat-3ti 404 → daba kat-ched Swagger.
@@ -3303,7 +3304,7 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 - **Ila tsalat sa7ba** (delete wla reject), l-delegations binathom kaytms7o.
 - L-ghniya dyal `play_track` khass tkon mn Deezer (https): bach 7ta sa7b ma ydir telephone dyalk y7mel chi lien akhor.
 
-**Kifach tchecki**: `make test` (kaydouz 319 test). F Swagger (http://localhost:8000/api/docs/) chof *Devices*.
+**Kifach tchecki**: `make backend-test` (kaydouz 319 test). F Swagger (http://localhost:8000/api/docs/) chof *Devices*.
 
 ---
 
@@ -3394,11 +3395,11 @@ Mli khdemt socket 7a9i9i f Chrome w **b3d-ma wa7ed kan-sm3**, kol **suggest w vo
 
 **Chno tlbti**: *"now check back-end if everything work and ready to push as completed project"*.
 
-**Chno l9it**: kolchi khddam (323 test PASS), walakin **l-docs dyal API** (Swagger f `http://localhost:8000/api/docs/`) kanu na9sin: **14 call** ma kaygoulouch chno kayjawbo (b7al Log in: ma kanch kaybyyen `tokens` w `user`), w Register kan kaygoul jawab ghalat. W `make test` kan kaytba3 **12 "Error"** dyal l-générateur dyal docs (walakin tests kanu PASS): evaluator y9der ytkhle3.
+**Chno l9it**: kolchi khddam (323 test PASS), walakin **l-docs dyal API** (Swagger f `http://localhost:8000/api/docs/`) kanu na9sin: **14 call** ma kaygoulouch chno kayjawbo (b7al Log in: ma kanch kaybyyen `tokens` w `user`), w Register kan kaygoul jawab ghalat. W `make backend-test` kan kaytba3 **12 "Error"** dyal l-générateur dyal docs (walakin tests kanu PASS): evaluator y9der ytkhle3.
 
 **Chno tsl7**: kol call daba kaygoul chno kayjawb (b7al `{"message": ...}`, `{"error": ...}`, `{"tokens": ..., "user": ...}`). Ma tbddel ta jawab: ghir l-docs. 4 tests jdad (bach l-docs ytsawbo bla error, kol call fih jawab, w jawab dyal Log in w Register howa li f docs).
 
-**Kifach tchecki**: `make up`, 7el `http://localhost:8000/api/docs/`, 7el **POST /api/auth/login/**: daba katchouf *Responses* fihom `tokens` w `user`. W `make test` ma b9ach kaytba3 "Error".
+**Kifach tchecki**: `make backend-up`, 7el `http://localhost:8000/api/docs/`, 7el **POST /api/auth/login/**: daba katchouf *Responses* fihom `tokens` w `user`. W `make backend-test` ma b9ach kaytba3 "Error".
 
 ---
 
@@ -3507,7 +3508,7 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 **Chno tsl7**: daba kol package 3ndo **version tabta** (`==`): 13 li kaykhdem bihom backend, w 34 li kay7tajouhom. Hadou homa versions dyal image li daz fiha kolchi.
 
-**Kifach tchecki**: bnit image mn jdid **bla cache** (kolchi ttelecharja mn jdid): l-versions homa nfshom, w 362 test PASS. Ila bghiti tbeddel version: bddel ster dyalha, `make up`, `make test`.
+**Kifach tchecki**: bnit image mn jdid **bla cache** (kolchi ttelecharja mn jdid): l-versions homa nfshom, w 362 test PASS. Ila bghiti tbeddel version: bddel ster dyalha, `make backend-up`, `make backend-test`.
 
 ---
 
@@ -3528,9 +3529,39 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 **L-jawab: iyeh, khddam.**
 - **362 test** dyal backend PASS (43 jdad), `manage.py check` n9i, ma kayn ta migration na9sa, ma kayn ta secret f git.
 - **Tsl7o** (b OK dyalek, commit l kol wa7ed): docs dyal API (Swagger), G21, G18, G17, G22, G25, G19, G20, C7, C2.
-- **Tchecka**: 5139 test dyal l-app; ga3 l-checks f Chrome; image tbnat **bla cache** w daz fiha kolchi; w **clone jdid** dyal repo (`git clone`, `make env`, `make up`, `make seed`, b7al README) khdem: Swagger, admin, login, rooms, playlists, Deezer, register b email f Mailhog, w 362 test.
+- **Tchecka**: 5139 test dyal l-app; ga3 l-checks f Chrome; image tbnat **bla cache** w daz fiha kolchi; w **clone jdid** dyal repo (`git clone`, `make env`, `make backend-up`, `make backend-seed`, b7al README) khdem: Swagger, admin, login, rooms, playlists, Deezer, register b email f Mailhog, w 362 test.
 
 **Mazal 9rar dyalek**: 2.5 (client ID dyal Google), 1 px dyal titres, D4, D5, C3, C8. W **push**: 9olha liya mli tbghi.
+
+---
+
+## Makefile: `up` w `down` global (backend + phone)
+
+**Chno tlbti**: l-commands dyal backend ykono b7al dyal front-end (`mobile-...`), w l-qawa3id l-3amma (`up`, `down`, `re`...) ykono **global**: `up` ykhdem l-backend **w** l-app f Android emulator.
+
+**Chno tbddl** (f [`Makefile`](Makefile)): tlat dyal l-groupes.
+
+| Groupe | Commands | Chno kaydir |
+|---|---|---|
+| **Global** | `make up` (wla ghir `make`), `make down`, `make clean`, `make fclean`, `make re`, `make env` | kaykhdem 3la **l-projet kamel** |
+| **Backend** | `make backend-up`, `backend-down`, `backend-clean`, `backend-fclean`, `backend-re`, `backend-migrate`, `backend-seed`, `backend-createsuperuser`, `backend-shell`, `backend-test`, `backend-logs` | ghir l-backend (Docker) |
+| **Front-end** | `make mobile-run`, `mobile-run-phone`, `mobile-emulator`, `mobile-deps`, `mobile-test`, `mobile-analyze` + **jdad**: `mobile-down`, `mobile-clean` | ghir l-app (Flutter) |
+
+- **`make up`** = `backend-up` (Docker) → kayfta7 l-phone (emulator) w kaystnna hta yji Android → kaylanci l-app fih (`mobile-run-phone`). L-app kat-khdem **f had terminal**: `r` = reload, `q` = wqqaf l-app. L-backend kay-bqa khddam mor `q`.
+- **`make down`** = `mobile-down` (kay-sedd l-phone b `adb emu kill` w kay-wqqf Gradle daemon ila kan khddam) → mor-ha `backend-down`. Ila l-phone mtfi kay9ol ghir "The phone is not running." w ma kay-fshl-ch, donc tqdr t-dirha mrtayn.
+- **`make clean`** = `mobile-down` + `backend-clean` (l-database katmsa7). **`make fclean`** = `clean` + `backend-fclean` (`docker system prune -af`, ba9i khtir: kay-7ayd Docker dyal **l-ordinateur kamel**, gap C3) + `mobile-clean` (`flutter clean`). **`make re`** = `fclean` mor-ha `up`: **t9il** (Docker w l-app kay-tbniw mn jdid).
+- **Smiyat qdam tbddlo**: `make up` kan ghir backend; daba l-backend wa7do = `make backend-up`. B7al hakka: `down` → `backend-down`, `seed` → `backend-seed`, `test` → `backend-test`, `logs` → `backend-logs`, `migrate`, `createsuperuser`, `shell` kollhom b `backend-`. **Bdelt ga3 l-docs** (README, `plan.md` 2.3, had l-fichier, DEFENSE, CI comments) bach ma ybqa ta wa7ed `make up` qdim.
+- Ila ma-kaynch Flutter wla emulator: `make up` kay-lanci l-backend 9bel, mor-ha kay9ol chno khassek (`Flutter was not found...`). Ghir l-backend: `make backend-up`.
+
+**Kifach tchecki** (nta, f terminal dyalk, ana ma-khdmt-ch `make up` bach ma n-lanci-ch `flutter run`):
+1. `make -n up` kay-tbi3 l-commands bla ma ykhdmhom: Docker, mor-ha l-phone, mor-ha `flutter run -d emulator-5554`.
+2. `make up`: Docker kay-tbni (l-lowel chwiya d l-wa9t), l-phone kayban, l-app kat-tlanca fih. Dkhl, w dir chi 7aja.
+3. F terminal akhor: `make down` → "Closing the phone emulator-5554 ..." → l-window dyal l-phone kat-tsedd, l-app f l-terminal lowel kat-wqf b "Lost connection to device", w l-backend kay-tfi (`docker ps` khawi).
+4. `make backend-up` + `make backend-seed` + `make backend-test` khddamin b7al qbel.
+
+**Chno ana tchecki**: `make -n` l `up`, `down`, `clean`, `fclean`, `re`, `backend-re` (l-ordre s7i7); `make down` 7a9i9i mli kolchi mtfi (exit 0, 0 container); w tbbt **7a9i9i** 3la `mobile-down`: fta7t l-phone (`make mobile-emulator`, 9 secondes) w `make mobile-down` sedd-ou f 11 secondes (`adb devices` khawi, 0 process dyal emulator). L-phone w l-backend mtfyin daba.
+
+**Mola7da**: `make re` daba **ghali**: kay-dir `docker system prune -af` w `flutter clean` w mor-ha kay-bni Docker w l-app mn jdid. Jerrbou ghir ila bghiti nadafa kamla.
 
 ---
 
@@ -3670,7 +3701,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `041dc40` | BACKEND G20 Limits of a profile |
 | `89a7d5c` | BACKEND C7 Exact versions of the packages |
 | `20ef809` | BACKEND C2 Remove the old web player |
-| (had l-commit) | Backend check report |
+| `d2db3ff` | Backend check report |
+| (had l-commit) | MAKE Global up and down for the backend and the phone |
 
 ---
 

@@ -7,10 +7,45 @@ COMPOSE = PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$
 # ----------------------------------------------------
 # 42 School Music Room Makefile
 # ----------------------------------------------------
+# Three groups of rules:
+#
+#   all up down clean fclean re   the general rules: they work on the WHOLE project, the
+#                                 backend (in Docker) and the app (in the Android emulator)
+#   backend-*                     only the backend (Django, Postgres, Redis and Mailhog)
+#   mobile-*                      only the phone app (Flutter)
+#
+# The usual days:
+#   make up      start the backend, open the virtual phone and run the app in it
+#   make down    close the phone and stop the backend
+#   make env     (once) make .env from .env.example
 
 NAME = musicroom
 
+# ----------------------------------------------------
+# The general rules (the whole project)
+# ----------------------------------------------------
+
 all: up
+
+# Start the backend, then the virtual phone, then run the app in the phone.
+# The app runs in this terminal: press r to reload, q to stop it. The backend stays on after q
+# (stop it with   make down   from another terminal, or here after q).
+# Only the backend:  make backend-up      The app in Chrome:  make mobile-run
+up: backend-up
+	@$(MAKE) --no-print-directory mobile-run-phone
+
+# Stop everything: close the virtual phone (this also ends the app that runs in it), then the
+# backend. The data stays. Every step skips what is not running, so it is safe to run twice.
+down: mobile-down backend-down
+
+# Stop everything and delete the data of the backend (the database is lost).
+clean: mobile-down backend-clean
+
+# Same as clean, plus: `docker system prune -af` and the build files of the app.
+# (The prune deletes ALL the unused Docker data of the computer, see plan.md gap C3.)
+fclean: clean backend-fclean mobile-clean
+
+re: fclean all
 
 # Make .env from .env.example, with a new random SECRET_KEY and DB_PASSWORD (6.11). It does
 # nothing when .env exists already (it holds your keys: it is never replaced).
@@ -23,40 +58,54 @@ env:
 		    .env.example > .env && echo ".env made from .env.example, with a new SECRET_KEY and DB_PASSWORD."; \
 	fi
 
-up:
+.PHONY: all up down clean fclean re env
+
+# ----------------------------------------------------
+# The backend (Django, Postgres, Redis and Mailhog, in Docker)
+# ----------------------------------------------------
+# These rules need Docker, and they touch the backend only.
+
+# Build and start the backend (in the background).
+backend-up:
 	$(COMPOSE) up -d --build
 
-down:
+# Stop the backend. The data stays.
+backend-down:
 	$(COMPOSE) down
 
-clean:
+# Stop the backend and delete its data (the database is lost).
+backend-clean:
 	$(COMPOSE) down -v
 
-fclean: clean
+# Same as backend-clean, plus `docker system prune -af` (all the unused Docker data).
+backend-fclean: backend-clean
 	$(DOCKER) system prune -af
 
-migrate:
+# Delete the backend and its data, then build and start it again.
+backend-re: backend-fclean backend-up
+
+backend-migrate:
 	$(COMPOSE) exec backend python manage.py makemigrations
 	$(COMPOSE) exec backend python manage.py migrate
 
-seed:
+# The demo data (alice, bob, a live room, a playlist). Do not run it on a real server.
+backend-seed:
 	$(COMPOSE) exec backend python manage.py seed_data
 
-createsuperuser:
+backend-createsuperuser:
 	$(COMPOSE) exec backend python manage.py createsuperuser
 
-shell:
+backend-shell:
 	$(COMPOSE) exec backend python manage.py shell
 
-test:
+# The tests of the backend (the backend must run: make backend-up).
+backend-test:
 	$(COMPOSE) exec backend python manage.py test apps/authentication apps/users apps/music apps/events apps/playlists apps/audit_logs apps/devices --noinput
 
-logs:
+backend-logs:
 	$(COMPOSE) logs -f backend
 
-re: fclean all
-
-.PHONY: all env up down clean fclean migrate seed createsuperuser shell test logs re
+.PHONY: backend-up backend-down backend-clean backend-fclean backend-re backend-migrate backend-seed backend-createsuperuser backend-shell backend-test backend-logs
 
 # ----------------------------------------------------
 # The phone app (Flutter, in mobile/)
@@ -126,6 +175,27 @@ phone-start: check-flutter
 mobile-run-phone: phone-start
 	@$(MAKE) --no-print-directory mobile-run DEVICE=$(PHONE)
 
+# Close the virtual phone, and stop the Gradle daemon that built the app (it keeps about 1 GB
+# of memory). The app that runs in the phone ends by itself when the phone closes. It never
+# fails: when the phone is off, or adb or Gradle are not there, it only says so.
+# (An app in Chrome is not touched: press q in its terminal.)
+mobile-down:
+	@if "$(ADB)" -s $(PHONE) get-state >/dev/null 2>&1; then \
+		echo "Closing the phone $(PHONE) ..."; \
+		"$(ADB)" -s $(PHONE) emu kill >/dev/null 2>&1 || true; \
+		for i in $$(seq 1 15); do "$(ADB)" -s $(PHONE) get-state >/dev/null 2>&1 || break; sleep 1; done; \
+	else \
+		echo "The phone is not running."; \
+	fi
+	@if pgrep -f "[G]radleDaemon" >/dev/null 2>&1; then \
+		echo "Stopping the Gradle daemon ..."; \
+		( cd mobile/android && ./gradlew --stop >/dev/null 2>&1 ) || true; \
+	fi
+
+# Delete the build files of the app. The next run builds the app again (the first build is slow).
+mobile-clean: check-flutter
+	cd mobile && $(FLUTTER) clean
+
 # Run the tests of the app.
 mobile-test: check-flutter
 	cd mobile && $(FLUTTER) test
@@ -134,4 +204,4 @@ mobile-test: check-flutter
 mobile-analyze: check-flutter
 	cd mobile && $(FLUTTER) analyze
 
-.PHONY: check-flutter mobile-deps mobile-run mobile-emulator phone-start mobile-run-phone mobile-test mobile-analyze
+.PHONY: check-flutter mobile-deps mobile-run mobile-emulator phone-start mobile-run-phone mobile-down mobile-clean mobile-test mobile-analyze

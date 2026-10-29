@@ -2,7 +2,7 @@
 The API docs of the whole backend (Swagger at `/api/docs/`, made by drf-spectacular): they are
 made without an error or a warning, every call says what it answers, and the answers of the docs
 are the real ones. Before, 12 calls had no answer in the docs (`unable to guess serializer`,
-printed by `make test`), and the docs of Register gave a wrong answer.
+printed by `make backend-test`), and the docs of Register gave a wrong answer.
 """
 import os
 

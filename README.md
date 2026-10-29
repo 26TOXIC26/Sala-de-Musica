@@ -38,9 +38,9 @@ The choices, and why: [`DEFENSE.md`](DEFENSE.md). The whole plan, with every ste
 git clone git@github.com:elmahdidiab/Sala-De-Musica.git
 cd Sala-De-Musica
 
-make env      # makes .env from .env.example, with a new random SECRET_KEY and DB_PASSWORD
-make up       # builds and starts the backend, Postgres, Redis and Mailhog (the first time: a few minutes)
-make seed     # the demo accounts, a live room and a playlist
+make env              # makes .env from .env.example, with a new random SECRET_KEY and DB_PASSWORD
+make backend-up       # builds and starts the backend, Postgres, Redis and Mailhog (the first time: a few minutes)
+make backend-seed     # the demo accounts, a live room and a playlist
 ```
 
 Then:
@@ -52,7 +52,7 @@ Then:
 | The emails that the backend sends (Mailhog) | http://localhost:8025 |
 | The admin of Django (every table, every log row) | http://localhost:8000/admin/ |
 
-**The demo accounts** of `make seed` (only for the demo, never for a real server):
+**The demo accounts** of `make backend-seed` (only for the demo, never for a real server):
 `alice@42.fr` and `bob@42.fr` with the password `Password123!`, and the admin
 `admin@musicroom.local` with `AdminPassword123!`.
 
@@ -73,7 +73,12 @@ connection* and *Save*.
 Cloud). Without it the app shows the Google button with a development token, which the backend accepts
 only when `DEBUG=True`.
 
-Stop everything with `make down` (the data stays). `make clean` also deletes the data.
+**One command for everything:** `make up` (also plain `make`) starts the backend, opens the virtual
+Android phone and runs the app in it; `make down` closes the phone and stops the backend (the data
+stays). `make clean` also deletes the data. `make re` deletes everything and builds it again (slow).
+The rules that start with `backend-` touch only the backend (`backend-up`, `backend-down`,
+`backend-seed`, `backend-test`, `backend-logs`...), and the rules that start with `mobile-` touch only
+the app (`mobile-run`, `mobile-run-phone`, `mobile-down`, `mobile-test`...).
 
 ## The settings (`.env`)
 
@@ -85,7 +90,7 @@ development login tokens.
 ## Tests and checks
 
 ```sh
-make test             # the backend tests (in Docker; the backend must run: make up)
+make backend-test             # the backend tests (in Docker; the backend must run: make backend-up)
 make mobile-test      # the tests of the app
 make mobile-analyze   # flutter analyze
 ```
@@ -94,7 +99,7 @@ make mobile-analyze   # flutter analyze
 `dart format`, `flutter analyze` and `flutter test` on GitHub (`.github/workflows/ci.yml`, the tab
 *Actions*).
 
-**Load test** (subject V.7): `backend/benchmarks/run_load_test.sh` (after `make up`). The machine, the
+**Load test** (subject V.7): `backend/benchmarks/run_load_test.sh` (after `make backend-up`). The machine, the
 method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md).
 
 ## The folders
