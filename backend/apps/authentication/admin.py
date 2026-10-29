@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import User, EmailVerificationToken, PasswordResetToken, SocialAccount
+from .models import User, EmailVerificationToken, PasswordResetToken, SocialAccount, VerificationWait
 
 @admin.register(User)
 class UserAdmin(admin.ModelAdmin):
@@ -10,6 +10,11 @@ class UserAdmin(admin.ModelAdmin):
 @admin.register(EmailVerificationToken)
 class EmailVerificationTokenAdmin(admin.ModelAdmin):
     list_display = ('user', 'token', 'expires_at', 'created_at')
+
+@admin.register(VerificationWait)
+class VerificationWaitAdmin(admin.ModelAdmin):
+    # The secret itself is not listed: it only lives in the app that waits.
+    list_display = ('user', 'expires_at', 'created_at')
 
 @admin.register(PasswordResetToken)
 class PasswordResetTokenAdmin(admin.ModelAdmin):

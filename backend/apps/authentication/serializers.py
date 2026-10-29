@@ -32,6 +32,9 @@ class LoginSerializer(serializers.Serializer):
 class VerifyEmailSerializer(serializers.Serializer):
     token = serializers.CharField()
 
+class VerificationStatusSerializer(serializers.Serializer):
+    wait_token = serializers.CharField(help_text="The secret that Register (or Log in) gave to this app")
+
 class ForgotPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

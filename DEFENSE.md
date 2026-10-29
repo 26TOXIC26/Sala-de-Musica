@@ -68,7 +68,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 **Checks**
 
-- **Tests:** about 5,140 tests for the app (`flutter test`) and about 360 for the backend (`make backend-test`).
+- **Tests:** about 5,140 tests for the app (`flutter test`) and about 380 for the backend (`make backend-test`).
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).

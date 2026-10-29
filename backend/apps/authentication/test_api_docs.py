@@ -74,4 +74,29 @@ class ApiDocsTests(TestCase):
 
         self.assertEqual(answer.status_code, 201)
         self.assertEqual(set(answer.json()), documented)
-        self.assertEqual(documented, {'message', 'user'})
+        self.assertEqual(documented, {'message', 'user', 'wait_token'})
+
+    @override_settings(CACHES=MEMORY_CACHE)
+    def test_the_answers_of_the_wait_for_the_link_are_the_ones_of_the_docs(self):
+        # The app that waits for the link of the email (gap G27).
+        cache.clear()
+        docs = schema()
+        status_call = docs['paths']['/api/auth/verification-status/']['post']['responses']['200']
+        documented = answer_fields(docs, status_call)
+        self.assertEqual(documented, {'verified', 'message', 'tokens', 'user'})
+
+        client = APIClient()
+        wait_token = client.post('/api/auth/register/', {
+            'email': 'wait-docs@42.fr', 'password': 'Password123!', 'display_name': 'Wait Docs',
+        }, format='json').json()['wait_token']
+        waiting = client.post('/api/auth/verification-status/', {'wait_token': wait_token}, format='json').json()
+        self.assertEqual(set(waiting), {'verified'})
+
+        User.objects.filter(email='wait-docs@42.fr').update(is_email_verified=True)
+        verified = client.post('/api/auth/verification-status/', {'wait_token': wait_token}, format='json').json()
+        self.assertEqual(set(verified), documented)
+
+        # The link of the email is a web page, not JSON.
+        link = docs['paths']['/api/auth/verify-email/']['get']['responses']
+        self.assertIn('text/html', link['200']['content'])
+        self.assertIn('text/html', link['400']['content'])

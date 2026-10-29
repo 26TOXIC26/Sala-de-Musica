@@ -139,7 +139,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Backend C7: versions tabtin | `89a7d5c` | 5139 |
 | — | Backend C2: player.html t7ayed | `20ef809` | 5139 |
 | — | Backend: l-khulasa dyal check | `d2db3ff` | 5139 |
-| — | Makefile: `up` / `down` global (backend + phone) | «MAKE Global up and down for the backend and the phone» (chof `git log`) | — |
+| — | Makefile: `up` / `down` global (backend + phone) | `e102f6e` | — |
+| — | Backend G27: l-app kat-tsnna l-link dyal email | «BACKEND G27 The app waits for the link of the email» (chof `git log`) | 379 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3565,6 +3566,36 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend G27: l-app kat-tsnna l-link dyal email
+
+**Chno tlbti**: page *Verify email* ma-bghitiha-ch fiha input dyal code. Bghiti: mli nclicki 3la l-link f l-email w l-backend yjawb 200, **l-app tdkhl wa7dha l Home**. Ma-kayn-ch mochkil wach WebSocket wla chi 7aja okhra.
+
+**L-mochkil lli kan**: l-email kan fih link w code. L-link (`GET verify-email/?token=`) kan-ykhdm w kay3ti **JSON fih l-tokens (l-login)** l-ay wa7ed fta7 l-link (7ta chi programme li kay-fta7 ga3 l-liens dyal email), w l-app ma-kat3ref walou: kat-bqa f page dyalha.
+
+**Kifach 7ellitha** (l-backend f had l-commit, l-app f li mor-o):
+- **`wait_token`**: Register kay3ti l-app **secret** (43 7arf random, f table jdida `VerificationWait`, kayb9a 24 sa3a). Log in kay3tih 7ta howa, walakin **ghir mli l-password s7i7** (f l-403 *email not verified*). Hada machi token dyal l-email (hadak f l-link): had secret **ma-kayban-ch f l-email**, ghir l-app 3ndha.
+- **L-link** (`GET verify-email/?token=`): kay-verifi l-email w kay-ban page HTML (*Email verified*, wla *This link does not work* mli tkhdem merra, wla mli kbrat), **bla ay login**.
+- **`POST verification-status/ {wait_token}`**: l-app kat-soul kol 3 tawani. Jawab: `{verified: false}` ma-zal; mli yt-fta7 l-link → `{verified: true, tokens, user}` **merra wa7da** (mor-ha secret kay-tmsa7, w tani merra = 400).
+- L-email daba fih **ghir l-link** (7aydt s-ster `Token: ...`).
+- `POST verify-email/ {token}` b9a kif kan (l Swagger w curl); l-app ma-b9atch tstkhdmo.
+- Limit: 120 talab f d9i9a l kol IP. Table jdida f admin: *Verification waits* (bla secret).
+- Migration jdida: `0002_verificationwait.py` (kat-t-applica wa7dha mli kaylanci l-backend).
+
+**3lach polling (D6)**: l-app kat-soul kol 3 tawani (w mli trje3 l-front: f dik l-lo7da). **Ma-bghitch WebSocket**: ghadi n-zid socket jdid b l-qwa3id dyal login dyalo w reconnect; polling kaykhdm 7ta m3a internet dai3, w ila ft jawab ma-kayn walou. WebSocket kay-jawb f nafs l-lo7da, walakin 7ssn mn ba3d ila bghiti.
+
+**Kifach tchecki** (f l-browser, bla app):
+1. `make backend-up` (wla `docker restart musicroom_backend`).
+2. F Swagger (`http://localhost:8000/api/docs/`): `POST auth/register/` b email jdid → f l-jawab kayn `wait_token`.
+3. `POST auth/verification-status/` b hadak `wait_token` → `{"verified": false}`.
+4. Fta7 Mailhog (`http://localhost:8025`), fta7 l-link dyal l-email f tab jdid: page *Email verified*.
+5. 3awd `verification-status/` → `{"verified": true, "tokens": ..., "user": ...}`. 3awd mra okhra → 400. 3awd fta7 l-link → page *This link does not work*.
+
+**Chno ana tchecki**: `make backend-test` (**379 OK**, 17 jdad); **12 kasr b yddi** (b7al: l-login kay-tl3 9bel l-link, secret ma-kaytmsa7ch, secret dyal chi wa7ed akhor kaykhdem, l-link kay3ti login l-browser, l-email fih Token, ma-kayn-ch limit...) kolhom t-chdo; w check 7a9i9i 3la l-backend li kaykhdem b email 7a9i9i f Mailhog (Register → status → l-link → status → 400). Data li dert tmsa7at.
+
+---
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3702,7 +3733,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `89a7d5c` | BACKEND C7 Exact versions of the packages |
 | `20ef809` | BACKEND C2 Remove the old web player |
 | `d2db3ff` | Backend check report |
-| (had l-commit) | MAKE Global up and down for the backend and the phone |
+| `e102f6e` | MAKE Global up and down for the backend and the phone |
+| (had l-commit) | BACKEND G27 The app waits for the link of the email |
 
 ---
 
