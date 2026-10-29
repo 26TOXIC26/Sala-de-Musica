@@ -5,13 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/api/api_exception.dart';
+import '../../core/photos/photo_picker.dart';
 import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import 'edit_profile_form.dart';
 
 /// The Edit profile page (`/profile/edit`): the user changes the name, the
-/// picture, the 3 texts and the genres.
+/// photo, the 3 texts and the genres.
 ///
 /// Figma: "Music Room — Edit profile" (`17:48887`). It starts from the profile
 /// that the Profile tab loaded ([myProfileProvider]), so it asks the backend
@@ -20,7 +21,9 @@ import 'edit_profile_form.dart';
 /// fails, like the Profile tab. When the profile is there it shows the form
 /// ([EditProfileForm]), and the form saves through [MyProfileController.save]:
 /// the profile that the backend answers replaces the one in memory, so the
-/// Profile tab shows the change at once.
+/// Profile tab shows the change at once. The photo is chosen with
+/// [photoPickerProvider] and sent with [MyProfileController.setPhoto] or
+/// [MyProfileController.removePhoto] (mini phase 8.3).
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
 
@@ -35,6 +38,12 @@ class EditProfilePage extends ConsumerWidget {
             profile: loaded,
             onSave: (changes) =>
                 ref.read(myProfileProvider.notifier).save(changes),
+            // The photo (mini phase 8.3): the gallery or the camera, then the backend.
+            pickPhoto: (source) => ref.read(photoPickerProvider).pick(source),
+            onUploadPhoto: (photo) =>
+                ref.read(myProfileProvider.notifier).setPhoto(photo),
+            onRemovePhoto: () =>
+                ref.read(myProfileProvider.notifier).removePhoto(),
           ),
           loading: () => const _Waiting(),
           error: (error, stackTrace) => _Waiting(

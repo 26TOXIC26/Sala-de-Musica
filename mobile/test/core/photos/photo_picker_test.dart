@@ -95,6 +95,26 @@ void main() {
     );
   });
 
+  test(
+    'a browser that cannot read the file as a picture says the same',
+    () async {
+      // A browser throws a plain Exception (not a PlatformException) for a file that is not
+      // a picture.
+      gallery.error = Exception('The file could not be loaded as an image.');
+
+      await expectLater(
+        DevicePhotoPicker().pick(PhotoSource.gallery),
+        throwsA(
+          isA<PhotoPickerException>().having(
+            (e) => e.message,
+            'message',
+            'The gallery could not be opened.',
+          ),
+        ),
+      );
+    },
+  );
+
   test('a camera that cannot open says it in a sentence', () async {
     gallery.error = PlatformException(code: 'camera_access_denied');
 

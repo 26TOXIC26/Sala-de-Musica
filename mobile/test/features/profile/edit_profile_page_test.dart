@@ -4,8 +4,10 @@ import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/features/profile/edit_profile_form.dart';
 import 'package:app/features/profile/edit_profile_page.dart';
+import 'package:app/features/profile/photo_field.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/welcome/welcome_page.dart';
+import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
@@ -121,7 +123,11 @@ void main() {
 
       expect(_textIn(tester, 'Display name'), 'Alice Wonder');
       expect(_textIn(tester, 'Email'), 'alice@42.fr');
-      expect(_textIn(tester, 'Avatar link'), '');
+      expect(find.byType(PhotoField), findsOneWidget);
+      expect(
+        tester.widget<AppAvatar>(find.byType(AppAvatar).first).image,
+        isNull,
+      );
       expect(
         _textIn(tester, 'Public bio'),
         'Electronic & Synthwave lover from Paris',
@@ -144,14 +150,17 @@ void main() {
       expect(find.text('Soul'), findsNothing);
     });
 
-    testWidgets('a picture address of the backend is in the Avatar link', (
-      tester,
-    ) async {
+    testWidgets('the photo of the backend is in the ring', (tester) async {
       final backend = _backend()
         ..profile = {..._alice(), 'avatar_url': 'https://example.com/me.png'};
       await _open(tester, backend);
 
-      expect(_textIn(tester, 'Avatar link'), 'https://example.com/me.png');
+      expect(
+        (tester.widget<AppAvatar>(find.byType(AppAvatar).first).image!
+                as NetworkImage)
+            .url,
+        'https://example.com/me.png',
+      );
     });
 
     testWidgets('a profile with empty texts gives empty fields (no "null")', (

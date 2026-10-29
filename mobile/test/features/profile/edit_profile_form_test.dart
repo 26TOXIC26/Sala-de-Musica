@@ -6,6 +6,7 @@ import 'package:app/data/my_profile.dart';
 import 'package:app/features/profile/edit_layer_card.dart';
 import 'package:app/features/profile/edit_profile_form.dart';
 import 'package:app/features/profile/genre_editor.dart';
+import 'package:app/features/profile/photo_field.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
@@ -74,18 +75,16 @@ Future<void> _open(
 
 Finder get _fields => find.byType(AppTextField);
 
+/// The small cameras: one in the field Profile photo, and one on the ring when the photo can
+/// be changed.
+Finder get _cameras => find.byWidgetPredicate((widget) {
+  if (widget is! SvgPicture) return false;
+  final loader = widget.bytesLoader;
+  return loader is SvgAssetLoader && loader.assetName.endsWith('camera_20.svg');
+});
+
 Rect _field(WidgetTester tester, int index) =>
     tester.getRect(_fields.at(index));
-
-/// The hint (the soft text in an empty field) is always in the tree: Flutter
-/// hides it with an opacity of 0 when the field has a text.
-bool _hintIsShown(WidgetTester tester, String hint) {
-  final fade = find.ancestor(
-    of: find.text(hint),
-    matching: find.byType(AnimatedOpacity),
-  );
-  return tester.widget<AnimatedOpacity>(fade.first).opacity == 1;
-}
 
 String _textOf(WidgetTester tester, int index) {
   return tester
@@ -154,6 +153,84 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a form that cannot pick a photo: the ring has no camera and the '
+      'field is pale',
+      (tester) async {
+        await _open(tester);
+
+        expect(find.bySemanticsLabel('Change profile photo'), findsNothing);
+        // The only camera is the small one in the field Profile photo.
+        expect(_cameras, findsOneWidget);
+        expect(
+          tester
+              .widget<Opacity>(
+                find.descendant(
+                  of: find.byType(PhotoField),
+                  matching: find.byType(Opacity),
+                ),
+              )
+              .opacity,
+          0.4,
+        );
+      },
+    );
+
+    testWidgets(
+      'a form that can pick a photo: the camera is on the lower right '
+      'of the ring (36, 4 out of it), and the ring keeps its place',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 1900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(
+              body: SafeArea(
+                child: EditProfileForm(
+                  profile: _profile(),
+                  onSave: (changes) async {},
+                  pickPhoto: (source) async => null,
+                  onUploadPhoto: (photo) async {},
+                  onRemovePhoto: () async {},
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(_cameras, findsNWidgets(2));
+        // The ring is at (143, 88) and is 104 wide: its lower right corner is (247, 192). The
+        // round of 36 goes 4 out of it (215..251, 160..196), and the camera of 16 is in its
+        // middle.
+        expect(
+          tester.getRect(_cameras.first),
+          const Rect.fromLTWH(225, 170, 16, 16),
+        );
+        expect(
+          tester.getRect(find.byType(AppAvatar)),
+          const Rect.fromLTWH(147, 92, 96, 96),
+        );
+        expect(
+          tester.getRect(find.byType(PhotoField)),
+          const Rect.fromLTWH(20, 216, 350, 72),
+        );
+        final handle = tester.ensureSemantics();
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Change profile photo')),
+          matchesSemantics(
+            label: 'Change profile photo',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+        );
+        handle.dispose();
+      },
+    );
+
     testWidgets('the picture of the user is the one in the ring (an address '
         'gives a network picture, none gives the person)', (tester) async {
       await _open(
@@ -173,46 +250,40 @@ void main() {
   });
 
   group('the fields about the person', () {
-    testWidgets('Avatar link, Display name and Email: 18 apart, 72, 72 and 96 '
-        'high, from y 216', (tester) async {
+    testWidgets(
+      'Profile photo, Display name and Email: 18 apart, 72, 72 and 96 '
+      'high, from y 216',
+      (tester) async {
+        await _open(tester);
+
+        // 64 + 24 + 104 + 24 = 216. The photo is a field of 72 like the others (it took
+        // the place of the field Avatar link), but it is a button.
+        expect(
+          tester.getRect(find.byType(PhotoField)),
+          const Rect.fromLTWH(20, 216, 350, 72),
+        );
+        expect(_field(tester, 0), const Rect.fromLTWH(20, 306, 350, 72));
+        expect(_field(tester, 1), const Rect.fromLTWH(20, 396, 350, 96));
+        expect(find.text('Profile photo'), findsOneWidget);
+        expect(find.text('Display name'), findsOneWidget);
+        expect(find.text('Email'), findsOneWidget);
+        expect(find.text('Avatar link'), findsNothing);
+      },
+    );
+
+    testWidgets('they start with what the user has now: the name, and the '
+        'email', (tester) async {
       await _open(tester);
 
-      // 64 + 24 + 104 + 24 = 216.
-      expect(_field(tester, 0), const Rect.fromLTWH(20, 216, 350, 72));
-      expect(_field(tester, 1), const Rect.fromLTWH(20, 306, 350, 72));
-      expect(_field(tester, 2), const Rect.fromLTWH(20, 396, 350, 96));
-      expect(find.text('Avatar link'), findsOneWidget);
-      expect(find.text('Display name'), findsOneWidget);
-      expect(find.text('Email'), findsOneWidget);
-    });
-
-    testWidgets('they start with what the user has now: no address (the hint '
-        'https://… shows), the name, and the email', (tester) async {
-      await _open(tester);
-
-      expect(_textOf(tester, 0), '');
-      expect(_hintIsShown(tester, 'https://…'), isTrue);
-      expect(_textOf(tester, 1), 'Maya Lin');
-      expect(_textOf(tester, 2), 'maya@studio.cc');
-    });
-
-    testWidgets('the picture address of the user is in the first field', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        profile: _profile(avatarUrl: 'https://x.test/me.png'),
-      );
-
-      expect(_textOf(tester, 0), 'https://x.test/me.png');
-      expect(_hintIsShown(tester, 'https://…'), isFalse);
+      expect(_textOf(tester, 0), 'Maya Lin');
+      expect(_textOf(tester, 1), 'maya@studio.cc');
     });
 
     testWidgets('the email is locked: a lock, the text that cannot change, and '
         '"You cannot change your email."', (tester) async {
       await _open(tester);
 
-      final email = tester.widget<AppTextField>(_fields.at(2));
+      final email = tester.widget<AppTextField>(_fields.at(1));
       expect(email.isLocked, isTrue);
       expect(email.helperText, 'You cannot change your email.');
       expect(find.text('You cannot change your email.'), findsOneWidget);
@@ -220,7 +291,7 @@ void main() {
         tester
             .widget<TextField>(
               find.descendant(
-                of: _fields.at(2),
+                of: _fields.at(1),
                 matching: find.byType(TextField),
               ),
             )
@@ -229,26 +300,15 @@ void main() {
       );
     });
 
-    testWidgets('the picture address is a web address (a keyboard for it, no '
-        'spelling help)', (tester) async {
-      await _open(tester);
-
-      final field = tester.widget<TextField>(
-        find.descendant(of: _fields.at(0), matching: find.byType(TextField)),
-      );
-      expect(field.keyboardType, TextInputType.url);
-      expect(field.autocorrect, isFalse);
-    });
-
     testWidgets('the name can be typed', (tester) async {
       await _open(tester);
 
       await tester.enterText(
-        find.descendant(of: _fields.at(1), matching: find.byType(TextField)),
+        find.descendant(of: _fields.at(0), matching: find.byType(TextField)),
         'Maya L.',
       );
 
-      expect(_textOf(tester, 1), 'Maya L.');
+      expect(_textOf(tester, 0), 'Maya L.');
     });
   });
 
@@ -434,10 +494,10 @@ void main() {
       await _open(tester);
 
       // 584 + 16 + 62 + 16 = 678.
-      expect(_field(tester, 3), const Rect.fromLTWH(36, 678, 318, 118));
+      expect(_field(tester, 2), const Rect.fromLTWH(36, 678, 318, 118));
       expect(find.text('Public bio'), findsOneWidget);
-      expect(_textOf(tester, 3), _bio);
-      final bio = tester.widget<AppTextField>(_fields.at(3));
+      expect(_textOf(tester, 2), _bio);
+      final bio = tester.widget<AppTextField>(_fields.at(2));
       expect(bio.minLines, 3);
       expect(bio.maxLength, 300);
     });
@@ -457,7 +517,7 @@ void main() {
       expect(style.color, AppColors.textSoft);
 
       await tester.enterText(
-        find.descendant(of: _fields.at(3), matching: find.byType(TextField)),
+        find.descendant(of: _fields.at(2), matching: find.byType(TextField)),
         'Hello',
       );
       await tester.pump();
@@ -478,12 +538,12 @@ void main() {
       await _open(tester);
 
       await tester.enterText(
-        find.descendant(of: _fields.at(3), matching: find.byType(TextField)),
+        find.descendant(of: _fields.at(2), matching: find.byType(TextField)),
         'x' * 400,
       );
       await tester.pump();
 
-      expect(_textOf(tester, 3).length, 300);
+      expect(_textOf(tester, 2).length, 300);
       expect(find.text('300 / 300'), findsOneWidget);
     });
 
@@ -660,10 +720,10 @@ void main() {
         await _open(tester);
 
         // 1144 + 16 + 62 + 16 = 1238.
-        expect(_field(tester, 4), const Rect.fromLTWH(36, 1238, 318, 118));
+        expect(_field(tester, 3), const Rect.fromLTWH(36, 1238, 318, 118));
         expect(find.text('Friends-only bio'), findsOneWidget);
         expect(
-          _textOf(tester, 4),
+          _textOf(tester, 3),
           'Always up for a vinyl swap and a late-night listening session.',
         );
         final friendsNote = tester.getRect(
@@ -674,10 +734,10 @@ void main() {
         expect(friendsNote.height, 18);
 
         // 1430 + 16 + 62 + 16 = 1524.
-        expect(_field(tester, 5), const Rect.fromLTWH(36, 1524, 318, 118));
+        expect(_field(tester, 4), const Rect.fromLTWH(36, 1524, 318, 118));
         expect(find.text('Private notes'), findsOneWidget);
         expect(
-          _textOf(tester, 5),
+          _textOf(tester, 4),
           'Dig for more Japanese city pop on the next record-store trip.',
         );
         expect(
@@ -708,14 +768,14 @@ void main() {
       await _open(tester);
 
       // All 3 are text areas: 3 lines at least, and 6 at most.
-      for (final index in [3, 4, 5]) {
+      for (final index in [2, 3, 4]) {
         final area = tester.widget<AppTextField>(_fields.at(index));
         expect(area.minLines, 3, reason: 'field $index');
         expect(area.maxLines, 6, reason: 'field $index');
       }
 
+      expect(tester.widget<AppTextField>(_fields.at(3)).maxLength, isNull);
       expect(tester.widget<AppTextField>(_fields.at(4)).maxLength, isNull);
-      expect(tester.widget<AppTextField>(_fields.at(5)).maxLength, isNull);
     });
 
     testWidgets('no counter for them', (tester) async {

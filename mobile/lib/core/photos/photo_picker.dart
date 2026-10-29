@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -42,7 +41,7 @@ class PhotoPickerException implements Exception {
 /// test).
 abstract class PhotoPicker {
   /// Gives the photo, or `null` when the user closed the gallery or the camera without
-  /// choosing. Throws a [PhotoPickerException] when it could not be opened.
+  /// choosing. Throws a [PhotoPickerException] when it could not be opened (or read).
   Future<PickedPhoto?> pick(PhotoSource source);
 }
 
@@ -74,7 +73,10 @@ class DevicePhotoPicker implements PhotoPicker {
       );
       if (file == null) return null;
       return PickedPhoto(bytes: await file.readAsBytes(), fileName: file.name);
-    } on PlatformException {
+    } catch (_) {
+      // `PlatformException` is the answer of a phone that says *no* (the user refused the
+      // camera). A browser throws other kinds (a file that cannot be read as a picture).
+      // For the user it is the same: the sentence below.
       throw PhotoPickerException(switch (source) {
         PhotoSource.gallery => 'The gallery could not be opened.',
         PhotoSource.camera => 'The camera could not be opened.',

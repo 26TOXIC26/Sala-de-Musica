@@ -48,35 +48,6 @@ String? playlistTitleError(String text) {
   return null;
 }
 
-/// The backend keeps a picture address of 200 characters at most.
-const int maxAvatarLinkLength = 200;
-
-/// The picture address of the Edit profile page. It can be empty (no picture).
-/// If it is written, it must be a web address: `http://` or `https://` and a
-/// host, with no space inside.
-///
-/// The backend has the same rule (gap G20: it accepted `ftp://...` before).
-/// Spaces around do not count.
-String? avatarLinkError(String text) {
-  final link = text.trim();
-  if (link.isEmpty) {
-    return null;
-  }
-  if (link.runes.length > maxAvatarLinkLength) {
-    return 'Use $maxAvatarLinkLength characters or fewer.';
-  }
-  final address = Uri.tryParse(link);
-  final isWebAddress =
-      address != null &&
-      !link.contains(RegExp(r'\s')) &&
-      (address.scheme == 'http' || address.scheme == 'https') &&
-      address.host.isNotEmpty;
-  if (!isWebAddress) {
-    return 'Write a web address that starts with http:// or https://.';
-  }
-  return null;
-}
-
 /// A genre name has at most this many characters (the chip must stay small).
 const int maxGenreNameLength = 30;
 

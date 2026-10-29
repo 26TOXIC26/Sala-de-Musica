@@ -50,68 +50,6 @@ void main() {
     });
   });
 
-  group('avatarLinkError', () {
-    test('no address is fine (the user has no picture)', () {
-      expect(avatarLinkError(''), isNull);
-      expect(avatarLinkError('   '), isNull);
-    });
-
-    test('a web address is fine', () {
-      expect(avatarLinkError('https://example.com/me.png'), isNull);
-      expect(avatarLinkError('http://example.com/me.png'), isNull);
-      expect(
-        avatarLinkError('https://cdn.example.com/a/b.jpg?size=96'),
-        isNull,
-      );
-      expect(avatarLinkError('http://localhost:8000/me.png'), isNull);
-      expect(avatarLinkError('HTTPS://EXAMPLE.COM/ME.PNG'), isNull);
-    });
-
-    test('spaces around the address do not matter', () {
-      expect(avatarLinkError('  https://example.com/me.png  '), isNull);
-    });
-
-    test('something that is not a web address is a problem', () {
-      const sentence =
-          'Write a web address that starts with http:// or https://.';
-      for (final text in [
-        'not a url',
-        'example.com/me.png',
-        'www.example.com',
-        'https://',
-        'http://',
-        'https:///me.png',
-        'ftp://example.com/me.png',
-        'javascript:alert(1)',
-        'file:///etc/passwd',
-        'mailto:me@example.com',
-        'https://exa mple.com/me.png',
-        'https://example.com/my picture.png',
-        '//example.com/me.png',
-      ]) {
-        expect(avatarLinkError(text), sentence, reason: text);
-      }
-    });
-
-    test('200 characters are fine, 201 are too many (the backend says the '
-        'same)', () {
-      final base = 'https://example.com/';
-      expect(avatarLinkError(base + 'a' * (200 - base.length)), isNull);
-      expect(
-        avatarLinkError(base + 'a' * (201 - base.length)),
-        'Use 200 characters or fewer.',
-      );
-      expect(maxAvatarLinkLength, 200);
-    });
-
-    test(
-      'a long text that is also not an address says that it is too long',
-      () {
-        expect(avatarLinkError('x' * 201), 'Use 200 characters or fewer.');
-      },
-    );
-  });
-
   group('genreNameError', () {
     test('an empty name, or only spaces, asks to write one', () {
       expect(genreNameError('', const []), 'Write a genre name.');

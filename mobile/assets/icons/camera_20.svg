@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="camera">
+<path id="Vector" d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E3E2E6"/>
+<circle id="Lens" cx="12" cy="13" r="3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E3E2E6"/>
+</g>
+</svg>

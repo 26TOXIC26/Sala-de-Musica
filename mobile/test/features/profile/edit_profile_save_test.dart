@@ -6,7 +6,6 @@ import 'package:app/features/profile/edit_profile_page.dart';
 import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/settings/settings_page.dart';
 import 'package:app/features/welcome/welcome_page.dart';
-import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
@@ -167,7 +166,6 @@ void main() {
       await _open(tester, backend);
 
       await _type(tester, 'Display name', 'Maya L.');
-      await _type(tester, 'Avatar link', 'https://example.com/me.png');
       await _type(tester, 'Public bio', 'New public');
       await _type(tester, 'Friends-only bio', 'New friends');
       await _type(tester, 'Private notes', 'New notes');
@@ -178,7 +176,6 @@ void main() {
       expect(backend.patchBodies, hasLength(1));
       expect(backend.patchBodies.single, {
         'display_name': 'Maya L.',
-        'avatar_url': 'https://example.com/me.png',
         'public_bio': 'New public',
         'friends_only_bio': 'New friends',
         'private_notes': 'New notes',
@@ -241,54 +238,6 @@ void main() {
         'friends_only_bio': 'friends',
         'private_notes': 'notes',
       });
-    });
-
-    testWidgets('a picture address is sent without the spaces around it, and '
-        'the Profile shows the picture', (tester) async {
-      final backend = _backend();
-      await _open(tester, backend);
-
-      await _type(tester, 'Avatar link', '  https://example.com/me.png ');
-      await _tapBig(tester);
-
-      expect(backend.patchBodies.single, {
-        'avatar_url': 'https://example.com/me.png',
-      });
-      final header = tester.widget<AppAvatar>(
-        find
-            .descendant(
-              of: find.byType(ProfilePage),
-              matching: find.byType(AppAvatar),
-            )
-            .first,
-      );
-      expect(header.image, isA<NetworkImage>());
-      expect((header.image! as NetworkImage).url, 'https://example.com/me.png');
-    });
-
-    testWidgets('a picture address that is emptied is sent as null (the user '
-        'has no picture any more)', (tester) async {
-      final backend = _backend()
-        ..profile = {
-          ...sampleProfile(),
-          'avatar_url': 'https://example.com/me.png',
-        };
-      await _open(tester, backend);
-      expect(_textIn(tester, 'Avatar link'), 'https://example.com/me.png');
-
-      await _type(tester, 'Avatar link', '');
-      await _tapBig(tester);
-
-      expect(backend.patchBodies.single, {'avatar_url': null});
-      final header = tester.widget<AppAvatar>(
-        find
-            .descendant(
-              of: find.byType(ProfilePage),
-              matching: find.byType(AppAvatar),
-            )
-            .first,
-      );
-      expect(header.image, isNull);
     });
 
     testWidgets('a text that is emptied is sent as an empty text', (
@@ -442,24 +391,6 @@ void main() {
       expect(backend.patchBodies, isEmpty);
     });
 
-    testWidgets('a picture address that is not a web address: a message, '
-        'nothing is sent', (tester) async {
-      final backend = _backend();
-      await _open(tester, backend);
-
-      for (final text in ['not a url', 'ftp://example.com/a.png']) {
-        await _type(tester, 'Avatar link', text);
-        await _tapBig(tester);
-
-        expect(
-          _messageOf(tester, 'Avatar link'),
-          'Write a web address that starts with http:// or https://.',
-          reason: text,
-        );
-      }
-      expect(backend.patchBodies, isEmpty);
-    });
-
     testWidgets('the message goes away as soon as the field is right', (
       tester,
     ) async {
@@ -481,31 +412,32 @@ void main() {
 
       await _type(tester, 'Display name', '');
       expect(_messageOf(tester, 'Display name'), isNull);
-      await tester.tap(_input('Avatar link'));
+      await tester.tap(_input('Public bio'));
       await tester.pump();
 
       expect(_messageOf(tester, 'Display name'), 'Write your name.');
     });
 
-    testWidgets('with two fields that are wrong both show their message, and '
-        'the cursor goes to the first one', (tester) async {
-      final backend = _backend();
-      await _open(tester, backend);
+    testWidgets(
+      'a name that is wrong shows its message, the cursor goes to it, '
+      'and nothing is sent',
+      (tester) async {
+        final backend = _backend();
+        await _open(tester, backend);
 
-      await _type(tester, 'Display name', '');
-      await _type(tester, 'Avatar link', 'nope');
-      await tester.tap(_input('Public bio'));
-      await tester.pump();
-      await _tapBig(tester);
+        await _type(tester, 'Display name', '');
+        await tester.tap(_input('Public bio'));
+        await tester.pump();
+        await _tapBig(tester);
 
-      expect(_messageOf(tester, 'Display name'), isNotNull);
-      expect(_messageOf(tester, 'Avatar link'), isNotNull);
-      expect(
-        tester.widget<TextField>(_input('Avatar link')).focusNode!.hasFocus,
-        isTrue,
-      );
-      expect(backend.patchBodies, isEmpty);
-    });
+        expect(_messageOf(tester, 'Display name'), 'Write your name.');
+        expect(
+          tester.widget<TextField>(_input('Display name')).focusNode!.hasFocus,
+          isTrue,
+        );
+        expect(backend.patchBodies, isEmpty);
+      },
+    );
   });
 
   group('the backend refuses', () {
@@ -513,17 +445,17 @@ void main() {
         'user stays, and the text is kept', (tester) async {
       final backend = _backend()
         ..patchAnswer = (options) async =>
-            jsonAnswer('{"avatar_url": ["Enter a valid URL."]}', 400);
+            jsonAnswer('{"display_name": ["Enter a valid name."]}', 400);
       final router = await _open(tester, backend);
 
-      await _type(tester, 'Avatar link', 'https://example');
+      await _type(tester, 'Display name', 'Maya L.');
       await _type(tester, 'Public bio', 'New bio');
       await _tapBig(tester);
 
-      expect(_messageOf(tester, 'Avatar link'), 'Enter a valid URL.');
+      expect(_messageOf(tester, 'Display name'), 'Enter a valid name.');
       expect(_banner(tester), isNull);
       expect(_address(router), AppRoutes.editProfile);
-      expect(_textIn(tester, 'Avatar link'), 'https://example');
+      expect(_textIn(tester, 'Display name'), 'Maya L.');
       expect(_textIn(tester, 'Public bio'), 'New bio');
       // The big button is not busy any more.
       expect(tester.widget<PrimaryButton>(_bigButton).isLoading, isFalse);
@@ -578,7 +510,6 @@ void main() {
 
       expect(_banner(tester), 'This bio is not good.');
       expect(_messageOf(tester, 'Display name'), isNull);
-      expect(_messageOf(tester, 'Avatar link'), isNull);
     });
 
     testWidgets('the server is off: a banner above the big button, the page '
@@ -757,7 +688,6 @@ void main() {
       );
       expect(tester.widget<TopBarTextAction>(_topSave).onPressed, isNull);
       for (final label in [
-        'Avatar link',
         'Display name',
         'Public bio',
         'Friends-only bio',

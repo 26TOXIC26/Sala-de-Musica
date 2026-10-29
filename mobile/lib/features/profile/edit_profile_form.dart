@@ -1,11 +1,13 @@
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
+import '../../core/photos/photo_picker.dart';
 import '../../core/validation/field_rules.dart';
 import '../../data/my_profile.dart';
 import '../../shared/widgets/app_avatar.dart';
@@ -18,6 +20,8 @@ import '../auth/form_input.dart';
 import 'add_genre_sheet.dart';
 import 'edit_layer_card.dart';
 import 'genre_editor.dart';
+import 'photo_field.dart';
+import 'photo_sheet.dart';
 
 /// The most characters of the public bio. The design shows a counter (`103 /
 /// 300`). The backend has no limit: this one is only the phone's.
@@ -32,38 +36,57 @@ const int publicBioMaxLength = 300;
 ///
 /// - The genres are live: a tap on a chip removes it, a tap on a suggestion adds
 ///   it, and *+ Add genre* opens the sheet for a name of the user.
-/// - Both *Save* buttons do the same thing. They first check the two fields that
-///   have a rule (the name and the picture address); a field that is wrong shows
-///   its message and gets the cursor. Then they send **only what changed** (a
-///   user who changed nothing just goes back to the Profile tab). While the
-///   backend works the buttons and the fields are pale and the big button shows a
-///   spinner. A field that the backend refuses shows the message of the backend;
-///   any other problem (no network, a crash) shows an error banner above the big
-///   button. A good answer shows *Profile saved.* and opens the Profile tab.
+/// - **The photo** (mini phase 8.3): a tap on the photo (it has a small camera) or on
+///   the field *Profile photo* opens the sheet *Profile photo* ([showPhotoSheet]): *Choose
+///   from gallery*, *Take a photo* and *Remove photo*. A photo that is chosen shows in the
+///   ring at once, but nothing is sent until *Save*, like for the other fields. The field
+///   says what will happen (*New photo selected*, *Photo will be removed*).
+/// - Both *Save* buttons do the same thing. They first check the name (the only field
+///   that has a rule); a field that is wrong shows its message and gets the cursor. Then
+///   they send **what changed**: the photo first (a new one is sent, or the old one is
+///   removed), then the texts (only the ones that changed); a user who changed nothing
+///   just goes back to the Profile tab. While the backend works the buttons and the
+///   fields are pale and the big button shows a spinner. A field that the backend refuses
+///   shows the message of the backend; any other problem (no network, a crash, a file that
+///   is not a picture) shows an error banner above the big button, and a photo that was not
+///   sent stays chosen. A good answer shows *Profile saved.* and opens the Profile tab.
 class EditProfileForm extends StatefulWidget {
   const EditProfileForm({
     super.key,
     required this.profile,
     required this.onSave,
+    this.pickPhoto,
+    this.onUploadPhoto,
+    this.onRemovePhoto,
   });
 
   /// What the user has now.
   final MyProfile profile;
 
   /// Sends the changes to the backend. The keys are the names of the API:
-  /// `display_name`, `avatar_url`, `public_bio`, `friends_only_bio`,
-  /// `private_notes` and `music_preferences`. It finishes when the backend has
-  /// answered, and throws an [ApiException] when the backend refuses.
+  /// `display_name`, `public_bio`, `friends_only_bio`, `private_notes` and
+  /// `music_preferences`. It finishes when the backend has answered, and throws an
+  /// [ApiException] when the backend refuses.
   final Future<void> Function(Map<String, Object?> changes) onSave;
+
+  /// Opens the gallery or the camera and gives the photo, or `null` when the user closed
+  /// it. Throws a [PhotoPickerException] when it cannot open. `null` (the default) means
+  /// that the page cannot change the photo: the photo and the field *Profile photo* do
+  /// nothing.
+  final Future<PickedPhoto?> Function(PhotoSource source)? pickPhoto;
+
+  /// Sends the chosen photo, and throws an [ApiException] when the backend refuses it.
+  final Future<void> Function(PickedPhoto photo)? onUploadPhoto;
+
+  /// Removes the photo of the user, and throws an [ApiException] when it fails.
+  final Future<void> Function()? onRemovePhoto;
 
   @override
   State<EditProfileForm> createState() => _EditProfileFormState();
 }
 
 class _EditProfileFormState extends State<EditProfileForm> {
-  // The two fields that have a rule (the rules are in `field_rules.dart`).
-  late final FormInput _avatarLink = FormInput(avatarLinkError)
-    ..controller.text = widget.profile.avatarUrl ?? '';
+  // The name is the only field that has a rule (the rules are in `field_rules.dart`).
   late final FormInput _name = FormInput(displayNameError)
     ..controller.text = widget.profile.displayName;
   late final TextEditingController _email = TextEditingController(
@@ -82,6 +105,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
   /// The genres of the user.
   late final List<String> _genres = [...widget.profile.musicPreferences];
 
+  /// The photo that the user chose and that is not sent yet, or `null`.
+  PickedPhoto? _newPhoto;
+
+  /// `true`: the user asked to remove the photo that they have (sent with *Save*).
+  bool _removePhoto = false;
+
+  /// `true` while the gallery or the camera is open: a second tap does nothing.
+  bool _isPicking = false;
+
   /// `true` while we wait for the answer of the backend.
   bool _isSaving = false;
 
@@ -89,7 +121,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   /// shows in an error banner above the big button.
   String? _problem;
 
-  List<FormInput> get _inputs => [_avatarLink, _name];
+  List<FormInput> get _inputs => [_name];
 
   @override
   void initState() {
@@ -101,7 +133,6 @@ class _EditProfileFormState extends State<EditProfileForm> {
 
   @override
   void dispose() {
-    _avatarLink.dispose();
     _name.dispose();
     _email.dispose();
     _publicBio.dispose();
@@ -152,18 +183,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _addGenre(name);
   }
 
-  /// What the user changed, under the names of the API. A field that has the same
-  /// text as before is not in the list: the backend does not need it, and a
+  /// What the user changed in the texts, under the names of the API. A field that has the
+  /// same text as before is not in the list: the backend does not need it, and a
   /// change made on another phone is not undone by mistake. The texts are sent
-  /// without the spaces around them, and an empty picture address is `null`.
+  /// without the spaces around them. (The photo is sent apart, see [_save].)
   Map<String, Object?> _changes() {
     final profile = widget.profile;
-    final link = _avatarLink.controller.text.trim();
     return {
       if (_name.controller.text != profile.displayName)
         'display_name': _name.controller.text.trim(),
-      if (_avatarLink.controller.text != (profile.avatarUrl ?? ''))
-        'avatar_url': link.isEmpty ? null : link,
       if (_publicBio.text != profile.publicBio)
         'public_bio': _publicBio.text.trim(),
       if (_friendsBio.text != profile.friendsOnlyBio)
@@ -194,7 +222,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
     }
 
     final changes = _changes();
-    if (changes.isEmpty) {
+    final photo = _newPhoto;
+    final removePhoto = _removePhoto;
+    if (changes.isEmpty && photo == null && !removePhoto) {
       // Nothing to send: the Profile tab is what the user wants to see.
       context.go(AppRoutes.profile);
       return;
@@ -209,7 +239,17 @@ class _EditProfileFormState extends State<EditProfileForm> {
     });
 
     try {
-      await widget.onSave(changes);
+      // The photo first: a photo that the backend refuses must not leave the texts
+      // half saved. Once it is sent it is not "to send" any more (a second try after
+      // a problem with the texts must not send it again).
+      if (photo != null) {
+        await widget.onUploadPhoto!(photo);
+        _newPhoto = null;
+      } else if (removePhoto) {
+        await widget.onRemovePhoto!();
+        _removePhoto = false;
+      }
+      if (changes.isNotEmpty) await widget.onSave(changes);
     } catch (error) {
       // The user may have left the page while we waited (a dead login sends the
       // user to Welcome). Then the answer is not for anybody.
@@ -235,10 +275,72 @@ class _EditProfileFormState extends State<EditProfileForm> {
   /// problem is about no field that we have (then the banner says it).
   bool _showFieldProblems(ApiException problem) {
     final name = problem.fieldErrors['display_name'];
-    final link = problem.fieldErrors['avatar_url'];
     _name.serverError = name;
-    _avatarLink.serverError = link;
-    return name != null || link != null;
+    return name != null;
+  }
+
+  /// The photo that the ring shows: the one that was chosen, else the one the user has
+  /// (none after *Remove photo*).
+  ImageProvider? get _shownPhoto {
+    if (_removePhoto) return null;
+    final chosen = _newPhoto;
+    if (chosen != null) return MemoryImage(chosen.bytes);
+    final url = widget.profile.avatarUrl;
+    return url == null ? null : NetworkImage(url);
+  }
+
+  /// Is there a photo to remove?
+  bool get _hasPhoto =>
+      !_removePhoto && (_newPhoto != null || widget.profile.avatarUrl != null);
+
+  /// What the field *Profile photo* says.
+  String get _photoStatus {
+    if (_removePhoto) return 'Photo will be removed';
+    if (_newPhoto != null) return 'New photo selected';
+    return widget.profile.avatarUrl == null ? 'Add a photo' : 'Change photo';
+  }
+
+  /// A tap on the photo or on the field *Profile photo*: asks what to do, and does it.
+  Future<void> _changePhoto() async {
+    // (The ring and the field are off while the page saves: no check of that here.)
+    if (_isPicking || widget.pickPhoto == null) return;
+    final choice = await showPhotoSheet(
+      context,
+      hasPhoto: _hasPhoto,
+      canTakePhoto: !kIsWeb,
+    );
+    if (choice == null || !mounted) return;
+    if (choice == PhotoChoice.remove) {
+      setState(() {
+        // A photo that was only chosen is simply dropped; the one that the backend has
+        // is removed with *Save*.
+        _newPhoto = null;
+        _removePhoto = widget.profile.avatarUrl != null;
+        _problem = null;
+      });
+      return;
+    }
+    setState(() => _isPicking = true);
+    try {
+      final photo = await widget.pickPhoto!(
+        choice == PhotoChoice.camera ? PhotoSource.camera : PhotoSource.gallery,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isPicking = false;
+        if (photo != null) {
+          _newPhoto = photo;
+          _removePhoto = false;
+        }
+        _problem = null;
+      });
+    } on PhotoPickerException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isPicking = false;
+        _problem = error.message;
+      });
+    }
   }
 
   /// The suggestions that the user does not have yet (none when the user has
@@ -274,7 +376,12 @@ class _EditProfileFormState extends State<EditProfileForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _PhotoRing(url: widget.profile.avatarUrl),
+                _PhotoRing(
+                  image: _shownPhoto,
+                  canChange: widget.pickPhoto != null,
+                  // Pale while we wait for the backend, like the fields.
+                  onTap: _isSaving ? null : _changePhoto,
+                ),
                 const SizedBox(height: 24),
                 _identity(),
                 const SizedBox(height: 24),
@@ -294,24 +401,18 @@ class _EditProfileFormState extends State<EditProfileForm> {
     );
   }
 
-  /// The 3 fields about the person: the picture address, the name and the email
-  /// (that cannot be changed). Figma: 18 pixels apart.
+  /// The 3 fields about the person: the photo, the name and the email (that cannot be
+  /// changed). Figma: 18 pixels apart.
   Widget _identity() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // While we wait for the backend the fields are pale.
-        AppTextField(
-          controller: _avatarLink.controller,
-          focusNode: _avatarLink.focusNode,
-          enabled: !_isSaving,
-          label: 'Avatar link',
-          hintText: 'https://…',
-          errorText: _avatarLink.message,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          textInputAction: TextInputAction.next,
-          onChanged: (_) => _onInputChanged(_avatarLink),
+        PhotoField(
+          status: _photoStatus,
+          onPressed: widget.pickPhoto == null || _isSaving
+              ? null
+              : _changePhoto,
         ),
         const SizedBox(height: 18),
         AppTextField(
@@ -438,26 +539,91 @@ class _EditProfileFormState extends State<EditProfileForm> {
 }
 
 /// The round photo at the top: a ring of 104 (the cyan at 10%) with the picture
-/// of 96 inside. Figma: "Profile photo".
+/// of 96 inside. Figma: "Profile photo". When the photo [canChange], a small camera
+/// (a cyan round of 36, with a line of the page color around it) sits on the lower
+/// right of the ring, and a tap on the ring ([onTap]) opens the sheet *Profile photo*.
+/// While [onTap] is `null` (the page saves) the ring is pale (40%) and does nothing.
 class _PhotoRing extends StatelessWidget {
-  const _PhotoRing({required this.url});
+  const _PhotoRing({
+    required this.image,
+    required this.canChange,
+    required this.onTap,
+  });
 
-  /// The address of the picture, or `null` for none.
-  final String? url;
+  /// The picture, or `null` for none.
+  final ImageProvider? image;
+
+  /// `false`: the ring is only a picture (no camera).
+  final bool canChange;
+
+  /// What a tap does. `null`: nothing for now.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final ring = DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceTealTint,
+        shape: BoxShape.circle,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: AppAvatar(size: 96, image: image),
+      ),
+    );
+    if (!canChange) return Center(child: ring);
     return Center(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceTealTint,
-          shape: BoxShape.circle,
+      child: Opacity(
+        opacity: onTap == null ? 0.4 : 1,
+        child: Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: 'Change profile photo',
+          onTap: onTap,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              // The camera is drawn outside of the ring (it does not change the size of
+              // the ring, so the page below does not move).
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ring,
+                  Positioned(right: -4, bottom: -4, child: _Camera()),
+                ],
+              ),
+            ),
+          ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: AppAvatar(
-            size: 96,
-            image: url == null ? null : NetworkImage(url!),
+      ),
+    );
+  }
+}
+
+/// The small camera on the lower right of the photo: a cyan round of 36 with a line of the
+/// page color around it, so it stands out from the ring.
+class _Camera extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.actionPrimary,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.backgroundPage, width: 3),
+      ),
+      child: SizedBox(
+        width: 36,
+        height: 36,
+        child: Center(
+          child: SvgPicture.asset(
+            'assets/icons/camera_20.svg',
+            width: 16,
+            height: 16,
+            colorFilter: const ColorFilter.mode(
+              AppColors.backgroundPage,
+              BlendMode.srcIn,
+            ),
           ),
         ),
       ),

@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 →)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.3)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -145,7 +145,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | — | Makefile: `make up` kay-3awd ila l-emulator t-crashat | `6540396` | — |
 | — | App D6b: page *Email verified* f l-app | `d8e5808` | 5170 |
 | 8.1 | Backend: photo dyal profile (upload) | `d199a8a` | 423 (backend) |
-| 8.2 | App: l-photo, l-data (picker, upload, controller) | (had l-commit) | 5191 |
+| 8.2 | App: l-photo, l-data (picker, upload, controller) | `6eaf9f4` | 5191 |
+| 8.3 | App: Edit profile, tbddel s-sora | (had l-commit) | 5227 |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3721,6 +3722,29 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## App 8.3: Edit profile, tbddel s-sora
+
+**Chno tlbti**: **"maymknch liya nbdl profile image"**: f page *Edit profile* ma-kayn-ch 7ta tari9a t-khtar biha sora (kan ghir *Avatar link*).
+
+**Kifach khddamt** (f `mobile/lib/features/profile/`):
+- S-sora dyalk daba fiha **camera sghira cyan** f l-yemin l-lteht. **L-field *Avatar link* t7ayed**, w blastu **field *Profile photo*** (nfs l-7ajm, 72, donc kolchi li lteht mnno ma-t7errek-ch 3la Figma): kay9ol *Add a photo* / *Change photo* / *New photo selected* / *Photo will be removed*.
+- Klik 3la s-sora wla 3la l-field → kat-tl3 **sheet *Profile photo***: *Choose from gallery* (f browser: *Choose a photo*, 7it browser ma-3ndou camera), *Take a photo* (ghir f telifoun) w *Remove photo* (7mra, w ghir ila kayna sora).
+- S-sora li khtariti **kat-banet f d-dayra f nafs l-wa9t**, walakin **ma-kat-tsift walou 7ta tpressi *Save***, b7al l-fields lokhra. *Save* kay-sift **s-sora lowla** (`PUT users/me/avatar/`, wla `DELETE` ila bghiti t7eyedha) w mor-ha l-ktiba li tbddlat (`PATCH`). Ila tbddlat ghir s-sora: ma-kayn-ch `PATCH`. Ila ma-tbddlat walou: ma-kayn-ch walou.
+- Ila l-backend refusa s-sora (machi sora wla kbira): l-jomla dyalo katban f l-banner, l-ktiba ma-katt-sift-ch, w **s-sora kat-b9a mkhtara** (kat-khtar wa7da okhra wla t3awd). Ila s-sora t-sifetat w l-ktiba t-refusat: s-sora ma-kat-t-sift-ch mra tanya. Ila l-galerie wla l-camera ma-t-fte7ch (wla browser ma-9derch y9ra l-fichier): jomla f nafs l-banner.
+- Mli kay-save: s-sora (m3a l-camera), l-field w l-sheet pale (40%) w ma-kaydiro walou.
+- Figma ma-fih ta camera wla sheet: dert-hom b nafs l-look dyal l-fields w l-sheets dyal l-app. 3 icônes jdad (`camera_20`, `image_20`, `trash_20`) rssmthom b7al Lucide (Figma ma-3ndhach).
+- 7yedt `avatarLinkError` mn l-app (l-backend mazal kay9bel `avatar_url`, w s-sora katghleb 3lih).
+
+**Chno tl9it w sl7t**: (1) **l-boutonat jdad ma-kan-ch screen reader y9dr ydghT 3lihom** (kan fihom `button` bla `tap`): test dyal semantics tl3 lih; daba `Semantics(button, label, onTap)` w s-sora kamla f `ExcludeSemantics`. (2) Mli kay-save, l-camera kant kat-ghib: daba katb9a, pale. (3) Browser kayrmi exceptions 3adiyin (machi `PlatformException`) 3la fichier li ma-kayt-9rach b7al sora: l-picker daba kayjma3 kolchi f jomla wa7da (3ndo test).
+
+**Kifach tchecki** (nta): `make up`, dkhl *Profile → Edit profile*, klik 3la s-sora: khtar sora (f l-emulator kay-fte7 l-galerie; sift sora l l-emulator b drag w drop 3la l-window dyalo), kat-banet f d-dayra, **Save**, w kat-tl3 f header dyal kol tab. F Chrome kayft7 l-file chooser dyal l-ordinateur.
+
+**Chno ana tchecki**: **5227 test** (36 zyada 3la 8.2; 13 9dam t-7ayedo wla t-bddlo 7it kanou 3la *Avatar link*); **43 break b yedd**: 36 t-sdo mn lowel, w 7 la: **4 kano test gaps** (t7yd s-sora mra tanya mor ma l-ktiba t-refusat, *Remove photo* kay-tl3 mra tanya, l-banner li kay-b9a mor *Remove photo*, l-icône 7mra dyal *Remove photo*) zdt lihom test w daba t-sdo, wa7ed ma-kaybddel walou (sttran t-bddlo), wa7ed kan guard bla fayda (`_isSaving`) w t-7ayed, w wa7ed ma-kan-ch 3ndo l-test f dik l-run (l-form test kay-sdo); **f Chrome 7a9i9i m3a l-backend 7a9i9i (26 check)**: l-camera w l-field kaynin w *Avatar link* la; sheet dyal browser fih ghir *Choose a photo*; sora zr9a kat-banet f d-dayra f nafs l-wa9t w **walou ma-t-sifet**; *Save* kay-sift **`PUT users/me/avatar/` wa7d (200) w bla `PATCH`**, l-backend kay-7ebs 512×512, w **l-header kayban s-sora li t-9rat mn l-backend** (CORS s7i7) w mor reload 7ta hiya; sora jdida (PNG 7mra) katbddel l-9dima (l-fichier l-9dim t-msa7); *Remove photo*: `DELETE` wa7d, l-fichier t-msa7; fichier text smito `notes.txt` l-backend refusah w l-jomla f l-banner; sora w ism jdid f *Save* wa7d: `PUT` w mor-ha `PATCH`; l-fleche d-dehab bla Save: walou ma-t-sifet. L-user w l-fichiers dyal l-check t-msa7ou.
+
+**Mazal khassek t-tchecki**: l-emulator (ana ma-lancitch `flutter run`).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3864,7 +3888,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `6540396` | MAKE The phone starts again after a crash |
 | `d8e5808` | APP D6 The app shows Email verified before Home |
 | `d199a8a` | BACKEND 8.1 The profile photo: upload, storage and the address in every answer |
-| (had l-commit) | APP 8.2 The profile photo, the data: picker, upload and remove |
+| `6eaf9f4` | APP 8.2 The profile photo, the data: picker, upload and remove |
+| (had l-commit) | APP 8.3 Edit profile: change the photo |
 
 ---
 
