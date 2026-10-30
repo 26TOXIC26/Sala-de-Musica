@@ -151,7 +151,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 8.5 | App: host w curator, smiya w sora kat-fte7 l-profile | `897c25a` | 5278 |
 | 8.6 | App: members, Added by, devices | `79ee232` | 5289 |
 | 8.7 | Phase 8 check (3d phase: photo w links) | `876ec2e` | 423 (backend) + 5289 |
-| 8.8 | Backend: s-sora aman kter (mor security review) | (had l-commit) | 430 (backend) |
+| 8.8 | Backend: s-sora aman kter (mor security review) | `472d8b0` | 430 (backend) |
+| — | Infra C8: database, Redis w Mailhog ghir f had l-pc, w password jdid | (had l-commit) | 430 (backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3844,6 +3845,26 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Infra C8: database, Redis w Mailhog ghir f had l-pc, w password jdid
+
+**Chno tlbti**: **"fix every problem in security you get"**. C8 kan mktoub f plan.md mn 6.12 b7al "9rar dyalek".
+
+**L-mochkil (jrrbto 9bel ma nsl7o)**: mn l-address dyal l-pc f r-réseau (`10.11.43.172`, réseau fih 65,000 address):
+- **database** kat-t-7el b l-password li kayn f git history, w kat-werri 2 accounts dyalek;
+- **Redis** kay-jaweb bla password (fih l-messages live dyal l-app);
+- **Mailhog** kay-werri l-emails (links dyal verify w reset password): ay wa7ed f nafs r-réseau y9dr y-dkhl l-account dyal ay wa7ed.
+
+**Chno dert**:
+1. **Password jdid l database** b `ALTER USER` (data dyalek b9at), random 43 7rf, mktoub ghir f `DB_PASSWORD` dyal `.env` (ma-tban-ch, w `.env` machi f git).
+2. **`docker-compose.yml`**: Postgres (5433), Redis (6379) w Mailhog (1025, 8025) **ghir l had l-pc** (`127.0.0.1:`). L-backend (8000) b9a m7loul l r-réseau, 7it telifoun 7a9i9i 3la nafs l-Wi-Fi kay7tajou.
+3. **Docs**: README (chkoun y9dr y-wsel l ach), plan.md (C8 = fixed, w table dyal services), w **DEFENSE.md**: zedt 2 lines f *Security* (s-sora w r-réseau), w 7ydt mn *What is not done* C8 w *No avatar upload* (had l-akhira ghalta mn 8.1: upload déjà kayn).
+
+**Chno ana tchecki**: mn r-réseau: database, Redis w Mailhog = *Connection refused*, l-backend kay-jaweb; f had l-pc: l-backend kay9ra database b password jdid (2 users), Redis kay-jaweb, Mailhog kayt-fte7 f `http://localhost:8025`; mn r-réseau dyal Docker l-password l-9dim **refused** w jdid accepted; **430 test backend** daznou. L-password l-9dim mazal f git history, walakin daba ma-kay-7ell walou: ma-khassna-ch nbddlo l-history.
+
+**Kifach tchecki** (nta): `make up` b7al dima. Ila 3ndek chi tool (b7al DBeaver) kay-tconnecta l `localhost:5433`, l-password daba howa li f `.env`.
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3993,7 +4014,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `897c25a` | APP 8.5 Hosts and curators are links to their profile |
 | `79ee232` | APP 8.6 Members, songs and devices are links to their profile |
 | `876ec2e` | 8.7 Phase 8 check |
-| (had l-commit) | BACKEND 8.8 The photo, safer after the security review |
+| `472d8b0` | BACKEND 8.8 The photo, safer after the security review |
+| (had l-commit) | INFRA C8 The database, Redis and Mailhog only on this computer |
 
 ---
 

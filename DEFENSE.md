@@ -64,11 +64,16 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **No secret in git:** every key and password is in `.env` (ignored by git); `.env.example` has none;
   the CI makes its own key at each run. The demo passwords of `make backend-seed` are only for the demo
   accounts.
+- **The profile photo** (8.1, 8.8): the backend opens the file with Pillow and keeps only a new drawing of
+  it (a square of 512 pixels, no EXIF, a random name). No client can write the address of a picture (so a
+  profile cannot make the phones of others load a web address), and `/media/` gives only these pictures.
+- **Only the backend is open to the network** (C8, 2026-10-30): the database, Redis and Mailhog answer
+  only on this computer, and the local database has a new random password (in `.env`).
 - **Every request is logged** (subject): platform, device and version of the app, in three headers.
 
 **Checks**
 
-- **Tests:** about 5,160 tests for the app (`flutter test`) and about 380 for the backend (`make backend-test`).
+- **Tests:** about 5,290 tests for the app (`flutter test`) and about 430 for the backend (`make backend-test`).
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).
@@ -97,11 +102,8 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - The bonuses (G15): their plan is in `plan.md` (7.6).
 - A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
-- **No avatar upload** (G13): only a picture address.
 - **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
   client ID.
-- **C8:** the old password of the local database is in the pushed history (before 6.8) and is still the local one, while
-  Postgres and Redis are open to the network: change it (`plan.md`, C8).
 - `make fclean` (and `make re`) runs `docker system prune -af`, which deletes **all** the Docker data of
   the computer, not only this project's (C3).
 - The load test measures the REST requests only, not the WebSockets.

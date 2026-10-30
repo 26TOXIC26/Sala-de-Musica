@@ -62,6 +62,9 @@ square of 512 pixels at most) in the Docker volume `media_data` and sends it at 
 `make clean` deletes it with the data. Every answer that has a person gives the full address of the
 picture, built with the host that the app used (`localhost`, `10.0.2.2` or the IP of the computer).
 
+**Who can reach what:** only the backend (port 8000) is open to the network (a real phone on the same
+Wi-Fi needs it). The database (5433), Redis (6379) and Mailhog (1025, 8025) answer only on this computer.
+
 **The demo accounts** of `make backend-seed` (only for the demo, never for a real server):
 `alice@42.fr` and `bob@42.fr` with the password `Password123!`, and the admin
 `admin@musicroom.local` with `AdminPassword123!`.

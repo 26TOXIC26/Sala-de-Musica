@@ -70,10 +70,10 @@ The subject asks for 3 services. We must do at least 2.
 
 | Service | Image | Port on your computer | Job |
 |---|---|---|---|
-| `postgres` | postgres:16-alpine | 5433 | Main database (`musicroom_db`). Data kept in volume `postgres_data`. |
-| `redis` | redis:7-alpine | 6379 | Carries live messages between backend processes (Django Channels). |
-| `mailhog` | mailhog/mailhog | 1025 (SMTP), **8025** (web) | Catches the verification and password-reset emails. Read them at http://localhost:8025. |
-| `backend` | built from `backend/Dockerfile` (Python 3.11) | **8000** | Waits for the DB, runs migrations, starts `daphne` (serves REST and WebSocket). |
+| `postgres` | postgres:16-alpine | 5433 (this computer only, C8) | Main database (`musicroom_db`). Data kept in volume `postgres_data`. |
+| `redis` | redis:7-alpine | 6379 (this computer only, C8) | Carries live messages between backend processes (Django Channels). |
+| `mailhog` | mailhog/mailhog | 1025 (SMTP), **8025** (web), this computer only (C8) | Catches the verification and password-reset emails. Read them at http://localhost:8025. |
+| `backend` | built from `backend/Dockerfile` (Python 3.11) | **8000** (the whole network: a real phone on the Wi-Fi needs it) | Waits for the DB, runs migrations, starts `daphne` (serves REST and WebSocket). |
 
 Useful addresses (replace `localhost` with the server address on a phone):
 
@@ -1093,7 +1093,7 @@ Found by reading the code (not by running it). **A** is security and privacy. Th
 | C5 | Email links use `APP_URL` and the reset link does not work in a browser. | See the notes in part 6. |
 | C6 | `docker-compose.yml` has the database password (`musicroom_password`) written in plain text. `settings.py` has a default `SECRET_KEY` text and the same default database password. The subject says every key and password must live only in `.env`, so a strict reader may call these public credentials. The demo passwords in `seed_data.py` are in git too. | Read them from `.env` (in compose: `${DB_PASSWORD}`), and stop the backend when `SECRET_KEY` is missing and `DEBUG=False`. Be ready to explain that the seed passwords are only for the demo. This changes backend files, so it needs your OK. Planned inside 6.8. **Fixed in 6.8** (your *go last 6*): the password is read from `.env` by Compose and by the backend; no password or key text is left in `docker-compose.yml`, `settings.py` or `.env.example`. The seed passwords stay (demo only). |
 | C7 | `backend/requirements.txt` has no pinned versions (`>=`). When the Docker cache is gone, `make backend-up` builds the image again and installs the newest libraries. This happened on 2026-10-23 (Django 5.1.15, Django REST framework 3.17.2, redis 8.1.0, requests 2.34.2): the 45 backend tests still pass, but a rebuild on another day can break the backend. | Pin the versions (the `pip freeze` of an image that works) before the demo. **Fixed (backend check, 2026-10-28, your OK):** `backend/requirements.txt` has the exact versions of the image that passed every test: the 13 packages that the backend uses, then the 34 that they need (all `==`). Checked: the image was built again **without any cache** (every package downloaded again): the 47 installed versions are the ones of the file, and the 362 backend tests pass on it. To move to a newer version: change its line, `make backend-up`, `make backend-test`. |
-| C8 | **The old password of the database is in the pushed history** (`docker-compose.yml` and `settings.py` before 6.8: 4 commits), and it is **still the password of the local database** (the volume keeps the password of its first start), while `docker-compose.yml` publishes Postgres (5433) and Redis (6379, no password) on every network interface: anybody on the same Wi-Fi who reads the history can open the local database. (Found in 6.12.) The old default `SECRET_KEY` text is in the history too, but it is refused now. | Change the local password: `docker exec musicroom_postgres psql -U musicroom_user -d musicroom_db -c "ALTER USER musicroom_user PASSWORD '<new>'"`, write the same in `DB_PASSWORD` of `.env`, then `make backend-up`. If you want, publish the ports only to this computer (`"127.0.0.1:5433:5432"`, `"127.0.0.1:6379:6379"`). Rewriting the git history is not needed once the password is changed. Your choice. |
+| C8 | **The old password of the database is in the pushed history** (`docker-compose.yml` and `settings.py` before 6.8: 4 commits), and it is **still the password of the local database** (the volume keeps the password of its first start), while `docker-compose.yml` publishes Postgres (5433) and Redis (6379, no password) on every network interface: anybody on the same Wi-Fi who reads the history can open the local database. (Found in 6.12.) The old default `SECRET_KEY` text is in the history too, but it is refused now. | **Fixed on 2026-10-30 (your words: *fix every problem in security you get*).** First it was proved from the network side: from the address of this laptop on the network (`10.11.43.172`, a network of 65,000 addresses), the database opened with the password of the history and showed your 2 accounts, Redis answered with no password, and the emails of Mailhog (the links that verify an account and reset a password) could be read. Then: **(1)** the password of the local database was changed with `ALTER USER` (your data stays) to a new random one of 43 characters, written only in `DB_PASSWORD` of `.env` (never printed; `.env` is not in git); **(2)** `docker-compose.yml` publishes Postgres (5433), Redis (6379) and Mailhog (1025, 8025) **only to this computer** (`127.0.0.1:`); the backend (8000) stays open to the network, because a real phone on the Wi-Fi needs it. **Checked:** from the network the three are now *Connection refused*, the backend still answers; on this computer the backend reads the database with the new password, Redis answers, Mailhog opens at `http://localhost:8025`; from the network of Docker the old password is *refused* and the new one is accepted (inside the container of Postgres every connection of `127.0.0.1` is trusted: that is the image of Postgres, not a hole); the 430 backend tests pass. The old password stays in the git history, but it opens nothing now: rewriting the history is not needed. |
 
 ### Decisions the team must take
 
@@ -1618,18 +1618,18 @@ the real backend (31 of 31). ✓ done, ⚠ done but not fully checked, ✗ missi
 | V.5 | The app is a remote control; the address of the backend can be changed | ✓ | 0.8 (Settings, *Server*), 6.5 (*Can't reach the server*) | Chrome checks of 0.8 and 6.5 |
 | V.5 | Social sign-in in the app | ⚠ | 1.18, 1.20 | see V.1 above |
 | V.6 | A user reaches their own data, not the data of others | ✓ | 2.x (privacy on the server), G1, G3, G4, G5 | V1.8, V3.6, V6.2 |
-| V.6 | Protect the users: brute force, session theft; name the other hazards | ✓ | 1.19 (G6), JWT rotation and blacklist, Argon2, 6.8 (safe defaults) | V6.3 (429 after 5 tries); `DEFENSE.md`; **see the new gap C8** |
+| V.6 | Protect the users: brute force, session theft; name the other hazards | ✓ | 1.19 (G6), JWT rotation and blacklist, Argon2, 6.8 (safe defaults), 8.8 (the photo), C8 (the network) | V6.3 (429 after 5 tries); `DEFENSE.md`; C8 fixed on 2026-10-30: from the network only the backend answers |
 | V.6 | Every action of the app is logged: platform, device, version | ✓ | 0.9 (the 3 headers), the audit middleware | V6.1 |
 | V.7 | Measure how many users it handles, with the machine | ✓ | 6.9 | `backend/benchmarks/REPORT.md` (the subject says *3 services*: we measure the 2 we have) |
 | V.8 | Tests for each layer, CI | ⚠ | every mini phase; 6.10 (`.github/workflows/ci.yml`) | About 4,960 app tests and 247 backend tests pass; **the first green check on GitHub comes with your next push** |
-| V.8 | Credentials only in `.env`, ignored by git | ✓ | 0.1 (C1), 6.8 (C6) | No `.env`, key or credential file was ever in git (6.12); **but see C8** |
+| V.8 | Credentials only in `.env`, ignored by git | ✓ | 0.1 (C1), 6.8 (C6) | No `.env`, key or credential file was ever in git (6.12); the old database password of the history opens nothing since C8 (2026-10-30) |
 | IV.1 | The dependencies download from a clone (Makefile); no library we did not write in git | ✓ | 0.4, 6.11 (`make env`) | A fresh clone with the README only (6.11); no vendored library (6.12) |
 | IV.2 | The app does every action of the project | ⚠ | — | Every action, **except linking Google (2.5)** |
 | VI | Bonus (web, iBeacon, paid plan, offline) | — | 7.6 (the plan) | Planned in section 9.1 (2.5 first); the app runs in Chrome; nothing else is built |
 
 **What is left for the mandatory part:** (1) **link Google in the app** (mini phase 2.5); (2) **try the Google sign-in with a real Google
-account** (your client ID in `.env`); (3) **push**, so that the CI shows its green check; (4) **C8: change the password of the local
-database** (and, if you want, open Postgres and Redis only to this computer).
+account** (your client ID in `.env`); (3) **push**, so that the CI shows its green check. (C8, the password of the local
+database and the open ports, was fixed on 2026-10-30.)
 
 ---
 
