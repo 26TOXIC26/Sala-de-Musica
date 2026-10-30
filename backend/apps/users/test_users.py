@@ -233,15 +233,24 @@ class ProfileLimitsTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.music_preferences, [])
 
-    def test_the_picture_is_a_web_address(self):
-        self.assertEqual(self.change(avatar_url='https://example.com/me.jpg').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.change(avatar_url='http://example.com/me.jpg').status_code, status.HTTP_200_OK)
-        for wrong in ('ftp://example.com/me.jpg', 'javascript:alert(1)', 'example.com/me.jpg'):
-            res = self.change(avatar_url=wrong)
-            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, wrong)
-            self.assertIn('avatar_url', res.data, wrong)
+    def test_the_picture_address_cannot_be_written(self):
+        # Mini phase 8.8: a web address as a picture made the phone of every viewer load it (their IP went to its
+        # owner, and it could be a page of their home network). It is read-only now, like the email.
+        for value in ('https://example.com/me.jpg', 'http://192.168.1.1/reboot', 'javascript:alert(1)', '', None):
+            res = self.change(avatar_url=value, display_name='Still me')
+            self.assertEqual(res.status_code, status.HTTP_200_OK, value)
+            self.assertIsNone(res.data['avatar_url'], value)
+            self.assertEqual(res.data['display_name'], 'Still me', value)
         self.user.refresh_from_db()
-        self.assertEqual(self.user.avatar_url, 'http://example.com/me.jpg')
+        self.assertIsNone(self.user.avatar_url)
+
+    def test_the_picture_of_google_stays_when_the_profile_changes(self):
+        self.user.avatar_url = 'https://lh3.googleusercontent.com/a/me'
+        self.user.save()
+        res = self.change(avatar_url='https://example.com/other.jpg', public_bio='Hello')
+        self.assertEqual(res.data['avatar_url'], 'https://lh3.googleusercontent.com/a/me')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.avatar_url, 'https://lh3.googleusercontent.com/a/me')
 
     def test_the_texts_have_a_maximum(self):
         for field, most in (('public_bio', 300), ('friends_only_bio', 1000), ('private_notes', 1000)):

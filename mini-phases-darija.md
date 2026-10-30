@@ -1,4 +1,4 @@
-# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.7)
+# Mini phases b Darija (0.1 → 2.4, 2.6 → 2.17, 3.1 → 3.7, 4.1 → 4.20, 5.1 → 5.18, 6.1 → 6.12, 7.1 → 7.7, 8.1 → 8.8)
 
 Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l-app dyal telefon li knkhdmou b Flutter): **achno tzad**, **achno tsl7**, w kifach tchecki b rassk.
 
@@ -150,7 +150,8 @@ Had l-fichier kaychra7 lik **kol mini phase** li tkmlat f projet *Music Room* (l
 | 8.4 | App: s-sora dyal header kat-fte7 l-profile | `2f72466` | 5244 |
 | 8.5 | App: host w curator, smiya w sora kat-fte7 l-profile | `897c25a` | 5278 |
 | 8.6 | App: members, Added by, devices | `79ee232` | 5289 |
-| 8.7 | Phase 8 check (3d phase: photo w links) | (had l-commit) | 423 (backend) + 5289 |
+| 8.7 | Phase 8 check (3d phase: photo w links) | `876ec2e` | 423 (backend) + 5289 |
+| 8.8 | Backend: s-sora aman kter (mor security review) | (had l-commit) | 430 (backend) |
 
 (0.3 w 0.5 f commit wa7ed, 7it l-fichiers dyalhom tbddlo m3a ba3d w ma 9dertch nfrr9hom. 0.2 ma 3ndha commit 7it ma tbddel ta fichier.)
 
@@ -3826,6 +3827,23 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Backend 8.8: s-sora aman kter (mor security review)
+
+**Chno tlbti**: dert `/security-review` w gelti **"fix every problem in security you get"**.
+
+**Chno l9a l-review**: **ta thghra** li tban m2kda (ma-kayn walou f l-niveau dyal "vulnerability"). Walakin tl3o 5 dyal l-blayes d3ifa, w sl7thom:
+1. **S-sora kant t9dr tkoun ay link.** `PATCH users/me/` kan kay9bel `avatar_url` (ay `http(s)`), w telifoun dyal kol wa7ed chaf dak l-user (search, friends, members, cards) kan kay-7mmel dak l-link: mol l-link kay3ref IP dyalhom w imta chafo, w l-link y9dr ykoun 7ta f r-réseau dyal darhom (`http://192.168.1.1/...`, page dyal router). Daba **`avatar_url` read-only** (b7al `email`: 200 w ma-kaybdl walou). S-sora ghir upload (8.1) wla s-sora dyal Google f awel sign-in. L-app ma-kanetch kat-siftou mn 8.3.
+2. **`/media/` kan kaysift ay fichier f d-dossier**: daba ghir smiyat li kaydir l-upload (`avatars/` + 32 7rf hex + `.jpg` wla `.png`); ay 7aja okhra = 404.
+3. **`Content-Length` machi ra9m** kan kay-crashi l-upload (500): daba 400 b jomla.
+4. **S-sora dyal account li tmsa7 kant kat-b9a** f d-dossier (w li 3ndo l-address y9dr y-chofha): daba kat-tmsa7 m3a l-user (`signals.py`, mor ma t-sjjel l-msi7a; ila t-rj3at, s-sora kat-b9a).
+5. **L-admin dyal Django kan y9dr y-uploadi sora** bla checks: daba l-field read-only f l-admin.
+
+**Chno ana tchecki**: **430 test backend** (7 jdad, 5 9dam t-bddlo), Swagger kay-gol `readOnly` l `avatar_url`; **8 break b yedd**, kolhom t-sdo; 3la backend 7ay b user mo2a99at: link `http://192.168.1.1/reboot` kay-3ti `avatar_url = null`, upload khddam, `/media/notes.txt` w `/media/avatars/page.html` = 404, w mor ma tmsa7 l-user, l-fichier msha w l-address 404. L-app: tests dyal profile w data (1396) daznou.
+
+**Ghalta dyali**: f n-ndafa dyal check, msa7t log rows b l-address dyalhom bo7dha (`/api/users/me…`, `/api/auth/login/`), machi ghir dyal l-user mo2a99at: **6 log rows dyalek** (dyal lyoum: 5 calls dyal l-app l `users/me/` w 1 log in) tmsa7o m3a 3 dyal l-check. Accounts dyalek w b9iyat chi ma-tmsso-ch. Mn daba, l-checks kay-msa7o ghir rows li darou (b ra9m dyalhom).
+
+---
+
 ## Git: kifach dernah l-commits
 
 - Mor 0.5 gelti: *"do commit for every mini part"* → bdit n-dir **commit wa7ed l kol mini phase**.
@@ -3974,7 +3992,8 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 | `2f72466` | APP 8.4 The picture in the header opens a profile |
 | `897c25a` | APP 8.5 Hosts and curators are links to their profile |
 | `79ee232` | APP 8.6 Members, songs and devices are links to their profile |
-| (had l-commit) | 8.7 Phase 8 check |
+| `876ec2e` | 8.7 Phase 8 check |
+| (had l-commit) | BACKEND 8.8 The photo, safer after the security review |
 
 ---
 

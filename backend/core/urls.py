@@ -32,6 +32,8 @@ urlpatterns = [
     path('api/logs/', include('apps.audit_logs.urls')),
     path('api/devices/', include('apps.devices.urls')),
 
-    # The pictures that the users upload (profile photos, mini phase 8.1).
-    re_path(r'^media/(?P<path>.*)$', media_file),
+    # The pictures that the users upload (profile photos, mini phase 8.1). Only the names that the upload makes
+    # (`avatars/` + 32 hex characters + `.jpg` or `.png`) are sent (mini phase 8.8): any other file that would
+    # land in the folder one day, and any other address, is a 404.
+    re_path(r'^media/(?P<path>avatars/[0-9a-f]{32}\.(?:jpg|png))$', media_file),
 ]

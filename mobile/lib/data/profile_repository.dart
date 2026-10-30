@@ -37,10 +37,11 @@ class ProfileRepository {
   }
 
   /// Saves changes: `PATCH users/me/` with only the fields of [changes], under
-  /// the names of the API (`display_name`, `avatar_url`, `public_bio`,
-  /// `friends_only_bio`, `private_notes`, `music_preferences`). A field that is
-  /// not in [changes] is not touched. The email cannot be changed: the backend
-  /// ignores it, so the app never sends it.
+  /// the names of the API (`display_name`, `public_bio`, `friends_only_bio`,
+  /// `private_notes`, `music_preferences`). A field that is not in [changes] is
+  /// not touched. The email and the picture address cannot be changed here: the
+  /// backend ignores them (the picture changes with [uploadAvatar] and
+  /// [removeAvatar] only, mini phase 8.8), so the app never sends them.
   ///
   /// Gives the whole profile as the backend has it now (the same answer as
   /// [fetchMine]). A problem is an [ApiException]: `invalid` (400) has the

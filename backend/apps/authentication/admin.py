@@ -6,6 +6,8 @@ class UserAdmin(admin.ModelAdmin):
     list_display = ('email', 'display_name', 'is_email_verified', 'is_staff', 'date_joined')
     list_filter = ('is_email_verified', 'is_staff')
     search_fields = ('email', 'display_name')
+    # A photo comes only through the upload of the app, which checks it and draws it again (mini phase 8.8).
+    readonly_fields = ('avatar',)
 
 @admin.register(EmailVerificationToken)
 class EmailVerificationTokenAdmin(admin.ModelAdmin):

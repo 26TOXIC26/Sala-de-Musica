@@ -10,6 +10,7 @@ from io import BytesIO
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
 from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework import status
@@ -228,6 +229,31 @@ class RefusalTests(PhotoTestCase):
         for path in ('/media/../settings.py', '/media/%2e%2e/%2e%2e/manage.py', '/media/avatars/nothing.jpg'):
             self.assertIn(APIClient().get(path).status_code, (400, 404), path)
 
+    def test_a_length_that_is_not_a_number_is_a_400(self):
+        res = self.client.put(
+            URL, data=b'--x--', content_type='multipart/form-data; boundary=x', CONTENT_LENGTH='12abc')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['avatar'][0], 'The upload has a wrong length.')
+
+    def test_only_the_names_that_the_upload_makes_are_sent(self):
+        # Mini phase 8.8: /media/ sends `avatars/<32 hex>.jpg|png` and nothing else.
+        address = self.upload().data['avatar_url']
+        name = address.rsplit('/', 1)[-1]
+        for other_name, content in (('notes.txt', b'secret'), ('page.html', b'<script>x</script>')):
+            with open(os.path.join(self.media, other_name), 'wb') as handle:
+                handle.write(content)
+            with open(os.path.join(self.media, 'avatars', other_name), 'wb') as handle:
+                handle.write(content)
+        stem = name.split('.')[0]
+        with open(os.path.join(self.media, 'avatars', stem + '.gif'), 'wb') as handle:
+            handle.write(b'GIF89a')
+        anonymous = APIClient()
+        self.assertEqual(anonymous.get('/media/avatars/' + name).status_code, status.HTTP_200_OK)
+        for path in ('/media/notes.txt', '/media/page.html', '/media/avatars/notes.txt', '/media/avatars/page.html',
+                     f'/media/avatars/{stem}.gif', '/media/avatars/', '/media/', f'/media/avatars/{stem.upper()}.jpg',
+                     f'/media/avatars/x{name}', f'/media/avatars/{name}/'):
+            self.assertEqual(anonymous.get(path).status_code, status.HTTP_404_NOT_FOUND, path)
+
     def test_twenty_uploads_an_hour_at_most(self):
         for n in range(20):
             self.assertEqual(self.upload(picture(size=(16, 16))).status_code, status.HTTP_200_OK, n)
@@ -260,19 +286,20 @@ class RemoveTests(PhotoTestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIsNone(res.data['avatar_url'])
 
-    def test_a_web_address_replaces_the_upload(self):
-        self.upload()
+    def test_a_web_address_does_not_replace_the_upload(self):
+        # `avatar_url` is read-only since mini phase 8.8: only the upload and DELETE change the picture.
+        address = self.upload().data['avatar_url']
         res = self.client.patch('/api/users/me/', {'avatar_url': 'https://example.com/new.jpg'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(res.data['avatar_url'], 'https://example.com/new.jpg')
-        self.assertEqual(self.files(), [])
+        self.assertEqual(res.data['avatar_url'], address)
+        self.assertEqual(len(self.files()), 1)
 
-    def test_no_address_removes_the_upload(self):
-        self.upload()
+    def test_no_address_does_not_remove_the_upload(self):
+        address = self.upload().data['avatar_url']
         res = self.client.patch('/api/users/me/', {'avatar_url': None}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertIsNone(res.data['avatar_url'])
-        self.assertEqual(self.files(), [])
+        self.assertEqual(res.data['avatar_url'], address)
+        self.assertEqual(len(self.files()), 1)
 
     def test_a_client_that_sends_back_the_address_of_the_upload_changes_nothing(self):
         address = self.upload().data['avatar_url']
@@ -281,6 +308,41 @@ class RemoveTests(PhotoTestCase):
         self.assertEqual(res.data['avatar_url'], address)
         self.assertEqual(res.data['display_name'], 'Alice 2')
         self.assertEqual(len(self.files()), 1)
+
+    def test_the_photo_is_deleted_with_the_user(self):
+        # Mini phase 8.8: without this the file stayed, and anybody who had its address could still load it.
+        address = self.upload().data['avatar_url']
+        self.assertEqual(len(self.files()), 1)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.alice.delete()
+        self.assertEqual(self.files(), [])
+        self.assertEqual(APIClient().get(address.replace('http://testserver', '')).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_a_deletion_that_is_undone_keeps_the_photo(self):
+        self.upload()
+        with self.captureOnCommitCallbacks(execute=True):
+            try:
+                with transaction.atomic():
+                    self.alice.delete()
+                    raise RuntimeError('undo')
+            except RuntimeError:
+                pass
+        self.assertEqual(len(self.files()), 1)
+        self.assertTrue(User.objects.filter(email='alice@42.fr').exists())
+
+    def test_a_user_with_no_photo_is_deleted_as_before(self):
+        bob = User.objects.create_user(email='bob@42.fr', password='Password123!', display_name='Bob')
+        with self.captureOnCommitCallbacks(execute=True):
+            bob.delete()
+        self.assertFalse(User.objects.filter(email='bob@42.fr').exists())
+
+    def test_the_admin_cannot_put_a_photo(self):
+        # Mini phase 8.8: a photo comes only through the upload, which checks it and draws it again.
+        admin = User.objects.create_superuser(email='admin@42.fr', password='Password123!', display_name='Admin')
+        self.client.force_login(admin)
+        page = self.client.get(f'/admin/authentication/user/{self.alice.id}/change/')
+        self.assertEqual(page.status_code, status.HTTP_200_OK)
+        self.assertNotIn('type="file"', page.content.decode())
 
     def test_a_change_of_the_name_keeps_the_picture(self):
         address = self.upload().data['avatar_url']

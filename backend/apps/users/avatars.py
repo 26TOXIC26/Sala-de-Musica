@@ -77,8 +77,8 @@ def prepare_avatar(upload):
 def avatar_address(user, request=None):
     """The address of the picture of [user], or `None` when there is none.
 
-    A picture that the user uploaded wins over the web address (`avatar_url`: the picture of Google,
-    or a link). The address of an upload is built with the host that [request] used (`localhost`,
+    A picture that the user uploaded wins over the web address (`avatar_url`: the picture of Google at the
+    first sign-in; no client can write it since mini phase 8.8). The address of an upload is built with the host that [request] used (`localhost`,
     `10.0.2.2` in the Android emulator, or the IP of the computer), so the picture can be loaded by
     the device that asks, whatever it used to reach the backend. Without a [request] it is only the
     path (`/media/avatars/x.jpg`): an answer that is built that way is a bug (the tests check it)."""

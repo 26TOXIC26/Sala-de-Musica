@@ -45,8 +45,13 @@ class MyAvatarView(views.APIView):
         responses={200: MyProfileSerializer, 400: OpenApiResponse(description='The file is not a picture, or it is too big.')},
     )
     def put(self, request):
-        # A body that is much bigger than the most is refused before it is read at all.
-        if int(request.META.get('CONTENT_LENGTH') or 0) > AVATAR_MAX_BYTES + 1024 * 1024:
+        # A body that is much bigger than the most is refused before it is read at all. A length that is not a
+        # number is refused too (it was a crash, a 500, mini phase 8.8).
+        try:
+            length = int(request.META.get('CONTENT_LENGTH') or 0)
+        except ValueError:
+            return Response({'avatar': ['The upload has a wrong length.']}, status=status.HTTP_400_BAD_REQUEST)
+        if length > AVATAR_MAX_BYTES + 1024 * 1024:
             return Response({'avatar': [TOO_BIG]}, status=status.HTTP_400_BAD_REQUEST)
         body = AvatarUploadSerializer(data=request.data)
         body.is_valid(raise_exception=True)

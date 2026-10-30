@@ -472,25 +472,6 @@ Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
     }
   }
 
-  if (body.containsKey('avatar_url')) {
-    final link = body['avatar_url'];
-    if (link is String && link.isNotEmpty) {
-      final address = Uri.tryParse(link);
-      final isUrl =
-          address != null &&
-          !link.contains(' ') &&
-          const ['http', 'https', 'ftp', 'ftps'].contains(address.scheme) &&
-          address.host.isNotEmpty;
-      if (link.runes.length > 200) {
-        problems['avatar_url'] = [
-          'Ensure this field has no more than 200 characters.',
-        ];
-      } else if (!isUrl) {
-        problems['avatar_url'] = ['Enter a valid URL.'];
-      }
-    }
-  }
-
   if (body.containsKey('music_preferences') &&
       body['music_preferences'] == null) {
     problems['music_preferences'] = ['This field may not be null.'];
@@ -2021,9 +2002,9 @@ class FakeAuthBackend {
 
     // Save the profile: it needs a good access token. The rules are the ones of
     // the real backend (checked on 2026-10-23): the email, the id and the date
-    // are ignored, the name must be written (150 characters at most), the
-    // picture address must be a URL (200 characters at most, empty or null is
-    // fine), the texts are free (null is fine), the genres cannot be null (and
+    // are ignored, and so is the picture address since mini phase 8.8 (only the
+    // upload changes the picture), the name must be written (150 characters at
+    // most), the texts are free (null is fine), the genres cannot be null (and
     // are not checked more). The answer is the whole profile.
     if (options.path == 'users/me/' && options.method == 'PATCH') {
       final body = Map<Object?, Object?>.of(options.data as Map);
@@ -2040,7 +2021,6 @@ class FakeAuthBackend {
       if (problems.isNotEmpty) return jsonAnswer(jsonEncode(problems), 400);
       for (final key in const [
         'display_name',
-        'avatar_url',
         'public_bio',
         'friends_only_bio',
         'private_notes',

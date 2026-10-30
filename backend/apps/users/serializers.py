@@ -1,7 +1,6 @@
-from django.core.validators import URLValidator
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from .avatars import AvatarAddressField, avatar_address, delete_avatar_file, prepare_avatar
+from .avatars import AvatarAddressField, avatar_address, prepare_avatar
 from .models import Friendship
 
 User = get_user_model()
@@ -28,9 +27,13 @@ class MyProfileSerializer(serializers.ModelSerializer):
             'public_bio', 'friends_only_bio', 'private_notes',
             'music_preferences', 'date_joined'
         ]
-        read_only_fields = ['id', 'email', 'date_joined']
+        # `avatar_url` cannot be written (mini phase 8.8): a picture is only an upload (`PUT users/me/avatar/`) or the
+        # picture of Google at the first sign-in. Before, any user could write any web address, and the phone of
+        # every person who saw them then loaded it: its owner learned their address (IP), and it could even be an
+        # address of their home network (a router page). A client that sends it gets a 200 and nothing changes,
+        # like for `email`.
+        read_only_fields = ['id', 'email', 'date_joined', 'avatar_url']
         extra_kwargs = {
-            'avatar_url': {'validators': [URLValidator(schemes=['http', 'https'])]},
             'public_bio': {'max_length': PUBLIC_BIO_MAX},
             'friends_only_bio': {'max_length': OTHER_TEXT_MAX},
             'private_notes': {'max_length': OTHER_TEXT_MAX},
@@ -43,24 +46,6 @@ class MyProfileSerializer(serializers.ModelSerializer):
         data['avatar_url'] = avatar_address(user, self.context.get('request'))
         return data
 
-    def to_internal_value(self, data):
-        user = self.instance
-        if user is not None and user.avatar and data.get('avatar_url') == avatar_address(user, self.context.get('request')):
-            # A client that sends back the whole profile sends the address of the upload: it is not a change
-            # (and it is not checked: a host like `backend` or `testserver` is not a "valid URL").
-            data = data.copy()
-            data.pop('avatar_url')
-        return super().to_internal_value(data)
-
-    def update(self, user, validated_data):
-        if 'avatar_url' in validated_data and user.avatar:
-            # A web address (or `null`) replaces the uploaded picture.
-            old = user.avatar.name
-            user.avatar = None
-            user = super().update(user, validated_data)
-            delete_avatar_file(old)
-            return user
-        return super().update(user, validated_data)
 
 
 class AvatarUploadSerializer(serializers.Serializer):
