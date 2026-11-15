@@ -198,9 +198,8 @@ class ProfilePage extends ConsumerWidget {
       ProfilePersonaCard(
         name: profile.displayName,
         image: _pictureOf(profile),
-        // Both buttons open the Edit page: the 3 privacy layers are on it.
+        // The Edit page has the 3 privacy layers too.
         onEdit: () => context.go(AppRoutes.editProfile),
-        onPrivacy: () => context.go(AppRoutes.editProfile),
       ),
       const SizedBox(height: 16),
       const ProfileSectionTitle(

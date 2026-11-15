@@ -8,20 +8,21 @@ import '../../app/theme/app_text.dart';
 import '../../shared/widgets/secondary_button.dart';
 import 'profile_avatar.dart';
 
-/// The first card of the Profile page: the big picture, the name, and the two
-/// buttons *Edit Profile* and *Privacy Controls*.
+/// The first card of the Profile page: the big picture, the name, and the button
+/// *Edit Profile*.
 ///
 /// Figma: "Section - Profile Persona Card" (`1:1593`), 350 wide. The Figma card
 /// also has the handle and the date of joining under the name, the *Premium
 /// Member* label, and no gap for them here: the app has no data for them, so
-/// they are not drawn and the buttons come up.
+/// they are not drawn and the button comes up. Figma also has a second button,
+/// *Privacy Controls*, but it opened the same page as *Edit Profile* (the 3 privacy
+/// layers are on the Edit page), so it is not drawn: one button, the whole width.
 class ProfilePersonaCard extends StatelessWidget {
   const ProfilePersonaCard({
     super.key,
     required this.name,
     this.image,
     this.onEdit,
-    this.onPrivacy,
   });
 
   /// The name of the person.
@@ -32,9 +33,6 @@ class ProfilePersonaCard extends StatelessWidget {
 
   /// What *Edit Profile* does. `null` makes the button pale.
   final VoidCallback? onEdit;
-
-  /// What *Privacy Controls* does. `null` makes the button pale.
-  final VoidCallback? onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -79,30 +77,12 @@ class ProfilePersonaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SecondaryButton(
-                          kind: SecondaryButtonKind.compact,
-                          label: 'Edit Profile',
-                          iconAsset: 'assets/icons/pencil.svg',
-                          letterSpacing: 0.14,
-                          onPressed: onEdit,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SecondaryButton(
-                          kind: SecondaryButtonKind.compact,
-                          label: 'Privacy Controls',
-                          iconAsset: 'assets/icons/shield.svg',
-                          // Figma: the shield is cyan, the pencil is not.
-                          iconColor: AppColors.accentCyan,
-                          letterSpacing: 0.14,
-                          onPressed: onPrivacy,
-                        ),
-                      ),
-                    ],
+                  SecondaryButton(
+                    kind: SecondaryButtonKind.compact,
+                    label: 'Edit Profile',
+                    iconAsset: 'assets/icons/pencil.svg',
+                    letterSpacing: 0.14,
+                    onPressed: onEdit,
                   ),
                 ],
               ),

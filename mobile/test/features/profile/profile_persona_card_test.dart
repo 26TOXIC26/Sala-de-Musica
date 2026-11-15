@@ -15,8 +15,10 @@ import '../../helpers/load_fonts.dart';
 
 // The numbers come from "Section - Profile Persona Card" of Figma (`1:1593`):
 // 350 wide, 16 inside, the picture of 96, 8, the name (30 high), then the
-// buttons (40 high, 8 apart). The Figma card also has the handle and
-// *Premium Member*: they are not drawn, so the card is 222 high (Figma: 274).
+// button (40 high). The Figma card also has the handle and *Premium Member*: they
+// are not drawn, so the card is 222 high (Figma: 274). Figma has a second button,
+// *Privacy Controls*, that opened the same page as *Edit Profile*: it is not drawn,
+// so *Edit Profile* has the whole width.
 
 Widget _page(Widget card) {
   return MaterialApp(
@@ -30,12 +32,8 @@ Widget _page(Widget card) {
   );
 }
 
-ProfilePersonaCard _card({
-  String name = 'Maya Lin',
-  VoidCallback? onEdit,
-  VoidCallback? onPrivacy,
-}) {
-  return ProfilePersonaCard(name: name, onEdit: onEdit, onPrivacy: onPrivacy);
+ProfilePersonaCard _card({String name = 'Maya Lin', VoidCallback? onEdit}) {
+  return ProfilePersonaCard(name: name, onEdit: onEdit);
 }
 
 Finder get _cardBox => find.byWidgetPredicate(
@@ -52,7 +50,7 @@ void main() {
     testWidgets('is 350 wide and 222 high', (tester) async {
       await tester.pumpWidget(_page(_card()));
 
-      // 16 + picture 96 + 8 + name 30 + 16 + buttons 40 + 16.
+      // 16 + picture 96 + 8 + name 30 + 16 + button 40 + 16.
       expect(
         tester.getSize(find.byType(ProfilePersonaCard)),
         const Size(350, 222),
@@ -189,70 +187,58 @@ void main() {
     });
   });
 
-  group('the two buttons', () {
-    testWidgets('are 40 high, 8 apart, and share the 318 pixels', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_page(_card(onEdit: () {}, onPrivacy: () {})));
+  group('the button', () {
+    testWidgets(
+      'is the only one: Edit Profile, 40 high, the whole 318 pixels',
+      (tester) async {
+        await tester.pumpWidget(_page(_card(onEdit: () {})));
 
-      final edit = tester.getRect(
-        find.widgetWithText(FilledButton, 'Edit Profile'),
+        expect(find.byType(SecondaryButton), findsOneWidget);
+        expect(find.text('Privacy Controls'), findsNothing);
+        final edit = tester.getRect(
+          find.widgetWithText(FilledButton, 'Edit Profile'),
+        );
+        // 16 + 96 + 8 + 30 + 16 = 166.
+        expect(edit, const Rect.fromLTWH(16, 166, 318, 40));
+      },
+    );
+
+    testWidgets('is the compact kind of the secondary button, with the letters '
+        '0.14 apart and a pencil', (tester) async {
+      await tester.pumpWidget(_page(_card(onEdit: () {})));
+
+      final button = tester.widget<SecondaryButton>(
+        find.byType(SecondaryButton),
       );
-      final privacy = tester.getRect(
-        find.widgetWithText(FilledButton, 'Privacy Controls'),
+      expect(button.kind, SecondaryButtonKind.compact);
+      expect(button.letterSpacing, 0.14);
+      expect(button.iconAsset, 'assets/icons/pencil.svg');
+      expect(button.iconColor, isNull, reason: 'the color of the text');
+      // The pencil is the only icon in the button.
+      expect(
+        find.descendant(
+          of: find.byType(SecondaryButton),
+          matching: find.byType(SvgPicture),
+        ),
+        findsOneWidget,
       );
-      // 16 + 96 + 8 + 30 + 16 = 166.
-      expect(edit, const Rect.fromLTWH(16, 166, 155, 40));
-      expect(privacy, const Rect.fromLTWH(179, 166, 155, 40));
     });
 
-    testWidgets('are the compact kind of the secondary button, with the '
-        'letters 0.14 apart', (tester) async {
-      await tester.pumpWidget(_page(_card(onEdit: () {}, onPrivacy: () {})));
-
-      final buttons = tester
-          .widgetList<SecondaryButton>(find.byType(SecondaryButton))
-          .toList();
-      expect(buttons, hasLength(2));
-      for (final button in buttons) {
-        expect(button.kind, SecondaryButtonKind.compact);
-        expect(button.letterSpacing, 0.14);
-      }
-    });
-
-    testWidgets('have a pencil and a cyan shield', (tester) async {
-      await tester.pumpWidget(_page(_card(onEdit: () {}, onPrivacy: () {})));
-
-      final buttons = tester
-          .widgetList<SecondaryButton>(find.byType(SecondaryButton))
-          .toList();
-      expect(buttons[0].iconAsset, 'assets/icons/pencil.svg');
-      expect(buttons[0].iconColor, isNull, reason: 'the color of the text');
-      expect(buttons[1].iconAsset, 'assets/icons/shield.svg');
-      expect(buttons[1].iconColor, AppColors.accentCyan);
-      expect(find.byType(SvgPicture), findsNWidgets(buttons.length + 2));
-    });
-
-    testWidgets('call what they are given', (tester) async {
+    testWidgets('calls what it is given', (tester) async {
       var edits = 0;
-      var privacies = 0;
-      await tester.pumpWidget(
-        _page(_card(onEdit: () => edits++, onPrivacy: () => privacies++)),
-      );
+      await tester.pumpWidget(_page(_card(onEdit: () => edits++)));
 
       await tester.tap(find.text('Edit Profile'));
-      expect((edits, privacies), (1, 0));
-      await tester.tap(find.text('Privacy Controls'));
-      expect((edits, privacies), (1, 1));
+      expect(edits, 1);
     });
 
-    testWidgets('without an action they are pale (disabled)', (tester) async {
+    testWidgets('without an action it is pale (disabled)', (tester) async {
       await tester.pumpWidget(_page(_card()));
 
-      final buttons = tester
-          .widgetList<SecondaryButton>(find.byType(SecondaryButton))
-          .toList();
-      expect(buttons.map((b) => b.onPressed), [isNull, isNull]);
+      final button = tester.widget<SecondaryButton>(
+        find.byType(SecondaryButton),
+      );
+      expect(button.onPressed, isNull);
     });
   });
 }

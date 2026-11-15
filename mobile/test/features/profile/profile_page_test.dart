@@ -266,7 +266,8 @@ void main() {
         expect(find.text(genre! as String), findsOneWidget);
       }
       expect(find.text('Edit Profile'), findsOneWidget);
-      expect(find.text('Privacy Controls'), findsOneWidget);
+      // One button for the Edit page: *Privacy Controls* opened the same page.
+      expect(find.text('Privacy Controls'), findsNothing);
     });
 
     testWidgets('not what the backend has no data for', (tester) async {
@@ -323,29 +324,27 @@ void main() {
       expect(find.byType(ProfilePage), findsNothing);
     });
 
-    // Both buttons open the same page, the Edit profile page (it has the 3
-    // layers on it). Each one has its own app: a second start inside one test
-    // would keep the address of the first.
-    for (final label in const ['Edit Profile', 'Privacy Controls']) {
-      testWidgets(
-        '$label opens the Edit page, with no new call to the backend',
-        (tester) async {
-          final backend = await _openProfile(tester);
-          final button = tester.widget<FilledButton>(
-            find.widgetWithText(FilledButton, label),
-          );
-          expect(button.onPressed, isNotNull);
+    // *Edit Profile* is the only button of the card: it opens the Edit profile page
+    // (it has the 3 layers on it).
+    testWidgets(
+      'Edit Profile opens the Edit page, with no new call to the backend',
+      (tester) async {
+        final backend = await _openProfile(tester);
+        final button = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Edit Profile'),
+        );
+        expect(button.onPressed, isNotNull);
 
-          await tester.tap(find.text(label));
-          await tester.pumpAndSettle();
+        await tester.tap(find.text('Edit Profile'));
+        await tester.pumpAndSettle();
 
-          expect(find.byType(EditProfilePage), findsOneWidget);
-          expect(find.byType(ProfilePage), findsNothing);
-          // The profile that the tab loaded is used.
-          expect(backend.profileCalls, 1);
-        },
-      );
-    }
+        expect(find.byType(EditProfilePage), findsOneWidget);
+        expect(find.byType(ProfilePage), findsNothing);
+        // The profile that the tab loaded is used.
+        expect(backend.profileCalls, 1);
+      },
+    );
+
     testWidgets('the top Sign out button logs out and redirects to Welcome', (
       tester,
     ) async {
