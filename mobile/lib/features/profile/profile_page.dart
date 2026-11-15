@@ -24,7 +24,6 @@ import '../../shared/widgets/secondary_button.dart';
 import '../playlists/playlist_text.dart';
 import 'crate_collection.dart';
 import 'friends_only_card.dart';
-import 'my_avatar.dart';
 import 'private_vault_card.dart';
 import 'profile_numbers.dart';
 import 'profile_persona_card.dart';

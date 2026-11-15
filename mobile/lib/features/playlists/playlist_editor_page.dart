@@ -13,7 +13,6 @@ import '../../core/format/time_ago.dart';
 import '../../data/my_profile_controller.dart';
 import '../../data/player_controller.dart';
 import '../../data/playlist.dart';
-import '../../data/track.dart';
 import '../../core/realtime/socket_link.dart';
 import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_link.dart';

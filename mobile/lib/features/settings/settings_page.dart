@@ -17,7 +17,6 @@ import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/status_pill.dart';
-import '../../shared/widgets/theme_toggle_button.dart';
 import 'change_password_sheet.dart';
 import 'device_card.dart';
 import 'linked_accounts_card.dart';

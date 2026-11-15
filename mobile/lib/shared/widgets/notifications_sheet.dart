@@ -9,6 +9,7 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/event_room.dart';
 import '../../data/events_controller.dart';
+import '../../data/events_repository.dart';
 import '../../data/friends_controller.dart';
 import '../../data/friendship.dart';
 import '../../shared/widgets/app_avatar.dart';
@@ -81,7 +82,7 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
     final eventsAsync = ref.watch(eventsProvider);
 
     final requests = friendsAsync.value?.received ?? const <Friendship>[];
-    final invitations = eventsAsync.value?.invitations ?? const <EventRoom>[];
+    final invitations = eventsAsync.value?.pendingInvitations ?? const <EventRoom>[];
     final totalCount = requests.length + invitations.length;
 
     return SafeArea(
@@ -227,9 +228,18 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
                 for (final inv in invitations) ...[
                   _InvitationCard(
                     invitation: inv,
-                    onJoin: () {
+                    onTapRoom: () {
                       Navigator.of(context).pop();
                       context.push(AppRoutes.eventRoomFor(inv.id));
+                    },
+                    onAccept: () {
+                      ref.read(eventsProvider.notifier).accept(inv.id);
+                      Navigator.of(context).pop();
+                      context.push(AppRoutes.eventRoomFor(inv.id));
+                    },
+                    onDecline: () {
+                      ref.read(eventsProvider.notifier).decline(inv.id);
+                      ref.read(eventsRepositoryProvider).declineInvite(inv.id).catchError((_) {});
                     },
                   ),
                   const SizedBox(height: 8),
@@ -337,11 +347,15 @@ class _FriendRequestCard extends StatelessWidget {
 class _InvitationCard extends StatelessWidget {
   const _InvitationCard({
     required this.invitation,
-    required this.onJoin,
+    required this.onTapRoom,
+    required this.onAccept,
+    required this.onDecline,
   });
 
   final EventRoom invitation;
-  final VoidCallback onJoin;
+  final VoidCallback onTapRoom;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
 
   @override
   Widget build(BuildContext context) {
@@ -355,53 +369,72 @@ class _InvitationCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            DecoratedBox(
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceCard,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Center(
-                  child: SvgPicture.asset(
-                    'assets/icons/broadcast_15.svg',
-                    width: 18,
-                    height: 18,
-                    colorFilter: const ColorFilter.mode(
-                      AppColors.accentCyan,
-                      BlendMode.srcIn,
-                    ),
+            Expanded(
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTapRoom,
+                  child: Row(
+                    children: [
+                      DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: AppColors.surfaceCard,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: SvgPicture.asset(
+                              'assets/icons/broadcast_15.svg',
+                              width: 18,
+                              height: 18,
+                              colorFilter: const ColorFilter.mode(
+                                AppColors.accentCyan,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              invitation.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.body14SemiBold,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Hosted by ${invitation.creatorName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.body12.copyWith(color: AppColors.textSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    invitation.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.body14SemiBold,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Hosted by ${invitation.creatorName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.body12.copyWith(color: AppColors.textSoft),
-                  ),
-                ],
               ),
             ),
             const SizedBox(width: 8),
             SecondaryButton(
               kind: SecondaryButtonKind.outline,
-              label: 'Join',
-              onPressed: onJoin,
+              label: 'Accept',
+              onPressed: onAccept,
+            ),
+            const SizedBox(width: 6),
+            SecondaryButton(
+              kind: SecondaryButtonKind.chip,
+              label: 'Decline',
+              onPressed: onDecline,
             ),
           ],
         ),

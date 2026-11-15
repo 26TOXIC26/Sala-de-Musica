@@ -20,7 +20,6 @@ import '../../shared/widgets/header_actions.dart';
 import '../../shared/widgets/list_states.dart';
 import '../playlists/new_playlist_sheet.dart';
 import '../playlists/playlist_text.dart';
-import '../profile/my_avatar.dart';
 import 'beacon_card.dart';
 import 'community_queue_card.dart';
 import 'home_event_card.dart';
@@ -257,7 +256,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           subtitle: rooms[i].description.isEmpty ? null : rooms[i].description,
           isLive: rooms[i].isLive(now),
           timeText: badgeTimeText(rooms[i], now),
-          isPublic: rooms[i].isPublic,
+          isPublic: !rooms[i].isInviteOnly,
           nowPlaying: queue != null && queue.room.id == rooms[i].id
               ? '${queue.top.title} · ${queue.top.artist}'
               : null,

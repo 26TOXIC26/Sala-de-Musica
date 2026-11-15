@@ -22,7 +22,7 @@ class NotificationBellButton extends ConsumerWidget {
     final eventsAsync = ref.watch(eventsProvider);
 
     final requests = friendsAsync.value?.received.length ?? 0;
-    final invitations = eventsAsync.value?.invitations.length ?? 0;
+    final invitations = eventsAsync.value?.pendingInvitations.length ?? 0;
     final count = requests + invitations;
 
     return Semantics(

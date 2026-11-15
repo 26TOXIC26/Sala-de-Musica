@@ -68,10 +68,31 @@ class EventRoomViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def invitations(self, request):
-        """List private event rooms that the user was invited to."""
-        events = EventRoom.objects.filter(invitations__user=request.user).order_by('-created_at')
+        """List event rooms that the user was invited to and hasn't accepted or declined yet."""
+        events = EventRoom.objects.filter(
+            invitations__user=request.user,
+            invitations__is_accepted=False
+        ).order_by('-created_at')
         serializer = EventRoomSerializer(events, many=True, context={'request': request})
         return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def accept_invite(self, request, pk=None):
+        """Accept an invitation to this event."""
+        event = self.get_object()
+        invite = EventInvite.objects.filter(event=event, user=request.user).first()
+        if not invite:
+            return Response({'error': 'No invitation found for this event.'}, status=status.HTTP_404_NOT_FOUND)
+        invite.is_accepted = True
+        invite.save(update_fields=['is_accepted'])
+        return Response({'message': 'Invitation accepted.', 'is_accepted': True})
+
+    @action(detail=True, methods=['post'])
+    def decline_invite(self, request, pk=None):
+        """Decline/delete an invitation to this event."""
+        event = self.get_object()
+        EventInvite.objects.filter(event=event, user=request.user).delete()
+        return Response({'message': 'Invitation declined.'})
 
 @extend_schema(tags=['Events & Live Voting'])
 class SuggestTrackView(views.APIView):

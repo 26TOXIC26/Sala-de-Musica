@@ -71,6 +71,9 @@ class EventRoomSerializer(serializers.ModelSerializer):
     creator_name = serializers.CharField(source='creator.display_name', read_only=True)
     creator_avatar = AvatarAddressField(source='creator')
     tracks_count = serializers.IntegerField(source='tracks.count', read_only=True)
+    is_invited = serializers.SerializerMethodField()
+    is_accepted = serializers.SerializerMethodField()
+    can_vote = serializers.SerializerMethodField()
 
     class Meta:
         model = EventRoom
@@ -79,9 +82,35 @@ class EventRoomSerializer(serializers.ModelSerializer):
             'is_public', 'requires_invite_license', 'requires_geo_time_license',
             'geo_latitude', 'geo_longitude', 'geo_radius_meters',
             'time_window_start', 'time_window_end', 'tracks_count',
-            'created_at'
+            'created_at', 'is_invited', 'is_accepted', 'can_vote'
         ]
         read_only_fields = ['creator', 'created_at']
+
+    def get_is_invited(self, obj) -> bool:
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return EventInvite.objects.filter(event=obj, user=request.user).exists()
+        return False
+
+    def get_is_accepted(self, obj) -> bool:
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return EventInvite.objects.filter(event=obj, user=request.user, is_accepted=True).exists()
+        return False
+
+    def get_can_vote(self, obj) -> bool:
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            is_creator = (obj.creator_id == request.user.id)
+            if is_creator:
+                return True
+            is_accepted = EventInvite.objects.filter(event=obj, user=request.user, is_accepted=True).exists()
+            if not obj.is_public and not is_accepted:
+                return False
+            if obj.requires_invite_license and not is_accepted:
+                return False
+            return True
+        return False
 
 class SuggestTrackSerializer(serializers.Serializer):
     # The limits are the ones of the columns of `EventTrack`: a longer text must be a 400

@@ -9,6 +9,7 @@ import '../../app/theme/app_colors.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/duration_text.dart';
+import '../../data/events_controller.dart';
 import '../../data/live_room_controller.dart';
 import '../../data/live_room_link.dart';
 import '../../data/live_room_playback.dart';
@@ -212,6 +213,11 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
       if (problem != null && mounted) _showToast(problem);
     });
     final now = ref.watch(clockProvider)();
+    final isAccepted = ref.watch(
+      eventsProvider.select(
+        (e) => e.value?.accepted.contains(eventId) ?? false,
+      ),
+    );
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
       body: Stack(
@@ -254,6 +260,8 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                     state.event,
                     state.queue,
                     now: now,
+                    myUserId: myId,
+                    isAcceptedOverride: isAccepted,
                   ),
                   onVote: _vote,
                   onSuggest: _suggest,
@@ -394,6 +402,7 @@ class _Room extends StatelessWidget {
         player.track != null &&
         (player.track!.id == activeTrack.trackId ||
             player.track!.id == activeTrack.id);
+    final isUpcoming = data.statusLabel == 'UPCOMING';
 
     return SingleChildScrollView(
       // 64 for the bar (and the notch), then a little air; 32 at the end.
@@ -437,7 +446,8 @@ class _Room extends StatelessWidget {
                     : '0:30',
                 isPlaying: onActive && player.status == PlayStatus.playing,
                 isPreparing: onActive && player.status == PlayStatus.loading,
-                onPlay: activeSong == null ? null : () => onPlay(activeSong!),
+                onPlay: isUpcoming || activeSong == null ? null : () => onPlay(activeSong!),
+                onHeart: data.canVote ? () => onVote(activeTrack.id) : null,
               ),
             ),
             const SizedBox(height: 24),
@@ -481,7 +491,7 @@ class _Room extends StatelessWidget {
                     LiveRoomTrackRow(
                       rank: i + 1,
                       track: data.queue[i],
-                      onVote: () => onVote(data.queue[i].id),
+                      onVote: data.canVote ? () => onVote(data.queue[i].id) : null,
                     ),
                   ],
               ],

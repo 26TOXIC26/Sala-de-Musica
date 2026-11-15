@@ -26,6 +26,7 @@ class InvitationCard extends StatelessWidget {
     required this.when,
     this.onAccept,
     this.onDecline,
+    this.onTapRoom,
   });
 
   /// The name of the person who invites: *Julian invited you*.
@@ -49,6 +50,9 @@ class InvitationCard extends StatelessWidget {
 
   /// *Decline*. `null` means that it does nothing yet.
   final VoidCallback? onDecline;
+
+  /// Tapping the event title to preview the room.
+  final VoidCallback? onTapRoom;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +83,7 @@ class InvitationCard extends StatelessWidget {
                     inviterId: inviterId,
                     eventTitle: eventTitle,
                     when: when,
+                    onTapRoom: onTapRoom,
                   ),
                 ),
               ],
@@ -191,12 +196,14 @@ class _Texts extends StatelessWidget {
     required this.inviterId,
     required this.eventTitle,
     required this.when,
+    this.onTapRoom,
   });
 
   final String inviterName;
   final String? inviterId;
   final String eventTitle;
   final String when;
+  final VoidCallback? onTapRoom;
 
   @override
   Widget build(BuildContext context) {
@@ -214,11 +221,18 @@ class _Texts extends StatelessWidget {
             letterSpacing: 0.14,
           ),
         ),
-        Text(
-          '“$eventTitle”',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppText.body14Medium.copyWith(color: AppColors.actionPrimary),
+        MouseRegion(
+          cursor: onTapRoom != null ? SystemMouseCursors.click : MouseCursor.defer,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTapRoom,
+            child: Text(
+              '“$eventTitle”',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body14Medium.copyWith(color: AppColors.actionPrimary),
+            ),
+          ),
         ),
         // Figma: 1.5 above the line of the time.
         Padding(
