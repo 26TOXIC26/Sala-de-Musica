@@ -234,6 +234,33 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a playlist has Previous and Next; once a room plays a song they are '
+      'gone, and only the play / pause button is left',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final app = await _open(tester);
+        app.player.playQueue([_getLucky, _oneMoreTime]).ignore();
+        await app.settle();
+        await app.openPlayer();
+
+        expect(find.bySemanticsLabel('Previous song'), findsOneWidget);
+        expect(find.bySemanticsLabel('Next song'), findsOneWidget);
+        expect(find.byType(UpNextCard), findsOneWidget);
+
+        // The live room starts its top song (the votes decide the order).
+        app.player.ensurePlaying(_oneMoreTime).ignore();
+        await app.settle();
+
+        expect(find.text('One More Time'), findsWidgets);
+        expect(find.bySemanticsLabel('Previous song'), findsNothing);
+        expect(find.bySemanticsLabel('Next song'), findsNothing);
+        expect(find.byType(UpNextCard), findsNothing);
+        expect(find.bySemanticsLabel('Pause preview'), findsOneWidget);
+        handle.dispose();
+      },
+    );
+
     testWidgets('the time follows the player', (tester) async {
       final app = await _open(tester);
       await app.play(_getLucky);

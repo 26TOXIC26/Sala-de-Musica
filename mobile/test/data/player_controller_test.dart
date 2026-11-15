@@ -980,5 +980,59 @@ void main() {
       expect(app.player.problem, 'This song has no preview.');
       expect(app.engine.loads, isEmpty);
     });
+
+    group('a room has no queue in the player (the votes decide)', () {
+      test(
+        'a queue left by a playlist is emptied: no previous, no next',
+        () async {
+          final app = _start();
+          await app.controller.playQueue([_getLucky, _oneMoreTime]);
+          await app.settle();
+          expect(app.player.queue, hasLength(2));
+          expect(app.player.hasNext, isTrue);
+
+          // The room starts its top song.
+          await app.controller.ensurePlaying(_oneMoreTime);
+          await app.settle();
+
+          expect(app.player.track, _oneMoreTime);
+          expect(app.player.queue, isEmpty);
+          expect(app.player.queueIndex, 0);
+          expect(app.player.hasNext, isFalse);
+          expect(app.player.hasPrevious, isFalse);
+          expect(app.player.nextTrack, isNull);
+        },
+      );
+
+      test('also when the song of the room plays already (the same song of '
+          'the playlist): the queue still goes', () async {
+        final app = _start();
+        await app.controller.playQueue([_getLucky, _oneMoreTime]);
+        await app.settle();
+
+        await app.controller.ensurePlaying(_getLucky);
+        await app.settle();
+
+        expect(app.player.track, _getLucky);
+        expect(app.player.status, PlayStatus.playing);
+        expect(app.player.queue, isEmpty);
+        expect(app.engine.loads, [_getLucky.previewUrl], reason: 'not again');
+      });
+
+      test('the end of a song of the room does not start the next song of '
+          'the old playlist (the room chooses it)', () async {
+        final app = _start();
+        await app.controller.playQueue([_getLucky, _oneMoreTime]);
+        await app.settle();
+        await app.controller.ensurePlaying(_getLucky);
+        await app.settle();
+
+        app.engine.finish();
+        await app.settle();
+
+        expect(app.player.track, _getLucky);
+        expect(app.engine.loads, [_getLucky.previewUrl]);
+      });
+    });
   });
 }
