@@ -83,6 +83,7 @@ class Command(BaseCommand):
                 'title': 'Harder, Better, Faster, Stronger',
                 'artist': 'Daft Punk',
                 'album_art_url': 'https://e-cdns-images.dzcdn.net/images/cover/2e018122cb56986277102d2041a592c8/250x250-000000-80-0-0.jpg',
+                'preview_audio_url': 'https://cdnt-preview.dzcdn.net/api/1/1/6/a/2/0/6a2c0a5670afe821e08fc5154909534a.mp3?hdnea=exp=1794697359~acl=/api/1/1/6/a/2/0/6a2c0a5670afe821e08fc5154909534a.mp3*~data=user_id=0,application_id=42~hmac=cf9606d14d1ae901e2f7230974bc84e32bfa81eecbd95ec3bd7d87f6ebd4c85c',
                 'duration_sec': 224,
                 'score': 15
             },
@@ -91,6 +92,7 @@ class Command(BaseCommand):
                 'title': 'One More Time',
                 'artist': 'Daft Punk',
                 'album_art_url': 'https://e-cdns-images.dzcdn.net/images/cover/2e018122cb56986277102d2041a592c8/250x250-000000-80-0-0.jpg',
+                'preview_audio_url': 'https://cdnt-preview.dzcdn.net/api/1/1/f/8/c/0/f8c5dc3837912dba37c9a1ab3170cc3f.mp3?hdnea=exp=1794697364~acl=/api/1/1/f/8/c/0/f8c5dc3837912dba37c9a1ab3170cc3f.mp3*~data=user_id=0,application_id=42~hmac=fb7e0d83cf33bc37c2fd54c12108fc4e986b347d7dbcc8b69f5b99cea8aa1611',
                 'duration_sec': 320,
                 'score': 12
             },
@@ -99,6 +101,7 @@ class Command(BaseCommand):
                 'title': 'Around the World',
                 'artist': 'Daft Punk',
                 'album_art_url': 'https://e-cdns-images.dzcdn.net/images/cover/6c65b9319e78dd63ba76935baef1a0bc/250x250-000000-80-0-0.jpg',
+                'preview_audio_url': 'https://cdnt-preview.dzcdn.net/api/1/1/a/4/7/0/a47dbed01e6d9b0ac4e39a134f745ca2.mp3?hdnea=exp=1794697372~acl=/api/1/1/a/4/7/0/a47dbed01e6d9b0ac4e39a134f745ca2.mp3*~data=user_id=0,application_id=42~hmac=12ef2d19502f4983530485875f2fc4d8ec137e5c295dbd15553a4b923d82df4d',
                 'duration_sec': 429,
                 'score': 7
             }
@@ -112,6 +115,7 @@ class Command(BaseCommand):
                     'title': item['title'],
                     'artist': item['artist'],
                     'album_art_url': item['album_art_url'],
+                    'preview_audio_url': item.get('preview_audio_url'),
                     'duration_sec': item['duration_sec'],
                     'score': item['score'],
                     'added_by': alice

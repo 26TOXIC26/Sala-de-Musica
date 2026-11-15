@@ -11,7 +11,9 @@ import '../../core/clock/clock.dart';
 import '../../core/format/duration_text.dart';
 import '../../core/format/time_ago.dart';
 import '../../data/my_profile_controller.dart';
+import '../../data/player_controller.dart';
 import '../../data/playlist.dart';
+import '../../data/track.dart';
 import '../../core/realtime/socket_link.dart';
 import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_link.dart';
@@ -148,9 +150,20 @@ class PlaylistEditorPage extends ConsumerWidget {
     final canChange = playlist.canEdit || !playlist.requiresLicense;
     final tracks = playlist.tracks;
     final controller = ref.read(playlistDetailProvider(playlistId).notifier);
+    final player = ref.watch(playerControllerProvider);
+    final playerController = ref.read(playerControllerProvider.notifier);
+    final playlistTracks = [for (final t in tracks) t.toTrack()];
+    final isPlaylistActive = playlistTracks.isNotEmpty &&
+        playlistTracks.any((t) => t.id == player.track?.id);
+    final isPlaylistPlaying =
+        isPlaylistActive && player.status == PlayStatus.playing;
 
     Widget row(int i) {
       final track = tracks[i];
+      final song = playlistTracks[i];
+      final isCurrentSong = player.track?.id == song.id;
+      final isPlayingSong =
+          isCurrentSong && player.status == PlayStatus.playing;
       final added = addedByParts(track, now: now, myId: myId);
       return Padding(
         // The key lets the list follow a row when it moves.
@@ -171,6 +184,11 @@ class PlaylistEditorPage extends ConsumerWidget {
           onMore: () => _removeTrack(context, ref, track),
           showGrip: canChange,
           dragIndex: canChange ? i : null,
+          onTap: () {
+            playerController.playTrack(song, queue: playlistTracks, index: i);
+          },
+          isPlaying: isPlayingSong,
+          isCurrent: isCurrentSong,
         ),
       );
     }
@@ -202,6 +220,23 @@ class PlaylistEditorPage extends ConsumerWidget {
                 playlist: playlist,
                 onSave: controller.saveSettings,
               ),
+              onPlay: tracks.isEmpty
+                  ? null
+                  : () {
+                      if (isPlaylistActive) {
+                        if (player.status == PlayStatus.playing) {
+                          playerController.pause();
+                        } else {
+                          playerController.resume();
+                        }
+                      } else {
+                        playerController.playQueue(
+                          playlistTracks,
+                          startIndex: 0,
+                        );
+                      }
+                    },
+              isPlaying: isPlaylistPlaying,
             ),
             const SizedBox(height: 8),
             EditorSyncBanner(status: link),

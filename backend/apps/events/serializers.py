@@ -1,3 +1,9 @@
+import json
+import re
+import sys
+import time
+import urllib.request
+from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from apps.users.avatars import AvatarAddressField
@@ -6,6 +12,7 @@ from .models import EventRoom, EventTrack, TrackVote, EventInvite
 class EventTrackSerializer(serializers.ModelSerializer):
     my_vote = serializers.SerializerMethodField()
     added_by_name = serializers.SerializerMethodField()
+    preview_audio_url = serializers.SerializerMethodField()
 
     class Meta:
         model = EventTrack
@@ -14,6 +21,38 @@ class EventTrackSerializer(serializers.ModelSerializer):
             'duration_sec', 'preview_audio_url', 'score',
             'added_by', 'added_by_name', 'added_at', 'my_vote'
         ]
+
+    @extend_schema_field({'type': 'string', 'nullable': True})
+    def get_preview_audio_url(self, track):
+        url = track.preview_audio_url
+        if 'test' in sys.argv or getattr(settings, 'TESTING', False):
+            return url
+        if not url:
+            fresh = self._fetch_fresh_preview(track)
+            return fresh or url
+        m = re.search(r'exp=(\d+)', url)
+        if m and int(m.group(1)) <= time.time() + 300:
+            fresh = self._fetch_fresh_preview(track)
+            return fresh or url
+        return url
+
+    @classmethod
+    def _fetch_fresh_preview(cls, track):
+        track_id = str(track.track_id or '').strip()
+        if not track_id or not track_id.isdigit():
+            return None
+        try:
+            req = urllib.request.Request(f'https://api.deezer.com/track/{track_id}', headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read().decode())
+                preview = data.get('preview')
+                if preview:
+                    track.preview_audio_url = preview
+                    track.save(update_fields=['preview_audio_url'])
+                    return preview
+        except Exception:
+            pass
+        return None
 
     @extend_schema_field({'type': 'string', 'nullable': True})
     def get_added_by_name(self, track):

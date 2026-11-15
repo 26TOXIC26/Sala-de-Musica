@@ -108,6 +108,8 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   /// Is the message a problem (a red dot) or good news (a cyan dot)?
   bool _toastIsError = true;
   Timer? _timer;
+  String? _lastTopTrackId;
+  String? _activeTrackId;
 
   String get eventId => widget.eventId;
 
@@ -216,25 +218,57 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
         children: [
           Positioned.fill(
             child: room.when(
-              data: (state) => _Room(
-                data: LiveRoomData.fromRoom(state.event, state.queue, now: now),
-                onVote: _vote,
-                onSuggest: _suggest,
-                player: player,
-                topSong: state.queue.isEmpty
-                    ? null
-                    : state.queue.first.toTrack(),
-                onPlay: _play,
-                // Only the host can invite (the backend refuses anybody else), and only
-                // a room that needs invitations has a use for it.
-                onInvite:
-                    myId != null &&
-                        state.event.creatorId == myId &&
-                        (!state.event.isPublic ||
-                            state.event.requiresInviteLicense)
-                    ? _invite
-                    : null,
-              ),
+              data: (state) {
+                final topTrack =
+                    state.queue.isEmpty ? null : state.queue.first;
+                final topTrackId = topTrack?.trackId ?? topTrack?.id;
+                final currentPlayingId = player.track?.id;
+                final isPlayingOrLoading = player.status == PlayStatus.playing ||
+                    player.status == PlayStatus.loading;
+                final isTrackInQueue = currentPlayingId != null &&
+                    state.queue.any((q) =>
+                        q.trackId == currentPlayingId ||
+                        q.id == currentPlayingId);
+
+                if (topTrackId != _lastTopTrackId) {
+                  _lastTopTrackId = topTrackId;
+                  if (player.status == PlayStatus.paused || !isTrackInQueue) {
+                    _activeTrackId = topTrackId;
+                  }
+                }
+
+                if (isTrackInQueue &&
+                    (isPlayingOrLoading || _activeTrackId == null)) {
+                  _activeTrackId = currentPlayingId;
+                }
+
+                final queueTrackToPlay = state.queue
+                    .where((q) =>
+                        q.trackId == _activeTrackId || q.id == _activeTrackId)
+                    .firstOrNull;
+                final activeSong = queueTrackToPlay?.toTrack() ??
+                    (state.queue.isEmpty ? null : state.queue.first.toTrack());
+
+                return _Room(
+                  data: LiveRoomData.fromRoom(
+                    state.event,
+                    state.queue,
+                    now: now,
+                  ),
+                  onVote: _vote,
+                  onSuggest: _suggest,
+                  player: player,
+                  activeSong: activeSong,
+                  activeTrackId: _activeTrackId,
+                  onPlay: _play,
+                  onInvite: myId != null &&
+                          state.event.creatorId == myId &&
+                          (!state.event.isPublic ||
+                              state.event.requiresInviteLicense)
+                      ? _invite
+                      : null,
+                );
+              },
               loading: () => Padding(
                 padding: EdgeInsets.only(top: 64 + inset.top),
                 child: const Center(
@@ -315,7 +349,8 @@ class _Room extends StatelessWidget {
     required this.onVote,
     required this.onSuggest,
     required this.player,
-    required this.topSong,
+    required this.activeSong,
+    this.activeTrackId,
     required this.onPlay,
     this.onInvite,
   });
@@ -325,11 +360,14 @@ class _Room extends StatelessWidget {
   /// What the player of the app does now.
   final PlayerState player;
 
-  /// The top song of the queue (the one of the big card), or `null` when the queue is
+  /// The song of the big card (to play or pause), or `null` when the queue is
   /// empty.
-  final Track? topSong;
+  final Track? activeSong;
 
-  /// A tap on the round button of the big card, for the top song.
+  /// The Deezer id or row id of the track that the card displays.
+  final String? activeTrackId;
+
+  /// A tap on the round button of the big card.
   final void Function(Track song) onPlay;
 
   /// A tap on *Invite*. `null`: the user cannot invite, and there is no button.
@@ -345,8 +383,18 @@ class _Room extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = data.top;
     final inset = MediaQuery.paddingOf(context);
-    // Is the preview in the player the one of the top song?
-    final onTop = topSong != null && player.track?.id == topSong!.id;
+
+    final activeQueueTrack = activeTrackId == null
+        ? null
+        : data.queue
+            .where((t) => t.trackId == activeTrackId || t.id == activeTrackId)
+            .firstOrNull;
+    final activeTrack = activeQueueTrack ?? top;
+    final onActive = activeTrack != null &&
+        player.track != null &&
+        (player.track!.id == activeTrack.trackId ||
+            player.track!.id == activeTrack.id);
+
     return SingleChildScrollView(
       // 64 for the bar (and the notch), then a little air; 32 at the end.
       padding: EdgeInsets.only(
@@ -371,25 +419,25 @@ class _Room extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          if (top != null) ...[
+          if (activeTrack != null) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: LiveRoomNowCard(
-                title: top.title,
-                artist: top.artist,
-                cover: top.cover,
+                title: activeTrack.title,
+                artist: activeTrack.artist,
+                cover: activeTrack.cover,
                 // The line, the times and the button follow the preview when it is the
-                // one of the top song; otherwise the card waits for a tap on play.
-                progress: onTop ? player.progress : 0,
-                elapsed: onTop
+                // active track in the player; otherwise the card waits for a tap on play.
+                progress: onActive ? player.progress : 0,
+                elapsed: onActive
                     ? durationText(player.position.inSeconds)
                     : '0:00',
-                length: onTop
+                length: onActive
                     ? durationText(player.duration.inSeconds)
                     : '0:30',
-                isPlaying: onTop && player.status == PlayStatus.playing,
-                isPreparing: onTop && player.status == PlayStatus.loading,
-                onPlay: topSong == null ? null : () => onPlay(topSong!),
+                isPlaying: onActive && player.status == PlayStatus.playing,
+                isPreparing: onActive && player.status == PlayStatus.loading,
+                onPlay: activeSong == null ? null : () => onPlay(activeSong!),
               ),
             ),
             const SizedBox(height: 24),

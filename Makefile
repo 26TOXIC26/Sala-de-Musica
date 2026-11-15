@@ -2,7 +2,7 @@ SHELL := /bin/bash
 export PATH := /Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$(PATH)
 
 DOCKER ?= $(shell which docker 2>/dev/null || echo /Applications/Docker.app/Contents/Resources/bin/docker)
-COMPOSE = PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$$PATH" $(DOCKER) compose
+COMPOSE = PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$$PATH" $(DOCKER) compose -p $(NAME)
 
 # ----------------------------------------------------
 # 42 School Music Room Makefile
@@ -119,7 +119,7 @@ DEVICE ?= chrome
 # The port of the page in Chrome (http://localhost:5000). We fix it on purpose: a browser
 # keeps the saved settings (like the server address) for one address AND one port, and
 # a random port would lose them at every run. If 5000 is busy:  make mobile-run WEB_PORT=5001
-WEB_PORT ?= 5000
+WEB_PORT ?= 5001
 # The name of the virtual Android phone (made in mini phase 0.10).
 AVD ?= musicroom_pixel
 # `adb` talks to the virtual phone. The first virtual phone is always called emulator-5554.

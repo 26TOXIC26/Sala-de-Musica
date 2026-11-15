@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/device_link.dart';
+import '../data/theme_controller.dart';
 import '../shared/widgets/phone_column.dart';
 import '../shared/widgets/reconnecting_pill.dart';
 import 'router/app_router.dart';
@@ -23,6 +24,7 @@ class MusicRoomApp extends ConsumerWidget {
     // The router is made once, by its provider. (If `build` made a new one each
     // time, the app would jump back to the first page every time it is rebuilt.)
     final router = ref.watch(routerProvider);
+    final themeMode = ref.watch(themeControllerProvider);
 
     // The player socket of this device runs while the app runs (mini phase 7.5): a
     // friend who got this device can play and pause its music. Only listened to: its
@@ -36,12 +38,24 @@ class MusicRoomApp extends ConsumerWidget {
       // Hide the red "DEBUG" ribbon, so the screen looks like Figma.
       debugShowCheckedModeBanner: false,
       // The look of the whole app: the colors and text styles of Figma.
-      theme: AppTheme.dark,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       // `builder` wraps every page of the app.
       // On a wide window it puts the pages in a phone-sized column.
       // (`page!` means: we know `page` is not empty here.)
-      builder: (context, page) =>
-          PhoneColumn(child: ReconnectingLayer(child: page!)),
+      builder: (context, page) {
+        Widget content = ReconnectingLayer(child: page!);
+        if (themeMode == ThemeMode.light) {
+          content = ColorFiltered(
+            colorFilter: const ColorFilter.matrix(
+              AppTheme.lightColorFilterMatrix,
+            ),
+            child: content,
+          );
+        }
+        return PhoneColumn(child: content);
+      },
       // Which page goes with which address. See `createRouter`.
       routerConfig: router,
     );

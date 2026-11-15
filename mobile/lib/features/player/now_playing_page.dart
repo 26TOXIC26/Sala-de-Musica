@@ -9,6 +9,7 @@ import '../../data/player_controller.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/empty_state.dart';
 import 'now_playing_view.dart';
+import 'up_next_card.dart';
 
 /// The Now Playing page (`/player`): the song that the one player of the app holds,
 /// full screen. The mini player opens it.
@@ -65,6 +66,8 @@ class NowPlayingPage extends ConsumerWidget {
     }
 
     final controller = ref.read(playerControllerProvider.notifier);
+    final hasQueue = player.queue.isNotEmpty;
+    final nextTrack = player.nextTrack;
     return Scaffold(
       body: NowPlayingView(
         title: track.title,
@@ -79,6 +82,17 @@ class NowPlayingPage extends ConsumerWidget {
         onPlayPause: () => controller.toggle(track),
         onSeek: controller.seek,
         onShare: () => _share(context, ref),
+        onPrevious: hasQueue ? controller.previous : null,
+        onNext: hasQueue ? controller.next : null,
+        upNext: nextTrack == null
+            ? null
+            : NowPlayingNext(
+                title: nextTrack.title,
+                artist: nextTrack.artist,
+                artworkUrl: nextTrack.artworkUrl,
+                votes: 0,
+                queueSize: player.queue.length - 1 - player.queueIndex,
+              ),
       ),
     );
   }

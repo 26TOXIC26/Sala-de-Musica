@@ -6,17 +6,21 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
+import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/format/mask_email.dart';
 import '../../data/my_profile.dart';
 import '../../data/my_profile_controller.dart';
 import '../../data/events_controller.dart';
 import '../../data/friends_controller.dart';
+import '../../data/log_out.dart';
 import '../../data/playlist.dart';
 import '../../data/playlists_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
+import '../../shared/widgets/header_actions.dart';
 import '../../shared/widgets/list_states.dart';
+import '../../shared/widgets/secondary_button.dart';
 import '../playlists/playlist_text.dart';
 import 'crate_collection.dart';
 import 'friends_only_card.dart';
@@ -76,7 +80,7 @@ class ProfilePage extends ConsumerWidget {
       bottom: false,
       child: Column(
         children: [
-          const AppHeader(title: 'Profile', trailing: MyAvatar()),
+          const AppHeader(title: 'Profile', trailing: HeaderActions()),
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -89,12 +93,20 @@ class ProfilePage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Figma: a row of 44 pixels, the buttons are 4 pixels down.
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: _SettingsButton(
-                        onPressed: () => context.go(AppRoutes.settings),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: SizedBox(
+                      height: 40,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _SignOutChip(
+                            onPressed: () => _handleLogOut(context, ref),
+                          ),
+                          _SettingsButton(
+                            onPressed: () => context.go(AppRoutes.settings),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -108,6 +120,13 @@ class ProfilePage extends ConsumerWidget {
                         linkLabel: 'Try again',
                         onLinkPressed: () =>
                             ref.read(myProfileProvider.notifier).reload(),
+                      ),
+                      const SizedBox(height: 24),
+                      SecondaryButton(
+                        kind: SecondaryButtonKind.danger,
+                        label: 'Sign out',
+                        iconAsset: 'assets/icons/log_out.svg',
+                        onPressed: () => _handleLogOut(context, ref),
                       ),
                     ],
                     data: (profile) => [
@@ -125,6 +144,13 @@ class ProfilePage extends ConsumerWidget {
                         ),
                       ),
                       ..._crates(context, ref, playlists, profile.id),
+                      const SizedBox(height: 32),
+                      SecondaryButton(
+                        kind: SecondaryButtonKind.danger,
+                        label: 'Sign out',
+                        iconAsset: 'assets/icons/log_out.svg',
+                        onPressed: () => _handleLogOut(context, ref),
+                      ),
                     ],
                   ),
                 ],
@@ -134,6 +160,26 @@ class ProfilePage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// What *Sign out* does: cancel the login on the backend, forget the Google
+  /// account, clear the local login, and go to Welcome.
+  Future<void> _handleLogOut(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+
+    final result = await ref.read(logOutProvider).run();
+
+    router.go(AppRoutes.welcome);
+    if (result == LogOutResult.onlyHere) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Logged out on this device only: the server could not be told.',
+          ),
+        ),
+      );
+    }
   }
 
   /// The picture of the user: the address that the backend has, or `null`.
@@ -287,6 +333,55 @@ class _SettingsButton extends StatelessWidget {
           colorFilter: const ColorFilter.mode(
             AppColors.textPrimary,
             BlendMode.srcIn,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The quick Sign Out pill at the top of the Profile page.
+class _SignOutChip extends StatelessWidget {
+  const _SignOutChip({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppShadows.subtle,
+      ),
+      child: Material(
+        color: AppColors.surfaceTransparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  'assets/icons/log_out.svg',
+                  width: 16,
+                  height: 16,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.textError,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Sign out',
+                  style: AppText.body12SemiBold.copyWith(
+                    color: AppColors.textError,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

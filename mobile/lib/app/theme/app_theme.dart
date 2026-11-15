@@ -14,7 +14,39 @@ class AppTheme {
   // This class only holds the theme, so nobody should make an object of it.
   AppTheme._();
 
-  /// The dark theme. It is the only one: the design has no light mode.
+  /// The color matrix that turns Dark Mode into Light Mode:
+  /// - Backgrounds become clean, bright light gray/white
+  /// - Cards become clean, elevated light surfaces
+  /// - Texts become sharp, accessible dark charcoal
+  /// - Action/Cyan remains rich ocean teal (never turns rusty brown!)
+  /// - Success status remains rich forest green (never turns purple!)
+  /// - Warning status remains warm amber
+  static const List<double> lightColorFilterMatrix = <double>[
+     1.0551,  -1.7682,  -0.3578,   0.0000,  279.4634,
+    -0.7071,   0.9667,  -1.3382,   0.0000,  280.7063,
+    -0.7050,  -0.6681,   0.3093,   0.0000,  276.7700,
+     0.0000,   0.0000,   0.0000,   1.0000,    0.0000,
+  ];
+
+  /// The exact inverse matrix of [lightColorFilterMatrix] used to preserve
+  /// original colors for photos, album artwork and logos.
+  static const List<double> lightColorFilterInverseMatrix = <double>[
+     0.1922,  -0.2539,  -0.8761,   0.0000,  260.0302,
+    -0.3754,  -0.0239,  -0.5378,   0.0000,  260.4908,
+    -0.3728,  -0.6304,   0.0744,   0.0000,  260.5406,
+     0.0000,   0.0000,   0.0000,   1.0000,    0.0000,
+  ];
+
+  /// The light theme.
+  ///
+  /// Uses the same Figma structure and styles as [dark] with [Brightness.light].
+  static ThemeData get light {
+    return dark.copyWith(
+      brightness: Brightness.light,
+    );
+  }
+
+  /// The dark theme.
   ///
   /// It is a getter and not a stored value on purpose: Flutter asks for it
   /// again after a hot reload, so a change here shows up without a restart.

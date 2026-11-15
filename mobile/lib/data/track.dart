@@ -63,6 +63,26 @@ class Track {
   /// the song has no album.
   String get artistAndAlbum => album.isEmpty ? artist : '$artist · $album';
 
+  Track copyWith({
+    String? id,
+    String? title,
+    String? artist,
+    String? album,
+    String? artworkUrl,
+    int? durationSec,
+    String? previewUrl,
+  }) {
+    return Track(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      album: album ?? this.album,
+      artworkUrl: artworkUrl ?? this.artworkUrl,
+      durationSec: durationSec ?? this.durationSec,
+      previewUrl: previewUrl ?? this.previewUrl,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     return other is Track &&

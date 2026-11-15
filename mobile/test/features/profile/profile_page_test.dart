@@ -10,10 +10,12 @@ import 'package:app/features/profile/profile_page.dart';
 import 'package:app/features/profile/profile_persona_card.dart';
 import 'package:app/features/profile/public_information_card.dart';
 import 'package:app/features/settings/settings_page.dart';
+import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_header.dart';
 import 'package:app/shared/widgets/list_states.dart';
+import 'package:app/shared/widgets/secondary_button.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -344,6 +346,33 @@ void main() {
         },
       );
     }
+    testWidgets('the top Sign out button logs out and redirects to Welcome', (
+      tester,
+    ) async {
+      await _openProfile(tester);
+      await tester.tap(find.text('Sign out').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsNothing);
+    });
+
+    testWidgets('the bottom Sign out button logs out and redirects to Welcome', (
+      tester,
+    ) async {
+      await _openProfile(tester);
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(SecondaryButton, 'Sign out'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsNothing);
+    });
   });
 
   group('the room around it', () {
@@ -356,20 +385,22 @@ void main() {
     });
 
     testWidgets('on a short screen the page scrolls, and the last part (the '
-        'crates) ends 32 above the bottom bar', (tester) async {
+        'sign out button) ends 32 above the bottom bar', (tester) async {
       await _openProfile(tester, size: const Size(390, 600));
       final bar = tester.getRect(find.byType(AppBottomBar));
 
-      // Before the scroll the end of the last part is under the screen. (The
-      // user of the sample made no playlist: the part is a short sentence.)
-      expect(tester.getRect(find.byType(EmptyNote)).bottom, greaterThan(600));
+      // Before the scroll the end of the last part is under the screen.
+      expect(
+        tester.getRect(find.widgetWithText(SecondaryButton, 'Sign out')).bottom,
+        greaterThan(600),
+      );
       await tester.drag(
         find.byType(SingleChildScrollView),
         const Offset(0, -3000),
       );
       await tester.pumpAndSettle();
 
-      final last = tester.getRect(find.byType(EmptyNote));
+      final last = tester.getRect(find.widgetWithText(SecondaryButton, 'Sign out'));
       expect(last.bottom + 32, closeTo(bar.top, 0.5));
       // The header did not move: only the page under it scrolls.
       expect(tester.getTopLeft(find.byType(AppHeader)).dy, 0);

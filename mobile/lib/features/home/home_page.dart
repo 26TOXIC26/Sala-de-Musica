@@ -16,6 +16,7 @@ import '../../data/playlists_controller.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
+import '../../shared/widgets/header_actions.dart';
 import '../../shared/widgets/list_states.dart';
 import '../playlists/new_playlist_sheet.dart';
 import '../playlists/playlist_text.dart';
@@ -106,7 +107,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       bottom: false,
       child: Column(
         children: [
-          const AppHeader(title: 'Home', trailing: MyAvatar()),
+          const AppHeader(title: 'Home', trailing: HeaderActions()),
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.only(

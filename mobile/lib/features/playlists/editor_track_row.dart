@@ -38,6 +38,9 @@ class EditorTrackRow extends StatelessWidget {
     this.showMore = true,
     this.dragIndex,
     this.showGrip = true,
+    this.onTap,
+    this.isPlaying = false,
+    this.isCurrent = false,
   });
 
   final String title;
@@ -80,6 +83,15 @@ class EditorTrackRow extends StatelessWidget {
   /// starts 8 from the edge.
   final bool showGrip;
 
+  /// Called when the track or its play button is tapped.
+  final VoidCallback? onTap;
+
+  /// Whether this song is currently playing.
+  final bool isPlaying;
+
+  /// Whether this song is the active song in the player.
+  final bool isCurrent;
+
   @override
   Widget build(BuildContext context) {
     final line = addedText;
@@ -102,94 +114,107 @@ class EditorTrackRow extends StatelessWidget {
               _Grip(dragIndex: dragIndex),
               const SizedBox(width: 8),
             ],
-            _Cover(cover),
+            _Cover(
+              cover,
+              onPlay: onTap,
+              isPlaying: isPlaying,
+              isCurrent: isCurrent,
+              title: title,
+            ),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // Inter Semi Bold 14, a line of 20, tracking 0.14.
-                          style: AppText.body14SemiBold.copyWith(
-                            height: 20 / 14,
-                            letterSpacing: 0.14,
-                          ),
-                        ),
-                      ),
-                      if (length != null) ...[
-                        const SizedBox(width: 4),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.backgroundPage,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(length, maxLines: 1, style: soft),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  Text(
-                    artist,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: soft,
-                  ),
-                  if (line != null)
-                    Padding(
-                      padding: EdgeInsets.only(top: isRecent ? 2 : 0),
-                      child: Row(
-                        children: [
-                          if (isRecent) ...[
-                            const SizedBox(
-                              width: 6,
-                              height: 6,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: AppColors.statusSuccess,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // Inter Semi Bold 14, a line of 20, tracking 0.14.
+                            style: AppText.body14SemiBold.copyWith(
+                              color: isCurrent
+                                  ? AppColors.accentCyan
+                                  : AppColors.textPrimary,
+                              height: 20 / 14,
+                              letterSpacing: 0.14,
                             ),
-                            const SizedBox(width: 4),
-                          ],
-                          Flexible(
-                            child: addedName != null
-                                ? NameLine(
-                                    before: 'Added by ',
-                                    name: addedName!,
-                                    after: addedAfter,
-                                    userId: addedById,
-                                    style: isRecent
-                                        ? soft.copyWith(
-                                            color: AppColors.statusSuccess,
-                                          )
-                                        : soft,
-                                  )
-                                : Text(
-                                    line,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: isRecent
-                                        ? soft.copyWith(
-                                            color: AppColors.statusSuccess,
-                                          )
-                                        : soft,
-                                  ),
+                          ),
+                        ),
+                        if (length != null) ...[
+                          const SizedBox(width: 4),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.backgroundPage,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              child: Text(length, maxLines: 1, style: soft),
+                            ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                ],
+                    Text(
+                      artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: soft,
+                    ),
+                    if (line != null)
+                      Padding(
+                        padding: EdgeInsets.only(top: isRecent ? 2 : 0),
+                        child: Row(
+                          children: [
+                            if (isRecent) ...[
+                              const SizedBox(
+                                width: 6,
+                                height: 6,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.statusSuccess,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Flexible(
+                              child: addedName != null
+                                  ? NameLine(
+                                      before: 'Added by ',
+                                      name: addedName!,
+                                      after: addedAfter,
+                                      userId: addedById,
+                                      style: isRecent
+                                          ? soft.copyWith(
+                                              color: AppColors.statusSuccess,
+                                            )
+                                          : soft,
+                                    )
+                                  : Text(
+                                      line,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: isRecent
+                                          ? soft.copyWith(
+                                              color: AppColors.statusSuccess,
+                                            )
+                                          : soft,
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -240,28 +265,91 @@ class _Grip extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover(this.image);
+  const _Cover(
+    this.image, {
+    this.onPlay,
+    this.isPlaying = false,
+    this.isCurrent = false,
+    this.title,
+  });
 
   final ImageProvider? image;
+  final VoidCallback? onPlay;
+  final bool isPlaying;
+  final bool isCurrent;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
     const note = EventCoverPlaceholder(noteHeight: 18);
+    final content = ColoredBox(
+      color: AppColors.surfaceRaised,
+      child: image == null
+          ? note
+          : Image(
+              image: image!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => note,
+            ),
+    );
+
     return SizedBox(
       width: 48,
       height: 48,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: ColoredBox(
-          color: AppColors.surfaceRaised,
-          child: image == null
-              ? note
-              : Image(
-                  image: image!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => note,
-                ),
-        ),
+        child: onPlay == null
+            ? content
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  content,
+                  Center(
+                    child: Semantics(
+                      button: true,
+                      label: isPlaying
+                          ? 'Pause ${title ?? "song"}'
+                          : 'Play ${title ?? "song"}',
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: onPlay,
+                          customBorder: const CircleBorder(),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: isPlaying
+                                  ? AppColors.actionPrimary
+                                  : (isCurrent
+                                      ? AppColors.actionPrimary.withValues(alpha: 0.85)
+                                      : AppColors.backgroundPage.withValues(alpha: 0.65)),
+                              shape: BoxShape.circle,
+                            ),
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Center(
+                                child: SvgPicture.asset(
+                                  isPlaying
+                                      ? 'assets/icons/pause_20.svg'
+                                      : 'assets/icons/play_20.svg',
+                                  width: 10,
+                                  height: 10,
+                                  colorFilter: ColorFilter.mode(
+                                    isPlaying || isCurrent
+                                        ? AppColors.textOnPrimary
+                                        : AppColors.textPrimary,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

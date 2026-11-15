@@ -47,3 +47,17 @@ class MusicService:
                 'preview_audio_url': item.get('preview', '')
             })
         return results
+
+    @classmethod
+    def get_track_preview(cls, track_id: str):
+        if not track_id or not str(track_id).isdigit():
+            return None
+        try:
+            response = requests.get(f"https://api.deezer.com/track/{track_id}", timeout=5)
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, dict) and not data.get('error'):
+                    return data.get('preview')
+        except Exception:
+            pass
+        return None

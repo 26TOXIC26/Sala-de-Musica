@@ -44,6 +44,8 @@ class EditorHeaderCard extends StatelessWidget {
     this.onSettings,
     this.showSettings = true,
     this.onMembers,
+    this.onPlay,
+    this.isPlaying = false,
   });
 
   final String title;
@@ -84,6 +86,10 @@ class EditorHeaderCard extends StatelessWidget {
   final bool showSettings;
   final VoidCallback? onMembers;
 
+  /// Plays or pauses the entire playlist.
+  final VoidCallback? onPlay;
+  final bool isPlaying;
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
@@ -117,7 +123,12 @@ class EditorHeaderCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Cover(isPublic: isPublic, cover: cover),
+                  _Cover(
+                    isPublic: isPublic,
+                    cover: cover,
+                    onPlay: onPlay,
+                    isPlaying: isPlaying,
+                  ),
                   const SizedBox(width: 16),
                   Expanded(child: _Details(card: this)),
                 ],
@@ -131,10 +142,17 @@ class EditorHeaderCard extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover({required this.isPublic, required this.cover});
+  const _Cover({
+    required this.isPublic,
+    required this.cover,
+    this.onPlay,
+    this.isPlaying = false,
+  });
 
   final bool isPublic;
   final ImageProvider? cover;
+  final VoidCallback? onPlay;
+  final bool isPlaying;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +180,48 @@ class _Cover extends StatelessWidget {
                   fit: BoxFit.cover,
                   // A cover that cannot be loaded is the same as no cover.
                   errorBuilder: (context, error, stackTrace) => note,
+                ),
+              if (onPlay != null)
+                Center(
+                  child: Semantics(
+                    button: true,
+                    label: isPlaying ? 'Pause playlist' : 'Play playlist',
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: onPlay,
+                        customBorder: const CircleBorder(),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: isPlaying
+                                ? AppColors.actionPrimary
+                                : AppColors.backgroundPage.withValues(alpha: 0.65),
+                            shape: BoxShape.circle,
+                            boxShadow: AppShadows.floating,
+                          ),
+                          child: SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Center(
+                              child: SvgPicture.asset(
+                                isPlaying
+                                    ? 'assets/icons/pause_20.svg'
+                                    : 'assets/icons/play_20.svg',
+                                width: 16,
+                                height: 16,
+                                colorFilter: ColorFilter.mode(
+                                  isPlaying
+                                      ? AppColors.textOnPrimary
+                                      : AppColors.textPrimary,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               // A fade to the page color at the bottom, so the pill can be read.
               DecoratedBox(
@@ -305,6 +365,19 @@ class _Details extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (card.onPlay != null) ...[
+                      _RoundButton(
+                        label: card.isPlaying ? 'Pause playlist' : 'Play playlist',
+                        iconAsset: card.isPlaying
+                            ? 'assets/icons/pause_20.svg'
+                            : 'assets/icons/play_20.svg',
+                        iconSize: const Size(14, 14),
+                        onPressed: card.onPlay,
+                        backgroundColor: AppColors.actionPrimary,
+                        iconColor: AppColors.textOnPrimary,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
                     _RoundButton(
                       label: 'Share playlist',
                       iconAsset: 'assets/icons/share_15.svg',
@@ -366,12 +439,16 @@ class _RoundButton extends StatelessWidget {
     required this.iconAsset,
     required this.iconSize,
     required this.onPressed,
+    this.backgroundColor,
+    this.iconColor,
   });
 
   final String label;
   final String iconAsset;
   final Size iconSize;
   final VoidCallback? onPressed;
+  final Color? backgroundColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -383,7 +460,7 @@ class _RoundButton extends StatelessWidget {
       onTap: onPressed,
       child: ExcludeSemantics(
         child: Material(
-          color: AppColors.surfaceChip,
+          color: backgroundColor ?? AppColors.surfaceChip,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: onPressed,
@@ -396,8 +473,8 @@ class _RoundButton extends StatelessWidget {
                   iconAsset,
                   width: iconSize.width,
                   height: iconSize.height,
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.textSoft,
+                  colorFilter: ColorFilter.mode(
+                    iconColor ?? AppColors.textSoft,
                     BlendMode.srcIn,
                   ),
                 ),

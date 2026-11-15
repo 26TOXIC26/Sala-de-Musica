@@ -42,6 +42,23 @@ class MusicRepository {
     }
     return [for (final row in body) ?Track.fromAnswer(row)];
   }
+
+  /// Fetches a fresh 30-second audio preview URL for a track: `GET music/tracks/{trackId}/preview/`.
+  Future<String?> fetchPreview(String trackId) async {
+    final id = trackId.trim();
+    if (id.isEmpty) return null;
+    try {
+      final response = await _dio.get<Object?>('music/tracks/$id/preview/');
+      final data = response.data;
+      if (data is Map) {
+        final preview = data['preview_audio_url'];
+        if (preview is String && preview.trim().isNotEmpty) {
+          return preview.trim();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
 }
 
 /// The music calls, ready for a page to use.

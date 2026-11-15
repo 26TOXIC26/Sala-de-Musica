@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
+import 'preserve_image_colors.dart';
 
 /// A round picture of a person.
 ///
@@ -24,21 +25,23 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget picture;
+    if (image == null) {
+      picture = _NoPicture(size: size);
+    } else {
+      picture = PreserveImageColors(
+        child: Image(
+          image: image!,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => _NoPicture(size: size),
+        ),
+      );
+    }
+
     return SizedBox(
       width: size,
       height: size,
-      child: ClipOval(
-        child: image == null
-            ? _NoPicture(size: size)
-            : Image(
-                image: image!,
-                fit: BoxFit.cover,
-                // A picture that cannot be loaded (a wrong address, no network)
-                // is the same as no picture.
-                errorBuilder: (context, error, stackTrace) =>
-                    _NoPicture(size: size),
-              ),
-      ),
+      child: ClipOval(child: picture),
     );
   }
 }

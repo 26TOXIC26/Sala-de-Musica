@@ -17,6 +17,7 @@ import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/header_actions.dart';
 import '../profile/my_avatar.dart';
 import 'event_filter_bar.dart';
 import 'events_intro.dart';
@@ -123,7 +124,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       bottom: false,
       child: Column(
         children: [
-          const AppHeader(title: 'Events', trailing: MyAvatar()),
+          const AppHeader(title: 'Events', trailing: HeaderActions()),
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.only(

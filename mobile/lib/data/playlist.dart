@@ -1,3 +1,5 @@
+import 'track.dart';
+
 /// What a user can do in a playlist (`my_role` of `GET playlists/`).
 ///
 /// A user who only *sees* a public playlist has no role: the app keeps `null` for that.
@@ -74,6 +76,18 @@ class PlaylistTrack {
 
   /// When the song was added, or `null` when the answer has no time.
   final DateTime? addedAt;
+
+  /// Converts to a [Track] for the audio player.
+  Track toTrack() {
+    return Track(
+      id: trackId,
+      title: title,
+      artist: artist,
+      artworkUrl: artworkUrl,
+      previewUrl: previewUrl,
+      durationSec: durationSec,
+    );
+  }
 
   /// The same song with another [position] (the song was moved).
   PlaylistTrack withPosition(double position) {

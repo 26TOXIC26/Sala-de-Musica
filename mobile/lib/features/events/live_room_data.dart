@@ -8,6 +8,7 @@ import '../../data/queue_track.dart';
 class LiveRoomTrack {
   const LiveRoomTrack({
     this.id = '',
+    this.trackId = '',
     required this.title,
     required this.artist,
     this.cover,
@@ -17,6 +18,9 @@ class LiveRoomTrack {
 
   /// The id of the row of the queue (the vote address needs it).
   final String id;
+
+  /// The Deezer id of the track.
+  final String trackId;
 
   final String title;
   final String artist;
@@ -79,6 +83,7 @@ class LiveRoomData {
       for (final track in queue)
         LiveRoomTrack(
           id: track.id,
+          trackId: track.trackId,
           title: track.title,
           artist: track.artist,
           cover: track.artworkUrl == null

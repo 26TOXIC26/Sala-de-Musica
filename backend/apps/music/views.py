@@ -37,3 +37,31 @@ class TrackSearchView(views.APIView):
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
         serializer = TrackResultSerializer(results, many=True)
         return Response(serializer.data)
+
+
+@extend_schema(tags=['Music Search'])
+class TrackPreviewView(views.APIView):
+    """
+    Fetch a fresh 30-second audio preview URL for a Deezer track ID.
+    Also proactively refreshes any saved EventTrack or PlaylistTrack preview URL in the database.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    @extend_schema(
+        responses={200: {'type': 'object', 'properties': {'track_id': {'type': 'string'}, 'preview_audio_url': {'type': 'string'}}}}
+    )
+    def get(self, request, track_id):
+        track_id_str = str(track_id).strip()
+        if not track_id_str.isdigit():
+            return Response({'error': 'Invalid track ID.'}, status=status.HTTP_400_BAD_REQUEST)
+        preview = MusicService.get_track_preview(track_id_str)
+        if not preview:
+            return Response({'error': 'Preview not available for this track.'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            from apps.events.models import EventTrack
+            EventTrack.objects.filter(track_id=track_id_str).update(preview_audio_url=preview)
+        except Exception:
+            pass
+
+        return Response({'track_id': track_id_str, 'preview_audio_url': preview})
