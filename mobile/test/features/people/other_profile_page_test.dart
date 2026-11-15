@@ -165,12 +165,17 @@ void main() {
       expect(find.byType(PrimaryButton), findsNothing);
     });
 
-    testWidgets('a person that the user asked (and nobody answered, or who '
-        'refused): the pill Request sent, and still the lock', (tester) async {
+    testWidgets('a person that the user asked and who refused (Eve): the pill '
+        'Request declined, no button, and still the lock', (tester) async {
       await _open(tester, _backend(), AppRoutes.otherProfileOf('u-eve'));
 
       expect(find.text('Eve Hart'), findsOneWidget);
-      expect(find.text('Request sent'), findsOneWidget);
+      // Not "Request sent" for ever: the user is told.
+      expect(find.text('Request sent'), findsNothing);
+      expect(
+        find.widgetWithText(StatusPill, 'Request declined'),
+        findsOneWidget,
+      );
       expect(find.byType(PrimaryButton), findsNothing);
       expect(_lock, findsOneWidget);
     });
@@ -496,8 +501,9 @@ void main() {
 
       expect(_address(router), AppRoutes.friends);
       expect(find.byType(PersonRow), findsNWidgets(2));
-      // The friendships were not loaded again.
-      expect(backend.friendshipsCalls, 1);
+      // One read for the list, and one silent read when the profile opened (to show
+      // what the person did since); coming back reads nothing more.
+      expect(backend.friendshipsCalls, 2);
     });
 
     testWidgets('a card of Requests: the page of the person; back comes to '

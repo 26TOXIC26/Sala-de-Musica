@@ -153,9 +153,9 @@ void main() {
       expect(data.relationTo('u-6'), Relation.requested);
     });
 
-    test('a request that the person refused: still requested (the user is '
-        'not told)', () {
-      expect(data.relationTo('u-8'), Relation.requested);
+    test('a request that the person refused: declined (not "requested" for '
+        'ever)', () {
+      expect(data.relationTo('u-8'), Relation.declined);
     });
 
     test('a request of the person that waits: asked', () {
@@ -196,6 +196,45 @@ void main() {
         Relation.friends,
       );
       expect(FriendsData([accepted, sent]).relationTo('u-s'), Relation.friends);
+    });
+
+    test('a request that was refused, and then the same person asks the user: '
+        'asked (the user can accept), in any order of the rows', () {
+      final refused = _row('r', 'X', FriendshipStatus.rejected);
+      final asked = Friendship(
+        id: 'a',
+        person: const Person(id: 'u-r', name: 'X'),
+        status: FriendshipStatus.pending,
+        iAmSender: false,
+      );
+      expect(FriendsData([refused, asked]).relationTo('u-r'), Relation.asked);
+      expect(FriendsData([asked, refused]).relationTo('u-r'), Relation.asked);
+      // And once the person is accepted, friends wins over the old refusal.
+      final accepted = asked.withStatus(FriendshipStatus.accepted);
+      expect(
+        FriendsData([refused, accepted]).relationTo('u-r'),
+        Relation.friends,
+      );
+    });
+
+    test('a refused request that the user sent and a new one that waits: '
+        'requested, in any order (cannot happen with the backend, but the '
+        'user must not be offered a second request)', () {
+      final refused = _row('q', 'X', FriendshipStatus.rejected);
+      final waiting = Friendship(
+        id: 'w',
+        person: const Person(id: 'u-q', name: 'X'),
+        status: FriendshipStatus.pending,
+        iAmSender: true,
+      );
+      expect(
+        FriendsData([refused, waiting]).relationTo('u-q'),
+        Relation.requested,
+      );
+      expect(
+        FriendsData([waiting, refused]).relationTo('u-q'),
+        Relation.requested,
+      );
     });
 
     test('requestFrom gives the waiting request of a person, or null', () {

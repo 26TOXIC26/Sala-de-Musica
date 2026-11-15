@@ -44,6 +44,7 @@ final _julian = _profile(
 final _sara = _profile('u-sara', 'Sara Chen', genres: ['Pop']);
 final _devon = _profile('u-devon', 'Devon Vance');
 final _elena = _profile('u-elena', 'Elena Rostova');
+final _hal = _profile('u-hal', 'Hal Moreno');
 
 Friendship _row(
   String id,
@@ -524,6 +525,7 @@ void main() {
       _row('2', 'u-sara', FriendshipStatus.pending),
       _row('3', 'u-devon', FriendshipStatus.pending, iAmSender: false),
       _row('4', 'u-elena', FriendshipStatus.rejected, iAmSender: false),
+      _row('5', 'u-hal', FriendshipStatus.rejected),
     ]);
 
     testWidgets('a friend: the green pill "Friends"', (tester) async {
@@ -564,6 +566,31 @@ void main() {
         (pill.leading! as StatusPillIcon).asset,
         'assets/icons/clock_3_12.svg',
       );
+      expect(find.byType(SmallPillButton), findsNothing);
+    });
+
+    testWidgets('a request that the person refused: the pill "Request '
+        'declined" with an x, not "Request sent", and no button', (
+      tester,
+    ) async {
+      final harness = _Harness(
+        friends: rows(),
+        search: (query) async => [_hal],
+      );
+      await _open(tester, harness);
+
+      await _type(tester, 'a');
+
+      expect(find.text('Request sent'), findsNothing);
+      final pill = tester.widget<StatusPill>(
+        find.ancestor(
+          of: find.text('Request declined'),
+          matching: find.byType(StatusPill),
+        ),
+      );
+      expect(pill.background, AppColors.surfaceError);
+      expect(pill.color, AppColors.textError);
+      expect((pill.leading! as StatusPillIcon).asset, 'assets/icons/x.svg');
       expect(find.byType(SmallPillButton), findsNothing);
     });
 

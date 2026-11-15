@@ -9,12 +9,16 @@ enum Relation {
   /// They are friends.
   friends,
 
-  /// The user asked them and they did not accept (they may not have answered, or
-  /// they refused: the user is not told). The user cannot ask again.
+  /// The user asked them and they did not answer yet. The user cannot ask again.
   requested,
 
   /// They asked the user, and the user did not answer yet.
   asked,
+
+  /// The user asked them and they refused. The user is told (the pill *Request
+  /// declined*, not *Request sent* for ever) and cannot ask again: the backend
+  /// refuses a second request in this direction. The one who refused can still ask.
+  declined,
 }
 
 /// All the friendships of the user who is logged in, and what the Friends page
@@ -41,7 +45,8 @@ class FriendsData {
 
   /// The requests that the user sent and that nobody answered, the newest first.
   /// (A request that was accepted is a friend now; one that was refused is not
-  /// shown: the sender is not told.)
+  /// here either: it is not waiting any more, and the person's card says
+  /// *Request declined*, see [Relation.declined].)
   List<Friendship> get sent => _waiting(sentByMe: true);
 
   List<Friendship> _waiting({required bool sentByMe}) {
@@ -62,15 +67,25 @@ class FriendsData {
   }
 
   /// How the user stands with the person [personId].
+  ///
+  /// There can be two rows with the same person (one in each direction), for
+  /// example when the person refused the user and then asked the user themselves.
+  /// The strongest one wins, in any order of the rows: friends, then a request
+  /// of the user that waits, then a request of the person that waits, then a
+  /// request of the user that was refused, then nothing.
   Relation relationTo(String personId) {
     var relation = Relation.none;
     for (final row in rows) {
       if (row.person.id != personId) continue;
       if (row.status == FriendshipStatus.accepted) return Relation.friends;
       if (row.iAmSender) {
-        relation = Relation.requested;
+        if (row.status != FriendshipStatus.rejected) {
+          relation = Relation.requested;
+        } else if (relation == Relation.none) {
+          relation = Relation.declined;
+        }
       } else if (row.status == FriendshipStatus.pending &&
-          relation == Relation.none) {
+          (relation == Relation.none || relation == Relation.declined)) {
         relation = Relation.asked;
       }
     }

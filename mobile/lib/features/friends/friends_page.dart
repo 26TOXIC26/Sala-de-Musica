@@ -35,6 +35,14 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
   /// The tab that is open: 0 *Friends*, 1 *Requests*, 2 *Sent*, 3 *Find people*.
   int _tab = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    // The friends are kept in memory: read them again, so a request that was
+    // accepted or refused since the last visit shows now.
+    ref.read(friendsProvider.notifier).refresh();
+  }
+
   void _selectTab(int index) {
     if (index >= 0 && index <= 3) setState(() => _tab = index);
   }

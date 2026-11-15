@@ -33,14 +33,29 @@ import 'person_action.dart';
 /// data when a provider is invalidated).
 ///
 /// The user's own id is not shown here: the page sends the user to the Profile tab.
-class OtherProfilePage extends ConsumerWidget {
+class OtherProfilePage extends ConsumerStatefulWidget {
   const OtherProfilePage({super.key, required this.userId});
 
   /// The id of the user to show.
   final String userId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OtherProfilePage> createState() => _OtherProfilePageState();
+}
+
+class _OtherProfilePageState extends ConsumerState<OtherProfilePage> {
+  String get userId => widget.userId;
+
+  @override
+  void initState() {
+    super.initState();
+    // The friendships are kept in memory: read them again, so a request that the
+    // person accepted or refused since the last visit shows now.
+    ref.read(friendsProvider.notifier).refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final myId = ref.watch(
       myProfileProvider.select((profile) => profile.value?.id),
     );
@@ -69,7 +84,7 @@ class OtherProfilePage extends ConsumerWidget {
                 child: profile.when(
                   data: (data) => OtherProfileView(
                     profile: data,
-                    action: _action(ref, data, friends),
+                    action: _action(data, friends),
                   ),
                   loading: () => const Padding(
                     padding: EdgeInsets.only(top: 56),
@@ -108,7 +123,7 @@ class OtherProfilePage extends ConsumerWidget {
 
   /// The button or the pill under the name, or `null` when the friendships are not
   /// known yet.
-  Widget? _action(WidgetRef ref, UserProfile profile, FriendsData? friends) {
+  Widget? _action(UserProfile profile, FriendsData? friends) {
     final Relation relation;
     if (profile.friendsOnlyBio != null) {
       relation = Relation.friends;

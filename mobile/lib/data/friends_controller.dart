@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
@@ -18,6 +19,10 @@ import 'person.dart';
 class FriendsController extends AsyncNotifier<FriendsData> {
   /// How many times [build] ran (see `MyProfileController._builds`).
   int _builds = 0;
+
+  /// How many times the user changed the data (a request sent, accepted or
+  /// refused). A [refresh] that began before such a change must not undo it.
+  int _edits = 0;
 
   @override
   Future<FriendsData> build() async {
@@ -51,6 +56,7 @@ class FriendsController extends AsyncNotifier<FriendsData> {
   /// the tab *Sent*) at once. Throws an [ApiException] when the backend refuses.
   Future<void> sendRequest(Person person) async {
     final build = _builds;
+    _edits++;
     final repository = ref.read(friendsRepositoryProvider);
     final myId = ref.read(myProfileProvider).requireValue.id;
     final request = await repository.sendRequest(person.id, myId: myId);
@@ -75,6 +81,7 @@ class FriendsController extends AsyncNotifier<FriendsData> {
     required FriendshipStatus status,
   }) async {
     final build = _builds;
+    _edits++;
     await ref
         .read(friendsRepositoryProvider)
         .answerRequest(request.id, accept: accept);
@@ -83,6 +90,32 @@ class FriendsController extends AsyncNotifier<FriendsData> {
     final data = state.value;
     if (data == null) return;
     state = AsyncData(data.withStatus(request.id, status));
+  }
+
+  /// Reads the friendships again **without a spinner**, so a page that opens shows
+  /// what the other people did meanwhile: a request of the user that was accepted
+  /// or refused, a new request for the user. The data that is there stays on the
+  /// screen until the new data comes, and a problem is ignored (the page keeps what
+  /// it has; *Try again* is for the first load). It does nothing while the first
+  /// load runs or when it failed, and it drops its answer when the user changed
+  /// something meanwhile, or logged out.
+  Future<void> refresh() async {
+    final current = state.value;
+    if (current == null) return;
+    final profile = ref.read(myProfileProvider).value;
+    if (profile == null) return;
+    final build = _builds;
+    final edits = _edits;
+    final FriendsData fresh;
+    try {
+      fresh = await _load(ref.read(friendsRepositoryProvider), profile.id);
+    } catch (_) {
+      return;
+    }
+    if (!ref.mounted || build != _builds || edits != _edits) return;
+    final now = state.value;
+    if (now == null || listEquals(now.rows, fresh.rows)) return;
+    state = AsyncData(fresh);
   }
 
   /// Loads the friends again (the button *Try again*).

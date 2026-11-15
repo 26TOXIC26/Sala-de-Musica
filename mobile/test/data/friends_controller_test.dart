@@ -279,6 +279,109 @@ void main() {
     });
   });
 
+  group('refresh (a page opens again)', () {
+    // The user (Maya) asked Gus and nobody answered yet.
+    Map<String, Object?> gus(String status) => friendshipRow(
+      id: 'f-9',
+      senderId: sampleUserId,
+      senderName: 'Maya Lin',
+      receiverId: 'u-gus',
+      receiverName: 'Gus Hill',
+      status: status,
+    );
+
+    test('a request of the user that the person refused meanwhile: it is '
+        'declined now, with no spinner on the way', () async {
+      final backend = FakeAuthBackend()
+        ..friendships = [...sampleFriendships(), gus('PENDING')];
+      final app = await _loaded(backend: backend);
+      expect(app.friends.value!.relationTo('u-gus'), Relation.requested);
+
+      // Gus says no, on his phone.
+      backend.friendships = [...sampleFriendships(), gus('REJECTED')];
+      final refreshing = app.container.read(friendsProvider.notifier).refresh();
+      expect(app.friends.isLoading, isFalse, reason: 'the old data stays');
+      expect(app.friends.value!.relationTo('u-gus'), Relation.requested);
+      await refreshing;
+
+      expect(app.friends.value!.relationTo('u-gus'), Relation.declined);
+      expect(app.backend.friendshipsCalls, 2);
+    });
+
+    test('a request of the user that the person accepted meanwhile: a friend '
+        'now', () async {
+      final backend = FakeAuthBackend()
+        ..friendships = [...sampleFriendships(), gus('PENDING')];
+      final app = await _loaded(backend: backend);
+
+      backend.friendships = [...sampleFriendships(), gus('ACCEPTED')];
+      await app.container.read(friendsProvider.notifier).refresh();
+
+      expect(app.friends.value!.relationTo('u-gus'), Relation.friends);
+      expect(
+        app.friends.value!.friends.map((person) => person.name),
+        contains('Gus Hill'),
+      );
+    });
+
+    test('nothing changed: the same data, no new state', () async {
+      final app = await _loaded();
+      final before = app.friends.value;
+      var changes = 0;
+      app.container.listen(friendsProvider, (_, _) => changes++);
+
+      await app.container.read(friendsProvider.notifier).refresh();
+
+      expect(identical(app.friends.value, before), isTrue);
+      expect(changes, 0);
+    });
+
+    test('a problem is ignored: the data that is there stays', () async {
+      final backend = FakeAuthBackend();
+      final app = await _loaded(backend: backend);
+      backend.friendshipsAnswer = _serverIsOff;
+
+      await app.container.read(friendsProvider.notifier).refresh();
+
+      expect(app.friends.hasError, isFalse);
+      expect(app.friends.value!.friends, hasLength(2));
+    });
+
+    test(
+      'while the first load runs, or after it failed, it does nothing',
+      () async {
+        final backend = FakeAuthBackend()..friendshipsAnswer = _serverIsOff;
+        final app = await _loaded(backend: backend);
+        expect(app.friends.hasError, isTrue);
+
+        await app.container.read(friendsProvider.notifier).refresh();
+
+        expect(app.friends.hasError, isTrue);
+        expect(backend.friendshipsCalls, 1);
+      },
+    );
+
+    test('a read that began before the user sent a request does not undo '
+        'it', () async {
+      final backend = FakeAuthBackend();
+      final app = await _loaded(backend: backend);
+      // The quiet read waits for its answer (the old list, without Gus).
+      final slow = Completer<ResponseBody>();
+      backend.friendshipsAnswer = (options) => slow.future;
+      final notifier = app.container.read(friendsProvider.notifier);
+      final refreshing = notifier.refresh();
+
+      // Meanwhile the user asks Gus: the new row is in the data at once.
+      await notifier.sendRequest(const Person(id: 'u-gus', name: 'Gus Hill'));
+      expect(app.friends.value!.relationTo('u-gus'), Relation.requested);
+
+      slow.complete(jsonAnswer(jsonEncode(sampleFriendships()), 200));
+      await refreshing;
+
+      expect(app.friends.value!.relationTo('u-gus'), Relation.requested);
+    });
+  });
+
   group('who is logged in', () {
     test('a log out and a log in as another user load the friends again, '
         'with the id of the new user', () async {

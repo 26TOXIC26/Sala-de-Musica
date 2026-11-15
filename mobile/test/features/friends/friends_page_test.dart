@@ -206,8 +206,8 @@ void main() {
       expect(find.text('dina Lopez'), findsNothing);
     });
 
-    testWidgets('the friends stay in memory: leaving the page and coming '
-        'back does not load them again', (tester) async {
+    testWidgets('the friends stay in memory: coming back shows them at once '
+        '(no spinner) and reads them again quietly', (tester) async {
       final backend = _backend();
       final router = await _open(tester, backend);
 
@@ -215,10 +215,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(_address(router), AppRoutes.profile);
       router.go(AppRoutes.friends);
+      await tester.pump();
+
+      // The list that is in memory is there before any answer.
+      expect(find.text('Bob Dylan'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.pumpAndSettle();
 
       expect(find.text('Bob Dylan'), findsOneWidget);
-      expect(backend.friendshipsCalls, 1);
+      // One read the first time, one quiet read when the page opened again: what the
+      // other people did meanwhile (accepted, refused) shows without a restart.
+      expect(backend.friendshipsCalls, 2);
     });
   });
 
@@ -420,7 +427,7 @@ void main() {
     });
 
     testWidgets('each person shows how the user stands with them: Friends, '
-        'Accept, Request sent, Add friend', (tester) async {
+        'Accept, Request declined, Add friend', (tester) async {
       final backend = _backend();
       await openSearch(tester, backend);
 
@@ -431,8 +438,13 @@ void main() {
       expect(find.byType(PersonCard), findsNWidgets(5));
       expect(find.widgetWithText(StatusPill, 'Friends'), findsNWidgets(2));
       expect(find.widgetWithText(SmallPillButton, 'Accept'), findsOneWidget);
-      // Eve refused the request of the user: the user only sees "Request sent".
-      expect(find.text('Request sent'), findsOneWidget);
+      // Eve refused the request of the user: the user is told, it is not "Request
+      // sent" for ever (and there is no button: the backend refuses a second one).
+      expect(find.text('Request sent'), findsNothing);
+      expect(
+        find.widgetWithText(StatusPill, 'Request declined'),
+        findsOneWidget,
+      );
       expect(
         find.widgetWithText(SmallPillButton, 'Add friend'),
         findsOneWidget,

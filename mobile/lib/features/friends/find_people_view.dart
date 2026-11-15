@@ -28,8 +28,8 @@ import 'person_card.dart';
 /// each card depends on [friends] (all the friendships of the user):
 ///
 /// - nothing yet: *Add friend* ([onAdd]),
-/// - the user asked and waits (or was refused: the user is not told): *Request
-///   sent*,
+/// - the user asked and waits: *Request sent*,
+/// - the user asked and the person refused: *Request declined*,
 /// - the person asked the user: *Accept* ([onAccept]),
 /// - friends: *Friends*.
 ///
@@ -257,6 +257,13 @@ class _FindPeopleViewState extends State<FindPeopleView> {
             'assets/icons/clock_3_12.svg',
             AppColors.textSoft,
           ),
+        );
+      case Relation.declined:
+        return const StatusPill(
+          text: 'Request declined',
+          background: AppColors.surfaceError,
+          color: AppColors.textError,
+          leading: StatusPillIcon('assets/icons/x.svg', AppColors.textError),
         );
       case Relation.asked:
         final request = widget.friends.requestFrom(person.id)!;

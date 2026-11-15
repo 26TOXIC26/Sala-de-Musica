@@ -90,6 +90,19 @@ void main() {
     );
   });
 
+  testWidgets('"Request declined": the pill with an x in the error colors, '
+      'no button', (tester) async {
+    await _open(tester, Relation.declined);
+
+    expect(find.byType(PrimaryButton), findsNothing);
+    expect(find.text('Request sent'), findsNothing);
+    final pill = tester.widget<StatusPill>(find.byType(StatusPill));
+    expect(pill.text, 'Request declined');
+    expect(pill.background, AppColors.surfaceError);
+    expect(pill.color, AppColors.textError);
+    expect((pill.leading! as StatusPillIcon).asset, 'assets/icons/x.svg');
+  });
+
   testWidgets('friends: the green pill "Friends"', (tester) async {
     await _open(tester, Relation.friends);
 

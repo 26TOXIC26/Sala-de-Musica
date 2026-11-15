@@ -11,8 +11,10 @@ import '../../shared/widgets/status_pill.dart';
 ///
 /// - nothing yet: the big button *Add friend* (with the icon of a person and a
 ///   plus; it fills the width of the card, the pills do not),
-/// - the user asked (or was refused: the user is not told): the pill *Request
-///   sent* with a clock,
+/// - the user asked and the person did not answer yet: the pill *Request sent* with a
+///   clock,
+/// - the user asked and the person refused: the pill *Request declined* with an x (the
+///   backend does not let the user ask again),
 /// - the person asked the user: the big button *Accept*,
 /// - friends: the green pill *Friends* (Figma `17:49266`).
 ///
@@ -71,6 +73,13 @@ class _PersonActionState extends State<PersonAction> {
             'assets/icons/clock_3_12.svg',
             AppColors.textSoft,
           ),
+        );
+      case Relation.declined:
+        return const StatusPill(
+          text: 'Request declined',
+          background: AppColors.surfaceError,
+          color: AppColors.textError,
+          leading: StatusPillIcon('assets/icons/x.svg', AppColors.textError),
         );
       case Relation.asked:
         return PrimaryButton(
