@@ -14,7 +14,6 @@ import 'package:app/features/welcome/welcome_page.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_header.dart';
-import 'package:app/shared/widgets/list_states.dart';
 import 'package:app/shared/widgets/secondary_button.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';

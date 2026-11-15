@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/audio/audio_engine.dart';
+import '../core/clock/clock.dart';
 import 'live_room_controller.dart';
 import 'player_controller.dart';
 import 'queue_track.dart';
@@ -32,8 +33,25 @@ class LiveRoomPlayback extends Notifier<void> {
     String? lastCompletedTrackId;
 
     void look(AsyncValue<LiveRoomState> room) {
-      final queue = room.value?.queue;
-      if (queue == null) return;
+      final state = room.value;
+      if (state == null) return;
+
+      final now = ref.read(clockProvider)();
+      final isUpcoming = state.event.windowStart != null && now.isBefore(state.event.windowStart!);
+      if (isUpcoming) {
+        // Room hasn't started yet: UPCOMING rooms shouldn't play any music.
+        final playerState = ref.read(playerControllerProvider);
+        if (playerState.status == PlayStatus.playing ||
+            playerState.status == PlayStatus.loading) {
+          ref.read(playerControllerProvider.notifier).pause();
+        }
+        return;
+      }
+      if (state.event.hasEnded(now)) {
+        return;
+      }
+
+      final queue = state.queue;
       final top = queue.isEmpty ? null : queue.first;
       final player = ref.read(playerControllerProvider.notifier);
       if (!seen) {
@@ -47,13 +65,13 @@ class LiveRoomPlayback extends Notifier<void> {
       if (top?.trackId == queueLeaderTrackId) return;
       final beforeLeader = queueLeaderTrackId;
       queueLeaderTrackId = top?.trackId;
-      final now = ref.read(playerControllerProvider);
+      final currentPlay = ref.read(playerControllerProvider);
       // If the song that was playing was the old leader, and a new song takes #1 spot:
       final followsTheTop =
           beforeLeader != null &&
-          now.track?.id == beforeLeader &&
-          (now.status == PlayStatus.playing ||
-              now.status == PlayStatus.loading);
+          currentPlay.track?.id == beforeLeader &&
+          (currentPlay.status == PlayStatus.playing ||
+              currentPlay.status == PlayStatus.loading);
       if (followsTheTop && top != null && top.previewUrl != null) {
         player.ensurePlaying(top.toTrack());
       }
@@ -62,9 +80,17 @@ class LiveRoomPlayback extends Notifier<void> {
     /// Plays the next highest-voted song in the queue when a track finishes.
     Future<void> playNext() async {
       final roomState = ref.read(liveRoomProvider(eventId)).value;
-      final queue = roomState?.queue;
-      debugPrint('LiveRoomPlayback: playNext() called. queue size: ${queue?.length}');
-      if (queue == null || queue.isEmpty || queue.length <= 1) return;
+      if (roomState == null) return;
+      final now = ref.read(clockProvider)();
+      if (roomState.event.windowStart != null && now.isBefore(roomState.event.windowStart!)) {
+        return;
+      }
+      if (roomState.event.hasEnded(now)) {
+        return;
+      }
+      final queue = roomState.queue;
+      debugPrint('LiveRoomPlayback: playNext() called. queue size: ${queue.length}');
+      if (queue.isEmpty || queue.length <= 1) return;
 
       final current = ref.read(playerControllerProvider).track;
       final currentId = current?.id;

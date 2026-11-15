@@ -18,7 +18,6 @@ import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/header_actions.dart';
-import '../profile/my_avatar.dart';
 import 'event_filter_bar.dart';
 import 'events_intro.dart';
 import 'events_section_header.dart';
@@ -278,15 +277,18 @@ class _EventsPageState extends ConsumerState<EventsPage> {
         end: event.windowEnd,
         now: now,
       ),
-      // *Accept* opens the room (plan 5.3: an invitation already gives access).
-      onAccept: () => _openRoom(event),
+      onAccept: () {
+        ref.read(eventsProvider.notifier).accept(event.id);
+        _openRoom(event);
+      },
       onDecline: () => ref.read(eventsProvider.notifier).decline(event.id),
+      onTapRoom: () => _openRoom(event),
     );
   }
 
   Widget _popular(EventRoom event, DateTime now) {
     return PopularEventCard(
-      isPublic: event.isPublic,
+      isPublic: !event.isInviteOnly,
       startsIn: startsInText(
         start: event.windowStart,
         end: event.windowEnd,

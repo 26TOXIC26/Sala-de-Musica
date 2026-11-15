@@ -2500,5 +2500,106 @@ void main() {
       expect(last.bottom, 620 - 32 - 76);
       expect(last.bottom, lessThanOrEqualTo(mini.top - 16));
     });
+
+    testWidgets('an UPCOMING room does not play music automatically and card play is disabled', (
+      tester,
+    ) async {
+      final engine = FakeAudioEngine();
+      await _open(
+        tester,
+        engine: engine,
+        setUp: (backend) {
+          backend.events = [
+            sampleEvent(
+              windowStart: DateTime(2026, 10, 25, 21).toUtc().toIso8601String(),
+              windowEnd: DateTime(2026, 10, 26, 2).toUtc().toIso8601String(),
+            ),
+          ];
+          backend.queues[_seedId] = [
+            sampleQueueRow(
+              id: 'a',
+              trackId: 'deezer-a',
+              title: 'Song a',
+              preview: 'https://p.test/a.mp3',
+            ),
+          ];
+        },
+      );
+
+      expect(find.text('UPCOMING'), findsOneWidget);
+      expect(engine.isPlaying, isFalse);
+      expect(engine.loads, isEmpty);
+      expect(engine.plays, 0);
+
+      // Tapping round play button on an upcoming room does nothing
+      await tester.tap(roundPlay());
+      await tester.pump();
+      expect(engine.isPlaying, isFalse);
+      expect(engine.loads, isEmpty);
+      expect(engine.plays, 0);
+    });
+
+    testWidgets('when not invited to vote in an invite-only room, the vote button is not clickable', (
+      tester,
+    ) async {
+      final room = await _open(
+        tester,
+        setUp: (backend) {
+          backend.events = [
+            sampleEvent(
+              requiresInviteLicense: true,
+              isInvited: false,
+              creator: 'other-user',
+            ),
+          ];
+          backend.queues[_seedId] = [
+            sampleQueueRow(
+              id: 'row-1',
+              trackId: 'deezer-1',
+              title: 'Song 1',
+              score: 5,
+            ),
+          ];
+        },
+      );
+
+      expect(find.text('Invited guests only'), findsOneWidget);
+      // Tap on the vote button for Song 1
+      await tester.tap(find.text('5'));
+      await tester.pump();
+      // Since it is not clickable, no vote request is made!
+      expect(room.backend.votes, isEmpty);
+    });
+
+    testWidgets('when invited to a private room but not accepted, the vote button is not clickable', (
+      tester,
+    ) async {
+      final room = await _open(
+        tester,
+        setUp: (backend) {
+          backend.events = [
+            sampleEvent(
+              isPublic: false,
+              isInvited: true,
+              canVote: false,
+              creator: 'other-user',
+            ),
+          ];
+          backend.queues[_seedId] = [
+            sampleQueueRow(
+              id: 'row-1',
+              trackId: 'deezer-1',
+              title: 'Song 1',
+              score: 5,
+            ),
+          ];
+        },
+      );
+
+      expect(find.text('Invited guests only'), findsOneWidget);
+      await tester.tap(find.text('5'));
+      await tester.pump();
+      expect(room.backend.votes, isEmpty);
+    });
   });
 }

@@ -23,6 +23,7 @@ EventRoom _event({
   String description = '',
   String host = 'Alice',
   bool isPublic = true,
+  bool requiresInviteLicense = false,
   GeoPoint? at = _venue,
   DateTime? start,
   DateTime? end,
@@ -36,6 +37,7 @@ EventRoom _event({
     creatorId: 'u1',
     creatorName: host,
     isPublic: isPublic,
+    requiresInviteLicense: requiresInviteLicense,
     latitude: at?.latitude,
     longitude: at?.longitude,
     windowStart: start,
@@ -222,13 +224,16 @@ void main() {
     test('Public and Invite-only', () {
       final public = _event();
       final private = _event(isPublic: false);
+      final licensed = _event(requiresInviteLicense: true);
       final onlyPublic = _query(filters: {EventFilter.public});
       final onlyPrivate = _query(filters: {EventFilter.inviteOnly});
 
       expect(matchesFilters(public, onlyPublic), isTrue);
       expect(matchesFilters(private, onlyPublic), isFalse);
+      expect(matchesFilters(licensed, onlyPublic), isFalse);
       expect(matchesFilters(public, onlyPrivate), isFalse);
       expect(matchesFilters(private, onlyPrivate), isTrue);
+      expect(matchesFilters(licensed, onlyPrivate), isTrue);
     });
 
     test('both of them on is "every event"', () {

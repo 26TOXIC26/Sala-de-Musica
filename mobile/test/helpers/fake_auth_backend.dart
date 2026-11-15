@@ -101,6 +101,8 @@ Map<String, Object?> sampleEvent({
   String? windowEnd,
   int tracks = 3,
   String createdAt = '2026-10-18T17:33:58.525824Z',
+  bool isInvited = false,
+  bool canVote = true,
 }) => {
   'id': id,
   'title': title,
@@ -118,6 +120,8 @@ Map<String, Object?> sampleEvent({
   'time_window_end': windowEnd,
   'tracks_count': tracks,
   'created_at': createdAt,
+  'is_invited': isInvited,
+  'can_vote': canVote,
 };
 
 /// One song of a playlist, as the `tracks` of `GET playlists/` of the real backend answer it
@@ -1777,6 +1781,18 @@ class FakeAuthBackend {
         '{"message": "${body['user_id']} has been invited to the event."}',
         200,
       );
+    }
+
+    final acceptInvitePath = RegExp(r'^events/([^/]+)/accept_invite/$')
+        .firstMatch(options.path);
+    if (acceptInvitePath != null && options.method == 'POST') {
+      return jsonAnswer('{"message": "Invitation accepted."}', 200);
+    }
+
+    final declineInvitePath = RegExp(r'^events/([^/]+)/decline_invite/$')
+        .firstMatch(options.path);
+    if (declineInvitePath != null && options.method == 'POST') {
+      return jsonAnswer('{"message": "Invitation declined."}', 200);
     }
 
     // A new room: `POST events/`, a good access token needed.

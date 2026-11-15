@@ -133,6 +133,24 @@ class EventsRepository {
     }
   }
 
+  /// Accepts an invitation to an event: `POST events/{eventId}/accept_invite/`.
+  Future<void> acceptInvite(String eventId) async {
+    try {
+      await _dio.post<Object?>('events/$eventId/accept_invite/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
+  /// Declines an invitation to an event: `POST events/{eventId}/decline_invite/`.
+  Future<void> declineInvite(String eventId) async {
+    try {
+      await _dio.post<Object?>('events/$eventId/decline_invite/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   /// Creates an event room: `POST events/`. The user becomes the host. Gives the
   /// new event (the backend answers 201 with it), so the caller has its id. A bad
   /// value (a 400) throws an [ApiException] with the sentence of the backend.

@@ -5,12 +5,13 @@ import 'event_room.dart';
 import 'events_repository.dart';
 
 /// What the Events tab shows: the events of the user, the invitations, and the
-/// invitations that the user declined.
+/// invitations that the user declined or accepted.
 class EventsData {
   const EventsData({
     required this.events,
     required this.invitations,
     this.declined = const {},
+    this.accepted = const {},
   });
 
   /// `GET events/`: every event that the user can see (it has the invited ones too).
@@ -19,10 +20,15 @@ class EventsData {
   /// `GET events/invitations/`: the events that the user is invited to.
   final List<EventRoom> invitations;
 
-  /// The ids of the invitations that the user declined. The backend has no *decline*
-  /// (gap G12), so *Decline* only hides the event on this phone, until the app is
-  /// closed.
+  /// The ids of the invitations that the user declined.
   final Set<String> declined;
+
+  /// The ids of the invitations that the user accepted.
+  final Set<String> accepted;
+
+  /// Invitations that are neither declined nor accepted yet.
+  List<EventRoom> get pendingInvitations =>
+      invitations.where((e) => !declined.contains(e.id) && !accepted.contains(e.id)).toList();
 
   /// The same data, with the invitation [id] declined.
   EventsData withDeclined(String id) {
@@ -30,6 +36,37 @@ class EventsData {
       events: events,
       invitations: invitations,
       declined: {...declined, id},
+      accepted: accepted.difference({id}),
+    );
+  }
+
+  /// The same data, with the invitation [id] accepted.
+  EventsData withAccepted(String id) {
+    return EventsData(
+      events: events.map((e) => e.id == id ? EventRoom(
+        id: e.id,
+        title: e.title,
+        description: e.description,
+        creatorId: e.creatorId,
+        creatorName: e.creatorName,
+        creatorAvatarUrl: e.creatorAvatarUrl,
+        isPublic: e.isPublic,
+        requiresInviteLicense: e.requiresInviteLicense,
+        requiresGeoTimeLicense: e.requiresGeoTimeLicense,
+        latitude: e.latitude,
+        longitude: e.longitude,
+        radiusMeters: e.radiusMeters,
+        windowStart: e.windowStart,
+        windowEnd: e.windowEnd,
+        tracksCount: e.tracksCount,
+        createdAt: e.createdAt,
+        isInvited: true,
+        isAccepted: true,
+        canVote: true,
+      ) : e).toList(),
+      invitations: invitations,
+      declined: declined.difference({id}),
+      accepted: {...accepted, id},
     );
   }
 }
@@ -52,12 +89,13 @@ class EventsController extends AsyncNotifier<EventsData> {
       authControllerProvider.select((session) => session.value != null),
     );
     // The address of the server can change in Settings: the repository follows.
-    return _load(ref.watch(eventsRepositoryProvider), const {});
+    return _load(ref.watch(eventsRepositoryProvider), const {}, const {});
   }
 
   Future<EventsData> _load(
     EventsRepository repository,
     Set<String> declined,
+    Set<String> accepted,
   ) async {
     // `Future.wait` throws the first problem as it is (an `ApiException`).
     final lists = await Future.wait([
@@ -68,10 +106,22 @@ class EventsController extends AsyncNotifier<EventsData> {
       events: lists[0],
       invitations: lists[1],
       declined: declined,
+      accepted: accepted,
     );
   }
 
-  /// *Decline*: the invitation goes away from the list (on this phone only).
+  /// *Accept*: the invitation is marked as accepted and voting is allowed.
+  Future<void> accept(String eventId) async {
+    final data = state.value;
+    if (data != null) {
+      state = AsyncData(data.withAccepted(eventId));
+    }
+    try {
+      await ref.read(eventsRepositoryProvider).acceptInvite(eventId);
+    } catch (_) {}
+  }
+
+  /// *Decline*: the invitation goes away from the list.
   void decline(String eventId) {
     final data = state.value;
     if (data == null) return;
@@ -84,8 +134,9 @@ class EventsController extends AsyncNotifier<EventsData> {
     final build = _builds;
     final repository = ref.read(eventsRepositoryProvider);
     final declined = state.value?.declined ?? const <String>{};
+    final accepted = state.value?.accepted ?? const <String>{};
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(() => _load(repository, declined));
+    final result = await AsyncValue.guard(() => _load(repository, declined, accepted));
     // The user may have logged out while we waited.
     if (!ref.mounted || build != _builds) return;
     state = result;

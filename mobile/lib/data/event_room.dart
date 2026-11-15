@@ -25,6 +25,9 @@ class EventRoom {
     this.windowEnd,
     this.tracksCount = 0,
     this.createdAt,
+    this.isInvited = false,
+    this.isAccepted = false,
+    this.canVote = true,
   });
 
   final String id;
@@ -62,6 +65,18 @@ class EventRoom {
   final int tracksCount;
 
   final DateTime? createdAt;
+
+  /// `true`: this user is invited to this event.
+  final bool isInvited;
+
+  /// `true`: this user was invited and accepted the invitation.
+  final bool isAccepted;
+
+  /// `true`: this user is allowed to vote in this event.
+  final bool canVote;
+
+  /// `true`: voting or access is limited to invited users only (either private room or invite license).
+  bool get isInviteOnly => !isPublic || requiresInviteLicense;
 
   /// The venue as a point, or `null` when the event has no venue.
   GeoPoint? get location {
@@ -123,6 +138,9 @@ class EventRoom {
       windowEnd: _date(body['time_window_end']),
       tracksCount: _number(body['tracks_count'])?.toInt() ?? 0,
       createdAt: _date(body['created_at']),
+      isInvited: body['is_invited'] == true,
+      isAccepted: body['is_accepted'] == true,
+      canVote: body['can_vote'] != false,
     );
   }
 }

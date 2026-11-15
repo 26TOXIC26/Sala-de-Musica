@@ -89,33 +89,33 @@ bool matchesFilters(EventRoom event, EventsQuery query) {
   final public = filters.contains(EventFilter.public);
   final inviteOnly = filters.contains(EventFilter.inviteOnly);
   if (public != inviteOnly) {
-    if (public && !event.isPublic) return false;
-    if (inviteOnly && event.isPublic) return false;
+    if (public && event.isInviteOnly) return false;
+    if (inviteOnly && !event.isInviteOnly) return false;
   }
   return true;
 }
 
 /// Sorts the events of [data] into the three sections for [query].
 ///
-/// An event that is over is never shown. An event that the user is invited to is
-/// shown once, in *Your Invitations* (and not in the other two sections, also when
-/// the user declined it). The chips do not hide an invitation (the user may want to
-/// answer it); the search does.
+/// An event that is over is never shown. An event with a pending invitation is shown
+/// in *Your Invitations*. Declined invitations are hidden. Accepted invitations and
+/// visible public/created events are shown in *Live Near You* / *Popular Tonight*.
+/// The chips do not hide an invitation (the user may want to answer it); the search does.
 EventsSections buildSections(EventsData data, EventsQuery query) {
   final now = query.now;
-  final invitedIds = {for (final invitation in data.invitations) invitation.id};
+  final pendingInvitedIds = {for (final invitation in data.pendingInvitations) invitation.id};
+  final hideFromVisible = {...pendingInvitedIds, ...data.declined};
 
   final invitations = [
-    for (final invitation in data.invitations)
-      if (!data.declined.contains(invitation.id) &&
-          !invitation.hasEnded(now) &&
+    for (final invitation in data.pendingInvitations)
+      if (!invitation.hasEnded(now) &&
           matchesSearch(invitation, query.search))
         invitation,
   ];
 
   final visible = [
     for (final event in data.events)
-      if (!invitedIds.contains(event.id) &&
+      if (!hideFromVisible.contains(event.id) &&
           !event.hasEnded(now) &&
           matchesSearch(event, query.search) &&
           matchesFilters(event, query))

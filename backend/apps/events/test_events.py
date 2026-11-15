@@ -180,8 +180,54 @@ class EventVotingTests(TestCase):
         Friendship.objects.create(sender=self.user1, receiver=self.user2, status='ACCEPTED')
         self.client.post(f'/api/events/{licensed_event.id}/invite/', {'user_id': str(self.user2.id)})
 
+        # User2 has not accepted yet -> cannot vote
+        res_pending = client2.post(f'/api/events/{licensed_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res_pending.status_code, status.HTTP_403_FORBIDDEN)
+
+        # User2 accepts invite
+        accept_res = client2.post(f'/api/events/{licensed_event.id}/accept_invite/')
+        self.assertEqual(accept_res.status_code, status.HTTP_200_OK)
+
         # 3. User2 votes successfully now
         res_ok = client2.post(f'/api/events/{licensed_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_ok.data['new_score'], 1)
+
+    def test_private_room_voting_requires_accept(self):
+        priv_event = EventRoom.objects.create(
+            title='Private Party',
+            creator=self.user1,
+            is_public=False
+        )
+        track = EventTrack.objects.create(
+            event=priv_event,
+            track_id='priv-1',
+            title='Private Track',
+            artist='Private Artist',
+            added_by=self.user1
+        )
+        client2 = APIClient()
+        client2.force_authenticate(user=self.user2)
+
+        # 1. User2 not invited -> cannot vote (403)
+        res = client2.post(f'/api/events/{priv_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+        # 2. Host invites User2
+        Friendship.objects.create(sender=self.user1, receiver=self.user2, status='ACCEPTED')
+        self.client.post(f'/api/events/{priv_event.id}/invite/', {'user_id': str(self.user2.id)})
+
+        # User2 is invited (can see the event) but has not accepted yet -> cannot vote (403)
+        res_pending = client2.post(f'/api/events/{priv_event.id}/tracks/{track.id}/vote/', {'value': 1})
+        self.assertEqual(res_pending.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn('accepting the invitation', res_pending.data['error'])
+
+        # User2 accepts invite
+        accept_res = client2.post(f'/api/events/{priv_event.id}/accept_invite/')
+        self.assertEqual(accept_res.status_code, status.HTTP_200_OK)
+
+        # User2 votes successfully now
+        res_ok = client2.post(f'/api/events/{priv_event.id}/tracks/{track.id}/vote/', {'value': 1})
         self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
         self.assertEqual(res_ok.data['new_score'], 1)
 

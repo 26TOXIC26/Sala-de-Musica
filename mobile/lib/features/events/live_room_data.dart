@@ -44,6 +44,7 @@ class LiveRoomData {
     required this.isPublic,
     this.statusLabel = 'LIVE ROOM',
     this.votingLabel,
+    this.canVote = true,
     this.top,
     this.queue = const [],
   });
@@ -60,6 +61,9 @@ class LiveRoomData {
 
   /// The line under the meta line (`Voting active`), or `null` for none.
   final String? votingLabel;
+
+  /// Whether the current user is eligible to vote in this room.
+  final bool canVote;
 
   /// The song with the most votes: the big card shows it. `null` hides the card.
   final LiveRoomTrack? top;
@@ -78,6 +82,8 @@ class LiveRoomData {
     EventRoom event,
     List<QueueTrack> queue, {
     required DateTime now,
+    String? myUserId,
+    bool isAcceptedOverride = false,
   }) {
     final tracks = [
       for (final track in queue)
@@ -95,6 +101,12 @@ class LiveRoomData {
     ];
     final ended = event.hasEnded(now);
     final live = event.isLive(now);
+    final isCreator = myUserId != null && event.creatorId == myUserId;
+    final isAccepted = event.isAccepted || isAcceptedOverride;
+    final needsAcceptedInvite = !event.isPublic || event.requiresInviteLicense;
+    final canVote = !ended &&
+        (!needsAcceptedInvite || isCreator || isAccepted) &&
+        (isAccepted || isCreator || event.canVote);
     return LiveRoomData(
       title: event.title,
       hostName: event.creatorName,
@@ -107,6 +119,8 @@ class LiveRoomData {
           : 'UPCOMING',
       votingLabel: ended
           ? 'Voting closed'
+          : !canVote && needsAcceptedInvite
+          ? 'Invited guests only'
           : live
           ? 'Voting active'
           : startsInText(
@@ -114,6 +128,7 @@ class LiveRoomData {
               end: event.windowEnd,
               now: now,
             ),
+      canVote: canVote,
       top: tracks.isEmpty ? null : tracks.first,
       queue: tracks,
     );
