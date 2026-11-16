@@ -425,7 +425,6 @@ void main() {
       await _open(tester);
 
       for (final target in [
-        iconNamed('share_15.svg'),
         iconNamed('sliders_14.svg'),
         find.text('6 Members'),
         iconNamed('more_vertical_13.svg').first,

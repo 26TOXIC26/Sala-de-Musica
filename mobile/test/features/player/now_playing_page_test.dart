@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:app/app/music_room_app.dart';
 import 'package:app/app/router/app_routes.dart';
-import 'package:app/core/share/share_text.dart';
 import 'package:app/data/player_controller.dart';
 import 'package:app/data/track.dart';
 import 'package:app/features/events/events_page.dart';
@@ -45,14 +44,11 @@ const _oneMoreTime = Track(
 );
 
 class _App {
-  _App(this.tester, this.engine, this.router, this.shared);
+  _App(this.tester, this.engine, this.router);
 
   final WidgetTester tester;
   final FakeAudioEngine engine;
   final GoRouter router;
-
-  /// The texts that the page gave to the share sheet.
-  final List<String> shared;
 
   ProviderContainer get container => ProviderScope.containerOf(
     tester.element(find.byType(MusicRoomApp)),
@@ -104,24 +100,13 @@ class _App {
 Future<_App> _open(
   WidgetTester tester, {
   String location = AppRoutes.home,
-  Future<void> Function(String text)? share,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final engine = FakeAudioEngine();
-  final shared = <String>[];
-  final router = await pumpApp(
-    tester,
-    location: location,
-    audioEngine: engine,
-    overrides: [
-      shareTextProvider.overrideWithValue(
-        share ?? (text) async => shared.add(text),
-      ),
-    ],
-  );
-  return _App(tester, engine, router, shared);
+  final router = await pumpApp(tester, location: location, audioEngine: engine);
+  return _App(tester, engine, router);
 }
 
 void main() {
@@ -208,7 +193,7 @@ void main() {
 
     testWidgets(
       'only what a single preview has: no room, no queue, no heart, no '
-      'shuffle, no Save, no Suggest; but Share and the profile button',
+      'shuffle, no Save, no Share, no Suggest; but the profile button',
       (tester) async {
         final handle = tester.ensureSemantics();
         final app = await _open(tester);
@@ -224,11 +209,11 @@ void main() {
           'Next song',
           'Repeat',
           'Save to Crate',
+          'Share Session',
           'Suggest a Track for Room',
         ]) {
           expect(find.bySemanticsLabel(label), findsNothing, reason: label);
         }
-        expect(find.bySemanticsLabel('Share Session'), findsOneWidget);
         expect(find.byType(TopBarProfileButton), findsOneWidget);
         handle.dispose();
       },
@@ -435,61 +420,6 @@ void main() {
       // The tap on play does not go back to 0.
       expect(app.engine.seeks, [const Duration(seconds: 9)]);
       expect(app.engine.plays, 2);
-    });
-  });
-
-  group('Share Session', () {
-    testWidgets('it opens the share sheet with a text about the song', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      final app = await _open(tester);
-      await app.play(_getLucky);
-      await app.openPlayer();
-
-      await tester.tap(find.bySemanticsLabel('Share Session'));
-      await tester.pump();
-
-      expect(app.shared, [
-        'Listening to “Get Lucky” by Daft Punk on Music Room.',
-      ]);
-      handle.dispose();
-    });
-
-    testWidgets('it shares the song that plays now, not the one of the start', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      final app = await _open(tester);
-      await app.play(_getLucky);
-      await app.openPlayer();
-      await app.play(_oneMoreTime);
-
-      await tester.tap(find.bySemanticsLabel('Share Session'));
-      await tester.pump();
-
-      expect(app.shared.single, contains('One More Time'));
-      expect(app.shared.single, contains('Daft Punk & Friends'));
-      handle.dispose();
-    });
-
-    testWidgets('a share sheet that cannot open: a snack bar with a sentence, '
-        'and the page stays', (tester) async {
-      final handle = tester.ensureSemantics();
-      final app = await _open(
-        tester,
-        share: (text) async => throw Exception('no share sheet'),
-      );
-      await app.play(_getLucky);
-      await app.openPlayer();
-
-      await tester.tap(find.bySemanticsLabel('Share Session'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('The share sheet could not be opened.'), findsOneWidget);
-      expect(find.byType(NowPlayingPage), findsOneWidget);
-      handle.dispose();
     });
   });
 

@@ -52,7 +52,6 @@ Future<void> _open(
   bool full = true,
   VoidCallback? onVote,
   VoidCallback? onSave,
-  VoidCallback? onShare,
   VoidCallback? onViewQueue,
   VoidCallback? onSuggest,
   ValueChanged<Duration>? onSeek,
@@ -89,7 +88,6 @@ Future<void> _open(
           onNext: full ? _nothing : null,
           onRepeat: full ? _nothing : null,
           onSave: full ? (onSave ?? _nothing) : onSave,
-          onShare: full ? (onShare ?? _nothing) : onShare,
           upNext: full ? _next : null,
           onViewQueue: full ? (onViewQueue ?? _nothing) : onViewQueue,
           onSuggest: full ? (onSuggest ?? _nothing) : onSuggest,
@@ -138,7 +136,6 @@ void main() {
         greaterThan(676),
       );
       expect(tester.getRect(_button('Save to Crate')).top, 676);
-      expect(tester.getRect(_button('Share Session')).top, 676);
       expect(
         tester.getRect(find.byType(UpNextCard)),
         const Rect.fromLTWH(20, 736, 350, 88),
@@ -225,51 +222,41 @@ void main() {
       },
     );
 
-    testWidgets('Save to Crate and Share Session: 44 high, the text field '
-        'color, corners of 12, 16 apart, as wide as their content', (
-      tester,
-    ) async {
+    testWidgets('Save to Crate: 44 high, the text field color, corners of 12, '
+        'as wide as its content', (tester) async {
       final handle = tester.ensureSemantics();
       await _open(tester);
 
       final save = tester.getRect(_button('Save to Crate'));
-      final share = tester.getRect(_button('Share Session'));
       expect(save.left, 20);
       expect(save.height, 44);
-      expect(share.height, 44);
-      expect(share.left - save.right, 16);
-      // Figma: 164 and 161 wide; the width is the content (24 + icon + 8 + word + 24).
+      // Figma: 164 wide; the width is the content (24 + icon + 8 + word + 24).
       expect(save.width, closeTo(164, 6));
-      expect(share.width, closeTo(161, 6));
-      for (final label in ['Save to Crate', 'Share Session']) {
-        final material = tester.widget<Material>(
-          find
-              .ancestor(of: _button(label), matching: find.byType(Material))
-              .first,
-        );
-        expect(material.color, AppColors.surfaceTextField, reason: label);
-        expect(material.borderRadius, BorderRadius.circular(12), reason: label);
-        final style = tester.widget<Text>(find.text(label)).style!;
-        expect(style.fontWeight, FontWeight.w600, reason: label);
-        expect(style.fontSize, 14, reason: label);
-        expect(style.letterSpacing, 0.14, reason: label);
-        expect(style.color, AppColors.textPrimary, reason: label);
-        expect(tester.getSize(find.text(label)).height, 20, reason: label);
-      }
-      // The icons: the light cyan for Save, the cyan for Share.
+      final material = tester.widget<Material>(
+        find
+            .ancestor(
+              of: _button('Save to Crate'),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(material.color, AppColors.surfaceTextField);
+      expect(material.borderRadius, BorderRadius.circular(12));
+      final style = tester.widget<Text>(find.text('Save to Crate')).style!;
+      expect(style.fontWeight, FontWeight.w600);
+      expect(style.fontSize, 14);
+      expect(style.letterSpacing, 0.14);
+      expect(style.color, AppColors.textPrimary);
+      expect(tester.getSize(find.text('Save to Crate')).height, 20);
+      // The icon is the light cyan.
       expect(
         tester.widget<SvgPicture>(_icon('list_plus_14.svg')).colorFilter,
         const ColorFilter.mode(AppColors.statusWarning, BlendMode.srcIn),
       );
       expect(
-        tester.widget<SvgPicture>(_icon('share_12.svg')).colorFilter,
-        const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
-      );
-      expect(
         tester.getSize(_icon('list_plus_14.svg')),
         const Size(14.25, 10.5),
       );
-      expect(tester.getSize(_icon('share_12.svg')), const Size(12, 15.75));
       // 8 between the icon and the word.
       expect(
         tester.getTopLeft(find.text('Save to Crate')).dx -
@@ -436,7 +423,6 @@ void main() {
       expect(find.byType(UpNextCard), findsNothing);
       expect(find.bySemanticsLabel('Vote for this song'), findsNothing);
       expect(find.bySemanticsLabel('Save to Crate'), findsNothing);
-      expect(find.bySemanticsLabel('Share Session'), findsNothing);
       expect(find.bySemanticsLabel('Suggest a Track for Room'), findsNothing);
       expect(find.bySemanticsLabel('Shuffle'), findsNothing);
       expect(find.byType(PlaybackTimeline), findsOneWidget);
@@ -446,20 +432,10 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('only Share: it is alone, at the left', (tester) async {
-      final handle = tester.ensureSemantics();
-      await _open(tester, full: false, onShare: () {});
-
-      expect(find.bySemanticsLabel('Save to Crate'), findsNothing);
-      expect(tester.getRect(_button('Share Session')).left, 20);
-      handle.dispose();
-    });
-
     testWidgets('only Save: it is alone, at the left', (tester) async {
       final handle = tester.ensureSemantics();
       await _open(tester, full: false, onSave: () {});
 
-      expect(find.bySemanticsLabel('Share Session'), findsNothing);
       expect(tester.getRect(_button('Save to Crate')).left, 20);
       handle.dispose();
     });
@@ -566,7 +542,6 @@ void main() {
         onPlayPause: () => taps.add('play'),
         onVote: () => taps.add('vote'),
         onSave: () => taps.add('save'),
-        onShare: () => taps.add('share'),
         onViewQueue: () => taps.add('queue'),
         onSuggest: () => taps.add('suggest'),
       );
@@ -575,7 +550,6 @@ void main() {
         'Pause preview',
         'Vote for this song',
         'Save to Crate',
-        'Share Session',
         'View Queue (14)',
         'Suggest a Track for Room',
       ]) {
@@ -583,7 +557,7 @@ void main() {
         await tester.tap(find.bySemanticsLabel(label));
       }
 
-      expect(taps, ['play', 'vote', 'save', 'share', 'queue', 'suggest']);
+      expect(taps, ['play', 'vote', 'save', 'queue', 'suggest']);
       handle.dispose();
     });
   });

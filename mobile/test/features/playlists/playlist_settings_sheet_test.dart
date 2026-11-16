@@ -162,7 +162,6 @@ void main() {
       for (final role in ['EDITOR', 'VIEWER']) {
         await _openEditor(tester, playlist: _playlist(role: role));
         expect(iconNamed('sliders_14.svg'), findsNothing, reason: role);
-        expect(iconNamed('share_15.svg'), findsOneWidget, reason: role);
       }
     });
 

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
-import '../../core/share/share_text.dart';
 import '../../data/player_controller.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -23,7 +22,6 @@ import 'up_next_card.dart';
 /// - the big button plays, pauses, plays again (from the start after the end) or, while
 ///   the preview is fetched, cancels;
 /// - a tap or a drag on the progress line moves inside the preview;
-/// - *Share Session* opens the share sheet with a short text about the song;
 /// - the arrow closes the page, and the profile button opens the Profile tab.
 ///
 /// A song has no room, queue or playlist here yet, so only these parts are drawn (the
@@ -39,23 +37,6 @@ class NowPlayingPage extends ConsumerWidget {
       context.pop();
     } else {
       context.go(AppRoutes.home);
-    }
-  }
-
-  Future<void> _share(BuildContext context, WidgetRef ref) async {
-    final track = ref.read(playerControllerProvider).track;
-    if (track == null) return;
-    // Read now: the page may be closed before the share sheet answers.
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(shareTextProvider)(
-        songShareText(title: track.title, artist: track.artist),
-      );
-    } catch (error) {
-      debugPrint('Share failed: $error');
-      messenger.showSnackBar(
-        const SnackBar(content: Text('The share sheet could not be opened.')),
-      );
     }
   }
 
@@ -83,7 +64,6 @@ class NowPlayingPage extends ConsumerWidget {
         onProfile: () => context.go(AppRoutes.profile),
         onPlayPause: () => controller.toggle(track),
         onSeek: controller.seek,
-        onShare: () => _share(context, ref),
         onPrevious: hasQueue ? controller.previous : null,
         onNext: hasQueue ? controller.next : null,
         upNext: nextTrack == null

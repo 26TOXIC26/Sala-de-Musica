@@ -55,7 +55,6 @@ class NowPlayingView extends StatelessWidget {
     this.onNext,
     this.onRepeat,
     this.onSave,
-    this.onShare,
     this.upNext,
     this.onViewQueue,
     this.onSuggest,
@@ -98,9 +97,8 @@ class NowPlayingView extends StatelessWidget {
   final VoidCallback? onNext;
   final VoidCallback? onRepeat;
 
-  /// *Save to Crate* and *Share Session*.
+  /// *Save to Crate*.
   final VoidCallback? onSave;
-  final VoidCallback? onShare;
 
   /// The card *Up next in queue*, and what its link does.
   final NowPlayingNext? upNext;
@@ -150,14 +148,6 @@ class NowPlayingView extends StatelessWidget {
           iconSize: const Size(14.25, 10.5),
           iconColor: AppColors.statusWarning,
           onPressed: onSave!,
-        ),
-      if (onShare != null)
-        _ActionButton(
-          label: 'Share Session',
-          icon: 'assets/icons/share_12.svg',
-          iconSize: const Size(12, 15.75),
-          iconColor: AppColors.actionPrimary,
-          onPressed: onShare!,
         ),
     ];
 
@@ -352,7 +342,7 @@ class NowPlayingView extends StatelessWidget {
   }
 
   /// The song and what comes under it: the title, the progress line, the player
-  /// buttons, *Save* and *Share*, the next song and *Suggest*, with the gaps of
+  /// buttons, *Save*, the next song and *Suggest*, with the gaps of
   /// Figma.
   List<Widget> _songParts(List<Widget> actions) {
     return [
@@ -557,7 +547,7 @@ class _HeartButton extends StatelessWidget {
   }
 }
 
-/// A button with an icon and a word: *Save to Crate*, *Share Session* (44 high, the
+/// A button with an icon and a word: *Save to Crate* (44 high, the
 /// text field color) and *Suggest a Track for Room* (48 high, the chip color, the width
 /// of the page). Figma: Inter Semi Bold 14 with a line of 20 and spacing 0.14; 24 on
 /// the sides, 8 between the icon and the word, corners of 12.

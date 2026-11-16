@@ -61,7 +61,6 @@ void main() {
       '1:42',
       '3:35',
       'Save to Crate',
-      'Share Session',
       'UP NEXT IN QUEUE',
       'View Queue (14)',
       'Borderline',
@@ -126,7 +125,6 @@ void main() {
 
     for (final text in [
       'Save to Crate',
-      'Share Session',
       'View Queue (14)',
       'Suggest a Track for Room',
     ]) {

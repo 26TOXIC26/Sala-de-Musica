@@ -55,7 +55,6 @@ class _NowPlayingDemoPageState extends State<NowPlayingDemoPage> {
         onNext: _nothing,
         onRepeat: _nothing,
         onSave: _nothing,
-        onShare: _nothing,
         upNext: const NowPlayingNext(
           title: 'Borderline',
           artist: 'Kadhja Bonet',

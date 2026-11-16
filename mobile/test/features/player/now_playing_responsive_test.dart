@@ -35,8 +35,8 @@ import '../../helpers/pump_app.dart';
 
 void _nothing() {}
 
-/// The page as the app shows it ([full] `false`: the title, the line, the play button
-/// and *Share*), or with every part of Figma ([full] `true`, like the style guide).
+/// The page as the app shows it ([full] `false`: the title, the line and the play
+/// button), or with every part of Figma ([full] `true`, like the style guide).
 Future<void> _open(
   WidgetTester tester,
   Size window, {
@@ -64,7 +64,6 @@ Future<void> _open(
           onProfile: _nothing,
           onPlayPause: _nothing,
           onSeek: (_) {},
-          onShare: _nothing,
           room: full
               ? const NowPlayingRoom(
                   name: 'Sunday Rooftop Session',
@@ -100,12 +99,9 @@ Future<void> _open(
 Rect _cover(WidgetTester tester) =>
     tester.getRect(find.byType(TrackArtwork).first);
 
-Rect _shareButton(WidgetTester tester) => tester.getRect(
-  find.descendant(
-    of: find.bySemanticsLabel('Share Session'),
-    matching: find.byType(InkWell),
-  ),
-);
+/// The player buttons: the last part of the song when the page is not [full].
+Rect _songBottom(WidgetTester tester) =>
+    tester.getRect(find.byType(PlaybackControls));
 
 void main() {
   setUpAll(loadAppFonts);
@@ -128,7 +124,7 @@ void main() {
           expect(rect.left, side, reason: '$type');
           expect(rect.width, AppLayout.formMaxWidth, reason: '$type');
         }
-        expect(_shareButton(tester).bottom, lessThan(1024));
+        expect(_songBottom(tester).bottom, lessThan(1024));
         expect(find.byType(SingleChildScrollView), findsOneWidget);
         // The arrow and the profile button stand at the edges of the column.
         expect(tester.getRect(find.byTooltip('Close')).left, side);
@@ -201,7 +197,7 @@ void main() {
       }
       // The song is in the middle of the height too.
       final top = tester.getRect(find.text('Sunset Flight')).top;
-      final bottom = _shareButton(tester).bottom;
+      final bottom = _songBottom(tester).bottom;
       expect((top + bottom) / 2, closeTo(_cover(tester).center.dy, 0.01));
       expect(tester.getRect(find.byTooltip('Close')).left, left);
       expect(

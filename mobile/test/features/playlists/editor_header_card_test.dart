@@ -33,7 +33,6 @@ Widget _card({
   List<String> initials = const ['M', 'S', 'J', 'D'],
   int more = 2,
   String members = '5 Members',
-  VoidCallback? onShare,
   VoidCallback? onSettings,
   VoidCallback? onMembers,
   bool showSettings = true,
@@ -51,7 +50,6 @@ Widget _card({
         initials: initials,
         moreCount: more,
         membersText: members,
-        onShare: onShare,
         onSettings: onSettings,
         onMembers: onMembers,
         showSettings: showSettings,
@@ -287,42 +285,35 @@ void main() {
       expect(style.letterSpacing, -0.55);
     });
 
-    testWidgets(
-      'Share and Settings: round, 32, 4 apart, at the right end of the '
-      'title row',
-      (tester) async {
-        await tester.pumpWidget(_card());
+    testWidgets('Settings: round, 32, at the right end of the title row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_card());
 
-        final share = tester.getRect(iconNamed('share_15.svg'));
-        final settings = tester.getRect(iconNamed('sliders_14.svg'));
-        expect(share.center.dx, closeTo(266 + 16, 0.01));
-        expect(settings.center.dx, closeTo(302 + 16, 0.01));
-        expect(share.center.dy, closeTo(32, 0.01));
-        expectSize(tester, iconNamed('share_15.svg'), 13.5, 15);
-        expectSize(tester, iconNamed('sliders_14.svg'), 13.5, 13.5);
-        for (final name in ['share_15.svg', 'sliders_14.svg']) {
-          expect(
-            iconColor(tester, name),
-            const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
-          );
-        }
-        final buttons = tester.widgetList<Material>(
-          find.descendant(
-            of: find.byType(EditorHeaderCard),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is Material &&
-                  widget.color == AppColors.surfaceChip &&
-                  widget.shape == const CircleBorder(),
-            ),
+      final settings = tester.getRect(iconNamed('sliders_14.svg'));
+      expect(settings.center.dx, closeTo(302 + 16, 0.01));
+      expect(settings.center.dy, closeTo(32, 0.01));
+      expectSize(tester, iconNamed('sliders_14.svg'), 13.5, 13.5);
+      expect(
+        iconColor(tester, 'sliders_14.svg'),
+        const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
+      );
+      final buttons = tester.widgetList<Material>(
+        find.descendant(
+          of: find.byType(EditorHeaderCard),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Material &&
+                widget.color == AppColors.surfaceChip &&
+                widget.shape == const CircleBorder(),
           ),
-        );
-        expect(
-          buttons,
-          hasLength(2),
-        ); // share and settings (the members button is a pill, not a circle)
-      },
-    );
+        ),
+      );
+      expect(
+        buttons,
+        hasLength(1),
+      ); // settings (the members button is a pill, not a circle)
+    });
 
     testWidgets('a long title is cut with … and keeps away from the buttons', (
       tester,
@@ -333,25 +324,13 @@ void main() {
       final title = find.text('A very long title ' * 10);
       expect(tester.widget<Text>(title).overflow, TextOverflow.ellipsis);
       expect(tester.getSize(title).height, 30);
-      // The title stops 11.52 before the first round button (at x 266 of the card).
-      expect(tester.getRect(title).right, closeTo(266 - 11.52, 0.01));
+      // The title stops 11.52 before the round button (at x 302 of the card).
+      expect(tester.getRect(title).right, closeTo(302 - 11.52, 0.01));
       expect(tester.getSize(find.byType(EditorHeaderCard)).height, 128);
     });
   });
 
   group('the button Playlist settings (mini phase 5.14)', () {
-    testWidgets(
-      'is drawn by default: the two round buttons are 32 wide, 4 apart',
-      (tester) async {
-        await tester.pumpWidget(_card());
-
-        final share = tester.getRect(iconNamed('share_15.svg'));
-        final settings = tester.getRect(iconNamed('sliders_14.svg'));
-        // The centers of two buttons of 32 with 4 between them are 36 apart.
-        expect(settings.center.dx - share.center.dx, closeTo(36, 0.01));
-      },
-    );
-
     testWidgets('a card made with no options has the gear', (tester) async {
       await tester.pumpWidget(
         cardPage(
@@ -387,32 +366,16 @@ void main() {
       },
     );
 
-    testWidgets(
-      'showSettings off: the gear is not drawn, the share button stays',
-      (tester) async {
-        await tester.pumpWidget(_card(showSettings: false));
+    testWidgets('showSettings off: the gear is not drawn, and the card is 128 '
+        'high', (tester) async {
+      await tester.pumpWidget(_card(showSettings: false));
 
-        expect(iconNamed('sliders_14.svg'), findsNothing);
-        expect(iconNamed('share_15.svg'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'showSettings off: the share button is at the right end, and the card is 128 high',
-      (tester) async {
-        await tester.pumpWidget(_card(showSettings: false));
-
-        // The right part of the card ends 16 before the edge: 350 - 16 = 334.
-        expect(
-          tester.getRect(iconNamed('share_15.svg')).center.dx,
-          closeTo(334 - 16, 0.6),
-        );
-        expect(
-          tester.getRect(find.byType(EditorHeaderCard)),
-          const Rect.fromLTWH(0, 0, 350, 128),
-        );
-      },
-    );
+      expect(iconNamed('sliders_14.svg'), findsNothing);
+      expect(
+        tester.getRect(find.byType(EditorHeaderCard)),
+        const Rect.fromLTWH(0, 0, 350, 128),
+      );
+    });
 
     testWidgets('showSettings off: the title has more room', (tester) async {
       final long = 'Late Night Synthesis for the long long evening';
@@ -421,7 +384,7 @@ void main() {
 
       await tester.pumpWidget(_card(title: long, showSettings: false));
 
-      expect(tester.getRect(find.text(long)).width, withGear + 36);
+      expect(tester.getRect(find.text(long)).width, withGear + 32);
     });
 
     testWidgets(
@@ -938,52 +901,43 @@ void main() {
         final taps = <String>[];
         await tester.pumpWidget(
           _card(
-            onShare: () => taps.add('share'),
             onSettings: () => taps.add('settings'),
             onMembers: () => taps.add('members'),
           ),
         );
 
-        await tester.tap(iconNamed('share_15.svg'));
         await tester.tap(iconNamed('sliders_14.svg'));
         await tester.tap(find.text('5 Members'));
-        expect(taps, ['share', 'settings', 'members']);
+        expect(taps, ['settings', 'members']);
 
         await tester.pumpWidget(_card());
-        await tester.tap(iconNamed('share_15.svg'));
+        await tester.tap(iconNamed('sliders_14.svg'));
         await tester.tap(find.text('5 Members'));
         await tester.pump();
         expect(tester.takeException(), isNull);
       },
     );
 
-    testWidgets(
-      'a screen reader hears three buttons with their names and taps',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _card(onShare: () {}, onSettings: () {}, onMembers: () {}),
-        );
+    testWidgets('a screen reader hears two buttons with their names and taps', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_card(onSettings: () {}, onMembers: () {}));
 
-        for (final label in [
-          'Share playlist',
-          'Playlist settings',
-          '5 Members',
-        ]) {
-          expect(
-            tester.getSemantics(find.bySemanticsLabel(label)),
-            isSemantics(
-              label: label,
-              isButton: true,
-              hasTapAction: true,
-              hasEnabledState: true,
-              isEnabled: true,
-            ),
-            reason: label,
-          );
-        }
-        handle.dispose();
-      },
-    );
+      for (final label in ['Playlist settings', '5 Members']) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(
+            label: label,
+            isButton: true,
+            hasTapAction: true,
+            hasEnabledState: true,
+            isEnabled: true,
+          ),
+          reason: label,
+        );
+      }
+      handle.dispose();
+    });
   });
 }

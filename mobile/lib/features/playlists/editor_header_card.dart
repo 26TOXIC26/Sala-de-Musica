@@ -9,7 +9,7 @@ import '../../app/theme/app_text.dart';
 import '../../shared/widgets/profile_link.dart';
 import '../events/event_cover_placeholder.dart';
 
-/// The card at the top of the playlist editor: the cover, the title with two round buttons,
+/// The card at the top of the playlist editor: the cover, the title with round buttons,
 /// who made it and how long it is, and the faces of the collaborators.
 ///
 /// Figma: *Playlist Header & Meta Card* (`1:5`), 350 x 128. The card color, corners of 12,
@@ -20,7 +20,7 @@ import '../events/event_cover_placeholder.dart';
 /// **Left:** the cover of 96 (corners of 8, a dark fade at the bottom, and a small pill in
 /// the bottom left corner: a dot and *Public* in green, or *Private* in grey). **Right**
 /// (16 after the cover, 96 high, the top and the bottom apart): the title (Plus Jakarta Sans
-/// Semi Bold 22, a line of 30, tracking -0.55) with the round buttons *share* and *settings*
+/// Semi Bold 22, a line of 30, tracking -0.55) with the round buttons *play* and *settings*
 /// (32 each, 4 apart); under it *Curated by **Maya** · 28 tracks · 1 hr 54 min* (Inter 12,
 /// a line of 18, up to 2 lines); and at the bottom the stack of faces and the button
 /// *5 Members*.
@@ -40,7 +40,6 @@ class EditorHeaderCard extends StatelessWidget {
     this.initials = const [],
     this.moreCount = 0,
     required this.membersText,
-    this.onShare,
     this.onSettings,
     this.showSettings = true,
     this.onMembers,
@@ -78,7 +77,6 @@ class EditorHeaderCard extends StatelessWidget {
   final String membersText;
 
   /// What the buttons do. `null` means that it does nothing yet.
-  final VoidCallback? onShare;
   final VoidCallback? onSettings;
 
   /// `false`: the button *Playlist settings* is not drawn (only the owner may change the
@@ -195,7 +193,9 @@ class _Cover extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isPlaying
                                 ? AppColors.actionPrimary
-                                : AppColors.backgroundPage.withValues(alpha: 0.65),
+                                : AppColors.backgroundPage.withValues(
+                                    alpha: 0.65,
+                                  ),
                             shape: BoxShape.circle,
                             boxShadow: AppShadows.floating,
                           ),
@@ -348,52 +348,51 @@ class _Details extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 11.52),
-                        child: Text(
-                          card.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // Plus Jakarta Sans Semi Bold 22, a line of 30, tracking -0.55.
-                          style: AppText.title22.copyWith(
-                            height: 30 / 22,
-                            letterSpacing: -0.55,
+                // The round buttons are 32 high: a title without any button keeps that
+                // height, so the lines under it do not move.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 32),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 11.52),
+                          child: Text(
+                            card.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // Plus Jakarta Sans Semi Bold 22, a line of 30, tracking -0.55.
+                            style: AppText.title22.copyWith(
+                              height: 30 / 22,
+                              letterSpacing: -0.55,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (card.onPlay != null) ...[
-                      _RoundButton(
-                        label: card.isPlaying ? 'Pause playlist' : 'Play playlist',
-                        iconAsset: card.isPlaying
-                            ? 'assets/icons/pause_20.svg'
-                            : 'assets/icons/play_20.svg',
-                        iconSize: const Size(14, 14),
-                        onPressed: card.onPlay,
-                        backgroundColor: AppColors.actionPrimary,
-                        iconColor: AppColors.textOnPrimary,
-                      ),
-                      const SizedBox(width: 4),
+                      if (card.onPlay != null)
+                        _RoundButton(
+                          label: card.isPlaying
+                              ? 'Pause playlist'
+                              : 'Play playlist',
+                          iconAsset: card.isPlaying
+                              ? 'assets/icons/pause_20.svg'
+                              : 'assets/icons/play_20.svg',
+                          iconSize: const Size(14, 14),
+                          onPressed: card.onPlay,
+                          backgroundColor: AppColors.actionPrimary,
+                          iconColor: AppColors.textOnPrimary,
+                        ),
+                      if (card.showSettings) ...[
+                        if (card.onPlay != null) const SizedBox(width: 4),
+                        _RoundButton(
+                          label: 'Playlist settings',
+                          iconAsset: 'assets/icons/sliders_14.svg',
+                          iconSize: const Size(13.5, 13.5),
+                          onPressed: card.onSettings,
+                        ),
+                      ],
                     ],
-                    _RoundButton(
-                      label: 'Share playlist',
-                      iconAsset: 'assets/icons/share_15.svg',
-                      iconSize: const Size(13.5, 15),
-                      onPressed: card.onShare,
-                    ),
-                    if (card.showSettings) ...[
-                      const SizedBox(width: 4),
-                      _RoundButton(
-                        label: 'Playlist settings',
-                        iconAsset: 'assets/icons/sliders_14.svg',
-                        iconSize: const Size(13.5, 13.5),
-                        onPressed: card.onSettings,
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 2),
                 _curatedBy(soft, length),

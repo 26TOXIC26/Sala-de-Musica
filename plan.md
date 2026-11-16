@@ -390,7 +390,7 @@ Flow of data: **widget → provider → repository → API client**. The subject
 | Platform, device, version for the logs | `device_info_plus`, `package_info_plus` |
 | Google login | `google_sign_in` (no Facebook package: decision D2) |
 | Images and SVG icons | `cached_network_image`, `flutter_svg` |
-| Share text | `share_plus` (13.3.1, added in 3.6; the tests also use the dev package `share_plus_platform_interface`) |
+| Share text | *Removed on 2026-11-16* (`share_plus` was added in 3.6; the app has no share button any more, see the end of Phase 9) |
 | Dates | `intl` |
 | JSON models | `json_annotation`, `json_serializable`, `build_runner` |
 | Tests | `flutter_test`, `mocktail`, `integration_test` |
@@ -1478,7 +1478,7 @@ I ran Phase 5 again, for real: **two real Chrome windows** (Bob, the owner, and 
 
 - **G25:** `POST playlists/{id}/members/` adds any user by id, a friend or not (the app offers only friends; a fix is one check of the friendship; the same rule could protect `POST events/{id}/invite/`).
 - **The socket carries the songs only:** a new title, a change of the rules, a new person or a changed role show on another phone at its next load, not at once; the friend who is invited sees the playlist in the Library at the next load.
-- **The button *Share playlist* in the header of the editor does nothing** (it has no plan row), and there is no screen yet to delete a playlist or to leave one; the backend can do both (and since 5.17 only the creator can change or delete).
+- **The button *Share playlist* in the header of the editor does nothing** (it has no plan row; **removed on 2026-11-16**), and there is no screen yet to delete a playlist or to leave one; the backend can do both (and since 5.17 only the creator can change or delete).
 - **G22** (`limit` of the search) is still open; **D4** (`http` in the release app) and the 1 pixel offset of the titles are still open decisions of the earlier steps; `EventButton` (4.5) has no tap action for a screen reader.
 - The old scripts of 5.4, 5.5, 5.6 and 5.8 cannot run again (see above): a later phase that wants a Chrome check of the look of those screens should write a new one for the live data.
 
@@ -1628,6 +1628,8 @@ You asked for **one bonus of the subject: *Multi-platform support* (VI.1)**. The
 ---
 
 ---
+
+**Share buttons removed (2026-11-16, your request).** The app has no *share* button any more, on any platform. Gone: *Share Session* on Now Playing (it opened the share sheet of the system with a line about the song) and the round *Share playlist* button of the editor header (it was never connected and did nothing). With them went the package `share_plus` (and the dev package `share_plus_platform_interface`, and the `url_launcher_*` packages that only it needed), `lib/core/share/share_text.dart`, the two icons `share_12.svg` and `share_15.svg` and their tests. The settings button of the editor stays where it was (the right end of the title row), and the title row keeps its height of 32. The older entries of this plan (3.6 and 5.x, and the Figma tables) still describe the buttons: they are history.
 
 ## 9. Subject checklist
 
