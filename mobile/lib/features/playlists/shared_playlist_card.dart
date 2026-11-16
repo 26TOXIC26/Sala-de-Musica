@@ -31,6 +31,7 @@ class SharedPlaylistCard extends StatelessWidget {
     this.everyoneCanEdit = false,
     required this.metricsText,
     this.thumbnail,
+    this.topAligned = false,
     this.onTap,
     this.onMenu,
   });
@@ -55,6 +56,11 @@ class SharedPlaylistCard extends StatelessWidget {
 
   /// The small picture. `null` shows the music note.
   final ImageProvider? thumbnail;
+
+  /// `true`: the picture and the title start at the top edge of the card. `false`: the
+  /// shorter of the two is in the middle of the other (Figma). Cards side by side in a grid
+  /// use `true`, so that their titles line up whether they have the green pill or not.
+  final bool topAligned;
 
   /// What a tap on the card and on the three dots do. `null` means that it does nothing
   /// yet.
@@ -101,9 +107,15 @@ class SharedPlaylistCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        // A card made higher than its content (in a row of cards of the same height, on a
+        // wide page) keeps the numbers at its foot.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: topAligned
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               _Thumbnail(thumbnail),
               const SizedBox(width: 16),

@@ -24,6 +24,9 @@ import 'playlist_collage.dart';
 /// the faces of the people who are in the playlist now with *+2 tuning* (the bar of Figma
 /// has them on the left). The words *Synced 2m ago* of Figma say *Edited 2m ago* here:
 /// that is what the backend knows (`updated_at`).
+///
+/// A wide page gives a bigger [collageSize]: the card is wider there, and the card that
+/// stands beside it is a little higher than 228.
 class RecentlyEditedCard extends StatelessWidget {
   const RecentlyEditedCard({
     super.key,
@@ -36,10 +39,17 @@ class RecentlyEditedCard extends StatelessWidget {
     this.editedText,
     this.onEdit,
     this.onPlay,
+    this.collageSize = phoneCollageSize,
   });
 
   /// The covers of the first songs (see [PlaylistCollage]).
   final List<ImageProvider?> covers;
+
+  /// The width and the height of the collage on a phone (Figma).
+  static const double phoneCollageSize = 80;
+
+  /// The width and the height of the collage.
+  final double collageSize;
 
   final String title;
 
@@ -79,7 +89,7 @@ class RecentlyEditedCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PlaylistCollage(covers: covers),
+                PlaylistCollage(covers: covers, size: collageSize),
                 const SizedBox(width: 16),
                 Expanded(child: _Metadata(card: this)),
               ],

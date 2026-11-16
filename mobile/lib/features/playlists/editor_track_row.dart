@@ -123,97 +123,106 @@ class EditorTrackRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onTap,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            // Inter Semi Bold 14, a line of 20, tracking 0.14.
-                            style: AppText.body14SemiBold.copyWith(
-                              color: isCurrent
-                                  ? AppColors.accentCyan
-                                  : AppColors.textPrimary,
-                              height: 20 / 14,
-                              letterSpacing: 0.14,
-                            ),
-                          ),
-                        ),
-                        if (length != null) ...[
-                          const SizedBox(width: 4),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.backgroundPage,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              child: Text(length, maxLines: 1, style: soft),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    Text(
-                      artist,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: soft,
-                    ),
-                    if (line != null)
-                      Padding(
-                        padding: EdgeInsets.only(top: isRecent ? 2 : 0),
-                        child: Row(
-                          children: [
-                            if (isRecent) ...[
-                              const SizedBox(
-                                width: 6,
-                                height: 6,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.statusSuccess,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
+              // A tap on the words plays the song too: the mouse shows a hand there. (The
+              // keyboard plays it with the button on the cover.)
+              child: MouseRegion(
+                cursor: onTap == null
+                    ? MouseCursor.defer
+                    : SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTap,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              // Inter Semi Bold 14, a line of 20, tracking 0.14.
+                              style: AppText.body14SemiBold.copyWith(
+                                color: isCurrent
+                                    ? AppColors.accentCyan
+                                    : AppColors.textPrimary,
+                                height: 20 / 14,
+                                letterSpacing: 0.14,
                               ),
-                              const SizedBox(width: 4),
-                            ],
-                            Flexible(
-                              child: addedName != null
-                                  ? NameLine(
-                                      before: 'Added by ',
-                                      name: addedName!,
-                                      after: addedAfter,
-                                      userId: addedById,
-                                      style: isRecent
-                                          ? soft.copyWith(
-                                              color: AppColors.statusSuccess,
-                                            )
-                                          : soft,
-                                    )
-                                  : Text(
-                                      line,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: isRecent
-                                          ? soft.copyWith(
-                                              color: AppColors.statusSuccess,
-                                            )
-                                          : soft,
-                                    ),
+                            ),
+                          ),
+                          if (length != null) ...[
+                            const SizedBox(width: 4),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppColors.backgroundPage,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Text(length, maxLines: 1, style: soft),
+                              ),
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                  ],
+                      Text(
+                        artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: soft,
+                      ),
+                      if (line != null)
+                        Padding(
+                          padding: EdgeInsets.only(top: isRecent ? 2 : 0),
+                          child: Row(
+                            children: [
+                              if (isRecent) ...[
+                                const SizedBox(
+                                  width: 6,
+                                  height: 6,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.statusSuccess,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Flexible(
+                                child: addedName != null
+                                    ? NameLine(
+                                        before: 'Added by ',
+                                        name: addedName!,
+                                        after: addedAfter,
+                                        userId: addedById,
+                                        style: isRecent
+                                            ? soft.copyWith(
+                                                color: AppColors.statusSuccess,
+                                              )
+                                            : soft,
+                                      )
+                                    : Text(
+                                        line,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: isRecent
+                                            ? soft.copyWith(
+                                                color: AppColors.statusSuccess,
+                                              )
+                                            : soft,
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -320,8 +329,12 @@ class _Cover extends StatelessWidget {
                               color: isPlaying
                                   ? AppColors.actionPrimary
                                   : (isCurrent
-                                      ? AppColors.actionPrimary.withValues(alpha: 0.85)
-                                      : AppColors.backgroundPage.withValues(alpha: 0.65)),
+                                        ? AppColors.actionPrimary.withValues(
+                                            alpha: 0.85,
+                                          )
+                                        : AppColors.backgroundPage.withValues(
+                                            alpha: 0.65,
+                                          )),
                               shape: BoxShape.circle,
                             ),
                             child: SizedBox(

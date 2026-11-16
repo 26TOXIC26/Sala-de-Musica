@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
@@ -15,6 +16,7 @@ import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../events/event_cover_placeholder.dart';
 import 'member_row.dart';
@@ -45,6 +47,9 @@ import 'playlist_text.dart';
 /// - A problem (a refusal, no network) shows in a red banner under the button *Invite a
 ///   friend*, with *Dismiss*; the people stay as they were. A new action takes the green line
 ///   and the red banner away.
+///
+/// **A wider window** (bonus VI.1, see [_MembersLayout]) keeps the column in the middle; a
+/// big window puts the playlist on the left and the people on the right.
 class PlaylistMembersPage extends ConsumerStatefulWidget {
   const PlaylistMembersPage({super.key, required this.playlistId});
 
@@ -121,97 +126,149 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(playlistDetailProvider(widget.playlistId));
+    // The user, for *(You)*. It is watched here: `ref.watch` belongs to `build`, not to the
+    // builder of the layout below.
+    final myId = ref.watch(myProfileProvider).value?.id;
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            AppTopBar(
-              title: 'Collaborators',
-              onBack: _back,
-              trailing: TopBarProfileButton(
-                onPressed: () => context.go(AppRoutes.profile),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                // Figma: 20 above and at the sides, 32 under.
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                child: detail.when(
-                  data: _content,
-                  loading: () => const Padding(
-                    padding: EdgeInsets.only(top: 56),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.accentCyan,
-                        semanticsLabel: 'Loading the people',
+        // The width of the window chooses the layout (this page is outside of the tabs).
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final layout = _MembersLayout.of(constraints.maxWidth);
+            return Column(
+              children: [
+                AppTopBar(
+                  title: 'Collaborators',
+                  onBack: _back,
+                  trailing: TopBarProfileButton(
+                    onPressed: () => context.go(AppRoutes.profile),
+                  ),
+                  contentMaxWidth: layout.maxWidth,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    // Figma: 20 above and at the sides, 32 under.
+                    padding: EdgeInsets.fromLTRB(
+                      layout.side,
+                      20,
+                      layout.side,
+                      32,
+                    ),
+                    child: detail.when(
+                      data: (data) => _content(data, layout, myId),
+                      loading: () => const Padding(
+                        padding: EdgeInsets.only(top: 56),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.accentCyan,
+                            semanticsLabel: 'Loading the people',
+                          ),
+                        ),
+                      ),
+                      error: (error, stackTrace) => _narrow(
+                        layout,
+                        AppBanner(
+                          kind: AppBannerKind.error,
+                          message: ApiException.from(error).message,
+                          linkLabel: 'Try again',
+                          onLinkPressed: _controller.reload,
+                        ),
                       ),
                     ),
                   ),
-                  error: (error, stackTrace) => AppBanner(
-                    kind: AppBannerKind.error,
-                    message: ApiException.from(error).message,
-                    linkLabel: 'Try again',
-                    onLinkPressed: _controller.reload,
-                  ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _content(PlaylistDetail data) {
+  /// [child] as wide as the one column of a tablet, in the middle: a banner alone does not
+  /// stretch over the two columns of a big window. On a phone it is only [child].
+  Widget _narrow(_MembersLayout layout, Widget child) {
+    if (!layout.twoColumns) return child;
+    return ContentWidth(maxWidth: _MembersLayout.columnMaxWidth, child: child);
+  }
+
+  /// The page of the playlist [data], for the user [myId].
+  Widget _content(PlaylistDetail data, _MembersLayout layout, String? myId) {
     final playlist = data.playlist;
     final members = data.members;
-    final myId = ref.watch(myProfileProvider).value?.id;
     final iAmOwner = playlist.isMine;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SummaryCard(playlist: playlist),
-        // Only the owner may invite: the backend refuses the others.
-        if (iAmOwner) ...[
-          const SizedBox(height: 24),
-          PrimaryButton(
-            label: 'Invite a friend',
-            iconAsset: 'assets/icons/user_round_plus.svg',
-            onPressed: _invite,
-          ),
-        ],
-        if (_notice != null) ...[
-          const SizedBox(height: 24),
-          AppBanner(
-            kind: AppBannerKind.success,
-            message: _notice!,
-            linkLabel: 'Dismiss',
-            onLinkPressed: () => setState(() => _notice = null),
-          ),
-        ],
-        if (_problem != null) ...[
-          const SizedBox(height: 24),
-          AppBanner(
-            kind: AppBannerKind.error,
-            message: _problem!,
-            linkLabel: 'Dismiss',
-            onLinkPressed: () => setState(() => _problem = null),
-          ),
-        ],
+    // The playlist and what the owner does with it.
+    final about = [
+      _SummaryCard(playlist: playlist),
+      // Only the owner may invite: the backend refuses the others.
+      if (iAmOwner) ...[
         const SizedBox(height: 24),
-        Text(
-          members.length == 1 ? '1 MEMBER' : '${members.length} MEMBERS',
-          style: AppText.body12Medium.copyWith(
-            color: AppColors.accentCyan,
-            height: 18 / 12,
-            letterSpacing: 0.8,
+        PrimaryButton(
+          label: 'Invite a friend',
+          iconAsset: 'assets/icons/user_round_plus.svg',
+          onPressed: _invite,
+        ),
+      ],
+      if (_notice != null) ...[
+        const SizedBox(height: 24),
+        AppBanner(
+          kind: AppBannerKind.success,
+          message: _notice!,
+          linkLabel: 'Dismiss',
+          onLinkPressed: () => setState(() => _notice = null),
+        ),
+      ],
+      if (_problem != null) ...[
+        const SizedBox(height: 24),
+        AppBanner(
+          kind: AppBannerKind.error,
+          message: _problem!,
+          linkLabel: 'Dismiss',
+          onLinkPressed: () => setState(() => _problem = null),
+        ),
+      ],
+    ];
+    // The people.
+    final people = [
+      Text(
+        members.length == 1 ? '1 MEMBER' : '${members.length} MEMBERS',
+        style: AppText.body12Medium.copyWith(
+          color: AppColors.accentCyan,
+          height: 18 / 12,
+          letterSpacing: 0.8,
+        ),
+      ),
+      const SizedBox(height: 24),
+      for (var i = 0; i < members.length; i++) ...[
+        if (i > 0) const SizedBox(height: 12),
+        _row(members[i], myId: myId, iAmOwner: iAmOwner),
+      ],
+    ];
+    if (!layout.twoColumns) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [...about, const SizedBox(height: 24), ...people],
+      );
+    }
+    // A big window: the playlist on the left, the people on the right, both from the top.
+    // (Not a grid of people: the menu of a person opens under the row and makes it higher.)
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: _MembersLayout.aboutWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: about,
           ),
         ),
-        const SizedBox(height: 24),
-        for (var i = 0; i < members.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          _row(members[i], myId: myId, iAmOwner: iAmOwner),
-        ],
+        const SizedBox(width: AppLayout.columnGap),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: people,
+          ),
+        ),
       ],
     );
   }
@@ -248,6 +305,60 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
           _run(member, () => _controller.removeMember(member.userId)),
     );
   }
+}
+
+/// How the Members page uses the width of the window (bonus VI.1).
+///
+/// - **A phone** (under 600): the Figma frame, as it was: 20 at the sides.
+/// - **A tablet** (600 to 839): the same column in the middle, at most [columnMaxWidth]
+///   wide.
+/// - **A big window** (840 and more): two columns in the middle, at most [twoColumnsMaxWidth]
+///   wide together: the playlist and the button *Invite a friend* on the left
+///   ([aboutWidth]), the people on the right. They scroll together, also on a low window.
+class _MembersLayout {
+  const _MembersLayout._({
+    required this.side,
+    this.maxWidth,
+    this.twoColumns = false,
+  });
+
+  /// The layout of a window [width] pixels wide.
+  factory _MembersLayout.of(double width) {
+    final size = WindowSize.forWidth(width);
+    if (size.isCompact) {
+      // The 20 of Figma.
+      return _MembersLayout._(side: AppLayout.pagePadding(size));
+    }
+    if (!size.atLeast(WindowSize.expanded)) {
+      return _MembersLayout._(
+        side: AppLayout.sideInset(width, maxWidth: columnMaxWidth),
+        maxWidth: columnMaxWidth,
+      );
+    }
+    return _MembersLayout._(
+      side: AppLayout.sideInset(width, maxWidth: twoColumnsMaxWidth),
+      maxWidth: twoColumnsMaxWidth,
+      twoColumns: true,
+    );
+  }
+
+  /// The widest that the one column gets (a row of a person keeps its name near its role).
+  static const double columnMaxWidth = 600;
+
+  /// The widest that the two columns get together.
+  static const double twoColumnsMaxWidth = 1040;
+
+  /// The width of the left column of two.
+  static const double aboutWidth = 360;
+
+  /// The space at the sides of the content.
+  final double side;
+
+  /// The width of the content for the top bar, or `null` (a phone: the 20 of Figma).
+  final double? maxWidth;
+
+  /// `true`: the playlist on the left, the people on the right.
+  final bool twoColumns;
 }
 
 /// The cover when the playlist has no picture: the music note on the dark square.

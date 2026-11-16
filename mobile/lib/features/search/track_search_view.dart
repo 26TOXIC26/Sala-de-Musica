@@ -5,6 +5,7 @@ import '../../app/theme/app_text.dart';
 import '../../data/player_controller.dart';
 import '../../data/track.dart';
 import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/status_pill.dart';
@@ -273,18 +274,14 @@ class _RecentChip extends StatelessWidget {
       label: text,
       excludeSemantics: true,
       onTap: onTap == null ? null : () => onTap!(text),
-      child: MouseRegion(
-        cursor: onTap == null
-            ? SystemMouseCursors.basic
-            : SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap == null ? null : () => onTap!(text),
-          child: StatusPill(
-            text: text,
-            background: AppColors.surfaceChip,
-            color: AppColors.textSoft,
-          ),
+      // The mouse shows a hand over the chip, and Tab and Enter reach it.
+      child: AppTappable(
+        onTap: onTap == null ? null : () => onTap!(text),
+        borderRadius: BorderRadius.circular(999),
+        child: StatusPill(
+          text: text,
+          background: AppColors.surfaceChip,
+          color: AppColors.textSoft,
         ),
       ),
     );

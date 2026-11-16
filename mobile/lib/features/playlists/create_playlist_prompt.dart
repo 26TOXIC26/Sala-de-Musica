@@ -19,6 +19,9 @@ import 'library_cyan_button.dart';
 ///
 /// Figma also draws a light shadow *inside* the disc; the app does not (like the photos of
 /// the Events cards).
+///
+/// On a wide page the card can be much wider than 350: give [buttonMaxWidth] there, so the
+/// button stays a button in the middle of the card instead of a long bar.
 class CreatePlaylistPrompt extends StatelessWidget {
   const CreatePlaylistPrompt({
     super.key,
@@ -27,6 +30,7 @@ class CreatePlaylistPrompt extends StatelessWidget {
         'Invite friends to co-curate in real time, cast live voting rights, '
         'and sync across nearby speakers.',
     this.onCreate,
+    this.buttonMaxWidth,
   });
 
   final String title;
@@ -35,8 +39,21 @@ class CreatePlaylistPrompt extends StatelessWidget {
   /// What the button does. `null` means that it does nothing yet (5.7 opens the sheet).
   final VoidCallback? onCreate;
 
+  /// The widest that the button gets, in the middle of the card. `null`: as wide as the
+  /// card inside (Figma).
+  final double? buttonMaxWidth;
+
   @override
   Widget build(BuildContext context) {
+    final button = LibraryCyanButton(
+      label: 'Create Playlist',
+      iconAsset: 'assets/icons/user_plus_18.svg',
+      iconSize: const Size(18, 12),
+      horizontalPadding: 24,
+      expanded: true,
+      onPressed: onCreate,
+    );
+    final maxWidth = buttonMaxWidth;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceTextField,
@@ -80,14 +97,15 @@ class CreatePlaylistPrompt extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            LibraryCyanButton(
-              label: 'Create Playlist',
-              iconAsset: 'assets/icons/user_plus_18.svg',
-              iconSize: const Size(18, 12),
-              horizontalPadding: 24,
-              expanded: true,
-              onPressed: onCreate,
-            ),
+            if (maxWidth == null)
+              button
+            else
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  child: button,
+                ),
+              ),
           ],
         ),
       ),

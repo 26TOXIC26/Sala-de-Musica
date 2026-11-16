@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 
 /// The cyan link at the right of a section heading, with a small arrow: *View all (10)*.
 ///
@@ -24,9 +25,10 @@ class LibraryViewAll extends StatelessWidget {
       label: text,
       onTap: onTap,
       child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        // The mouse shows a hand over the link, and the Tab key of a computer reaches it.
+        child: AppTappable(
           onTap: onTap,
+          borderRadius: BorderRadius.circular(4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
