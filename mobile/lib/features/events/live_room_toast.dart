@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 
 /// The small message that comes under the top bar of the live room, for a moment: a
 /// pill with a dot and a sentence, for example *You are outside the event perimeter
@@ -37,9 +38,11 @@ class LiveRoomToast extends StatelessWidget {
       liveRegion: true,
       label: message,
       child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        // The whole pill is the button (on a computer: the hand of the mouse, and
+        // Enter or Space close it too).
+        child: AppTappable(
           onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.surfaceCard,

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/name_line.dart';
 import '../../shared/widgets/person_avatar.dart';
 import 'event_button.dart';
@@ -221,16 +222,16 @@ class _Texts extends StatelessWidget {
             letterSpacing: 0.14,
           ),
         ),
-        MouseRegion(
-          cursor: onTapRoom != null ? SystemMouseCursors.click : MouseCursor.defer,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTapRoom,
-            child: Text(
-              '“$eventTitle”',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.body14Medium.copyWith(color: AppColors.actionPrimary),
+        // A link to the room: the hand of the mouse, the Tab key and Enter work too.
+        AppTappable(
+          onTap: onTapRoom,
+          borderRadius: BorderRadius.circular(4),
+          child: Text(
+            '“$eventTitle”',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.body14Medium.copyWith(
+              color: AppColors.actionPrimary,
             ),
           ),
         ),

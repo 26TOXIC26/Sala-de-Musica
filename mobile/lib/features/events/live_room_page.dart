@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/duration_text.dart';
@@ -20,6 +22,7 @@ import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/back_top_bar.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../player/mini_player_bar.dart';
+import '../player/mini_player_dock.dart';
 import '../profile/my_avatar.dart';
 import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
@@ -79,6 +82,10 @@ import 'live_room_toast.dart';
 /// faces, the second host, the badge *ON AIR*, the button *Suggest Skip 2/5*, *LIVE
 /// SYNC*, the lines *+3 votes in last 2m* and *Queued by*, and the note *Dynamic Rooftop
 /// Crossfade*.
+///
+/// **It follows the size of the window** (bonus VI.1, see [_RoomLayout]): the Figma
+/// column on a phone, the same column in the middle of a tablet, and on a computer the
+/// room and the queue side by side, each pane scrolling by itself.
 class LiveRoomPage extends ConsumerStatefulWidget {
   const LiveRoomPage({super.key, required this.eventId});
 
@@ -220,139 +227,369 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     );
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: room.when(
-              data: (state) {
-                final topTrack =
-                    state.queue.isEmpty ? null : state.queue.first;
-                final topTrackId = topTrack?.trackId ?? topTrack?.id;
-                final currentPlayingId = player.track?.id;
-                final isPlayingOrLoading = player.status == PlayStatus.playing ||
-                    player.status == PlayStatus.loading;
-                final isTrackInQueue = currentPlayingId != null &&
-                    state.queue.any((q) =>
-                        q.trackId == currentPlayingId ||
-                        q.id == currentPlayingId);
-
-                if (topTrackId != _lastTopTrackId) {
-                  _lastTopTrackId = topTrackId;
-                  if (player.status == PlayStatus.paused || !isTrackInQueue) {
-                    _activeTrackId = topTrackId;
-                  }
-                }
-
-                if (isTrackInQueue &&
-                    (isPlayingOrLoading || _activeTrackId == null)) {
-                  _activeTrackId = currentPlayingId;
-                }
-
-                final queueTrackToPlay = state.queue
-                    .where((q) =>
-                        q.trackId == _activeTrackId || q.id == _activeTrackId)
-                    .firstOrNull;
-                final activeSong = queueTrackToPlay?.toTrack() ??
-                    (state.queue.isEmpty ? null : state.queue.first.toTrack());
-
-                return _Room(
-                  data: LiveRoomData.fromRoom(
-                    state.event,
-                    state.queue,
-                    now: now,
-                    myUserId: myId,
-                    isAcceptedOverride: isAccepted,
-                  ),
-                  onVote: _vote,
-                  onSuggest: _suggest,
-                  player: player,
-                  activeSong: activeSong,
-                  activeTrackId: _activeTrackId,
-                  onPlay: _play,
-                  onInvite: myId != null &&
-                          state.event.creatorId == myId &&
-                          (!state.event.isPublic ||
-                              state.event.requiresInviteLicense)
-                      ? _invite
-                      : null,
+      // The room is not a tab: its space is the whole window. Its layout follows that
+      // space (bonus VI.1, see [_RoomLayout]).
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final frame = _RoomFrame(constraints.biggest, inset);
+          final phone = frame.layout == _RoomLayout.phone;
+          final showsRoom = room.maybeWhen(
+            data: (_) => true,
+            orElse: () => false,
+          );
+          final toast = _toast == null
+              ? null
+              : LiveRoomToast(
+                  message: _toast!,
+                  isError: _toastIsError,
+                  onTap: _hideToast,
                 );
-              },
-              loading: () => Padding(
-                padding: EdgeInsets.only(top: 64 + inset.top),
-                child: const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.accentCyan,
-                    semanticsLabel: 'Loading room',
-                  ),
-                ),
-              ),
-              error: (error, stackTrace) => Padding(
-                padding: EdgeInsets.fromLTRB(20, 64 + inset.top + 16, 20, 0),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: AppBanner(
-                    kind: AppBannerKind.error,
-                    message: LiveRoomPage.problemText(error),
-                    linkLabel: 'Try again',
-                    onLinkPressed: () =>
-                        ref.read(liveRoomProvider(eventId).notifier).reload(),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // The mini player: the same one as in the tabs, so the preview that plays can be
-          // paused or opened (Now Playing) from the room too. It is there only while a song
-          // is loaded.
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: inset.bottom + 4,
-            child: const MiniPlayerBar(),
-          ),
-          if (_toast != null || link == RoomLinkStatus.reconnecting)
-            Positioned(
-              top: 64 + inset.top + 8,
-              left: 20,
-              right: 20,
-              // The pill is above the message, 8 apart.
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // The place of the pill of the app (`ReconnectingLayer`), which shows
-                  // while the link is lost: the message goes under it.
-                  if (link == RoomLinkStatus.reconnecting)
-                    const SizedBox(height: 36),
-                  if (link == RoomLinkStatus.reconnecting && _toast != null)
-                    const SizedBox(height: 8),
-                  if (_toast != null)
-                    LiveRoomToast(
-                      message: _toast!,
-                      isError: _toastIsError,
-                      onTap: _hideToast,
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: room.when(
+                  data: (state) {
+                    final topTrack = state.queue.isEmpty
+                        ? null
+                        : state.queue.first;
+                    final topTrackId = topTrack?.trackId ?? topTrack?.id;
+                    final currentPlayingId = player.track?.id;
+                    final isPlayingOrLoading =
+                        player.status == PlayStatus.playing ||
+                        player.status == PlayStatus.loading;
+                    final isTrackInQueue =
+                        currentPlayingId != null &&
+                        state.queue.any(
+                          (q) =>
+                              q.trackId == currentPlayingId ||
+                              q.id == currentPlayingId,
+                        );
+
+                    if (topTrackId != _lastTopTrackId) {
+                      _lastTopTrackId = topTrackId;
+                      if (player.status == PlayStatus.paused ||
+                          !isTrackInQueue) {
+                        _activeTrackId = topTrackId;
+                      }
+                    }
+
+                    if (isTrackInQueue &&
+                        (isPlayingOrLoading || _activeTrackId == null)) {
+                      _activeTrackId = currentPlayingId;
+                    }
+
+                    final queueTrackToPlay = state.queue
+                        .where(
+                          (q) =>
+                              q.trackId == _activeTrackId ||
+                              q.id == _activeTrackId,
+                        )
+                        .firstOrNull;
+                    final activeSong =
+                        queueTrackToPlay?.toTrack() ??
+                        (state.queue.isEmpty
+                            ? null
+                            : state.queue.first.toTrack());
+
+                    return _Room(
+                      frame: frame,
+                      data: LiveRoomData.fromRoom(
+                        state.event,
+                        state.queue,
+                        now: now,
+                        myUserId: myId,
+                        isAcceptedOverride: isAccepted,
+                      ),
+                      onVote: _vote,
+                      onSuggest: _suggest,
+                      player: player,
+                      activeSong: activeSong,
+                      activeTrackId: _activeTrackId,
+                      onPlay: _play,
+                      onInvite:
+                          myId != null &&
+                              state.event.creatorId == myId &&
+                              (!state.event.isPublic ||
+                                  state.event.requiresInviteLicense)
+                          ? _invite
+                          : null,
+                    );
+                  },
+                  loading: () => Padding(
+                    padding: EdgeInsets.only(top: _barHeight + inset.top),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.accentCyan,
+                        semanticsLabel: 'Loading room',
+                      ),
                     ),
-                ],
+                  ),
+                  error: (error, stackTrace) {
+                    final banner = AppBanner(
+                      kind: AppBannerKind.error,
+                      message: LiveRoomPage.problemText(error),
+                      linkLabel: 'Try again',
+                      onLinkPressed: () =>
+                          ref.read(liveRoomProvider(eventId).notifier).reload(),
+                    );
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        frame.messageSide,
+                        _barHeight + inset.top + 16,
+                        frame.messageSide,
+                        0,
+                      ),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        // A wide window keeps the sentence short enough to read.
+                        child: phone
+                            ? banner
+                            : ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: AppLayout.formMaxWidth,
+                                ),
+                                child: banner,
+                              ),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: BackTopBar(
-              title: 'Live Room Session',
-              onBack: () => _back(context),
-              trailing: const MyAvatar(),
-            ),
-          ),
-        ],
+              // The mini player: the same one as in the tabs, so the preview that plays
+              // can be paused or opened (Now Playing) from the room too. It is there only
+              // while a song is loaded.
+              if (phone)
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: inset.bottom + 4,
+                  child: const MiniPlayerBar(),
+                )
+              else
+                // A wide window floats the card of the tabs ([MiniPlayerDock]): in the
+                // middle of the column, or under the queue when the room has two panes.
+                Positioned(
+                  left: frame.dockLeft,
+                  right: frame.dockRight,
+                  bottom: 0,
+                  child: frame.layout == _RoomLayout.panes
+                      // The place of the queue already keeps the room of a notch.
+                      ? MediaQuery.removePadding(
+                          context: context,
+                          removeLeft: true,
+                          removeRight: true,
+                          child: const MiniPlayerDock(),
+                        )
+                      : const MiniPlayerDock(),
+                ),
+              if (toast != null || link == RoomLinkStatus.reconnecting)
+                Positioned(
+                  top: _barHeight + inset.top + 8,
+                  left: frame.messageSide,
+                  right: frame.messageSide,
+                  // The pill is above the message, 8 apart.
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // The place of the pill of the app (`ReconnectingLayer`), which
+                      // shows while the link is lost: the message goes under it.
+                      if (link == RoomLinkStatus.reconnecting)
+                        const SizedBox(height: 36),
+                      if (link == RoomLinkStatus.reconnecting && toast != null)
+                        const SizedBox(height: 8),
+                      if (toast != null)
+                        // On a wide window a long message takes a few lines in the
+                        // middle (under the pill) instead of one line across it.
+                        phone
+                            ? toast
+                            : ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: AppLayout.formMaxWidth,
+                                ),
+                                child: toast,
+                              ),
+                    ],
+                  ),
+                ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: BackTopBar(
+                  title: 'Live Room Session',
+                  onBack: () => _back(context),
+                  trailing: const MyAvatar(),
+                  // The arrow and the picture stand at the edges of the content (of
+                  // the sentence, while the room is not there).
+                  contentMaxWidth: showsRoom
+                      ? frame.contentMaxWidth
+                      : frame.messageMaxWidth,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// The room, when it is loaded.
+/// The height of the frosted bar at the top of the room ([BackTopBar]), under the
+/// notch.
+const double _barHeight = 64;
+
+/// How the room is laid out, from the size of its space (bonus VI.1).
+enum _RoomLayout {
+  /// A phone (under 600 wide): the page of Figma, one column with 20 on the sides.
+  phone,
+
+  /// A tablet held upright, a narrow window, or a small phone held sideways: the
+  /// same column, in the middle, at most [AppLayout.readingMaxWidth] wide.
+  column,
+
+  /// A big tablet or a computer (or a phone held sideways that is wide enough):
+  /// the room on the left (the header, the big card and the buttons) and the queue
+  /// on the right. Each pane scrolls by itself, so the song that plays stays in
+  /// sight beside a long queue.
+  panes,
+}
+
+/// Where the parts of the room go in a space of [size] (the window, under a notch
+/// of [inset]): the layout, the side room of the content, and the places of the
+/// overlays (the mini player, the messages).
+class _RoomFrame {
+  factory _RoomFrame(Size size, EdgeInsets inset) {
+    final width = size.width;
+    if (WindowSize.forWidth(width).isCompact) {
+      return _RoomFrame._(
+        layout: _RoomLayout.phone,
+        short: false,
+        lowCard: false,
+        inset: inset,
+        side: 20,
+        startWidth: 0,
+        messageSide: 20,
+        contentMaxWidth: null,
+      );
+    }
+    final short = AppLayout.isShort(size.height);
+    final panes = width >= (short ? shortPanesWidth : AppLayout.expandedWidth);
+    // The space between the notches; the content is in its middle.
+    final usable = width - inset.left - inset.right;
+    final contentSize = WindowSize.forWidth(usable);
+    final startWidth = short
+        ? shortStartWidth
+        : (contentSize == WindowSize.large ? largeStartWidth : startPaneWidth);
+    // The two panes are as wide as the room pane, the space between them and the
+    // queue at its widest.
+    final maxWidth = panes
+        ? startWidth + AppLayout.columnGap + queueMaxWidth
+        : AppLayout.readingMaxWidth;
+    return _RoomFrame._(
+      layout: panes ? _RoomLayout.panes : _RoomLayout.column,
+      short: short,
+      // A room pane that is too low for the Figma card (a laptop, with the bars
+      // of the browser) gets the low card too, so *Suggest a track* stays in sight.
+      lowCard: short || (panes && size.height < roomyHeight),
+      inset: inset,
+      side: AppLayout.sideInset(usable, maxWidth: maxWidth),
+      startWidth: startWidth,
+      // The messages stay in the middle of the window, under the pill of the
+      // app (which does not know the notches).
+      messageSide:
+          AppLayout.pagePadding(WindowSize.forWidth(width)) +
+          math.max(inset.left, inset.right),
+      contentMaxWidth: maxWidth,
+    );
+  }
+
+  const _RoomFrame._({
+    required this.layout,
+    required this.short,
+    required this.lowCard,
+    required this.inset,
+    required this.side,
+    required this.startWidth,
+    required this.messageSide,
+    required this.contentMaxWidth,
+  });
+
+  final _RoomLayout layout;
+
+  /// `true`: a low window (a phone held sideways). The buttons come before the big
+  /// card, so *Suggest a track* is in sight without a scroll.
+  final bool short;
+
+  /// `true`: the big card is the low one ([LiveRoomNowCard.short]): on a low
+  /// window (a phone held sideways), and in a room pane lower than [roomyHeight].
+  final bool lowCard;
+
+  /// The notches and the bars of the system.
+  final EdgeInsets inset;
+
+  /// The room on each side of the content, inside the notches.
+  final double side;
+
+  /// The width of the room pane on the left ([_RoomLayout.panes] only).
+  final double startWidth;
+
+  /// The room on each side of the messages under the bar.
+  final double messageSide;
+
+  /// The widest that the content gets: the arrow and the picture of the bar stand
+  /// at its edges. `null` on a phone (the bar of Figma).
+  final double? contentMaxWidth;
+
+  /// From this width a low window (a phone held sideways) shows the two panes; a
+  /// narrower one keeps one column.
+  static const double shortPanesWidth = 720;
+
+  /// The width of the room pane: on a big tablet or a small window of a computer,
+  /// on a big window of a computer ([WindowSize.large]), and on a phone held
+  /// sideways (narrower, so the queue keeps the room for its rows).
+  static const double startPaneWidth = 400;
+  static const double largeStartWidth = 440;
+  static const double shortStartWidth = 340;
+
+  /// The widest that the queue gets. A row that is wider than this puts the vote
+  /// button too far from the title, so a big window keeps the two panes together in
+  /// the middle instead.
+  static const double queueMaxWidth = 640;
+
+  /// The lowest window whose room pane holds the bar, the header, the Figma card
+  /// (428 high at most), *Suggest a track* and the gaps without scrolling.
+  static const double roomyHeight = 740;
+
+  /// The room that the floating mini player takes at the bottom while a song is
+  /// loaded: the card (64) and the space under it.
+  static const double dockHeight = 64 + MiniPlayerDock.bottomPadding;
+
+  /// The width of the content when the room does not show (the spinner and the
+  /// problem): the sentence is a form-wide block, so the bar stands at its edges.
+  double? get messageMaxWidth =>
+      contentMaxWidth == null ? null : AppLayout.formMaxWidth;
+
+  /// The left and the right edge of the content.
+  double get left => inset.left + side;
+  double get right => inset.right + side;
+
+  /// Where the queue pane starts ([_RoomLayout.panes]).
+  double get queueLeft => left + startWidth + AppLayout.columnGap;
+
+  /// The left and the right of the floating mini player: the whole width in a
+  /// column (the card is in the middle), and the width of the queue with two panes
+  /// (the dock keeps its own room on the sides of the card).
+  double get dockLeft =>
+      layout == _RoomLayout.panes ? queueLeft - MiniPlayerDock.sidePadding : 0;
+  double get dockRight =>
+      layout == _RoomLayout.panes ? right - MiniPlayerDock.sidePadding : 0;
+}
+
+/// The room, when it is loaded, laid out by [frame]: the Figma column of a phone,
+/// the same column in the middle of a tablet, or two panes side by side.
 class _Room extends StatelessWidget {
   const _Room({
+    required this.frame,
     required this.data,
     required this.onVote,
     required this.onSuggest,
@@ -362,6 +599,9 @@ class _Room extends StatelessWidget {
     required this.onPlay,
     this.onInvite,
   });
+
+  /// Where the parts go (the layout of the window).
+  final _RoomFrame frame;
 
   final LiveRoomData data;
 
@@ -395,110 +635,194 @@ class _Room extends StatelessWidget {
     final activeQueueTrack = activeTrackId == null
         ? null
         : data.queue
-            .where((t) => t.trackId == activeTrackId || t.id == activeTrackId)
-            .firstOrNull;
+              .where((t) => t.trackId == activeTrackId || t.id == activeTrackId)
+              .firstOrNull;
     final activeTrack = activeQueueTrack ?? top;
-    final onActive = activeTrack != null &&
+    final onActive =
+        activeTrack != null &&
         player.track != null &&
         (player.track!.id == activeTrack.trackId ||
             player.track!.id == activeTrack.id);
     final isUpcoming = data.statusLabel == 'UPCOMING';
 
-    return SingleChildScrollView(
-      // 64 for the bar (and the notch), then a little air; 32 at the end.
-      padding: EdgeInsets.only(
-        top: 64 + inset.top + 16,
-        // The mini player (64 and 4 under it, 4 above the foot) hides the end of the page
-        // while a song is loaded.
-        bottom: 32 + inset.bottom + (player.track == null ? 0 : 76),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: LiveRoomHeader(
-              chipLabel: data.statusLabel,
-              title: data.title,
-              hostName: data.hostName,
-              hostId: data.hostId,
-              isPublic: data.isPublic,
-              votingLabel: data.votingLabel,
+    final header = LiveRoomHeader(
+      chipLabel: data.statusLabel,
+      title: data.title,
+      hostName: data.hostName,
+      hostId: data.hostId,
+      isPublic: data.isPublic,
+      votingLabel: data.votingLabel,
+    );
+    final card = activeTrack == null
+        ? null
+        : LiveRoomNowCard(
+            title: activeTrack.title,
+            artist: activeTrack.artist,
+            cover: activeTrack.cover,
+            // The line, the times and the button follow the preview when it is the
+            // active track in the player; otherwise the card waits for a tap on play.
+            progress: onActive ? player.progress : 0,
+            elapsed: onActive
+                ? durationText(player.position.inSeconds)
+                : '0:00',
+            length: onActive ? durationText(player.duration.inSeconds) : '0:30',
+            isPlaying: onActive && player.status == PlayStatus.playing,
+            isPreparing: onActive && player.status == PlayStatus.loading,
+            onPlay: isUpcoming || activeSong == null
+                ? null
+                : () => onPlay(activeSong!),
+            onHeart: data.canVote ? () => onVote(activeTrack.id) : null,
+            short: frame.lowCard,
+          );
+    // Figma: *Suggest a track* and a second button, 8 apart; the second one is
+    // 129.67 wide.
+    final actions = onInvite == null
+        ? LiveRoomSuggestButton(onPressed: onSuggest)
+        : Row(
+            children: [
+              Expanded(child: LiveRoomSuggestButton(onPressed: onSuggest)),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: LiveRoomInviteButton.width,
+                child: LiveRoomInviteButton(onPressed: onInvite),
+              ),
+            ],
+          );
+    // The room: the header, the big card and the buttons, 16 and 24 apart. A low
+    // window (a phone held sideways) has the buttons before the card, so *Suggest a
+    // track* is in sight without a scroll.
+    final roomBlocks = frame.short
+        ? [
+            header,
+            const SizedBox(height: 16),
+            actions,
+            if (card != null) ...[const SizedBox(height: 16), card],
+          ]
+        : [
+            header,
+            const SizedBox(height: 16),
+            if (card != null) ...[card, const SizedBox(height: 24)],
+            actions,
+          ];
+    final queue = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const LiveRoomQueueHeading(),
+        const SizedBox(height: 12),
+        if (data.queue.isEmpty)
+          const EmptyState(
+            iconAsset: 'assets/icons/list_music_16.svg',
+            title: 'No songs yet',
+            message: 'Suggest the first one.',
+          )
+        else
+          for (var i = 0; i < data.queue.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            LiveRoomTrackRow(
+              rank: i + 1,
+              track: data.queue[i],
+              onVote: data.canVote ? () => onVote(data.queue[i].id) : null,
             ),
+          ],
+      ],
+    );
+
+    // 64 for the bar (and the notch), then a little air; 32 at the end.
+    final contentTop = _barHeight + inset.top + 16;
+    // On a wide window the floating mini player hides the end of the queue while a
+    // song is loaded.
+    final queueEnd =
+        32 + inset.bottom + (player.track == null ? 0 : _RoomFrame.dockHeight);
+    switch (frame.layout) {
+      case _RoomLayout.phone:
+        return SingleChildScrollView(
+          padding: EdgeInsets.only(
+            top: contentTop,
+            // The mini player (64 and 4 under it, 4 above the foot) hides the end of
+            // the page while a song is loaded.
+            bottom: 32 + inset.bottom + (player.track == null ? 0 : 76),
           ),
-          const SizedBox(height: 16),
-          if (activeTrack != null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: LiveRoomNowCard(
-                title: activeTrack.title,
-                artist: activeTrack.artist,
-                cover: activeTrack.cover,
-                // The line, the times and the button follow the preview when it is the
-                // active track in the player; otherwise the card waits for a tap on play.
-                progress: onActive ? player.progress : 0,
-                elapsed: onActive
-                    ? durationText(player.position.inSeconds)
-                    : '0:00',
-                length: onActive
-                    ? durationText(player.duration.inSeconds)
-                    : '0:30',
-                isPlaying: onActive && player.status == PlayStatus.playing,
-                isPreparing: onActive && player.status == PlayStatus.loading,
-                onPlay: isUpcoming || activeSong == null ? null : () => onPlay(activeSong!),
-                onHeart: data.canVote ? () => onVote(activeTrack.id) : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: header,
+              ),
+              const SizedBox(height: 16),
+              if (card != null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: card,
+                ),
+                const SizedBox(height: 24),
+              ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: actions,
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: queue,
+              ),
+            ],
+          ),
+        );
+      case _RoomLayout.column:
+        // The same blocks, in a column in the middle of the window. The scroll view
+        // keeps the whole width (the wheel of the mouse works on the sides too).
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            frame.left,
+            contentTop,
+            frame.right,
+            queueEnd,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...roomBlocks, const SizedBox(height: 24), queue],
+          ),
+        );
+      case _RoomLayout.panes:
+        // The room on the left and the queue on the right, each in its own scroll
+        // view: a long queue scrolls while the song that plays stays in sight.
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: frame.left + frame.startWidth,
+              child: SingleChildScrollView(
+                // The queue is the main list of the page (a tap on the status bar of
+                // an iPhone scrolls it to the top).
+                primary: false,
+                padding: EdgeInsets.only(
+                  left: frame.left,
+                  top: contentTop,
+                  bottom: 32 + inset.bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: roomBlocks,
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-          ],
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            // Figma: *Suggest a track* and a second button, 8 apart; the second one is
-            // 129.67 wide.
-            child: onInvite == null
-                ? LiveRoomSuggestButton(onPressed: onSuggest)
-                : Row(
-                    children: [
-                      Expanded(
-                        child: LiveRoomSuggestButton(onPressed: onSuggest),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: LiveRoomInviteButton.width,
-                        child: LiveRoomInviteButton(onPressed: onInvite),
-                      ),
-                    ],
-                  ),
-          ),
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const LiveRoomQueueHeading(),
-                const SizedBox(height: 12),
-                if (data.queue.isEmpty)
-                  const EmptyState(
-                    iconAsset: 'assets/icons/list_music_16.svg',
-                    title: 'No songs yet',
-                    message: 'Suggest the first one.',
-                  )
-                else
-                  for (var i = 0; i < data.queue.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    LiveRoomTrackRow(
-                      rank: i + 1,
-                      track: data.queue[i],
-                      onVote: data.canVote ? () => onVote(data.queue[i].id) : null,
-                    ),
-                  ],
-              ],
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  AppLayout.columnGap,
+                  contentTop,
+                  frame.right,
+                  queueEnd,
+                ),
+                child: queue,
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        );
+    }
   }
 }

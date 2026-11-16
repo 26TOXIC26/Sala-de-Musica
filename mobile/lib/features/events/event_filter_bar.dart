@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/mouse_drag_scroll.dart';
 
 /// The filters of the Events list. A user can turn several on together.
 enum EventFilter {
@@ -38,11 +40,17 @@ enum EventFilter {
 ///
 /// (Figma also has the style chips *Vinyl Session* and *Lo-Fi*, and writes *Nearby
 /// (IoT)*: an event has no style in the API, so those two are not drawn.)
+///
+/// A mouse can drag the row too ([MouseDragScroll]). On a wide space (a tablet, a
+/// computer: [AppLayout.mediumWidth] or more) every chip has room, so the row does
+/// not scroll: the chips stand in lines from the left ([Wrap]), and go on a second
+/// line only when the words are very big.
 class EventFilterBar extends StatelessWidget {
   const EventFilterBar({
     super.key,
     required this.selected,
     required this.onToggle,
+    this.padding = 20,
   });
 
   /// The filters that are on.
@@ -51,28 +59,58 @@ class EventFilterBar extends StatelessWidget {
   /// Called with the filter that the user taps (to turn it on or off).
   final ValueChanged<EventFilter> onToggle;
 
+  /// The space before the first chip and after the last one: the side space of
+  /// the page (20 on a phone, like Figma).
+  final double padding;
+
+  /// The space between two chips, side by side and line under line.
+  static const double _gap = 6;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: EventFilter.values.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 6),
-        itemBuilder: (context, index) {
-          final filter = EventFilter.values[index];
-          return Align(
-            // 2 pixels over and under the chip of 32.
-            alignment: Alignment.center,
-            child: _FilterChip(
-              filter: filter,
-              isOn: selected.contains(filter),
-              onTap: () => onToggle(filter),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= AppLayout.mediumWidth) {
+          return Padding(
+            // 2 pixels over and under the chips of 32: one line is 36 high, like
+            // the row of a phone.
+            padding: EdgeInsets.symmetric(horizontal: padding, vertical: 2),
+            child: Wrap(
+              spacing: _gap,
+              runSpacing: _gap,
+              children: [
+                for (final filter in EventFilter.values) _chip(filter),
+              ],
             ),
           );
-        },
-      ),
+        }
+        return MouseDragScroll(
+          child: SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: padding),
+              itemCount: EventFilter.values.length,
+              separatorBuilder: (context, index) => const SizedBox(width: _gap),
+              itemBuilder: (context, index) {
+                return Align(
+                  // 2 pixels over and under the chip of 32.
+                  alignment: Alignment.center,
+                  child: _chip(EventFilter.values[index]),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _chip(EventFilter filter) {
+    return _FilterChip(
+      filter: filter,
+      isOn: selected.contains(filter),
+      onTap: () => onToggle(filter),
     );
   }
 }

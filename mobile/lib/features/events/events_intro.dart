@@ -12,12 +12,30 @@ import '../../app/theme/app_text.dart';
 /// tracking -0.22), the sentence Inter Regular 12 (a line of 18) in the soft color, at
 /// most 268 wide (ours 280), so it goes on 2 lines. The button is 40 high, the chip color, corners
 /// of 12, with a cyan radar of 17.
+///
+/// A wide window puts the search box of the page in this line too ([search]), between
+/// the texts and the button, so the list starts higher.
 class EventsIntro extends StatelessWidget {
-  const EventsIntro({super.key, this.onRadar});
+  const EventsIntro({super.key, this.onRadar, this.search});
 
   /// What the radar button does. It does nothing yet (the filter *Nearby* uses it in
   /// mini phase 4.6).
   final VoidCallback? onRadar;
+
+  /// A widget between the texts and the radar button (the search box of a wide
+  /// window), or `null`: nothing there, like Figma. It must have its own width.
+  final Widget? search;
+
+  /// The widest that the two texts get.
+  static const double textsMaxWidth = 280;
+
+  /// The space between the texts and the [search], and between the [search] and the
+  /// radar button.
+  static const double searchGapBefore = 24;
+  static const double searchGapAfter = 12;
+
+  /// The width of the radar button.
+  static const double radarSize = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +50,7 @@ class EventsIntro extends StatelessWidget {
             // As high as the texts, also in a place with a fixed height.
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 280),
+              constraints: const BoxConstraints(maxWidth: textsMaxWidth),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,6 +74,11 @@ class EventsIntro extends StatelessWidget {
             ),
           ),
         ),
+        if (search != null) ...[
+          const SizedBox(width: searchGapBefore),
+          search!,
+          const SizedBox(width: searchGapAfter),
+        ],
         _RadarButton(onPressed: onRadar ?? () {}),
       ],
     );
@@ -86,8 +109,8 @@ class _RadarButton extends StatelessWidget {
             onTap: onPressed,
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
-              width: 40,
-              height: 40,
+              width: EventsIntro.radarSize,
+              height: EventsIntro.radarSize,
               child: Center(
                 child: SvgPicture.asset(
                   'assets/icons/radar_17.svg',

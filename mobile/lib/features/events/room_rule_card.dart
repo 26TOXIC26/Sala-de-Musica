@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 
 /// One voting rule of the Create Room form: a radio button, the name, a small word on
 /// the right, and a line that says what the rule does. The rule that is chosen has
@@ -103,9 +104,10 @@ class _Header extends StatelessWidget {
       hint: description,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      // The hand of the mouse, the Tab key and Enter (or Space) choose the rule too.
+      child: AppTappable(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -54,13 +54,19 @@ class LiveRoomSuggestButton extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Suggest a track',
-                        // Inter SemiBold 14, a line of 20, tracking 0.14.
-                        style: AppText.body14SemiBold.copyWith(
-                          color: AppColors.textOnPrimary,
-                          height: 20 / 14,
-                          letterSpacing: 0.14,
+                      // A narrow button (a small phone with *Invite* beside it, or
+                      // big letters) ends the words with "…" instead of overflowing.
+                      Flexible(
+                        child: Text(
+                          'Suggest a track',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          // Inter SemiBold 14, a line of 20, tracking 0.14.
+                          style: AppText.body14SemiBold.copyWith(
+                            color: AppColors.textOnPrimary,
+                            height: 20 / 14,
+                            letterSpacing: 0.14,
+                          ),
                         ),
                       ),
                     ],

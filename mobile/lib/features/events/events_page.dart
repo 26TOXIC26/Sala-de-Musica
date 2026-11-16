@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/router/app_routes.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
@@ -18,6 +19,7 @@ import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/header_actions.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import 'event_filter_bar.dart';
 import 'events_intro.dart';
 import 'events_section_header.dart';
@@ -42,8 +44,42 @@ import 'popular_event_card.dart';
 ///
 /// The buttons *Join Room*, *Accept* and the speaker do nothing yet: the room page
 /// comes later. *Decline* hides the invitation on this phone.
+///
+/// **A wide page** (a tablet, a computer, a phone held sideways: [WindowSize.medium] and
+/// more, bonus VI.1) keeps the same parts in a column in the middle, at most
+/// [AppLayout.wideMaxWidth] wide, and uses the room:
+/// - the search box goes in the line of the title when there is room for it;
+/// - the chips stand in a line, from the left (nothing to scroll);
+/// - *Live Near You* lies down (see [LiveNearYouCard]) and, on a big screen, *Your
+///   Invitations* stand beside it;
+/// - the cards of the invitations and of *Popular Tonight* go in columns
+///   ([ResponsiveGrid]): two on a tablet, three on a computer.
+///
+/// The page decides from its own width (inside the tabs the side bar takes a part of the
+/// window), never from the window. A phone keeps the Figma frame.
 class EventsPage extends ConsumerStatefulWidget {
   const EventsPage({super.key});
+
+  /// The narrowest that a card of a column gets: two cards stand side by side in the
+  /// 616 pixels of a tablet held upright, three on a computer.
+  static const double cardMinWidth = 296;
+
+  /// The narrowest content that puts *Your Invitations* beside *Live Near You* (the
+  /// live card then still gets the [LiveNearYouCard.wideMinWidth] that it needs to lie
+  /// down). Narrower, the invitations come under it.
+  static const double bandMinWidth = 1024;
+
+  /// The shares of the width of *Live Near You* and of *Your Invitations* side by side.
+  static const int liveFlex = 3;
+  static const int invitationsFlex = 2;
+
+  /// The widest that the search box gets in the line of the title, and the narrowest:
+  /// with less room it goes under the title, as on a phone.
+  static const double searchMaxWidth = 400;
+  static const double searchMinWidth = 300;
+
+  /// The space between two sections on a wide page (24 on a phone).
+  static const double wideSectionGap = 32;
 
   @override
   ConsumerState<EventsPage> createState() => _EventsPageState();
@@ -51,6 +87,10 @@ class EventsPage extends ConsumerStatefulWidget {
 
 class _EventsPageState extends ConsumerState<EventsPage> {
   final _search = TextEditingController();
+
+  /// The search box moves into the line of the title when the page gets wide (a phone
+  /// turned sideways): this key keeps the same box, so the keyboard stays open.
+  final _searchKey = GlobalKey();
 
   /// The filters that are on. Figma has *Live now* on.
   final Set<EventFilter> _filters = {EventFilter.liveNow};
@@ -117,84 +157,148 @@ class _EventsPageState extends ConsumerState<EventsPage> {
   @override
   Widget build(BuildContext context) {
     final events = ref.watch(eventsProvider);
+    final now = ref.watch(clockProvider)();
     return SafeArea(
       // The bottom bar (see `MainShell`) is under the page: the page scrolls behind
       // it, and keeps its own space at the end of the list.
       bottom: false,
-      child: Column(
-        children: [
-          const AppHeader(title: 'Events', trailing: HeaderActions()),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final wide = !WindowSize.forWidth(width).isCompact;
+          // A phone: 20 on the sides (Figma). Wider: the content in the middle, at
+          // most wideMaxWidth wide; the list still scrolls from edge to edge.
+          final side = wide
+              ? AppLayout.sideInset(width, maxWidth: AppLayout.wideMaxWidth)
+              : 20.0;
+          final searchWidth = wide
+              ? _searchWidthInTitle(width - 2 * side)
+              : null;
+          return Column(
+            children: [
+              AppHeader(
+                title: 'Events',
+                trailing: const HeaderActions(),
+                contentMaxWidth: wide ? AppLayout.wideMaxWidth : null,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: EventsIntro(onRadar: _toggleNearby),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    bottom: 24 + MediaQuery.paddingOf(context).bottom,
                   ),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: AppTextField(
-                      controller: _search,
-                      hintText: 'Search events, hosts, styles...',
-                      leadingIconAsset: 'assets/icons/search.svg',
-                      clearable: true,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  EventFilterBar(selected: _filters, onToggle: _toggle),
-                  if (_locationProblem != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: AppBanner(
-                        kind: AppBannerKind.error,
-                        message: _locationProblem!,
-                        linkLabel: 'Try again',
-                        onLinkPressed: _toggleNearby,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: side),
+                        child: EventsIntro(
+                          onRadar: _toggleNearby,
+                          search: searchWidth == null
+                              ? null
+                              : SizedBox(
+                                  width: searchWidth,
+                                  child: _searchBox(),
+                                ),
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: events.when(
-                      data: _sections,
-                      loading: () => const Padding(
-                        padding: EdgeInsets.only(top: 32),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.accentCyan,
-                            semanticsLabel: 'Loading events',
+                      if (searchWidth == null) ...[
+                        const SizedBox(height: 16),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: side),
+                          child: _searchBox(),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      EventFilterBar(
+                        selected: _filters,
+                        onToggle: _toggle,
+                        padding: side,
+                      ),
+                      if (_locationProblem != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+                          child: AppBanner(
+                            kind: AppBannerKind.error,
+                            message: _locationProblem!,
+                            linkLabel: 'Try again',
+                            onLinkPressed: _toggleNearby,
+                          ),
+                        ),
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: side),
+                        child: events.when(
+                          data: (data) => _sections(data, now, wide: wide),
+                          loading: () => const Padding(
+                            padding: EdgeInsets.only(top: 32),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.accentCyan,
+                                semanticsLabel: 'Loading events',
+                              ),
+                            ),
+                          ),
+                          error: (error, stackTrace) => _loadProblem(
+                            ApiException.from(error).message,
+                            wide: wide,
                           ),
                         ),
                       ),
-                      error: (error, stackTrace) => AppBanner(
-                        kind: AppBannerKind.error,
-                        message: ApiException.from(error).message,
-                        linkLabel: 'Try again',
-                        onLinkPressed: ref.read(eventsProvider.notifier).reload,
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// The sections for the events that are there.
-  Widget _sections(EventsData data) {
-    final now = ref.watch(clockProvider)();
+  /// The banner that says why the events did not come. On a [wide] page it is a short
+  /// sentence: it stays in the middle, as wide as a form, like the spinner and the
+  /// empty state (a phone: from side to side).
+  Widget _loadProblem(String message, {required bool wide}) {
+    final banner = AppBanner(
+      kind: AppBannerKind.error,
+      message: message,
+      linkLabel: 'Try again',
+      onLinkPressed: ref.read(eventsProvider.notifier).reload,
+    );
+    if (!wide) return banner;
+    return ContentWidth(maxWidth: AppLayout.formMaxWidth, child: banner);
+  }
+
+  /// The width of the search box in the line of the title, for a content [width]
+  /// pixels wide, or `null` when the line has no room for it (it then goes under the
+  /// title, as on a phone). The texts of the title keep their whole width.
+  static double? _searchWidthInTitle(double width) {
+    final room =
+        width -
+        EventsIntro.textsMaxWidth -
+        EventsIntro.searchGapBefore -
+        EventsIntro.searchGapAfter -
+        EventsIntro.radarSize;
+    if (room < EventsPage.searchMinWidth) return null;
+    return room < EventsPage.searchMaxWidth ? room : EventsPage.searchMaxWidth;
+  }
+
+  Widget _searchBox() {
+    return AppTextField(
+      key: _searchKey,
+      controller: _search,
+      hintText: 'Search events, hosts, styles...',
+      leadingIconAsset: 'assets/icons/search.svg',
+      clearable: true,
+      textInputAction: TextInputAction.search,
+      onChanged: (_) => setState(() {}),
+    );
+  }
+
+  /// The sections for the events that are there at [now]: the Figma list on a
+  /// phone, the columns of [_wideSections] on a [wide] page.
+  Widget _sections(EventsData data, DateTime now, {required bool wide}) {
     final sections = buildSections(
       data,
       EventsQuery(
@@ -218,31 +322,18 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       );
     }
 
+    if (wide) return _wideSections(sections, now);
+
     final live = sections.live;
     final children = <Widget>[
       if (live != null) ...[
-        const EventsSectionHeader(
-          title: 'Live Near You',
-          leadingIconAsset: 'assets/icons/navigation_13.svg',
-          label: 'Radar active',
-          labelColor: AppColors.actionPrimary,
-        ),
+        _liveHeader,
         const SizedBox(height: 8),
-        LiveNearYouCard(
-          distance: distanceText(sections.liveDistance!),
-          title: live.title,
-          hostName: live.creatorName,
-          hostId: live.creatorId,
-          hostAvatar: avatarImage(live.creatorAvatarUrl),
-          onJoin: () => _openRoom(live),
-        ),
+        _liveCard(live, sections.liveDistance!),
       ],
       if (sections.invitations.isNotEmpty) ...[
         if (live != null) const SizedBox(height: 24),
-        EventsSectionHeader(
-          title: 'Your Invitations',
-          label: '${sections.invitations.length} pending',
-        ),
+        _invitationsHeader(sections.invitations.length),
         const SizedBox(height: 8),
         for (var i = 0; i < sections.invitations.length; i++) ...[
           if (i > 0) const SizedBox(height: 8),
@@ -252,7 +343,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       if (sections.popular.isNotEmpty) ...[
         if (live != null || sections.invitations.isNotEmpty)
           const SizedBox(height: 24),
-        const EventsSectionHeader(title: 'Popular Tonight'),
+        _popularHeader,
         const SizedBox(height: 8),
         for (var i = 0; i < sections.popular.length; i++) ...[
           if (i > 0) const SizedBox(height: 8),
@@ -263,6 +354,95 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
+    );
+  }
+
+  /// The sections of a wide page: *Live Near You* and *Your Invitations* side by side
+  /// when the content is [EventsPage.bandMinWidth] wide (one under the other when it
+  /// is narrower), then *Popular Tonight*. The cards of a section go in columns.
+  Widget _wideSections(EventsSections sections, DateTime now) {
+    final live = sections.live;
+    final liveSection = live == null
+        ? null
+        : _section(_liveHeader, _liveCard(live, sections.liveDistance!));
+    final invitationsSection = sections.invitations.isEmpty
+        ? null
+        : _section(
+            _invitationsHeader(sections.invitations.length),
+            ResponsiveGrid(
+              minItemWidth: EventsPage.cardMinWidth,
+              children: [
+                for (final event in sections.invitations)
+                  _invitation(event, now),
+              ],
+            ),
+          );
+    final Widget? top = liveSection != null && invitationsSection != null
+        ? TwoPane(
+            start: liveSection,
+            end: invitationsSection,
+            breakpoint: EventsPage.bandMinWidth,
+            startFlex: EventsPage.liveFlex,
+            endFlex: EventsPage.invitationsFlex,
+            stackedGap: EventsPage.wideSectionGap,
+          )
+        : liveSection ?? invitationsSection;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?top,
+        if (sections.popular.isNotEmpty) ...[
+          if (top != null) const SizedBox(height: EventsPage.wideSectionGap),
+          _section(
+            _popularHeader,
+            ResponsiveGrid(
+              minItemWidth: EventsPage.cardMinWidth,
+              children: [
+                for (final event in sections.popular) _popular(event, now),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// A section of a wide page: its [header], 8, and its [content].
+  Widget _section(Widget header, Widget content) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [header, const SizedBox(height: 8), content],
+    );
+  }
+
+  /// The headers of the three sections, and the cards (the same on a phone and on a
+  /// wide page).
+  static const _liveHeader = EventsSectionHeader(
+    title: 'Live Near You',
+    leadingIconAsset: 'assets/icons/navigation_13.svg',
+    label: 'Radar active',
+    labelColor: AppColors.actionPrimary,
+  );
+
+  static const _popularHeader = EventsSectionHeader(title: 'Popular Tonight');
+
+  Widget _invitationsHeader(int count) {
+    return EventsSectionHeader(
+      title: 'Your Invitations',
+      label: '$count pending',
+    );
+  }
+
+  Widget _liveCard(EventRoom live, double distance) {
+    return LiveNearYouCard(
+      distance: distanceText(distance),
+      title: live.title,
+      hostName: live.creatorName,
+      hostId: live.creatorId,
+      hostAvatar: avatarImage(live.creatorAvatarUrl),
+      onJoin: () => _openRoom(live),
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 
 /// The line above a section of the Events tab: the name of the section on the left
 /// (*Live Near You*, *Your Invitations*, *Popular Tonight*) and a small word on the
@@ -76,9 +77,10 @@ class EventsSectionHeader extends StatelessWidget {
           button: true,
           label: text,
           child: ExcludeSemantics(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            // The hand of the mouse, the Tab key and Enter work too.
+            child: AppTappable(
               onTap: onLabelTap,
+              borderRadius: BorderRadius.circular(4),
               child: right,
             ),
           ),

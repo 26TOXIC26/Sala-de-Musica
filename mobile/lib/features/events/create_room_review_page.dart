@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/event_time_text.dart';
@@ -10,6 +11,7 @@ import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/frosted_top_bar.dart';
 import 'create_room_draft.dart';
 import 'create_room_draft_provider.dart';
+import 'create_room_layout.dart';
 import 'review_action_bar.dart';
 import 'review_governance_card.dart';
 import 'review_hero_card.dart';
@@ -41,6 +43,17 @@ import 'voting_rule.dart';
 /// Anchor* (AirPlay, Sonos), the card *Expected Crowd*, the line *Promotion Mark*, the
 /// line about the crossfade, the line about the *Crate Library*, and the chip *Master
 /// Host*.
+///
+/// **A wide window** (bonus VI.1, see [CreateRoomLayout]): a tablet keeps the column of
+/// the phone in the middle, and the bar at the bottom keeps its blur from edge to edge
+/// with its sentence and buttons over the column. A big tablet or a computer shows the
+/// header over two columns: the hero and, under it, the sentence and the buttons on the
+/// left (where *Review Room* was on the form); the rules and the window on the right.
+/// There the buttons are in the page: a bar over a low window would hide a third of it.
+///
+/// **A low window** (a phone held sideways, [AppLayout.isShort] and 600 or more wide)
+/// keeps the buttons in a bar, so *Launch* is always at hand, but the bar has one row
+/// ([ReviewActionBar.oneRow], 76 high), with two columns from 840 on like any wide window.
 class CreateRoomReviewPage extends ConsumerStatefulWidget {
   const CreateRoomReviewPage({super.key});
 
@@ -50,6 +63,10 @@ class CreateRoomReviewPage extends ConsumerStatefulWidget {
 }
 
 class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
+  /// The end of the page under a bar of one row: the bar and 16 of air, like the 136
+  /// under the bar of 120 of a phone.
+  static const double _oneRowBarPageEnd = ReviewActionBar.oneRowHeight + 16;
+
   /// Is the page already on its way back to the form?
   bool _leaving = false;
 
@@ -132,83 +149,145 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
     final hostName = ref.watch(myProfileProvider).value?.displayName ?? '';
     final isGeo = draft.rule == VotingRule.locationAndTime;
 
+    const header = ReviewStepHeader(
+      sentence:
+          'Check the voting rules, the time and the place before '
+          'going live.',
+    );
+    final hero = ReviewHeroCard(
+      badge: draft.isPublic ? 'Public Room' : 'Private Room',
+      perimeter: isGeo ? '${draft.radiusMeters.round()} m Perimeter' : null,
+      eyebrow: '${weekdayText(draft.start)} Session',
+      title: draft.title.trim(),
+      hostName: hostName,
+      description: draft.description,
+    );
+    final governance = ReviewGovernanceCard(
+      rule: draft.rule,
+      isPublic: draft.isPublic,
+      radiusMeters: draft.radiusMeters,
+    );
+    final window = ReviewWindowCard(
+      start: draft.start,
+      end: draft.end,
+      now: now,
+    );
+    final note =
+        _problem ??
+        (draft.isPublic
+            ? 'Launching puts the room in Events for everyone.'
+            : 'Launching opens a private room. You invite friends '
+                  'next.');
+
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                64 + inset.top,
-                20,
-                // The bar at the bottom is 120 high; Figma leaves 136.
-                136 + inset.bottom,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = WindowSize.forWidth(constraints.maxWidth);
+          final columns = CreateRoomLayout.hasColumns(size);
+          // A phone held sideways (the width of a phone upright stays as it is).
+          final short =
+              !size.isCompact && AppLayout.isShort(constraints.maxHeight);
+          // A big tablet or a computer: the buttons under the hero (no bar over the
+          // bottom of the page). A low window keeps its bar, with one row.
+          final inlineActions = columns && !short;
+          final maxWidth = CreateRoomLayout.maxWidthFor(size);
+          // The bar at the bottom is 120 high; Figma leaves 136. A bar of one row is 76
+          // high: 92. With the buttons in the page, the page ends like the form: 24.
+          final double pageEnd = inlineActions
+              ? 24
+              : (short ? _oneRowBarPageEnd : 136);
+          // On a wide window the side room of the page (and of a notch on a side).
+          final side = maxWidth == null
+              ? null
+              : AppLayout.sideInset(
+                  constraints.maxWidth - inset.horizontal,
+                  maxWidth: maxWidth,
+                );
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    side == null ? 20 : inset.left + side,
+                    64 + inset.top,
+                    side == null ? 20 : inset.right + side,
+                    pageEnd + inset.bottom,
+                  ),
+                  child: columns
+                      // The header over the two columns, like the step line of the
+                      // form; the buttons end the first column, where Review Room
+                      // was on the form.
+                      ? _blocks([
+                          header,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _blocks([
+                                  hero,
+                                  if (inlineActions)
+                                    ReviewActions(
+                                      note: note,
+                                      noteIsError: _problem != null,
+                                      noteCentered: false,
+                                      isBusy: _busy,
+                                      onEdit: _edit,
+                                      onLaunch: () => _launch(draft),
+                                    ),
+                                ]),
+                              ),
+                              const SizedBox(width: CreateRoomLayout.columnGap),
+                              Expanded(child: _blocks([governance, window])),
+                            ],
+                          ),
+                        ])
+                      : _blocks([header, hero, governance, window]),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const ReviewStepHeader(
-                    sentence:
-                        'Check the voting rules, the time and the place before '
-                        'going live.',
-                  ),
-                  const SizedBox(height: 32),
-                  ReviewHeroCard(
-                    badge: draft.isPublic ? 'Public Room' : 'Private Room',
-                    perimeter: isGeo
-                        ? '${draft.radiusMeters.round()} m Perimeter'
-                        : null,
-                    eyebrow: '${weekdayText(draft.start)} Session',
-                    title: draft.title.trim(),
-                    hostName: hostName,
-                    description: draft.description,
-                  ),
-                  const SizedBox(height: 32),
-                  ReviewGovernanceCard(
-                    rule: draft.rule,
-                    isPublic: draft.isPublic,
-                    radiusMeters: draft.radiusMeters,
-                  ),
-                  const SizedBox(height: 32),
-                  ReviewWindowCard(
-                    start: draft.start,
-                    end: draft.end,
-                    now: now,
-                  ),
-                ],
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: FrostedTopBar(
+                  title: 'Create Room',
+                  onClose: _close,
+                  onProfile: () => context.go(AppRoutes.profile),
+                  contentMaxWidth: maxWidth,
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: FrostedTopBar(
-              title: 'Create Room',
-              onClose: _close,
-              onProfile: () => context.go(AppRoutes.profile),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ReviewActionBar(
-              note:
-                  _problem ??
-                  (draft.isPublic
-                      ? 'Launching puts the room in Events for everyone.'
-                      : 'Launching opens a private room. You invite friends '
-                            'next.'),
-              noteIsError: _problem != null,
-              isBusy: _busy,
-              onEdit: _edit,
-              onLaunch: () => _launch(draft),
-            ),
-          ),
-        ],
+              if (!inlineActions)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ReviewActionBar(
+                    note: note,
+                    noteIsError: _problem != null,
+                    isBusy: _busy,
+                    onEdit: _edit,
+                    onLaunch: () => _launch(draft),
+                    contentMaxWidth: maxWidth,
+                    oneRow: short,
+                  ),
+                ),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  /// [blocks] one under the other, 32 apart (16 of margin and 16 of gap in Figma).
+  Widget _blocks(List<Widget> blocks) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < blocks.length; i++) ...[
+          if (i > 0) const SizedBox(height: 32),
+          blocks[i],
+        ],
+      ],
     );
   }
 }

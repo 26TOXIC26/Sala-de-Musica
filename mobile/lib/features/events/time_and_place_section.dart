@@ -68,8 +68,28 @@ class TimeAndPlaceSection extends StatelessWidget {
   final VoidCallback? onPlaceAction;
   final bool placeIsBusy;
 
+  /// The narrowest block that keeps the two tiles side by side. Only the narrowest
+  /// phones (a 320 has 280 inside) are under it: they put the tiles one under the
+  /// other, 12 apart, because side by side their hours would end with "…". A 360 or a
+  /// 375 (320 and 335 inside) keep the tiles of Figma.
+  static const double tilesSideBySideMinWidth = 300;
+
   @override
   Widget build(BuildContext context) {
+    final startTile = RoomTimeTile(
+      label: 'Starts',
+      time: timeOfDayText(start),
+      day: dayWordText(start, now: now),
+      dayIsAccent: true,
+      onTap: onStartTap,
+    );
+    final endTile = RoomTimeTile(
+      label: 'Closes',
+      time: timeOfDayText(end),
+      day: closeDayText(start, end),
+      onTap: onEndTap,
+      hasProblem: timeProblem != null,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,29 +100,24 @@ class TimeAndPlaceSection extends StatelessWidget {
           title: 'Time & Spatial Anchor',
         ),
         const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: RoomTimeTile(
-                label: 'Starts',
-                time: timeOfDayText(start),
-                day: dayWordText(start, now: now),
-                dayIsAccent: true,
-                onTap: onStartTap,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: RoomTimeTile(
-                label: 'Closes',
-                time: timeOfDayText(end),
-                day: closeDayText(start, end),
-                onTap: onEndTap,
-                hasProblem: timeProblem != null,
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < tilesSideBySideMinWidth) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [startTile, const SizedBox(height: 12), endTile],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: startTile),
+                const SizedBox(width: 12),
+                Expanded(child: endTile),
+              ],
+            );
+          },
         ),
         if (timeProblem != null) ...[
           const SizedBox(height: 6),

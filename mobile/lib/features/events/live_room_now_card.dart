@@ -26,6 +26,12 @@ import 'event_cover_placeholder.dart';
 /// stores a like). **The play button plays the preview of the song** (4.19): it shows a
 /// pause while the preview plays and a small spinner while it is fetched, and the line and
 /// the two times follow the preview.
+///
+/// **A wide card puts the cover beside the song** (bonus VI.1): from [sideMinWidth]
+/// (the column of a tablet) the cover and its disc are on the left and the song, the
+/// line and the buttons on the right, so the card is about half as high and the queue
+/// comes sooner. The card decides it from its own width, so a phone (350) always gets
+/// the Figma card. A low window asks for the [short] card.
 class LiveRoomNowCard extends StatelessWidget {
   const LiveRoomNowCard({
     super.key,
@@ -39,7 +45,15 @@ class LiveRoomNowCard extends StatelessWidget {
     this.isPreparing = false,
     this.onHeart,
     this.onPlay,
+    this.short = false,
   });
+
+  /// The narrowest card that puts the cover beside the song. A narrower card (a
+  /// phone) has the cover on top, like Figma.
+  static const double sideMinWidth = 520;
+
+  /// The cover of the [short] card: smaller, and with no disc.
+  static const double shortCoverSize = 120;
 
   final String title;
   final String artist;
@@ -66,58 +80,119 @@ class LiveRoomNowCard extends StatelessWidget {
   /// The play button. `null` means that it does nothing yet.
   final VoidCallback? onPlay;
 
+  /// `true`: the low card of a low window (bonus VI.1: a phone held sideways, or a
+  /// window of a computer too low for the Figma card): a smaller cover
+  /// ([shortCoverSize], no disc) on the left and the song beside it, whatever the
+  /// width, so the card leaves the height of the window to the rest of the room.
+  final bool short;
+
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceChip,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: AppShadows.floating,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          children: [
-            const Positioned(
-              right: -64,
-              top: -64,
-              child: _Glow(color: _GlowColor.cyan),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceChip,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: AppShadows.floating,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                const Positioned(
+                  right: -64,
+                  top: -64,
+                  child: _Glow(color: _GlowColor.cyan),
+                ),
+                const Positioned(
+                  left: -64,
+                  bottom: -64,
+                  child: _Glow(color: _GlowColor.blue),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: short || width >= sideMinWidth
+                      ? _sideContent()
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // The cover is in the middle of the 16 of each side.
+                            _CoverStack(
+                              cover: cover,
+                              left:
+                                  (width - 2 * 16 - _CoverStack.coverSize) / 2,
+                            ),
+                            const SizedBox(height: 16),
+                            _TrackInfo(title: title, artist: artist),
+                            const SizedBox(height: 16),
+                            _progress(),
+                            const SizedBox(height: 16),
+                            _buttons(),
+                          ],
+                        ),
+                ),
+              ],
             ),
-            const Positioned(
-              left: -64,
-              bottom: -64,
-              child: _Glow(color: _GlowColor.blue),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _CoverStack(cover: cover),
-                  const SizedBox(height: 16),
-                  _TrackInfo(title: title, artist: artist),
-                  const SizedBox(height: 16),
-                  _Progress(
-                    progress: progress,
-                    elapsed: elapsed,
-                    length: length,
-                  ),
-                  const SizedBox(height: 16),
-                  _Buttons(
-                    onHeart: onHeart,
-                    onPlay: onPlay,
-                    isPlaying: isPlaying,
-                    isPreparing: isPreparing,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
+
+  /// The wide and the [short] card: the cover on the left, and beside it the
+  /// song, the line and the buttons, in the middle of the height of the cover.
+  Widget _sideContent() {
+    return Row(
+      children: [
+        if (short)
+          _Cover(cover: cover, size: shortCoverSize)
+        else
+          // The disc peeks out of the cover on the right, like in the Figma card.
+          _CoverStack(
+            cover: cover,
+            left: 0,
+            width: _CoverStack.coverSize + _CoverStack.discPeek,
+          ),
+        const SizedBox(width: _sideGap),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _TrackInfo(title: title, artist: artist),
+              SizedBox(height: short ? _shortGap : 16),
+              _progress(),
+              SizedBox(height: short ? _shortGap : 16),
+              _buttons(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _progress() {
+    return _Progress(progress: progress, elapsed: elapsed, length: length);
+  }
+
+  Widget _buttons() {
+    return _Buttons(
+      onHeart: onHeart,
+      onPlay: onPlay,
+      isPlaying: isPlaying,
+      isPreparing: isPreparing,
+    );
+  }
+
+  /// The space between the cover and the song, side by side.
+  static const double _sideGap = 24;
+
+  /// The space between the blocks of the [short] card (16 in the others): the low
+  /// card keeps its play button above the bottom of the window.
+  static const double _shortGap = 8;
 }
 
 enum _GlowColor { cyan, blue }
@@ -152,49 +227,77 @@ class _Glow extends StatelessWidget {
 
 /// The cover, with the disc that peeks out from behind it on the right. 192 high: 8
 /// above and 8 under the cover.
+///
+/// [left] is where the cover starts (in the Figma card, the middle: 71 in a card of
+/// 350). [width] is needed only where the space has no width of its own (in a row).
 class _CoverStack extends StatelessWidget {
-  const _CoverStack({required this.cover});
+  const _CoverStack({required this.cover, required this.left, this.width});
 
   final ImageProvider? cover;
+  final double left;
+  final double? width;
+
+  /// The cover is 176 square, and the disc comes out of it 24 on the right.
+  static const double coverSize = 176;
+  static const double discPeek = 24;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
+      width: width,
       height: 192,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           // The disc is behind the cover: its middle is 112 from the left side of the
           // cover and in the middle of its height, so it peeks out 24 on the right.
-          const Positioned(left: 71 + 24, top: 8, child: _Disc()),
+          Positioned(left: left + discPeek, top: 8, child: const _Disc()),
           Positioned(
-            left: 71,
+            left: left,
             top: 8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceCard,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: AppShadows.liveCover,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 176,
-                  height: 176,
-                  child: cover == null
-                      ? const EventCoverPlaceholder(noteHeight: 60)
-                      : Image(
-                          image: cover!,
-                          fit: BoxFit.cover,
-                          // A cover that cannot be loaded is the same as no cover.
-                          errorBuilder: (context, error, stackTrace) =>
-                              const EventCoverPlaceholder(noteHeight: 60),
-                        ),
-                ),
-              ),
-            ),
+            child: _Cover(cover: cover, size: coverSize),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The cover itself: corners of 8, the card color behind it, a big soft shadow. A
+/// song with no cover (or a cover that cannot be loaded) shows a music note.
+class _Cover extends StatelessWidget {
+  const _Cover({required this.cover, required this.size});
+
+  final ImageProvider? cover;
+
+  /// The width and the height.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    // The note keeps the size that it has in the Figma cover: 60 in 176.
+    final note = size * 60 / _CoverStack.coverSize;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: AppShadows.liveCover,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: cover == null
+              ? EventCoverPlaceholder(noteHeight: note)
+              : Image(
+                  image: cover!,
+                  fit: BoxFit.cover,
+                  // A cover that cannot be loaded is the same as no cover.
+                  errorBuilder: (context, error, stackTrace) =>
+                      EventCoverPlaceholder(noteHeight: note),
+                ),
+        ),
       ),
     );
   }

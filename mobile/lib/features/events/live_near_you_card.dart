@@ -21,6 +21,13 @@ import 'event_cover_placeholder.dart';
 /// **Not drawn, because the API has nothing for them:** the badge *Lossless*, the
 /// number of listeners (*34*), the second host (*& Marcus*), and the line *Playing on
 /// Proximity Rig 02*. The block of the track is left out when [nowPlaying] is `null`.
+///
+/// **On a wide space** (a tablet, a computer: the card is [wideMinWidth] wide or more)
+/// the card lies down (bonus VI.1): the photo on the left, with its fade towards the
+/// texts, and the same texts and buttons on the right, in the middle of the height (a
+/// very wide card puts the buttons on the right of the texts). A photo of 176 over a
+/// card of 1000 would be a thin strip, and *Join Room* would be a bar across the
+/// screen. The card decides this from its own width.
 class LiveNearYouCard extends StatelessWidget {
   const LiveNearYouCard({
     super.key,
@@ -65,63 +72,186 @@ class LiveNearYouCard extends StatelessWidget {
   /// The speaker button. `null` means that it does nothing yet.
   final VoidCallback? onPreview;
 
+  /// From this width on the card lies down (see the class).
+  static const double wideMinWidth = 600;
+
+  /// The card that lies down: its smallest height, the part of its width that the
+  /// photo takes (and the narrowest and widest photo), the space around the texts,
+  /// the widest that the row of the buttons gets, and the narrowest that the texts
+  /// get when the buttons stand on their right.
+  static const double _wideMinHeight = 200;
+  static const double _wideCoverShare = 0.4;
+  static const double _wideCoverMinWidth = 240;
+  static const double _wideCoverMaxWidth = 400;
+  static const double _widePadding = 24;
+  static const double _wideButtonsMaxWidth = 360;
+  static const double _wideTextsMinWidth = 280;
+
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppShadows.miniPlayer,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              height: 176,
-              child: _Cover(cover: cover, distance: distance),
-            ),
-            // The content starts 16 pixels over the end of the photo.
-            Padding(
-              padding: const EdgeInsets.only(top: 160),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Heading(
-                      title: title,
-                      hostName: hostName,
-                      hostAvatar: hostAvatar,
-                      hostId: hostId,
-                    ),
-                    if (nowPlaying != null) ...[
-                      const SizedBox(height: 16),
-                      _NowPlaying(track: nowPlaying!),
-                    ],
-                    const SizedBox(height: 16),
-                    _Buttons(onJoin: onJoin, onPreview: onPreview),
-                  ],
-                ),
-              ),
-            ),
-          ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final lying = constraints.hasBoundedWidth && width >= wideMinWidth;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceCard,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: AppShadows.miniPlayer,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: lying ? _lying(width) : _standing(),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The card of Figma: the photo on top, the texts under it.
+  Widget _standing() {
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          top: 0,
+          right: 0,
+          height: 176,
+          child: _Cover(cover: cover, distance: distance),
         ),
+        // The content starts 16 pixels over the end of the photo.
+        Padding(
+          padding: const EdgeInsets.only(top: 160),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Heading(
+                  title: title,
+                  hostName: hostName,
+                  hostAvatar: hostAvatar,
+                  hostId: hostId,
+                ),
+                if (nowPlaying != null) ...[
+                  const SizedBox(height: 16),
+                  _NowPlaying(track: nowPlaying!),
+                ],
+                const SizedBox(height: 16),
+                _Buttons(onJoin: onJoin, onPreview: onPreview),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The card that lies down, [width] wide: the photo on the left (as high as the
+  /// card), the texts and the buttons on the right. The buttons are under the texts,
+  /// or on their right when the card is very wide (alone on a big screen), so the
+  /// card has no empty half.
+  Widget _lying(double width) {
+    final coverWidth = (width * _wideCoverShare).clamp(
+      _wideCoverMinWidth,
+      _wideCoverMaxWidth,
+    );
+    final room = width - coverWidth - 2 * _widePadding;
+    final texts = [
+      _Heading(
+        title: title,
+        hostName: hostName,
+        hostAvatar: hostAvatar,
+        hostId: hostId,
       ),
+      if (nowPlaying != null) ...[
+        const SizedBox(height: 16),
+        _NowPlaying(track: nowPlaying!),
+      ],
+    ];
+    final buttons = _Buttons(onJoin: onJoin, onPreview: onPreview);
+    final Widget content;
+    if (room >= _wideTextsMinWidth + _widePadding + _wideButtonsMaxWidth) {
+      content = Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: texts,
+            ),
+          ),
+          const SizedBox(width: _widePadding),
+          SizedBox(width: _wideButtonsMaxWidth, child: buttons),
+        ],
+      );
+    } else {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        // A card higher than its texts keeps them in the middle.
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...texts,
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _wideButtonsMaxWidth),
+              child: buttons,
+            ),
+          ),
+        ],
+      );
+    }
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: coverWidth,
+          child: _Cover(
+            cover: cover,
+            distance: distance,
+            // The photo fades into the card on the side of the texts.
+            fadeFrom: Alignment.centerRight,
+            fadeTo: Alignment.centerLeft,
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.only(left: coverWidth),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _wideMinHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(_widePadding),
+              child: content,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
 /// The photo, the fade at its bottom and the badge on its top left.
 class _Cover extends StatelessWidget {
-  const _Cover({required this.cover, required this.distance});
+  const _Cover({
+    required this.cover,
+    required this.distance,
+    this.fadeFrom = Alignment.bottomCenter,
+    this.fadeTo = Alignment.topCenter,
+  });
 
   final ImageProvider? cover;
   final String? distance;
+
+  /// Where the fade has the card color ([fadeFrom]) and where it is gone
+  /// ([fadeTo]): from the bottom to the top in Figma, from the right to the left
+  /// when the card lies down.
+  final Alignment fadeFrom;
+  final Alignment fadeTo;
 
   @override
   Widget build(BuildContext context) {
@@ -137,8 +267,8 @@ class _Cover extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
+              begin: fadeFrom,
+              end: fadeTo,
               colors: [
                 AppColors.surfaceCard,
                 AppColors.surfaceCard.withValues(alpha: 0.6),

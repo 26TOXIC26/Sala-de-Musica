@@ -11,6 +11,9 @@ import '../../app/theme/app_text.dart';
 /// Figma: `1:1113`, `1:1185` and `1:1229`. The icon has the size of its file
 /// ([iconSize]). *Democratic Voting Rules* has a small cyan word on the right
 /// ([trailing]: Inter Medium 12, a line of 16, tracking 0.24).
+///
+/// A heading narrower than [trailingMinWidth] (only a phone of 320, 280 inside) leaves
+/// the small word out: it only decorates, and the name would end with "…" beside it.
 class RoomSectionHeading extends StatelessWidget {
   const RoomSectionHeading({
     super.key,
@@ -32,51 +35,62 @@ class RoomSectionHeading extends StatelessWidget {
   /// A small word on the right, or `null`.
   final String? trailing;
 
+  /// The narrowest heading that shows the [trailing] word. A 360 or a 375 (320 and 335
+  /// inside) are over it: they keep the heading of Figma.
+  static const double trailingMinWidth = 300;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 24,
-      child: Row(
-        children: [
-          SvgPicture.asset(
-            iconAsset,
-            width: iconSize.width,
-            height: iconSize.height,
-            colorFilter: const ColorFilter.mode(
-              AppColors.actionPrimary,
-              BlendMode.srcIn,
-            ),
-          ),
-          const SizedBox(width: 8),
-          // The title takes the room that the icon and the word on the right leave,
-          // and stays on the left of it.
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.title18.copyWith(
-                  height: 24 / 18,
-                  letterSpacing: -0.45,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final word = constraints.maxWidth < trailingMinWidth
+              ? null
+              : trailing;
+          return Row(
+            children: [
+              SvgPicture.asset(
+                iconAsset,
+                width: iconSize.width,
+                height: iconSize.height,
+                colorFilter: const ColorFilter.mode(
+                  AppColors.actionPrimary,
+                  BlendMode.srcIn,
                 ),
               ),
-            ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 12),
-            Text(
-              trailing!,
-              maxLines: 1,
-              style: AppText.body12Medium.copyWith(
-                color: AppColors.actionPrimary,
-                height: 16 / 12,
-                letterSpacing: 0.24,
+              const SizedBox(width: 8),
+              // The title takes the room that the icon and the word on the right
+              // leave, and stays on the left of it.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.title18.copyWith(
+                      height: 24 / 18,
+                      letterSpacing: -0.45,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
-        ],
+              if (word != null) ...[
+                const SizedBox(width: 12),
+                Text(
+                  word,
+                  maxLines: 1,
+                  style: AppText.body12Medium.copyWith(
+                    color: AppColors.actionPrimary,
+                    height: 16 / 12,
+                    letterSpacing: 0.24,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

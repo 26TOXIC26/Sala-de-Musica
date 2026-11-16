@@ -57,25 +57,28 @@ class RoomPlaceCard extends StatelessWidget {
   /// nothing.
   final bool isBusy;
 
+  /// The narrowest card that keeps the button on the right of the texts. Only the
+  /// narrowest phones (a 320 has 280 inside) are under it: they put the button under
+  /// the texts, so the sentence keeps room for its words. A 360 or a 375 keep the card
+  /// of Figma.
+  static const double actionBesideMinWidth = 300;
+
+  /// The width of the tile with the pin, and the space after it.
+  static const double _tileWidth = 30.86;
+  static const double _tileGap = 10;
+
   @override
   Widget build(BuildContext context) {
     final problem = errorText;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceChip,
-        borderRadius: BorderRadius.circular(12),
-        border: problem == null
-            ? null
-            : Border.all(
-                color: AppColors.textError,
-                width: 1.5,
-                // Inside the edge: the line does not move the text.
-                strokeAlign: BorderSide.strokeAlignInside,
-              ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+    final label = actionLabel;
+    final action = label == null
+        ? null
+        : _ActionPill(label: label, isBusy: isBusy, onPressed: onAction!);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final below =
+            action != null && constraints.maxWidth < actionBesideMinWidth;
+        final row = Row(
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
@@ -85,7 +88,7 @@ class RoomPlaceCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: SizedBox(
-                width: 30.86,
+                width: _tileWidth,
                 height: 32,
                 child: Center(
                   child: SvgPicture.asset(
@@ -100,7 +103,7 @@ class RoomPlaceCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: _tileGap),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -129,17 +132,44 @@ class RoomPlaceCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (actionLabel != null) ...[
-              const SizedBox(width: 8),
-              _ActionPill(
-                label: actionLabel!,
-                isBusy: isBusy,
-                onPressed: onAction!,
-              ),
-            ],
+            if (action != null && !below) ...[const SizedBox(width: 8), action],
           ],
-        ),
-      ),
+        );
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceChip,
+            borderRadius: BorderRadius.circular(12),
+            border: problem == null
+                ? null
+                : Border.all(
+                    color: AppColors.textError,
+                    width: 1.5,
+                    // Inside the edge: the line does not move the text.
+                    strokeAlign: BorderSide.strokeAlignInside,
+                  ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: below
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      row,
+                      const SizedBox(height: _tileGap),
+                      // Under the texts, from their left edge.
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: _tileWidth + _tileGap,
+                        ),
+                        child: action,
+                      ),
+                    ],
+                  )
+                : row,
+          ),
+        );
+      },
     );
   }
 }

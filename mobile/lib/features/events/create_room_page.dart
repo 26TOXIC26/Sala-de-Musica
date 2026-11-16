@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/event_time_text.dart';
 import '../../core/location/location_service.dart';
@@ -10,6 +11,7 @@ import '../../shared/widgets/frosted_top_bar.dart';
 import 'create_room_draft.dart';
 import 'create_room_draft_provider.dart';
 import 'create_room_footer.dart';
+import 'create_room_layout.dart';
 import 'create_room_step_bar.dart';
 import 'room_identity_section.dart';
 import 'room_time_picker.dart';
@@ -36,6 +38,13 @@ import 'voting_rules_section.dart';
 /// It is not a tab (no bottom bar) and it comes up from the bottom. The arrow of the
 /// top bar closes it: back to the page that opened it, or to the Events tab when the
 /// page was opened by its address.
+///
+/// **A wide window** (bonus VI.1, see [CreateRoomLayout]): a tablet keeps the column of
+/// the phone, in the middle, so the fields keep a width that is easy to read. A big
+/// tablet or a computer puts the blocks in two columns under the step line: the room
+/// and its time on the left, the voting rules and the button on the right. The top bar
+/// keeps its blur from edge to edge, and its buttons stand over the edges of the
+/// content.
 class CreateRoomPage extends ConsumerStatefulWidget {
   const CreateRoomPage({super.key});
 
@@ -167,99 +176,143 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
     final problems = draft.problems;
     final position = draft.position;
 
+    final identity = KeyedSubtree(
+      key: _titleKey,
+      child: RoomIdentitySection(
+        titleController: _title,
+        descriptionController: _description,
+        titleProblem: _showProblems ? problems.title : null,
+        onChanged: () {
+          _draft.setTitle(_title.text);
+          _draft.setDescription(_description.text);
+        },
+      ),
+    );
+    final timeAndPlace = TimeAndPlaceSection(
+      key: _timeAndPlaceKey,
+      start: draft.start,
+      end: draft.end,
+      now: now,
+      onStartTap: _pickStart,
+      onEndTap: _pickEnd,
+      timeProblem: (_showProblems || _timesEdited) ? problems.time : null,
+      hasPlace: position != null,
+      placeTitle: position == null ? 'No place yet' : 'My position',
+      placeSubtitle: position == null
+          ? 'Add your position to keep the votes inside the venue.'
+          : '${position.latitude.toStringAsFixed(4)}, '
+                '${position.longitude.toStringAsFixed(4)}',
+      placeProblem: _locationProblem ?? (_showProblems ? problems.place : null),
+      placeActionLabel: position == null ? 'Use my position' : 'Update',
+      onPlaceAction: _usePosition,
+      placeIsBusy: _locating,
+    );
+    final votingRules = VotingRulesSection(
+      isPublic: draft.isPublic,
+      onPublicChanged: _draft.setPublic,
+      rule: draft.rule,
+      onRuleChanged: _draft.setRule,
+      radiusMeters: draft.radiusMeters,
+      onRadiusChanged: _draft.setRadius,
+      window:
+          '${timeOfDayText(draft.start)} – '
+          '${timeOfDayText(draft.end)}',
+    );
+    final footer = CreateRoomFooter(
+      summary: draft.summary,
+      isReady: problems.isEmpty,
+      onPressed: _continue,
+    );
+
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SingleChildScrollView(
-              // 64 for the top bar (and the notch), then the page. 24 at the end
-              // (and the home bar of the phone).
-              padding: EdgeInsets.fromLTRB(
-                20,
-                64 + inset.top,
-                20,
-                24 + inset.bottom,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = WindowSize.forWidth(constraints.maxWidth);
+          final maxWidth = CreateRoomLayout.maxWidthFor(size);
+          // On a wide window the side room of the page (and of a notch on a side).
+          final side = maxWidth == null
+              ? null
+              : AppLayout.sideInset(
+                  constraints.maxWidth - inset.horizontal,
+                  maxWidth: maxWidth,
+                );
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: SingleChildScrollView(
+                  // 64 for the top bar (and the notch), then the page. 24 at the end
+                  // (and the home bar of the phone).
+                  padding: EdgeInsets.fromLTRB(
+                    side == null ? 20 : inset.left + side,
+                    64 + inset.top,
+                    side == null ? 20 : inset.right + side,
+                    24 + inset.bottom,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const CreateRoomStepBar(),
+                      const SizedBox(height: 24),
+                      if (CreateRoomLayout.hasColumns(size))
+                        // The same blocks in two columns, in the same scroll view (so
+                        // the page can still scroll to a problem).
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  identity,
+                                  const SizedBox(height: 24),
+                                  timeAndPlace,
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: CreateRoomLayout.columnGap),
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  votingRules,
+                                  const SizedBox(height: 32),
+                                  footer,
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        identity,
+                        const SizedBox(height: 24),
+                        timeAndPlace,
+                        const SizedBox(height: 24),
+                        votingRules,
+                        // Figma: 24 above the block, and 8 above the line.
+                        const SizedBox(height: 32),
+                        footer,
+                      ],
+                    ],
+                  ),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const CreateRoomStepBar(),
-                  const SizedBox(height: 24),
-                  KeyedSubtree(
-                    key: _titleKey,
-                    child: RoomIdentitySection(
-                      titleController: _title,
-                      descriptionController: _description,
-                      titleProblem: _showProblems ? problems.title : null,
-                      onChanged: () {
-                        _draft.setTitle(_title.text);
-                        _draft.setDescription(_description.text);
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  TimeAndPlaceSection(
-                    key: _timeAndPlaceKey,
-                    start: draft.start,
-                    end: draft.end,
-                    now: now,
-                    onStartTap: _pickStart,
-                    onEndTap: _pickEnd,
-                    timeProblem: (_showProblems || _timesEdited)
-                        ? problems.time
-                        : null,
-                    hasPlace: position != null,
-                    placeTitle: position == null
-                        ? 'No place yet'
-                        : 'My position',
-                    placeSubtitle: position == null
-                        ? 'Add your position to keep the votes inside the venue.'
-                        : '${position.latitude.toStringAsFixed(4)}, '
-                              '${position.longitude.toStringAsFixed(4)}',
-                    placeProblem:
-                        _locationProblem ??
-                        (_showProblems ? problems.place : null),
-                    placeActionLabel: position == null
-                        ? 'Use my position'
-                        : 'Update',
-                    onPlaceAction: _usePosition,
-                    placeIsBusy: _locating,
-                  ),
-                  const SizedBox(height: 24),
-                  VotingRulesSection(
-                    isPublic: draft.isPublic,
-                    onPublicChanged: _draft.setPublic,
-                    rule: draft.rule,
-                    onRuleChanged: _draft.setRule,
-                    radiusMeters: draft.radiusMeters,
-                    onRadiusChanged: _draft.setRadius,
-                    window:
-                        '${timeOfDayText(draft.start)} – '
-                        '${timeOfDayText(draft.end)}',
-                  ),
-                  // Figma: 24 above the block, and 8 above the line.
-                  const SizedBox(height: 32),
-                  CreateRoomFooter(
-                    summary: draft.summary,
-                    isReady: problems.isEmpty,
-                    onPressed: _continue,
-                  ),
-                ],
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: FrostedTopBar(
+                  title: 'Create Room',
+                  onClose: _close,
+                  onProfile: () => context.go(AppRoutes.profile),
+                  contentMaxWidth: maxWidth,
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: FrostedTopBar(
-              title: 'Create Room',
-              onClose: _close,
-              onProfile: () => context.go(AppRoutes.profile),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
