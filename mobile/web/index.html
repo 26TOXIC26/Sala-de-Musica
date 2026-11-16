@@ -18,7 +18,19 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="The Music Room phone app (Flutter).">
+  <meta name="description" content="Music Room: vote on the next song, edit playlists together and share the music control. On a phone, a tablet or a computer.">
+
+  <!--
+    The page fills any screen (bonus VI.1: the app adapts its layout to the size of the window).
+    viewport-fit=cover lets the page go under the notch of a phone held sideways: Flutter then
+    knows the size of the notch (the safe areas of the app keep the content out of it).
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- The color of the browser bar and of the page while the app loads (AppColors.backgroundPage). -->
+  <meta name="theme-color" content="#0D0E11">
+  <style>
+    html, body { margin: 0; background: #0D0E11; }
+  </style>
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">

@@ -3,10 +3,9 @@
     "short_name": "Music Room",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "The Music Room phone app (Flutter).",
-    "orientation": "portrait-primary",
+    "background_color": "#0D0E11",
+    "theme_color": "#0D0E11",
+    "description": "Music Room: vote on the next song, edit playlists together and share the music control. On a phone, a tablet or a computer.",
     "prefer_related_applications": false,
     "icons": [
         {
