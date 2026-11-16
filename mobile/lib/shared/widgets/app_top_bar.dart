@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
 import 'app_button.dart';
 
@@ -25,6 +26,12 @@ import 'app_button.dart';
 ///
 /// The bar does not go under the notch of a phone: put it inside a `SafeArea`
 /// (a `Scaffold` body is not enough).
+///
+/// On a wide window a page keeps its content in a column in the middle. Give that
+/// width as [contentMaxWidth]: the back button and the right button then stand at
+/// the edges of that column (the same side room as the page,
+/// `AppLayout.sideInset`), not at the far edges of the window. On a phone it
+/// changes nothing.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     super.key,
@@ -34,6 +41,7 @@ class AppTopBar extends StatelessWidget {
     this.backIconAsset = 'assets/icons/chevron_left.svg',
     this.backLabel = 'Back',
     this.titleStyle,
+    this.contentMaxWidth,
   });
 
   /// The name of the page, for example `Create account`.
@@ -59,12 +67,25 @@ class AppTopBar extends StatelessWidget {
   /// one of the first frames and has a smaller title, 18 with a line of 24.)
   final TextStyle? titleStyle;
 
+  /// The width of the content column of the page, or `null`: the buttons at 20
+  /// pixels from the edges of the bar, whatever its width.
+  final double? contentMaxWidth;
+
   @override
   Widget build(BuildContext context) {
+    final maxWidth = contentMaxWidth;
+    if (maxWidth == null) return _bar(20);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _bar(AppLayout.sideInset(constraints.maxWidth, maxWidth: maxWidth)),
+    );
+  }
+
+  Widget _bar(double side) {
     return SizedBox(
       height: 64,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.symmetric(horizontal: side),
         child: Row(
           children: [
             SizedBox(

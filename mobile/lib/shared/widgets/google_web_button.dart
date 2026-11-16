@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_layout.dart';
 import 'google_rendered_button.dart';
 
 /// What the Google button of the web needs from the page.
@@ -95,12 +97,22 @@ class _GoogleWebButtonState extends State<GoogleWebButton> {
         }
         return LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth;
+            // Google draws its button at most 400 wide. A wider slot (a wide
+            // window) keeps the button at 400, in the middle: the other buttons
+            // of the page have that width too, and the button is not drawn again
+            // at every pixel while the window is being resized.
+            final width = math.min(
+              constraints.maxWidth,
+              AppLayout.accountMaxWidth,
+            );
             if (_button == null || _buttonWidth != width) {
               _button = renderedGoogleButton(width);
               _buttonWidth = width;
             }
-            return SizedBox(height: 48, child: _button);
+            return Center(
+              heightFactor: 1,
+              child: SizedBox(width: width, height: 48, child: _button),
+            );
           },
         );
       },

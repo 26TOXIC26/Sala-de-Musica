@@ -6,25 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
-
-/// One tab of the bar: its name and its icon.
-class _BarTab {
-  const _BarTab({
-    required this.label,
-    required this.icon,
-    required this.iconWidth,
-    required this.iconHeight,
-  });
-
-  final String label;
-
-  /// The SVG file of the icon (exported from Figma).
-  final String icon;
-
-  /// The size of the icon in Figma. Each icon has its own size.
-  final double iconWidth;
-  final double iconHeight;
-}
+import 'app_tabs.dart';
 
 /// The bottom bar with the 4 tabs: Home, Events, Playlists, Profile.
 ///
@@ -48,33 +30,6 @@ class AppBottomBar extends StatelessWidget {
   /// What is drawn above the tabs, or `null` for nothing. It brings its own 4
   /// pixels of room under it.
   final Widget? miniPlayer;
-
-  static const List<_BarTab> _tabs = [
-    _BarTab(
-      label: 'Home',
-      icon: 'assets/icons/nav_home.svg',
-      iconWidth: 16,
-      iconHeight: 18,
-    ),
-    _BarTab(
-      label: 'Events',
-      icon: 'assets/icons/nav_events.svg',
-      iconWidth: 18,
-      iconHeight: 20,
-    ),
-    _BarTab(
-      label: 'Playlists',
-      icon: 'assets/icons/nav_playlists.svg',
-      iconWidth: 19,
-      iconHeight: 14,
-    ),
-    _BarTab(
-      label: 'Profile',
-      icon: 'assets/icons/nav_profile.svg',
-      iconWidth: 16,
-      iconHeight: 16,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -113,9 +68,9 @@ class AppBottomBar extends StatelessWidget {
                           // The free space is shared evenly around the 4 tabs.
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            for (var i = 0; i < _tabs.length; i++)
+                            for (var i = 0; i < appTabs.length; i++)
                               _BarItem(
-                                tab: _tabs[i],
+                                tab: appTabs[i],
                                 selected: i == currentIndex,
                                 onTap: () => onTap(i),
                               ),
@@ -142,7 +97,7 @@ class _BarItem extends StatelessWidget {
     required this.onTap,
   });
 
-  final _BarTab tab;
+  final AppTab tab;
   final bool selected;
   final VoidCallback onTap;
 

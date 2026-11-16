@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_layout.dart';
 import 'app_text.dart';
 
 /// The look of the whole app.
@@ -22,28 +23,58 @@ class AppTheme {
   /// - Success status remains rich forest green (never turns purple!)
   /// - Warning status remains warm amber
   static const List<double> lightColorFilterMatrix = <double>[
-     1.0551,  -1.7682,  -0.3578,   0.0000,  279.4634,
-    -0.7071,   0.9667,  -1.3382,   0.0000,  280.7063,
-    -0.7050,  -0.6681,   0.3093,   0.0000,  276.7700,
-     0.0000,   0.0000,   0.0000,   1.0000,    0.0000,
+    1.0551,
+    -1.7682,
+    -0.3578,
+    0.0000,
+    279.4634,
+    -0.7071,
+    0.9667,
+    -1.3382,
+    0.0000,
+    280.7063,
+    -0.7050,
+    -0.6681,
+    0.3093,
+    0.0000,
+    276.7700,
+    0.0000,
+    0.0000,
+    0.0000,
+    1.0000,
+    0.0000,
   ];
 
   /// The exact inverse matrix of [lightColorFilterMatrix] used to preserve
   /// original colors for photos, album artwork and logos.
   static const List<double> lightColorFilterInverseMatrix = <double>[
-     0.1922,  -0.2539,  -0.8761,   0.0000,  260.0302,
-    -0.3754,  -0.0239,  -0.5378,   0.0000,  260.4908,
-    -0.3728,  -0.6304,   0.0744,   0.0000,  260.5406,
-     0.0000,   0.0000,   0.0000,   1.0000,    0.0000,
+    0.1922,
+    -0.2539,
+    -0.8761,
+    0.0000,
+    260.0302,
+    -0.3754,
+    -0.0239,
+    -0.5378,
+    0.0000,
+    260.4908,
+    -0.3728,
+    -0.6304,
+    0.0744,
+    0.0000,
+    260.5406,
+    0.0000,
+    0.0000,
+    0.0000,
+    1.0000,
+    0.0000,
   ];
 
   /// The light theme.
   ///
   /// Uses the same Figma structure and styles as [dark] with [Brightness.light].
   static ThemeData get light {
-    return dark.copyWith(
-      brightness: Brightness.light,
-    );
+    return dark.copyWith(brightness: Brightness.light);
   }
 
   /// The dark theme.
@@ -89,6 +120,9 @@ class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
+        // On a wide window the sheet stays in the middle, at most this wide
+        // (a phone is narrower, so there it keeps the whole width).
+        constraints: const BoxConstraints(maxWidth: AppLayout.sheetMaxWidth),
       ),
       // `ColorScheme` is the small set of main colors that Material widgets use.
       colorScheme: const ColorScheme.dark(

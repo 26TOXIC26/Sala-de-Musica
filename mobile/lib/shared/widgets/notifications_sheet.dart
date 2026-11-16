@@ -13,13 +13,30 @@ import '../../data/events_repository.dart';
 import '../../data/friends_controller.dart';
 import '../../data/friendship.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/secondary_button.dart';
 
 /// Shows the notifications bottom sheet.
+///
+/// Like the other sheets (`showAppBottomSheet`) it opens over the whole window: on a
+/// phone over the bottom bar, on a wide window over the side bar too (the dimmed
+/// layer covers everything, and the sheet stands in the middle of the window). A big
+/// tablet or a computer shows it as a window in the middle of the screen
+/// ([SheetLook.dialog]).
 void showNotificationsSheet(BuildContext context) {
+  if (SheetLook.forWindow(MediaQuery.sizeOf(context)) == SheetLook.dialog) {
+    showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierColor: AppColors.overlayDimmed,
+      builder: (context) => const AppSheetDialog(child: NotificationsSheet()),
+    );
+    return;
+  }
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useRootNavigator: true,
     backgroundColor: AppColors.surfaceCard,
     builder: (context) => const NotificationsSheet(),
   );
@@ -36,10 +53,7 @@ class NotificationsSheet extends ConsumerStatefulWidget {
 class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
   final Set<String> _busyRequests = {};
 
-  Future<void> _handleAnswer(
-    Friendship request, {
-    required bool accept,
-  }) async {
+  Future<void> _handleAnswer(Friendship request, {required bool accept}) async {
     if (_busyRequests.contains(request.id)) return;
     setState(() => _busyRequests.add(request.id));
 
@@ -82,7 +96,8 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
     final eventsAsync = ref.watch(eventsProvider);
 
     final requests = friendsAsync.value?.received ?? const <Friendship>[];
-    final invitations = eventsAsync.value?.pendingInvitations ?? const <EventRoom>[];
+    final invitations =
+        eventsAsync.value?.pendingInvitations ?? const <EventRoom>[];
     final totalCount = requests.length + invitations.length;
 
     return SafeArea(
@@ -239,7 +254,10 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
                     },
                     onDecline: () {
                       ref.read(eventsProvider.notifier).decline(inv.id);
-                      ref.read(eventsRepositoryProvider).declineInvite(inv.id).catchError((_) {});
+                      ref
+                          .read(eventsRepositoryProvider)
+                          .declineInvite(inv.id)
+                          .catchError((_) {});
                     },
                   ),
                   const SizedBox(height: 8),
@@ -291,10 +309,7 @@ class _FriendRequestCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            AppAvatar(
-              size: 40,
-              image: avatarImage(person.avatarUrl),
-            ),
+            AppAvatar(size: 40, image: avatarImage(person.avatarUrl)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -414,7 +429,9 @@ class _InvitationCard extends StatelessWidget {
                               'Hosted by ${invitation.creatorName}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppText.body12.copyWith(color: AppColors.textSoft),
+                              style: AppText.body12.copyWith(
+                                color: AppColors.textSoft,
+                              ),
                             ),
                           ],
                         ),

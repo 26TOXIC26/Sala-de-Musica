@@ -20,6 +20,7 @@ class FrostedTopBar extends StatelessWidget {
     required this.title,
     required this.onClose,
     this.onProfile,
+    this.contentMaxWidth,
   });
 
   /// The name of the page.
@@ -30,6 +31,11 @@ class FrostedTopBar extends StatelessWidget {
 
   /// What the profile button does. `null` means: no button.
   final VoidCallback? onProfile;
+
+  /// The width of the content column of the page on a wide window: the buttons
+  /// stand at its edges (see [AppTopBar.contentMaxWidth]). The blur keeps the
+  /// whole width.
+  final double? contentMaxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +63,7 @@ class FrostedTopBar extends StatelessWidget {
                 trailing: onProfile == null
                     ? null
                     : TopBarProfileButton(onPressed: onProfile!),
+                contentMaxWidth: contentMaxWidth,
               ),
             ),
           ),

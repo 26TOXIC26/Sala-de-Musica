@@ -10,6 +10,7 @@ import 'package:app/data/login_status.dart';
 import 'package:app/data/player_controller.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +71,11 @@ Future<SharedPreferences> fakePreferences([
 ///   of a room. By default the connection never opens and the wait never ends.
 /// - [deviceLink]: `true` starts the real player socket of this device (7.5); by default
 ///   it is quiet (no registration, no socket).
+/// - [window]: the size of the window (1 pixel = 1 logical pixel), for a test of a
+///   tablet or a computer (bonus VI.1). Without it the window that the test set
+///   itself is kept; a test that set nothing gets a phone column of 390 x 600 (the
+///   default test window is 800 x 600, which is a tablet now: before the app adapted
+///   to wide windows, it showed such tests a 390 x 600 phone column).
 /// - [settle]: wait until nothing moves any more (`pumpAndSettle`). Give
 ///   `false` for a page that always has something moving, like the style
 ///   guide with its spinners: `pumpAndSettle` would never finish there, so the
@@ -90,9 +96,20 @@ Future<GoRouter> pumpApp(
   FakeRoomSockets? roomSockets,
   FakeWait? roomWait,
   bool deviceLink = false,
+  Size? window,
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
 }) async {
+  if (window != null) {
+    tester.view.physicalSize = window;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+  } else if (tester.view.physicalSize == _defaultTestWindow &&
+      tester.view.devicePixelRatio == _defaultTestPixelRatio) {
+    // The test did not choose a window: give it the phone it always had.
+    tester.view.physicalSize = const Size(390, 600) * _defaultTestPixelRatio;
+    addTearDown(tester.view.reset);
+  }
   final saved = preferences ?? await fakePreferences();
 
   // Would the guard send a signed-out user away from this address? Then the
@@ -143,3 +160,8 @@ Future<GoRouter> pumpApp(
   );
   return container.read(routerProvider);
 }
+
+/// The window that flutter_test gives a test that sets none: 800 x 600 logical
+/// pixels, 3 physical pixels each.
+const _defaultTestWindow = Size(2400, 1800);
+const _defaultTestPixelRatio = 3.0;

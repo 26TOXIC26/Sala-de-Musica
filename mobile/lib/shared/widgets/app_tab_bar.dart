@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import 'app_tappable.dart';
 
 /// A row of text tabs with a line under the one that is open (*Friends 12*,
 /// *Requests 2*, *Sent*, *Find people*).
@@ -18,6 +19,9 @@ import '../../app/theme/app_text.dart';
 ///   onSelected: (index) => setState(() => _tab = index),
 /// )
 /// ```
+///
+/// When the labels do not fit in the width (a narrow screen with big text), the
+/// row is scaled down to fit: nothing is cut and nothing overflows.
 ///
 /// Without [onSelected] a tap does nothing (the page of that tab is not built yet).
 class AppTabBar extends StatelessWidget {
@@ -39,16 +43,31 @@ class AppTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        for (var index = 0; index < labels.length; index++)
-          _Tab(
-            label: labels[index],
-            isSelected: index == selectedIndex,
-            onTap: onSelected == null ? null : () => onSelected!(index),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The row is as wide as the space (the tabs are spread over it). When the
+        // labels are too long for that space (a narrow screen with big text), the
+        // whole row gets a little smaller instead of running out of the screen.
+        final room = constraints.hasBoundedWidth ? constraints.maxWidth : 0.0;
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: room),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var index = 0; index < labels.length; index++)
+                  _Tab(
+                    label: labels[index],
+                    isSelected: index == selectedIndex,
+                    onTap: onSelected == null ? null : () => onSelected!(index),
+                  ),
+              ],
+            ),
           ),
-      ],
+        );
+      },
     );
   }
 }
@@ -97,12 +116,13 @@ class _Tab extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       label: label,
-      child: onTap == null
-          ? tab
-          : MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(onTap: onTap, child: tab),
-            ),
+      // The hand of the mouse, and the Tab and Enter keys of a computer. Without
+      // [onTap] it is only the tab.
+      child: AppTappable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: tab,
+      ),
     );
   }
 }

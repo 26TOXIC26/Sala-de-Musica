@@ -62,12 +62,6 @@ class AppColors {
   static const Color brandGoogleYellow = Color(0xFFFBBC05);
   static const Color brandGoogleGreen = Color(0xFF34A853);
 
-  // --- a color that is not in Figma ---
-  // It is not in [all] on purpose. It only exists on a computer screen.
-
-  /// The black on the two sides of the phone-sized column (see `PhoneColumn`).
-  static const Color computerSides = Color(0xFF000000);
-
   // --- colors of the Profile frame that are not Figma variables ---
   // The Profile frame (`1:1569`) is one of the original frames: it has these two
   // greens as plain values, with no variable. They are not in [all] on purpose.

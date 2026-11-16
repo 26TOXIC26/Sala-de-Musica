@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/device_link.dart';
 import '../data/theme_controller.dart';
-import '../shared/widgets/phone_column.dart';
 import '../shared/widgets/reconnecting_pill.dart';
 import 'router/app_router.dart';
+import 'theme/app_colors.dart';
+import 'theme/app_layout.dart';
 import 'theme/app_theme.dart';
 
 /// The biggest widget: it holds the whole app.
@@ -35,17 +36,34 @@ class MusicRoomApp extends ConsumerWidget {
     return MaterialApp.router(
       // The name of the app. Chrome shows it in the browser tab.
       title: 'Music Room',
+      // The color of the app for the system: the bar of a browser and the card
+      // of the app among the open apps (the page color, like web/index.html).
+      color: AppColors.backgroundPage,
       // Hide the red "DEBUG" ribbon, so the screen looks like Figma.
       debugShowCheckedModeBanner: false,
       // The look of the whole app: the colors and text styles of Figma.
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
-      // `builder` wraps every page of the app.
-      // On a wide window it puts the pages in a phone-sized column.
-      // (`page!` means: we know `page` is not empty here.)
+      // `builder` wraps every page of the app. The pages fill the window at
+      // every size: each one adapts its layout to the room that it has (bonus
+      // VI.1, see `WindowSize`). (`page!` means: we know `page` is not empty.)
       builder: (context, page) {
         Widget content = ReconnectingLayer(child: page!);
+        // A short message (a snack bar) floats over the bottom of the window. On a
+        // phone it takes the width of the screen; on a wide window it keeps the
+        // width of a sheet, in the middle.
+        if (!WindowSize.of(context).isCompact) {
+          final theme = Theme.of(context);
+          content = Theme(
+            data: theme.copyWith(
+              snackBarTheme: theme.snackBarTheme.copyWith(
+                width: AppLayout.sheetMaxWidth,
+              ),
+            ),
+            child: content,
+          );
+        }
         if (themeMode == ThemeMode.light) {
           content = ColorFiltered(
             colorFilter: const ColorFilter.matrix(
@@ -54,7 +72,7 @@ class MusicRoomApp extends ConsumerWidget {
             child: content,
           );
         }
-        return PhoneColumn(child: content);
+        return content;
       },
       // Which page goes with which address. See `createRouter`.
       routerConfig: router,

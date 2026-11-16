@@ -111,6 +111,32 @@ void main() {
       expect(identical(tester.widget(_button), before), isTrue);
     });
 
+    // Bonus VI.1: Google draws its button at most 400 wide.
+    testWidgets('a room wider than 400 (a wide window): the button stays 400 '
+        'wide, in the middle, still 48 high', (tester) async {
+      final google = FakeGoogleSignInService();
+      await tester.pumpWidget(_page(_web(google), width: 700));
+      await tester.pump();
+
+      final button = tester.getRect(_button);
+      expect(button.width, 400);
+      expect(button.center.dx, 350);
+      expect(tester.getSize(find.byType(GoogleWebButton)), const Size(700, 48));
+    });
+
+    testWidgets('a wider room after 400 does not draw the button again (no new '
+        'button at every pixel while a window is resized)', (tester) async {
+      final google = FakeGoogleSignInService();
+      await tester.pumpWidget(_page(_web(google), width: 640));
+      await tester.pump();
+      final before = tester.widget(_button);
+
+      await tester.pumpWidget(_page(_web(google), width: 900));
+      await tester.pump();
+
+      expect(identical(tester.widget(_button), before), isTrue);
+    });
+
     testWidgets('a new button when the room changes', (tester) async {
       final google = FakeGoogleSignInService();
       await tester.pumpWidget(_page(_web(google), width: 169));

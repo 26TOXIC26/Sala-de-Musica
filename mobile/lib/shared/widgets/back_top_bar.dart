@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 
@@ -17,12 +18,18 @@ import '../../app/theme/app_text.dart';
 /// Sans SemiBold 18, a line of 24, tracking -0.45) that takes the room that is left, 8,
 /// and the picture of 32, 20 from the right edge. (This bar has no *MUSIC ROOM* line:
 /// it is not the one of the Create Room page.)
+///
+/// On a wide window give the width of the page's content as [contentMaxWidth]: the
+/// arrow and the picture then stand at the edges of that column (the same side room
+/// as the page, `AppLayout.sideInset`), and the blur keeps the whole width. On a
+/// phone it changes nothing.
 class BackTopBar extends StatelessWidget {
   const BackTopBar({
     super.key,
     required this.title,
     required this.onBack,
     required this.trailing,
+    this.contentMaxWidth,
   });
 
   final String title;
@@ -32,6 +39,14 @@ class BackTopBar extends StatelessWidget {
 
   /// The picture on the right, 32 wide (`MyAvatar`).
   final Widget trailing;
+
+  /// The width of the content of the page, or `null`: the arrow 12 and the picture
+  /// 20 from the edges, whatever the width.
+  final double? contentMaxWidth;
+
+  /// The round area of the arrow starts this much before the side room of the
+  /// page (Figma: 12 instead of 20).
+  static const double _arrowOffset = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -45,34 +60,49 @@ class BackTopBar extends StatelessWidget {
             color: AppColors.backgroundPage.withValues(alpha: 0.85),
             child: SafeArea(
               bottom: false,
-              child: SizedBox(
-                height: 64,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 20),
-                  child: Row(
-                    children: [
-                      _BackButton(onPressed: onBack),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: AppText.title18.copyWith(
-                            height: 24 / 18,
-                            letterSpacing: -0.45,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      trailing,
-                    ],
-                  ),
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxWidth = contentMaxWidth;
+                  final side = maxWidth == null
+                      ? 20.0
+                      : AppLayout.sideInset(
+                          constraints.maxWidth,
+                          maxWidth: maxWidth,
+                        );
+                  return _row(side);
+                },
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(double side) {
+    return SizedBox(
+      height: 64,
+      child: Padding(
+        padding: EdgeInsets.only(left: side - _arrowOffset, right: side),
+        child: Row(
+          children: [
+            _BackButton(onPressed: onBack),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppText.title18.copyWith(
+                  height: 24 / 18,
+                  letterSpacing: -0.45,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            trailing,
+          ],
         ),
       ),
     );

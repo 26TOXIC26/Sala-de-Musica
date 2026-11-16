@@ -16,8 +16,17 @@ import '../../shared/widgets/mini_player.dart';
 ///
 /// A tap on the card opens Now Playing ([AppRoutes.player]); the round button plays and
 /// pauses.
+///
+/// [padding] is the room around the card while it shows: on a phone the 4 pixels
+/// between the card and the tabs; a wide window floats it above the bottom of the
+/// page (`MiniPlayerDock`). With no song there is no room at all.
 class MiniPlayerBar extends ConsumerWidget {
-  const MiniPlayerBar({super.key});
+  const MiniPlayerBar({
+    super.key,
+    this.padding = const EdgeInsets.only(bottom: 4),
+  });
+
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,8 +40,7 @@ class MiniPlayerBar extends ConsumerWidget {
       child: track == null
           ? const SizedBox.shrink()
           : Padding(
-              // The 4 pixels between the card and the tabs.
-              padding: const EdgeInsets.only(bottom: 4),
+              padding: padding,
               child: MiniPlayer(
                 title: track.title,
                 artist: track.artist,
