@@ -9,9 +9,9 @@ import '../../core/validation/field_rules.dart';
 import '../../data/auth_repository.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
+import 'account_page_frame.dart';
 import 'form_input.dart';
 
 /// The Reset password page: the user writes the code from the email and a new
@@ -192,88 +192,78 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            // Figma: the Top bar, with the back arrow and no profile button. The
-            // user came from the Forgot password page.
-            AppTopBar(
-              title: 'Reset password',
-              onBack: () => context.go(AppRoutes.forgotPassword),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                // Figma: 48 pixels under the top bar, 28 pixels between the
-                // title and the fields, and 20 pixels between the fields.
-                padding: const EdgeInsets.fromLTRB(20, 48, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const PageIntroduction(title: 'A fresh ', accent: 'start'),
-                    const SizedBox(height: 28),
-                    // The banner sits between the title and the fields.
-                    if (_problemMessage != null) ...[
-                      AppBanner(
-                        kind: AppBannerKind.error,
-                        message: _problemMessage!,
-                      ),
-                      const SizedBox(height: 28),
-                    ],
-                    // While we wait for the backend the fields are pale.
-                    AppTextField(
-                      controller: _code.controller,
-                      focusNode: _code.focusNode,
-                      enabled: !_isLoading,
-                      label: 'Reset code',
-                      hintText: 'Enter your code',
-                      errorText: _code.message,
-                      actionLabel: 'Paste',
-                      onActionPressed: _paste,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => _onChanged(),
-                    ),
-                    const SizedBox(height: 20),
-                    AppTextField(
-                      controller: _password.controller,
-                      focusNode: _password.focusNode,
-                      enabled: !_isLoading,
-                      label: 'New password',
-                      hintText: 'Create a password',
-                      // The message takes the place of this helper.
-                      helperText: 'At least 8 characters',
-                      errorText: _password.message,
-                      isPassword: true,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => _onChanged(),
-                    ),
-                    const SizedBox(height: 20),
-                    AppTextField(
-                      controller: _confirm.controller,
-                      focusNode: _confirm.focusNode,
-                      enabled: !_isLoading,
-                      label: 'Confirm new password',
-                      hintText: 'Re-enter your password',
-                      errorText: _confirm.message,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => _onChanged(),
-                      onSubmitted: _onSubmitted,
-                    ),
-                    const SizedBox(height: 28),
-                    // `onPressed: null` gives the pale look (Figma draws only
-                    // the active button). `isLoading` shows a spinner and
-                    // ignores taps while we wait for the backend.
-                    PrimaryButton(
-                      label: 'Reset password',
-                      isLoading: _isLoading,
-                      onPressed: _isValid ? _resetPassword : null,
-                    ),
-                  ],
-                ),
+        // Figma: the Top bar, with the back arrow and no profile button. The
+        // user came from the Forgot password page. On a wide window the form
+        // stays in a column in the middle (see `AccountPageFrame`).
+        child: AccountPageFrame(
+          title: 'Reset password',
+          onBack: () => context.go(AppRoutes.forgotPassword),
+          // Figma: 48 pixels under the top bar, 28 pixels between the title
+          // and the fields, and 20 pixels between the fields.
+          phoneTopGap: 48,
+          controller: _scroll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PageIntroduction(title: 'A fresh ', accent: 'start'),
+              const SizedBox(height: 28),
+              // The banner sits between the title and the fields.
+              if (_problemMessage != null) ...[
+                AppBanner(kind: AppBannerKind.error, message: _problemMessage!),
+                const SizedBox(height: 28),
+              ],
+              // While we wait for the backend the fields are pale.
+              AppTextField(
+                controller: _code.controller,
+                focusNode: _code.focusNode,
+                enabled: !_isLoading,
+                label: 'Reset code',
+                hintText: 'Enter your code',
+                errorText: _code.message,
+                actionLabel: 'Paste',
+                onActionPressed: _paste,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _onChanged(),
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              AppTextField(
+                controller: _password.controller,
+                focusNode: _password.focusNode,
+                enabled: !_isLoading,
+                label: 'New password',
+                hintText: 'Create a password',
+                // The message takes the place of this helper.
+                helperText: 'At least 8 characters',
+                errorText: _password.message,
+                isPassword: true,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _onChanged(),
+              ),
+              const SizedBox(height: 20),
+              AppTextField(
+                controller: _confirm.controller,
+                focusNode: _confirm.focusNode,
+                enabled: !_isLoading,
+                label: 'Confirm new password',
+                hintText: 'Re-enter your password',
+                errorText: _confirm.message,
+                isPassword: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => _onChanged(),
+                onSubmitted: _onSubmitted,
+              ),
+              const SizedBox(height: 28),
+              // `onPressed: null` gives the pale look (Figma draws only the
+              // active button). `isLoading` shows a spinner and ignores taps
+              // while we wait for the backend.
+              PrimaryButton(
+                label: 'Reset password',
+                isLoading: _isLoading,
+                onPressed: _isValid ? _resetPassword : null,
+              ),
+            ],
+          ),
         ),
       ),
     );

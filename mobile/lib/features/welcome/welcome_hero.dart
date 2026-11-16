@@ -17,14 +17,50 @@ import '../../app/theme/app_text.dart';
 ///
 /// The picture and the numbers are in the design only to show the mood: nothing
 /// here comes from the backend.
+///
+/// On a phone the card is [phoneHeight] high. On a wide window the Welcome page
+/// puts it beside the buttons, as high as the window: give `height: null`.
+/// A pill hides when the card is too narrow for it (a small phone, big text, a
+/// narrow card beside the buttons), so the pills never cover each other and are
+/// never cut by the edge of the card.
 class WelcomeHero extends StatelessWidget {
-  const WelcomeHero({super.key});
+  const WelcomeHero({super.key, this.height = phoneHeight});
 
-  /// The height of the card in Figma. The width is the width of the page.
-  static const double height = 320;
+  /// The height of the card in Figma (a phone). The width is the width of the
+  /// page.
+  static const double phoneHeight = 320;
+
+  /// The narrowest card that shows the pill of the faces: the pill of the place
+  /// (216 wide in Figma) and the pill of the faces (64) side by side, 16 pixels
+  /// from the edges and 8 apart. A narrower card (on a phone of 320) shows only
+  /// the place, so the two pills never overlap.
+  static const double facesMinWidth = 16 + 216 + 8 + 64 + 16;
+
+  /// The narrowest card that shows the pill of the place: 216 wide in Figma,
+  /// with 16 pixels on each side. A narrower card (beside the buttons, on a
+  /// small phone held sideways) shows only the picture and the logo.
+  static const double placeMinWidth = 16 + 216 + 16;
+
+  /// The text of the pill of the place in Figma: the pill (216) without its
+  /// paddings (2 x 12), its dot (8) and the gap after the dot (8). Only this
+  /// part gets wider with bigger text.
+  static const double _placeTextWidth = 216 - 2 * 12 - 8 - 8;
+
+  /// The height of the card. `null`: as high as the space that it has.
+  final double? height;
+
+  /// How many pixels the pill of the place gets wider with the size of the
+  /// text that the user chose in the settings of the phone (0 at the normal
+  /// size). Bigger text needs a wider card for the pills to fit.
+  double _placeGrowth(BuildContext context) {
+    final fontSize = AppText.body12Medium.fontSize!;
+    final scale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
+    return (scale - 1) * _placeTextWidth;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final growth = _placeGrowth(context);
     return DecoratedBox(
       // Only the shadow, and no fill under the picture: the picture covers the
       // card, and a fill would show as a thin light line at the soft edge of the
@@ -37,39 +73,54 @@ class WelcomeHero extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
           height: height,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // The picture fills the card and is cut at its edges, in the
-              // middle (Figma: "crop").
-              Image.asset(
-                'assets/images/welcome_hero.jpg',
-                fit: BoxFit.cover,
-                // A picture for the mood: a screen reader skips it.
-                excludeFromSemantics: true,
-              ),
-              // The veil: the color of the page, 30% at the top, 75% in the
-              // middle and 100% at the bottom, so the name of the app is easy
-              // to read.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      AppColors.backgroundPage,
-                      AppColors.backgroundPage.withValues(alpha: 0.75),
-                      AppColors.backgroundPage.withValues(alpha: 0.30),
-                    ],
-                    stops: const [0, 0.5, 1],
+          child: LayoutBuilder(
+            builder: (context, card) {
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The picture fills the card and is cut at its edges, in the
+                  // middle (Figma: "crop").
+                  Image.asset(
+                    'assets/images/welcome_hero.jpg',
+                    fit: BoxFit.cover,
+                    // A picture for the mood: a screen reader skips it.
+                    excludeFromSemantics: true,
                   ),
-                ),
-              ),
-              const Positioned(left: 16, top: 16, child: _ProximityBadge()),
-              const Positioned(right: 16, top: 16, child: _ListenerStack()),
-              // Figma: the lockup is 46 pixels high, 26 above the bottom edge.
-              const Positioned(left: 16, bottom: 26, child: _BrandLockup()),
-            ],
+                  // The veil: the color of the page, 30% at the top, 75% in the
+                  // middle and 100% at the bottom, so the name of the app is
+                  // easy to read.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          AppColors.backgroundPage,
+                          AppColors.backgroundPage.withValues(alpha: 0.75),
+                          AppColors.backgroundPage.withValues(alpha: 0.30),
+                        ],
+                        stops: const [0, 0.5, 1],
+                      ),
+                    ),
+                  ),
+                  if (card.maxWidth >= placeMinWidth + growth)
+                    const Positioned(
+                      left: 16,
+                      top: 16,
+                      child: _ProximityBadge(),
+                    ),
+                  if (card.maxWidth >= facesMinWidth + growth)
+                    const Positioned(
+                      right: 16,
+                      top: 16,
+                      child: _ListenerStack(),
+                    ),
+                  // Figma: the lockup is 46 pixels high, 26 above the bottom
+                  // edge.
+                  const Positioned(left: 16, bottom: 26, child: _BrandLockup()),
+                ],
+              );
+            },
           ),
         ),
       ),

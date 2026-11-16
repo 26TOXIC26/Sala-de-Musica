@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show clampDouble, kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/google_sign_in_service.dart';
 import '../../data/social_login.dart';
@@ -35,6 +38,13 @@ import 'welcome_teaser_card.dart';
 /// This frame is one of the first frames of the design, so it uses raw text
 /// values (a Bold headline, letter spacings like 0.14) and a few colors that the
 /// newer frames do not use. We copy them as they are.
+///
+/// On a wider window (bonus VI.1) the texts and the buttons keep the width of
+/// the forms (`AppLayout.accountMaxWidth`). A tablet held upright shows the
+/// Figma frame in a column in the middle. A wide window, or a window too low
+/// for the picture above the buttons (a phone held sideways, a small window of
+/// a computer), puts the picture on the left, as high as the window, and the
+/// rest beside it.
 class WelcomePage extends ConsumerStatefulWidget {
   const WelcomePage({super.key});
 
@@ -43,6 +53,35 @@ class WelcomePage extends ConsumerStatefulWidget {
 }
 
 class _WelcomePageState extends ConsumerState<WelcomePage> {
+  /// The space between the picture and the column of the buttons, side by side
+  /// on a wide window. (A smaller window keeps `AppLayout.columnGap`.)
+  static const double _columnsGap = 48;
+
+  /// The space around the picture and the column on a smaller window (a phone
+  /// held sideways, a tablet, a small window of a computer): it has no room to
+  /// lose.
+  static const double _smallMargin = 16;
+
+  /// The narrowest that the column gets beside the picture: the content of the
+  /// Figma frame (390 - 2 x 20), where the headline and its text keep their
+  /// lines. The column is as wide as the forms (`AppLayout.accountMaxWidth`)
+  /// when the picture keeps room for its pill of the place
+  /// (`WelcomeHero.placeMinWidth`); on a narrower window (a phone held
+  /// sideways) it gets narrower, down to this, so the first button stays on the
+  /// screen.
+  static const double _columnMinWidth = 350;
+
+  /// The highest that the picture and the column get side by side: on a very
+  /// high window the picture would only show a thin strip of the painting.
+  static const double _sideBySideMaxHeight = 880;
+
+  /// The lowest page that shows the Figma frame in one column (a tablet held
+  /// upright): there, *Create account* still ends above the bottom. It is the
+  /// space above the frame (32), the picture (320), 24, the headline and its
+  /// text (123), 24.6, the teaser card (82), 28, the button (52) and 32 under
+  /// it. A lower page puts the picture beside the buttons.
+  static const double _columnMinHeight = 720;
+
   /// `true` while the sign-in with Google works.
   bool _signingIn = false;
 
@@ -100,73 +139,215 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Everything but the picture: under it on a phone, beside it on a wide
+    // window.
+    final invitation = _invitation();
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          // Figma: 20 pixels on each side. Under the last line there are 24
-          // pixels.
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: LayoutBuilder(
+          builder: (context, page) {
+            final size = WindowSize.forWidth(page.maxWidth);
+            if (size.isCompact) return _phone(invitation);
+            // The height of the window: a phone held sideways is too low for
+            // the picture above the buttons, so they go side by side too.
+            final low = AppLayout.isShort(MediaQuery.sizeOf(context).height);
+            final wide = size.atLeast(WindowSize.expanded);
+            // A tablet held upright, high enough to show Create account
+            // under the picture.
+            if (!low && !wide && page.maxHeight >= _columnMinHeight) {
+              return _column(invitation, page: page, size: size);
+            }
+            // Big gaps only on a wide window that is not low.
+            final roomy = wide && !low;
+            return _sideBySide(
+              invitation,
+              page: page,
+              margin: roomy ? AppLayout.pagePadding(size) : _smallMargin,
+              gap: roomy ? _columnsGap : AppLayout.columnGap,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// The Figma frame: the picture, and everything else under it. The page is
+  /// higher than a phone, so it scrolls.
+  Widget _phone(List<Widget> invitation) {
+    return SingleChildScrollView(
+      // Figma: 20 pixels on each side. Under the last line there are 24
+      // pixels.
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const WelcomeHero(),
+          const SizedBox(height: 24),
+          ...invitation,
+        ],
+      ),
+    );
+  }
+
+  /// A tablet held upright: the phone frame in a column as wide as the forms,
+  /// in the middle of the window (and in the middle of its height when the
+  /// window is higher than the page). The page still scrolls on its whole
+  /// width.
+  Widget _column(
+    List<Widget> invitation, {
+    required BoxConstraints page,
+    required WindowSize size,
+  }) {
+    final side = AppLayout.sideInset(
+      page.maxWidth,
+      maxWidth: AppLayout.accountMaxWidth,
+    );
+    final gap = AppLayout.pagePadding(size);
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: side, vertical: gap),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: math.max(0, page.maxHeight - 2 * gap),
+        ),
+        child: Center(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const WelcomeHero(),
               const SizedBox(height: 24),
-              const _Headline(),
-              // Figma: the copy box is 46 pixels high (Flutter also rounds the 2
-              // lines of 22.75 up to 46), with 0.625 under it, and then 24.
-              const SizedBox(height: 24.625),
-              const WelcomeTeaserCard(),
-              const SizedBox(height: 28),
-              PrimaryButton(
-                label: 'Create account',
-                iconAsset: 'assets/icons/music_note.svg',
-                gap: 8,
-                // Figma: a raw letter spacing of this frame.
-                letterSpacing: 0.35,
-                onPressed: () => context.go(AppRoutes.register),
-              ),
-              const SizedBox(height: 12),
-              SecondaryButton(
-                kind: SecondaryButtonKind.card,
-                label: 'Log in with Email',
-                iconAsset: 'assets/icons/envelope.svg',
-                iconColor: AppColors.textSoft,
-                gap: 8,
-                letterSpacing: 0.14,
-                onPressed: () => context.go(AppRoutes.login),
-              ),
-              // Figma: the line "OR CONNECT WITH" is in the middle of a box of
-              // 32 pixels, so the block starts 20.5 pixels under the button.
-              const SizedBox(height: 20.5),
-              SocialSignIn(
-                // While the sign-in works, the button ignores taps.
-                onGoogle: _signingIn ? null : _signInWithGoogle,
-                isLoading: _signingIn,
-                googleWeb: _googleWeb(),
-                dividerColor: AppColors.textMuted,
-                dividerGap: 16,
-                buttonBackground: AppColors.surfaceChip,
-              ),
-              const SizedBox(height: 32.5),
-              const _FinePrint(),
-              // Ways to pages that have no other way in yet, only for us. They
-              // are under the design, and they are not in the release app.
-              if (!kReleaseMode) ...[
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.settings),
-                  child: const Text('Open Settings (/settings)'),
-                ),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.styleGuide),
-                  child: const Text('Open the style guide (/dev)'),
-                ),
-              ],
+              ...invitation,
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// A wide window, or a low one: the picture on the left, as high as the
+  /// window, and the rest on the right in a column as wide as the forms, in the
+  /// middle of its height. The two fill a frame of at most
+  /// `AppLayout.wideMaxWidth` x [_sideBySideMaxHeight], in the middle of the
+  /// window, with [margin] around it and [gap] between them.
+  ///
+  /// The picture stays in place. The column scrolls when the window is too low
+  /// for it, and its scroll view covers the whole window (the picture too): the
+  /// wheel of the mouse works everywhere, the scroll bar is at the edge of the
+  /// window, and the column scrolls up to the edges of the window instead of
+  /// being cut [margin] pixels before them.
+  Widget _sideBySide(
+    List<Widget> invitation, {
+    required BoxConstraints page,
+    required double margin,
+    required double gap,
+  }) {
+    final frameWidth = math.min(
+      page.maxWidth - 2 * margin,
+      AppLayout.wideMaxWidth,
+    );
+    final frameHeight = math.max(
+      0.0,
+      math.min(page.maxHeight - 2 * margin, _sideBySideMaxHeight),
+    );
+    final columnWidth = clampDouble(
+      frameWidth - gap - WelcomeHero.placeMinWidth,
+      _columnMinWidth,
+      AppLayout.accountMaxWidth,
+    );
+    final heroWidth = frameWidth - gap - columnWidth;
+    final left = (page.maxWidth - frameWidth) / 2;
+    return Stack(
+      children: [
+        Positioned(
+          left: left,
+          top: (page.maxHeight - frameHeight) / 2,
+          width: heroWidth,
+          height: frameHeight,
+          child: const WelcomeHero(height: null),
+        ),
+        Positioned.fill(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              left + heroWidth + gap,
+              margin,
+              left,
+              margin,
+            ),
+            child: ConstrainedBox(
+              // As high as the window (without the margins), so a lower
+              // column sits in the middle of its height, beside the middle of
+              // the picture.
+              constraints: BoxConstraints(
+                minHeight: math.max(0, page.maxHeight - 2 * margin),
+              ),
+              child: Center(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: invitation,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Everything but the picture: the headline, the teaser card, the buttons,
+  /// Google and the fine print.
+  List<Widget> _invitation() {
+    return [
+      const _Headline(),
+      // Figma: the copy box is 46 pixels high (Flutter also rounds the 2
+      // lines of 22.75 up to 46), with 0.625 under it, and then 24.
+      const SizedBox(height: 24.625),
+      const WelcomeTeaserCard(),
+      const SizedBox(height: 28),
+      PrimaryButton(
+        label: 'Create account',
+        iconAsset: 'assets/icons/music_note.svg',
+        gap: 8,
+        // Figma: a raw letter spacing of this frame.
+        letterSpacing: 0.35,
+        onPressed: () => context.go(AppRoutes.register),
+      ),
+      const SizedBox(height: 12),
+      SecondaryButton(
+        kind: SecondaryButtonKind.card,
+        label: 'Log in with Email',
+        iconAsset: 'assets/icons/envelope.svg',
+        iconColor: AppColors.textSoft,
+        gap: 8,
+        letterSpacing: 0.14,
+        onPressed: () => context.go(AppRoutes.login),
+      ),
+      // Figma: the line "OR CONNECT WITH" is in the middle of a box of
+      // 32 pixels, so the block starts 20.5 pixels under the button.
+      const SizedBox(height: 20.5),
+      SocialSignIn(
+        // While the sign-in works, the button ignores taps.
+        onGoogle: _signingIn ? null : _signInWithGoogle,
+        isLoading: _signingIn,
+        googleWeb: _googleWeb(),
+        dividerColor: AppColors.textMuted,
+        dividerGap: 16,
+        buttonBackground: AppColors.surfaceChip,
+      ),
+      const SizedBox(height: 32.5),
+      const _FinePrint(),
+      // Ways to pages that have no other way in yet, only for us. They
+      // are under the design, and they are not in the release app.
+      if (!kReleaseMode) ...[
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: () => context.go(AppRoutes.settings),
+          child: const Text('Open Settings (/settings)'),
+        ),
+        TextButton(
+          onPressed: () => context.go(AppRoutes.styleGuide),
+          child: const Text('Open the style guide (/dev)'),
+        ),
+      ],
+    ];
   }
 }
 

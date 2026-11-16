@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
+import 'account_page_frame.dart';
 
 /// The page that says the password was changed. It opens after a good reset on
 /// the Reset password page.
@@ -22,31 +22,25 @@ class PasswordUpdatedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            AppTopBar(
-              title: 'Password updated',
-              onBack: () => context.go(AppRoutes.login),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                // Figma: 160 pixels under the top bar, 32 pixels between the
-                // message and the button.
-                padding: const EdgeInsets.fromLTRB(20, 160, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _Confirmation(),
-                    const SizedBox(height: 32),
-                    PrimaryButton(
-                      label: 'Back to log in',
-                      onPressed: () => context.go(AppRoutes.login),
-                    ),
-                  ],
-                ),
+        // On a wide window the message stays in a column in the middle (see
+        // `AccountPageFrame`).
+        child: AccountPageFrame(
+          title: 'Password updated',
+          onBack: () => context.go(AppRoutes.login),
+          // Figma: 160 pixels under the top bar, 32 pixels between the message
+          // and the button.
+          phoneTopGap: 160,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Confirmation(),
+              const SizedBox(height: 32),
+              PrimaryButton(
+                label: 'Back to log in',
+                onPressed: () => context.go(AppRoutes.login),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

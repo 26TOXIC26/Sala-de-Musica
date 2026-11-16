@@ -14,9 +14,9 @@ import '../../data/auth_repository.dart';
 import '../../data/auth_session.dart';
 import '../../data/pending_verification.dart';
 import '../../shared/widgets/app_banner.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/link_button.dart';
 import '../../shared/widgets/primary_button.dart';
+import 'account_page_frame.dart';
 
 /// The Verify email page: the backend sent an email with a link, and this page waits
 /// for the user to open it.
@@ -295,30 +295,22 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
       canPop: !goodNews,
       child: Scaffold(
         body: SafeArea(
-          child: Column(
-            children: [
-              // Figma: the Top bar, with the back arrow and no profile button.
-              // The user has no account to go back to, so the arrow leads to
-              // Register (where the email can be written again). The good news
-              // has no arrow.
-              AppTopBar(
-                title: 'Verify email',
-                onBack: goodNews ? null : () => context.go(AppRoutes.register),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  // Figma: 60 pixels under the top bar, 28 pixels between the
-                  // groups.
-                  padding: const EdgeInsets.fromLTRB(20, 60, 20, 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: goodNews
-                        ? const [_VerifiedIntroduction()]
-                        : _waitingContent(),
-                  ),
-                ),
-              ),
-            ],
+          // Figma: the Top bar, with the back arrow and no profile button. The
+          // user has no account to go back to, so the arrow leads to Register
+          // (where the email can be written again). The good news has no
+          // arrow. On a wide window the page stays in a column in the middle
+          // (see `AccountPageFrame`).
+          child: AccountPageFrame(
+            title: 'Verify email',
+            onBack: goodNews ? null : () => context.go(AppRoutes.register),
+            // Figma: 60 pixels under the top bar, 28 pixels between the groups.
+            phoneTopGap: 60,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: goodNews
+                  ? const [_VerifiedIntroduction()]
+                  : _waitingContent(),
+            ),
           ),
         ),
       ),
@@ -561,9 +553,14 @@ class _WaitingLine extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
-          'Waiting for you to open the link…',
-          style: AppText.body14.copyWith(color: AppColors.textSoft),
+        // With big text the sentence goes on two lines: it never runs out of a
+        // narrow screen.
+        Flexible(
+          child: Text(
+            'Waiting for you to open the link…',
+            textAlign: TextAlign.center,
+            style: AppText.body14.copyWith(color: AppColors.textSoft),
+          ),
         ),
       ],
     );

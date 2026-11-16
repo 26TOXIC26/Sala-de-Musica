@@ -13,13 +13,13 @@ import '../../data/pending_verification.dart';
 import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/link_button.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
+import 'account_page_frame.dart';
 import 'form_input.dart';
 
 /// What can go wrong when a user logs in. The page shows a banner for it.
@@ -292,101 +292,93 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            // Figma: the Top bar, with the back arrow and no profile button.
-            AppTopBar(
-              title: 'Log in',
-              // Back to the Welcome page, where a user who is not signed in
-              // starts.
-              onBack: () => context.go(AppRoutes.welcome),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                // Figma: 44 pixels under the top bar, 24 pixels between the
-                // groups.
-                padding: const EdgeInsets.fromLTRB(20, 44, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const PageIntroduction(title: 'Welcome ', accent: 'back'),
-                    // The banner sits under the title, 24 pixels from it and
-                    // from the fields.
-                    if (_problem != null) ...[
-                      const SizedBox(height: 24),
-                      _banner(_problem!),
-                    ],
-                    const SizedBox(height: 24),
-                    // Figma: the "Credentials" group, 16 pixels between its
-                    // parts. For a wrong password both fields have the error
-                    // line (and no message: the banner says it). While we wait
-                    // for the backend the fields are pale.
-                    AppTextField(
-                      controller: _email.controller,
-                      focusNode: _email.focusNode,
-                      enabled: !_busy,
-                      label: 'Email',
-                      hintText: 'you@example.com',
-                      errorText: _email.message,
-                      hasError: _problem == LoginProblem.wrongPassword,
-                      keyboardType: TextInputType.emailAddress,
-                      // No spelling help for an email address.
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => _onChanged(),
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      controller: _password.controller,
-                      focusNode: _password.focusNode,
-                      enabled: !_busy,
-                      label: 'Password',
-                      hintText: 'Enter your password',
-                      errorText: _password.message,
-                      hasError: _problem == LoginProblem.wrongPassword,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => _onChanged(),
-                      onSubmitted: _onPasswordSubmitted,
-                    ),
-                    const SizedBox(height: 16),
-                    // Figma: the link is on the left.
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => context.go(AppRoutes.forgotPassword),
-                        style: linkButtonStyle,
-                        child: const Text('Forgot password?'),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    // `onPressed: null` gives the pale look (Figma draws only
-                    // the active button). `isLoading` shows a spinner and
-                    // ignores taps while we wait for the backend.
-                    PrimaryButton(
-                      label: 'Log in',
-                      isLoading: _isLoading,
-                      onPressed: _isValid && !_signingIn ? _logIn : null,
-                    ),
-                    const SizedBox(height: 24),
-                    SocialSignIn(
-                      // While something works, the button ignores taps.
-                      onGoogle: _busy ? null : _signInWithGoogle,
-                      isLoading: _signingIn,
-                      googleWeb: _googleWeb(),
-                    ),
-                    const SizedBox(height: 24),
-                    TextWithLink(
-                      text: 'New here? ',
-                      linkLabel: 'Create account',
-                      onPressed: () => context.go(AppRoutes.register),
-                    ),
-                  ],
+        // Figma: the Top bar, with the back arrow and no profile button. On a
+        // wide window the form stays in a column in the middle (see
+        // `AccountPageFrame`).
+        child: AccountPageFrame(
+          title: 'Log in',
+          // Back to the Welcome page, where a user who is not signed in starts.
+          onBack: () => context.go(AppRoutes.welcome),
+          // Figma: 44 pixels under the top bar, 24 pixels between the groups.
+          phoneTopGap: 44,
+          controller: _scroll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PageIntroduction(title: 'Welcome ', accent: 'back'),
+              // The banner sits under the title, 24 pixels from it and from
+              // the fields.
+              if (_problem != null) ...[
+                const SizedBox(height: 24),
+                _banner(_problem!),
+              ],
+              const SizedBox(height: 24),
+              // Figma: the "Credentials" group, 16 pixels between its parts.
+              // For a wrong password both fields have the error line (and no
+              // message: the banner says it). While we wait for the backend the
+              // fields are pale.
+              AppTextField(
+                controller: _email.controller,
+                focusNode: _email.focusNode,
+                enabled: !_busy,
+                label: 'Email',
+                hintText: 'you@example.com',
+                errorText: _email.message,
+                hasError: _problem == LoginProblem.wrongPassword,
+                keyboardType: TextInputType.emailAddress,
+                // No spelling help for an email address.
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _onChanged(),
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _password.controller,
+                focusNode: _password.focusNode,
+                enabled: !_busy,
+                label: 'Password',
+                hintText: 'Enter your password',
+                errorText: _password.message,
+                hasError: _problem == LoginProblem.wrongPassword,
+                isPassword: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => _onChanged(),
+                onSubmitted: _onPasswordSubmitted,
+              ),
+              const SizedBox(height: 16),
+              // Figma: the link is on the left.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => context.go(AppRoutes.forgotPassword),
+                  style: linkButtonStyle,
+                  child: const Text('Forgot password?'),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              // `onPressed: null` gives the pale look (Figma draws only the
+              // active button). `isLoading` shows a spinner and ignores taps
+              // while we wait for the backend.
+              PrimaryButton(
+                label: 'Log in',
+                isLoading: _isLoading,
+                onPressed: _isValid && !_signingIn ? _logIn : null,
+              ),
+              const SizedBox(height: 24),
+              SocialSignIn(
+                // While something works, the button ignores taps.
+                onGoogle: _busy ? null : _signInWithGoogle,
+                isLoading: _signingIn,
+                googleWeb: _googleWeb(),
+              ),
+              const SizedBox(height: 24),
+              TextWithLink(
+                text: 'New here? ',
+                linkLabel: 'Create account',
+                onPressed: () => context.go(AppRoutes.register),
+              ),
+            ],
+          ),
         ),
       ),
     );

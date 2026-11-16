@@ -13,13 +13,13 @@ import '../../data/pending_verification.dart';
 import '../../data/social_login.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/page_introduction.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/social_sign_in.dart';
 import '../../shared/widgets/text_with_link.dart';
 
+import 'account_page_frame.dart';
 import 'form_input.dart';
 
 /// The Register page: a new user makes an account.
@@ -259,114 +259,104 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return Scaffold(
       // `SafeArea` keeps the page away from the notch and the home line.
       body: SafeArea(
-        child: Column(
-          children: [
-            // Figma: the Top bar, with the back arrow and no profile button (a
-            // person who has no account has no profile).
-            AppTopBar(
-              title: 'Create account',
-              // Back to the Welcome page, where a user who is not signed in
-              // starts.
-              onBack: () => context.go(AppRoutes.welcome),
-            ),
-            // The page scrolls on a short screen, or when the keyboard is open.
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const PageIntroduction(
-                      title: 'Join the ',
-                      accent: 'room',
-                      copy:
-                          'Create an account to vote on tracks and build '
-                          'playlists with friends.',
-                    ),
-                    // Figma (the Log in page): a banner sits under the title,
-                    // 24 pixels from the title and from the fields.
-                    if (_problem != null) ...[
-                      const SizedBox(height: 24),
-                      AppBanner(kind: AppBannerKind.error, message: _problem!),
-                    ],
-                    const SizedBox(height: 24),
-                    // Figma: the "Account details" group, 16 pixels between
-                    // the fields. While we wait for the backend, the fields
-                    // are pale and cannot be changed (`enabled: false`).
-                    AppTextField(
-                      controller: _name.controller,
-                      focusNode: _name.focusNode,
-                      enabled: !_busy,
-                      label: 'Display name',
-                      hintText: 'Your name',
-                      errorText: _name.message,
-                      keyboardType: TextInputType.name,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => _onChanged(_name),
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      controller: _email.controller,
-                      focusNode: _email.focusNode,
-                      enabled: !_busy,
-                      label: 'Email',
-                      hintText: 'you@example.com',
-                      errorText: _email.message,
-                      keyboardType: TextInputType.emailAddress,
-                      // No spelling help for an email address.
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => _onChanged(_email),
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      controller: _password.controller,
-                      focusNode: _password.focusNode,
-                      enabled: !_busy,
-                      label: 'Password',
-                      hintText: 'Create a password',
-                      // The message takes the place of this helper, so the
-                      // page does not move.
-                      helperText: 'At least 8 characters',
-                      errorText: _password.message,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => _onChanged(_password),
-                      onSubmitted: _onPasswordSubmitted,
-                    ),
-                    const SizedBox(height: 24),
-                    // `onPressed: null` gives the pale look (Figma draws only
-                    // the active button, so the pale one is ours, like for all
-                    // the buttons). `isLoading` shows a spinner and ignores
-                    // taps while we wait for the backend.
-                    PrimaryButton(
-                      label: 'Create account',
-                      isLoading: _isLoading,
-                      onPressed: _isValid && !_signingIn
-                          ? _createAccount
-                          : null,
-                    ),
-                    const SizedBox(height: 24),
-                    SocialSignIn(
-                      // While something works, the button ignores taps.
-                      onGoogle: _busy ? null : _signInWithGoogle,
-                      isLoading: _signingIn,
-                      googleWeb: _googleWeb(),
-                    ),
-                    const SizedBox(height: 24),
-                    TextWithLink(
-                      text: 'Already have an account? ',
-                      linkLabel: 'Log in',
-                      onPressed: () => context.go(AppRoutes.login),
-                    ),
-                    const SizedBox(height: 24),
-                    const _TermsLine(),
-                  ],
-                ),
+        // Figma: the Top bar, with the back arrow and no profile button (a
+        // person who has no account has no profile). The page scrolls on a
+        // short screen, or when the keyboard is open. On a wide window the form
+        // stays in a column in the middle (see `AccountPageFrame`).
+        child: AccountPageFrame(
+          title: 'Create account',
+          // Back to the Welcome page, where a user who is not signed in starts.
+          onBack: () => context.go(AppRoutes.welcome),
+          phoneTopGap: 32,
+          controller: _scroll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PageIntroduction(
+                title: 'Join the ',
+                accent: 'room',
+                copy:
+                    'Create an account to vote on tracks and build '
+                    'playlists with friends.',
               ),
-            ),
-          ],
+              // Figma (the Log in page): a banner sits under the title, 24
+              // pixels from the title and from the fields.
+              if (_problem != null) ...[
+                const SizedBox(height: 24),
+                AppBanner(kind: AppBannerKind.error, message: _problem!),
+              ],
+              const SizedBox(height: 24),
+              // Figma: the "Account details" group, 16 pixels between the
+              // fields. While we wait for the backend, the fields are pale and
+              // cannot be changed (`enabled: false`).
+              AppTextField(
+                controller: _name.controller,
+                focusNode: _name.focusNode,
+                enabled: !_busy,
+                label: 'Display name',
+                hintText: 'Your name',
+                errorText: _name.message,
+                keyboardType: TextInputType.name,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _onChanged(_name),
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _email.controller,
+                focusNode: _email.focusNode,
+                enabled: !_busy,
+                label: 'Email',
+                hintText: 'you@example.com',
+                errorText: _email.message,
+                keyboardType: TextInputType.emailAddress,
+                // No spelling help for an email address.
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _onChanged(_email),
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _password.controller,
+                focusNode: _password.focusNode,
+                enabled: !_busy,
+                label: 'Password',
+                hintText: 'Create a password',
+                // The message takes the place of this helper, so the page does
+                // not move.
+                helperText: 'At least 8 characters',
+                errorText: _password.message,
+                isPassword: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => _onChanged(_password),
+                onSubmitted: _onPasswordSubmitted,
+              ),
+              const SizedBox(height: 24),
+              // `onPressed: null` gives the pale look (Figma draws only the
+              // active button, so the pale one is ours, like for all the
+              // buttons). `isLoading` shows a spinner and ignores taps while we
+              // wait for the backend.
+              PrimaryButton(
+                label: 'Create account',
+                isLoading: _isLoading,
+                onPressed: _isValid && !_signingIn ? _createAccount : null,
+              ),
+              const SizedBox(height: 24),
+              SocialSignIn(
+                // While something works, the button ignores taps.
+                onGoogle: _busy ? null : _signInWithGoogle,
+                isLoading: _signingIn,
+                googleWeb: _googleWeb(),
+              ),
+              const SizedBox(height: 24),
+              TextWithLink(
+                text: 'Already have an account? ',
+                linkLabel: 'Log in',
+                onPressed: () => context.go(AppRoutes.login),
+              ),
+              const SizedBox(height: 24),
+              const _TermsLine(),
+            ],
+          ),
         ),
       ),
     );

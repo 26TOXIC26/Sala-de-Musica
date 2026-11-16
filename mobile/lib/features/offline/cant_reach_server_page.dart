@@ -9,6 +9,7 @@ import '../../app/theme/app_text.dart';
 import '../../data/login_status.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
+import '../auth/account_page_frame.dart';
 
 /// The page *Can't reach the server*. A user with a saved login lands here when the
 /// backend did not answer the check of the start (see `loginCheckProvider`): without the
@@ -33,8 +34,10 @@ class CantReachServerPage extends ConsumerWidget {
     final checking = ref.watch(loginCheckProvider).isLoading;
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 210, 20, 32),
+        // The frame of the account pages, without a top bar: on a wide window
+        // the message and the buttons stay in a column in the middle.
+        child: AccountPageFrame(
+          phoneTopGap: 210,
           child: Column(
             children: [
               const _Failure(),
