@@ -130,6 +130,17 @@ class _Texts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Figma: a line of 20 and a letter spacing of 0.14 (the text style
+    // *Body/14/Semi Bold* has a line of 22).
+    final titleStyle = AppText.body14SemiBold.copyWith(
+      height: 20 / 14,
+      letterSpacing: 0.14,
+    );
+    final artistStyle = AppText.body12.copyWith(
+      color: AppColors.textSoft,
+      letterSpacing: 0.12,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -137,12 +148,8 @@ class _Texts extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          // Figma: a line of 20 and a letter spacing of 0.14 (the text style
-          // *Body/14/Semi Bold* has a line of 22).
-          style: AppText.body14SemiBold.copyWith(
-            height: 20 / 14,
-            letterSpacing: 0.14,
-          ),
+          style: titleStyle,
+          strutStyle: _fixedLine(titleStyle),
         ),
         // The artist has a line of 18 and 6 free under it.
         Padding(
@@ -151,16 +158,23 @@ class _Texts extends StatelessWidget {
             artist,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.body12.copyWith(
-              color: AppColors.textSoft,
-              letterSpacing: 0.12,
-            ),
+            style: artistStyle,
+            strutStyle: _fixedLine(artistStyle),
           ),
         ),
         _ProgressLine(progress: progress),
       ],
     );
   }
+
+  /// A line that is as high as [style] says, whatever the letters are.
+  ///
+  /// The card is 64 high and the three parts fill its 48 exactly. A title or an
+  /// artist in Arabic is drawn with another font of the phone (Inter has no Arabic
+  /// letters), and that font makes the line 1 pixel higher: the card overflowed.
+  /// A forced strut keeps every line at the height of Figma.
+  static StrutStyle _fixedLine(TextStyle style) =>
+      StrutStyle.fromTextStyle(style, forceStrutHeight: true);
 }
 
 /// The line of 4 that shows how much of the preview was played.

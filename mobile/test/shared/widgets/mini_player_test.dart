@@ -290,6 +290,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the lines are forced to 20 and 18, so a song in Arabic (drawn '
+        'with another font of the phone, a line 1 pixel higher) cannot make the '
+        'card overflow', (tester) async {
+      await _open(tester, title: 'فين أ اسماعين؟', artist: 'الشاب خالد');
+
+      final title = tester.widget<Text>(find.text('فين أ اسماعين؟'));
+      final artist = tester.widget<Text>(find.text('الشاب خالد'));
+      expect(title.strutStyle?.forceStrutHeight, isTrue);
+      expect(title.strutStyle?.fontSize, 14);
+      expect(title.strutStyle?.height, 20 / 14);
+      expect(artist.strutStyle?.forceStrutHeight, isTrue);
+      expect(artist.strutStyle?.fontSize, 12);
+      expect(artist.strutStyle?.height, AppText.body12.height);
+      expect(tester.getSize(find.byType(MiniPlayer)), const Size(350, 64));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a tap on the round button calls onPlayPause (and only that '
         'one)', (tester) async {
       var taps = 0;
