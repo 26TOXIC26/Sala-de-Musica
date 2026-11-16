@@ -12,21 +12,32 @@ import '../../app/theme/app_text.dart';
 /// round of 36 and 6 under it the word (Inter Medium 12, a line of 15, tracking 0.24, in
 /// the middle). The middle round is cyan with a dark *plus in a circle* and a small cyan
 /// glow; the two others are the raised color with a cyan door and a light cyan list.
+///
+/// On a wide page (bonus VI.1) the tiles can sit beside a higher card: with [stretch] they
+/// take the whole height that they get, their round and word in the middle.
 class QuickActions extends StatelessWidget {
   const QuickActions({
     super.key,
     this.onJoinEvent,
     this.onCreateRoom,
     this.onNewPlaylist,
+    this.stretch = false,
   });
 
   final VoidCallback? onJoinEvent;
   final VoidCallback? onCreateRoom;
   final VoidCallback? onNewPlaylist;
 
+  /// `true`: the tiles are as high as the space (which must have a height: a row of equal
+  /// parts); `false`: they are as high as their content (81), as in Figma.
+  final bool stretch;
+
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: stretch
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
       children: [
         Expanded(
           child: _Tile(
@@ -101,6 +112,9 @@ class _Tile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              // In the middle of a tile that is higher than its content (see
+              // QuickActions.stretch); on a phone there is no free room, so no change.
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(
                   width: 36,

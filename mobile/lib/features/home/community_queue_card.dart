@@ -67,6 +67,10 @@ class CommunityQueueCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            // A wide Home page may make the card higher than its rows (beside the card of the
+            // live room and the three buttons): the free room goes between the rows, so the
+            // bars stay at the bottom. On a phone there is no free room, so no change.
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [

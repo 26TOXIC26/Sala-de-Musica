@@ -91,9 +91,13 @@ String badgeTimeText(EventRoom event, DateTime now) {
   return text.startsWith('Starts ') ? text.substring('Starts '.length) : text;
 }
 
+/// How many playlists *Based on Your Taste* shows at most (so also the most cards that a wide
+/// page fits on the width of its row).
+const tasteLimit = 6;
+
 /// The public playlists for *Based on Your Taste*: the newest first (the last change, else
-/// when it was made), 6 at most. (Playlists have no genre yet, so this is not a real match
-/// of taste.)
+/// when it was made), [tasteLimit] at most. (Playlists have no genre yet, so this is not a
+/// real match of taste.)
 List<Playlist> tastePicks(List<Playlist> playlists) {
   final public = [
     for (final playlist in playlists)
@@ -102,7 +106,7 @@ List<Playlist> tastePicks(List<Playlist> playlists) {
   DateTime when(Playlist p) =>
       p.updatedAt ?? p.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
   public.sort((a, b) => when(b).compareTo(when(a)));
-  return public.take(6).toList();
+  return public.take(tasteLimit).toList();
 }
 
 /// The line under a taste card: the first two artists of the playlist (each once), or

@@ -81,6 +81,10 @@ class HomeEventCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          // A wide Home page makes the cards of a row as high as each other: the free room
+          // of a lower card goes above the host row, so the hosts and the Tune In buttons
+          // of the row line up. On a phone there is no free room, so no change.
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Semantics(
               container: true,

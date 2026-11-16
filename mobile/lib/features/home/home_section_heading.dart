@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 
 /// The heading of a part of the Home page: an optional icon, the title, an optional line
 /// under it, and something on the right (a cyan link or an icon).
@@ -86,6 +87,9 @@ class HomeSectionHeading extends StatelessWidget {
 
 /// A cyan link on the right of a heading: *Live Room* (Inter Semi Bold 12) or *Explore
 /// all* with a small chevron (Inter Medium 12). A line of 16, tracking 0.24.
+///
+/// On a computer the mouse shows the hand over it, and the Tab key reaches it
+/// ([AppTappable]).
 class HomeLink extends StatelessWidget {
   const HomeLink({
     super.key,
@@ -94,6 +98,9 @@ class HomeLink extends StatelessWidget {
     this.strong = false,
     this.onTap,
   });
+
+  /// The corners of the focus ring that the keyboard draws around the link.
+  static const _focusRadius = BorderRadius.all(Radius.circular(4));
 
   final String label;
 
@@ -118,8 +125,9 @@ class HomeLink extends StatelessWidget {
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: AppTappable(
         onTap: onTap,
+        borderRadius: _focusRadius,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -1,10 +1,12 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
+import '../../shared/widgets/mouse_drag_scroll.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// One playlist of *Based on Your Taste*, for [TasteRow].
@@ -40,25 +42,58 @@ class TastePick {
 /// edges of the screen, 214 high. A finger drags it on a phone, and **a mouse drags it too in a
 /// browser** (Flutter lets only a finger drag a list by default).
 ///
+/// On a wide page (bonus VI.1) the page gives a [cardWidth] that fills the width of its column
+/// ([cardWidthToFill]) and a [padding] that puts the first card under the headings; the row
+/// is as high as its cards ([TasteCard.heightFor]).
+///
 /// Figma: *Horizontal scrollable taste modules* (`1:990`).
 class TasteRow extends StatelessWidget {
-  const TasteRow({super.key, required this.picks});
+  const TasteRow({
+    super.key,
+    required this.picks,
+    this.cardWidth = phoneCardWidth,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+  });
+
+  /// The width of a card on a phone (Figma), and the narrowest card of a wide page.
+  static const double phoneCardWidth = 160;
+
+  /// The space between two cards.
+  static const double gap = 16;
 
   final List<TastePick> picks;
+
+  /// How wide a card is (its picture is a square as wide).
+  final double cardWidth;
+
+  /// The space before the first card and after the last one.
+  final EdgeInsets padding;
+
+  /// The width of the cards when a row [width] wide shows as many of them as it holds,
+  /// [maxCards] at most, each one at least [phoneCardWidth] wide and [gap] apart: the cards
+  /// then fill the whole width.
+  static double cardWidthToFill(double width, {required int maxCards}) {
+    final count = ResponsiveGrid.columnsFor(
+      width,
+      minItemWidth: phoneCardWidth,
+      maxColumns: maxCards,
+      spacing: gap,
+    );
+    return (width - gap * (count - 1)) / count;
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 214,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context)
-            .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+      height: TasteCard.heightFor(cardWidth, MediaQuery.textScalerOf(context)),
+      child: MouseDragScroll(
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: padding,
           itemCount: picks.length,
-          separatorBuilder: (context, index) => const SizedBox(width: 16),
-          itemBuilder: (context, index) => TasteCard(pick: picks[index]),
+          separatorBuilder: (context, index) => const SizedBox(width: gap),
+          itemBuilder: (context, index) =>
+              TasteCard(pick: picks[index], width: cardWidth),
         ),
       ),
     );
@@ -74,33 +109,75 @@ class TasteRow extends StatelessWidget {
 /// and a cyan round of 24 with a dark play of 5.5 x 7; 8 under the picture the name (Inter Semi
 /// Bold 14, a line of 20, tracking 0.14) and the line under it (Inter Regular 12, a line of 18,
 /// tracking 0.12, soft).
+///
+/// A wide page gives a bigger [width]: the picture stays a square, and its music note grows
+/// with it (a fifth of the picture).
 class TasteCard extends StatelessWidget {
-  const TasteCard({super.key, required this.pick});
+  const TasteCard({
+    super.key,
+    required this.pick,
+    this.width = TasteRow.phoneCardWidth,
+  });
 
   final TastePick pick;
+
+  /// How wide the card is (and how high its picture is).
+  final double width;
+
+  /// The space between the picture and the name.
+  static const double _wordsGap = 8;
+
+  /// The free space that the row keeps under the words of its cards.
+  static const double _roomUnder = 8;
+
+  /// The name of the playlist: Inter Semi Bold 14, a line of 20.
+  static TextStyle get _nameStyle =>
+      AppText.body14SemiBold.copyWith(height: 20 / 14, letterSpacing: 0.14);
+
+  /// The line under the name: Inter Regular 12, a line of 18, soft.
+  static TextStyle get _lineStyle =>
+      AppText.body12.copyWith(letterSpacing: 0.12, color: AppColors.textSoft);
+
+  /// How high a card [width] wide is: its square picture, 8, the name (a line of 20) and the
+  /// line under it (18), and 8 under them: 214 for the card of 160 of Figma. The two lines
+  /// grow with the size of the text that the phone asks for ([textScaler]), so a big text
+  /// never comes out of the row. The lines are read from the styles of the two texts, so
+  /// the row and the card always agree.
+  static double heightFor(double width, TextScaler textScaler) {
+    return width +
+        _wordsGap +
+        _lineHeight(_nameStyle, textScaler) +
+        _lineHeight(_lineStyle, textScaler) +
+        _roomUnder;
+  }
+
+  /// How high one line of text in [style] is, at the size of text of the phone.
+  static double _lineHeight(TextStyle style, TextScaler textScaler) =>
+      textScaler.scale(style.fontSize!) * style.height!;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(12);
     final cover = pick.cover;
+    final noteHeight = width * 32 / TasteRow.phoneCardWidth;
     // The whole card is one button (the picture and the words under it, like the cards of
     // the Library); for a screen reader it says its words once, and the play button inside it
     // is a stop of its own (rule 18 of 4.4), so the card does not hide what is in it.
     return Semantics(
       // A node of its own, also under a parent with words (a button alone would take
-      // the words of the parent in its label).
+      // the words of the parent in its label). Its tap comes from the AppTappable under it
+      // (one tap for a screen reader, no second node).
       container: true,
       button: true,
       label: '${pick.title}, ${pick.subtitle}, ${_tracks(pick.tracksCount)}',
-      onTap: pick.onTap,
-      child: GestureDetector(
+      child: AppTappable(
         onTap: pick.onTap,
-        // The 8 between the picture and the name opens the card too.
-        behavior: HitTestBehavior.opaque,
-        // A screen reader taps the card with the Semantics above (no second node).
-        excludeFromSemantics: true,
+        // The focus ring of the keyboard goes around the whole card (its corners are the
+        // corners of the picture). The 8 between the picture and the name opens the card
+        // too (the whole box counts).
+        borderRadius: radius,
         child: SizedBox(
-          width: 160,
+          width: width,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -112,20 +189,20 @@ class TasteCard extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: radius,
                   child: SizedBox(
-                    height: 160,
+                    height: width,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
                         // The words of the card say what the picture is.
                         ExcludeSemantics(
                           child: cover == null
-                              ? const EventCoverPlaceholder(noteHeight: 32)
+                              ? EventCoverPlaceholder(noteHeight: noteHeight)
                               : Image(
                                   image: cover,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) =>
-                                      const EventCoverPlaceholder(
-                                        noteHeight: 32,
+                                      EventCoverPlaceholder(
+                                        noteHeight: noteHeight,
                                       ),
                                 ),
                         ),
@@ -148,7 +225,7 @@ class TasteCard extends StatelessWidget {
                           bottom: 8,
                           // As high as the play round, also without it: the pill stays
                           // at the same place on every card.
-                          height: 24,
+                          height: _PlayRound.size,
                           child: Row(
                             children: [
                               ExcludeSemantics(
@@ -168,16 +245,13 @@ class TasteCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: _wordsGap),
               ExcludeSemantics(
                 child: Text(
                   pick.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.body14SemiBold.copyWith(
-                    height: 20 / 14,
-                    letterSpacing: 0.14,
-                  ),
+                  style: _nameStyle,
                 ),
               ),
               ExcludeSemantics(
@@ -185,10 +259,7 @@ class TasteCard extends StatelessWidget {
                   pick.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.body12.copyWith(
-                    letterSpacing: 0.12,
-                    color: AppColors.textSoft,
-                  ),
+                  style: _lineStyle,
                 ),
               ),
             ],
@@ -231,6 +302,9 @@ class _CountPill extends StatelessWidget {
 class _PlayRound extends StatelessWidget {
   const _PlayRound({required this.title, required this.onPressed});
 
+  /// The width and the height of the round (Figma).
+  static const double size = 24;
+
   final String title;
   final VoidCallback onPressed;
 
@@ -241,11 +315,13 @@ class _PlayRound extends StatelessWidget {
       label: 'Play $title',
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: AppTappable(
         onTap: onPressed,
+        // The focus ring of the keyboard is a circle around the round.
+        borderRadius: BorderRadius.circular(size / 2),
         child: SizedBox(
-          width: 24,
-          height: 24,
+          width: size,
+          height: size,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.actionPrimary,
