@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/photos/photo_picker.dart';
 import '../../data/my_profile_controller.dart';
@@ -57,7 +58,8 @@ class EditProfilePage extends ConsumerWidget {
 }
 
 /// The page while the profile is not there: the top bar (without *Save*), and a
-/// spinner or the error.
+/// spinner or the error. On a wide window they keep the width of the form column
+/// of a tablet, in the middle (bonus VI.1).
 class _Waiting extends StatelessWidget {
   const _Waiting({this.problem, this.onTryAgain});
 
@@ -68,15 +70,36 @@ class _Waiting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (WindowSize.forWidth(width).isCompact) {
+          return _page(context, side: 20);
+        }
+        return _page(
+          context,
+          side: AppLayout.sideInset(width, maxWidth: AppLayout.formMaxWidth),
+          contentMaxWidth: AppLayout.formMaxWidth,
+        );
+      },
+    );
+  }
+
+  Widget _page(
+    BuildContext context, {
+    required double side,
+    double? contentMaxWidth,
+  }) {
     return Column(
       children: [
         AppTopBar(
           title: 'Edit profile',
           onBack: () => context.go(AppRoutes.profile),
+          contentMaxWidth: contentMaxWidth,
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            padding: EdgeInsets.fromLTRB(side, 24, side, 32),
             child: problem == null
                 ? const Padding(
                     padding: EdgeInsets.only(top: 56),

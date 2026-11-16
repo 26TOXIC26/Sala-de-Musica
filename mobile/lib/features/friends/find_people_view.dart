@@ -13,6 +13,7 @@ import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/small_pill_button.dart';
 import '../../shared/widgets/status_pill.dart';
+import 'friends_layout.dart';
 import 'friends_tabs.dart';
 import 'person_card.dart';
 
@@ -36,6 +37,10 @@ import 'person_card.dart';
 /// Figma has no look for the empty box, for a search that finds nobody, for the
 /// loading and for the error: the app says it in one muted line, a spinner, and the
 /// error banner with *Try again* (like the other tabs).
+///
+/// On a [wide] window (bonus VI.1) the people found go in columns (the cards of a
+/// row are as high as each other), and the tabs and the box keep about the width
+/// of a phone (see [FriendsLayout]).
 class FindPeopleView extends StatefulWidget {
   const FindPeopleView({
     super.key,
@@ -46,6 +51,7 @@ class FindPeopleView extends StatefulWidget {
     this.onTabSelected,
     this.onOpenPerson,
     this.debounce = const Duration(milliseconds: 400),
+    this.wide = false,
   });
 
   /// All the friendships of the user (for the numbers of the tabs and the action
@@ -68,6 +74,9 @@ class FindPeopleView extends StatefulWidget {
 
   /// How long the user must stop typing before the search runs.
   final Duration debounce;
+
+  /// `true` on a wide window.
+  final bool wide;
 
   @override
   State<FindPeopleView> createState() => _FindPeopleViewState();
@@ -168,17 +177,21 @@ class _FindPeopleViewState extends State<FindPeopleView> {
           friendsCount: widget.friends.friends.length,
           requestsCount: widget.friends.received.length,
           onSelected: widget.onTabSelected,
+          wide: widget.wide,
         ),
         const SizedBox(height: 20),
-        AppTextField(
-          controller: _box,
-          hintText: 'Search by name or email',
-          leadingIconAsset: 'assets/icons/search.svg',
-          clearable: true,
-          textInputAction: TextInputAction.search,
-          autocorrect: false,
-          onChanged: _typed,
-          onSubmitted: _searchNow,
+        FriendsBarWidth(
+          wide: widget.wide,
+          child: AppTextField(
+            controller: _box,
+            hintText: 'Search by name or email',
+            leadingIconAsset: 'assets/icons/search.svg',
+            clearable: true,
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            onChanged: _typed,
+            onSubmitted: _searchNow,
+          ),
         ),
         const SizedBox(height: 20),
         ..._body(),
@@ -216,16 +229,19 @@ class _FindPeopleViewState extends State<FindPeopleView> {
     final found = _results ?? const <UserProfile>[];
     if (found.isEmpty) return [_note('No people match your search.')];
     return [
-      for (var index = 0; index < found.length; index++) ...[
-        if (index > 0) const SizedBox(height: 12),
-        PersonCard(
-          profile: found[index],
-          action: _action(found[index]),
-          onTap: widget.onOpenPerson == null
-              ? null
-              : () => widget.onOpenPerson!(found[index].person),
-        ),
-      ],
+      FriendsGrid(
+        equalHeight: true,
+        children: [
+          for (final profile in found)
+            PersonCard(
+              profile: profile,
+              action: _action(profile),
+              onTap: widget.onOpenPerson == null
+                  ? null
+                  : () => widget.onOpenPerson!(profile.person),
+            ),
+        ],
+      ),
     ];
   }
 

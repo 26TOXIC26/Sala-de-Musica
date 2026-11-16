@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// *View all (12)* at the right of the title *Curated Vinyl Crates*: it opens the Library.
@@ -27,9 +29,10 @@ class ViewAllLink extends StatelessWidget {
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      // A button for the mouse and the keyboard of a computer too.
+      child: AppTappable(
         onTap: onTap,
-        behavior: HitTestBehavior.opaque,
+        borderRadius: BorderRadius.circular(4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -53,6 +56,49 @@ class ViewAllLink extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The crates of the user on a wide page (bonus VI.1): one row of as many crates as
+/// the width holds, each at least [minCrateWidth] wide and 8 apart like on the phone,
+/// so a wider page shows more of them (at most [maxCrates]). Empty places keep their
+/// width, so a crate is never stretched over the row.
+///
+/// A phone keeps [CrateRow], the 2 crates of Figma.
+class CrateGrid extends StatelessWidget {
+  const CrateGrid({super.key, required this.cards});
+
+  /// All the [CrateCard]s, the newest first: the row shows the first ones.
+  final List<Widget> cards;
+
+  /// The narrowest crate: the one of Figma (171).
+  static const double minCrateWidth = 171;
+
+  /// The most crates side by side: the others are behind *View all*.
+  static const int maxCrates = 4;
+
+  /// The space between two crates (Figma: 8).
+  static const double gap = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = ResponsiveGrid.columnsFor(
+          constraints.maxWidth,
+          minItemWidth: minCrateWidth,
+          maxColumns: maxCrates,
+          spacing: gap,
+        );
+        return ResponsiveGrid(
+          minItemWidth: minCrateWidth,
+          maxColumns: count,
+          spacing: gap,
+          runSpacing: gap,
+          children: cards.take(count).toList(),
+        );
+      },
     );
   }
 }
@@ -116,14 +162,17 @@ class CrateCard extends StatelessWidget {
       label: '$title, $subtitle, ${_tracks(tracksCount)}',
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceChip,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: AppShadows.floating,
-          ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceChip,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: AppShadows.floating,
+        ),
+        // The whole card is the button, for the mouse and the keyboard of a computer
+        // too.
+        child: AppTappable(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(

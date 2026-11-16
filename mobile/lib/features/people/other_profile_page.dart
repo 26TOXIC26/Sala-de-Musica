@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/friends_controller.dart';
 import '../../data/friends_data.dart';
@@ -12,6 +13,7 @@ import '../../data/people_repository.dart';
 import '../../data/user_profile.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../profile/profile_frame.dart';
 import 'other_profile_view.dart';
 import 'person_action.dart';
 
@@ -33,6 +35,10 @@ import 'person_action.dart';
 /// data when a provider is invalidated).
 ///
 /// The user's own id is not shown here: the page sends the user to the Profile tab.
+///
+/// On a wide window (bonus VI.1) the content is in the middle, at most
+/// [ProfileFrame.maxWidth] wide like the Profile tab, with the buttons of the top
+/// bar at its edges.
 class OtherProfilePage extends ConsumerStatefulWidget {
   const OtherProfilePage({super.key, required this.userId});
 
@@ -68,44 +74,56 @@ class _OtherProfilePageState extends ConsumerState<OtherProfilePage> {
 
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            AppTopBar(
-              title: 'Listener profile',
-              onBack: () => _back(context),
-              trailing: TopBarProfileButton(
-                onPressed: () => context.go(AppRoutes.profile),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                // Figma: 24 above and under (32), 20 at the sides.
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-                child: profile.when(
-                  data: (data) => OtherProfileView(
-                    profile: data,
-                    action: _action(data, friends),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final wide = !WindowSize.forWidth(width).isCompact;
+            // Figma: 20 at the sides of a phone.
+            final side = wide
+                ? AppLayout.sideInset(width, maxWidth: ProfileFrame.maxWidth)
+                : 20.0;
+            return Column(
+              children: [
+                AppTopBar(
+                  title: 'Listener profile',
+                  onBack: () => _back(context),
+                  trailing: TopBarProfileButton(
+                    onPressed: () => context.go(AppRoutes.profile),
                   ),
-                  loading: () => const Padding(
-                    padding: EdgeInsets.only(top: 56),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.accentCyan,
-                        semanticsLabel: 'Loading the profile',
+                  contentMaxWidth: wide ? ProfileFrame.maxWidth : null,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    // Figma: 24 above and under (32), 20 at the sides.
+                    padding: EdgeInsets.fromLTRB(side, 24, side, 32),
+                    child: profile.when(
+                      data: (data) => OtherProfileView(
+                        profile: data,
+                        action: _action(data, friends),
+                        wide: wide,
+                      ),
+                      loading: () => const Padding(
+                        padding: EdgeInsets.only(top: 56),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.accentCyan,
+                            semanticsLabel: 'Loading the profile',
+                          ),
+                        ),
+                      ),
+                      error: (error, stackTrace) => AppBanner(
+                        kind: AppBannerKind.error,
+                        message: ApiException.from(error).message,
+                        linkLabel: 'Try again',
+                        onLinkPressed: () =>
+                            ref.invalidate(otherProfileProvider(userId)),
                       ),
                     ),
                   ),
-                  error: (error, stackTrace) => AppBanner(
-                    kind: AppBannerKind.error,
-                    message: ApiException.from(error).message,
-                    linkLabel: 'Try again',
-                    onLinkPressed: () =>
-                        ref.invalidate(otherProfileProvider(userId)),
-                  ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

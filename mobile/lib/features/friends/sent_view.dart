@@ -5,12 +5,16 @@ import '../../app/theme/app_text.dart';
 import '../../core/format/time_ago.dart';
 import '../../data/friendship.dart';
 import '../../data/person.dart';
+import 'friends_layout.dart';
 import 'friends_tabs.dart';
 import 'request_card.dart';
 
 /// The tab *Sent* of the Friends page: the requests that the user sent and that
 /// nobody answered yet. It has the look of the tab *Requests* (the same cards,
 /// without the buttons). Figma has no frame for it.
+///
+/// On a [wide] window (bonus VI.1) the cards go in columns and the tabs keep about
+/// the width of a phone (see [FriendsLayout]).
 class SentView extends StatelessWidget {
   const SentView({
     super.key,
@@ -20,6 +24,7 @@ class SentView extends StatelessWidget {
     this.onTabSelected,
     this.onOpenPerson,
     this.now,
+    this.wide = false,
   });
 
   /// The requests that wait for the answer of the other person.
@@ -39,6 +44,9 @@ class SentView extends StatelessWidget {
   /// The time to count from for *2h ago* (the time of now when it is `null`).
   final DateTime? now;
 
+  /// `true` on a wide window.
+  final bool wide;
+
   @override
   Widget build(BuildContext context) {
     final time = now ?? DateTime.now();
@@ -51,6 +59,7 @@ class SentView extends StatelessWidget {
           friendsCount: friendsCount,
           requestsCount: requestsCount,
           onSelected: onTabSelected,
+          wide: wide,
         ),
         const SizedBox(height: 24),
         Text(switch (count) {
@@ -59,16 +68,18 @@ class SentView extends StatelessWidget {
           _ => '$count people have not answered yet.',
         }, style: AppText.body14.copyWith(color: AppColors.textSoft)),
         if (count > 0) const SizedBox(height: 24),
-        for (var index = 0; index < count; index++) ...[
-          if (index > 0) const SizedBox(height: 12),
-          RequestCard(
-            person: sent[index].person,
-            subtitle: _subtitle(sent[index], time),
-            onTap: onOpenPerson == null
-                ? null
-                : () => onOpenPerson!(sent[index].person),
-          ),
-        ],
+        FriendsGrid(
+          children: [
+            for (final request in sent)
+              RequestCard(
+                person: request.person,
+                subtitle: _subtitle(request, time),
+                onTap: onOpenPerson == null
+                    ? null
+                    : () => onOpenPerson!(request.person),
+              ),
+          ],
+        ),
       ],
     );
   }

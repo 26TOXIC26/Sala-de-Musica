@@ -5,7 +5,9 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/user_profile.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/status_pill.dart';
+import '../profile/profile_frame.dart';
 import 'access_layer_card.dart';
 
 /// The inside of the page of another user: the card of the person, the title of the
@@ -22,33 +24,66 @@ import 'access_layer_card.dart';
 ///   it sends the text only to a friend ([UserProfile.friendsOnlyBio]).
 ///
 /// The private notes are never shown: the backend does not send them.
+///
+/// On a [wide] window (bonus VI.1) it has the frame of the Profile tab
+/// ([ProfileFrame]): the card of the person is a column on the left and the layers
+/// are on the right, when the width holds them; else the column of the phone, with
+/// the big button about as wide as on a phone.
 class OtherProfileView extends StatelessWidget {
-  const OtherProfileView({super.key, required this.profile, this.action});
+  const OtherProfileView({
+    super.key,
+    required this.profile,
+    this.action,
+    this.wide = false,
+  });
 
   final UserProfile profile;
 
   /// What is under the name: the button *Add friend*, a pill, or `null` for nothing.
   final Widget? action;
 
+  /// `true` on a wide window.
+  final bool wide;
+
   @override
   Widget build(BuildContext context) {
     final picture = profile.person.avatarUrl;
+    final persona = _PersonaCard(
+      name: profile.person.name,
+      image: picture == null ? null : NetworkImage(picture),
+      action: action,
+      actionMaxWidth: wide ? ProfileFrame.buttonMaxWidth : null,
+    );
+    if (wide) {
+      // One under the other (the order of the phone, 24 apart) or side by side.
+      return TwoPane(
+        startWidth: ProfileFrame.personaWidth,
+        breakpoint: ProfileFrame.twoColumnsFrom,
+        stackedGap: 24,
+        start: FocusTraversalGroup(child: persona),
+        end: FocusTraversalGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _layers(),
+          ),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _PersonaCard(
-          name: profile.person.name,
-          image: picture == null ? null : NetworkImage(picture),
-          action: action,
-        ),
-        const SizedBox(height: 24),
-        const _Overview(),
-        const SizedBox(height: 24),
-        _publicCard(),
-        const SizedBox(height: 24),
-        _friendsOnlyCard(),
-      ],
+      children: [persona, const SizedBox(height: 24), ..._layers()],
     );
+  }
+
+  /// The title of the layers and the two layers, 24 apart.
+  List<Widget> _layers() {
+    return [
+      const _Overview(),
+      const SizedBox(height: 24),
+      _publicCard(),
+      const SizedBox(height: 24),
+      _friendsOnlyCard(),
+    ];
   }
 
   Widget _publicCard() {
@@ -133,14 +168,23 @@ class OtherProfileView extends StatelessWidget {
 /// parts are 12 apart and centered. The ring is 104 (4 of the cyan tint around the
 /// picture of 96).
 class _PersonaCard extends StatelessWidget {
-  const _PersonaCard({required this.name, required this.image, this.action});
+  const _PersonaCard({
+    required this.name,
+    required this.image,
+    this.action,
+    this.actionMaxWidth,
+  });
 
   final String name;
   final ImageProvider? image;
   final Widget? action;
 
+  /// The widest that the big button gets, or `null`: the whole width of the card.
+  final double? actionMaxWidth;
+
   @override
   Widget build(BuildContext context) {
+    final maxWidth = actionMaxWidth;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
@@ -175,7 +219,14 @@ class _PersonaCard extends StatelessWidget {
             if (action != null) ...[
               const SizedBox(height: 12),
               // A pill is as wide as its text: it stays in the middle.
-              Center(child: action),
+              Center(
+                child: maxWidth == null
+                    ? action
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxWidth),
+                        child: action,
+                      ),
+              ),
             ],
           ],
         ),

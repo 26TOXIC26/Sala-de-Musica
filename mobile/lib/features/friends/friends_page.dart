@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/friends_controller.dart';
 import '../../data/friends_data.dart';
@@ -12,6 +13,7 @@ import '../../data/person.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import 'find_people_view.dart';
+import 'friends_layout.dart';
 import 'friends_view.dart';
 import 'requests_view.dart';
 import 'sent_view.dart';
@@ -24,6 +26,10 @@ import 'sent_view.dart';
 /// banner with *Try again* when it fails (the same look as the Profile tab), and
 /// the open tab when the friends are there: [FriendsView], [RequestsView],
 /// [SentView] or [FindPeopleView].
+///
+/// On a wide window (bonus VI.1) the content is at most [FriendsLayout.maxWidth]
+/// wide, in the middle, with the buttons of the top bar at its edges; the tab
+/// that is open puts its cards in columns.
 class FriendsPage extends ConsumerStatefulWidget {
   const FriendsPage({super.key});
 
@@ -60,47 +66,62 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            AppTopBar(
-              title: 'Friends',
-              onBack: () => context.go(AppRoutes.profile),
-              trailing: TopBarProfileButton(
-                onPressed: () => context.go(AppRoutes.profile),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                // Figma: 20 above and at the sides, 32 under.
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                child: friends.when(
-                  data: (data) => _tabs(data, notifier),
-                  loading: () => const Padding(
-                    padding: EdgeInsets.only(top: 56),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.accentCyan,
-                        semanticsLabel: 'Loading your friends',
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final wide = !WindowSize.forWidth(width).isCompact;
+            // Figma: 20 at the sides of a phone.
+            final side = wide
+                ? AppLayout.sideInset(width, maxWidth: FriendsLayout.maxWidth)
+                : 20.0;
+            return Column(
+              children: [
+                AppTopBar(
+                  title: 'Friends',
+                  onBack: () => context.go(AppRoutes.profile),
+                  trailing: TopBarProfileButton(
+                    onPressed: () => context.go(AppRoutes.profile),
+                  ),
+                  contentMaxWidth: wide ? FriendsLayout.maxWidth : null,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    // Figma: 20 above and at the sides, 32 under.
+                    padding: EdgeInsets.fromLTRB(side, 20, side, 32),
+                    child: friends.when(
+                      data: (data) => _tabs(data, notifier, wide: wide),
+                      loading: () => const Padding(
+                        padding: EdgeInsets.only(top: 56),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.accentCyan,
+                            semanticsLabel: 'Loading your friends',
+                          ),
+                        ),
+                      ),
+                      error: (error, stackTrace) => AppBanner(
+                        kind: AppBannerKind.error,
+                        message: ApiException.from(error).message,
+                        linkLabel: 'Try again',
+                        onLinkPressed: notifier.reload,
                       ),
                     ),
                   ),
-                  error: (error, stackTrace) => AppBanner(
-                    kind: AppBannerKind.error,
-                    message: ApiException.from(error).message,
-                    linkLabel: 'Try again',
-                    onLinkPressed: notifier.reload,
-                  ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  /// The tab that is open, for friends that are there.
-  Widget _tabs(FriendsData data, FriendsController notifier) {
+  /// The tab that is open, for friends that are there ([wide]: on a wide window).
+  Widget _tabs(
+    FriendsData data,
+    FriendsController notifier, {
+    required bool wide,
+  }) {
     final friends = data.friends;
     final received = data.received;
     switch (_tab) {
@@ -112,6 +133,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           onReject: notifier.reject,
           onTabSelected: _selectTab,
           onOpenPerson: _openPerson,
+          wide: wide,
         );
       case 2:
         return SentView(
@@ -120,6 +142,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           requestsCount: received.length,
           onTabSelected: _selectTab,
           onOpenPerson: _openPerson,
+          wide: wide,
         );
       case 3:
         return FindPeopleView(
@@ -129,6 +152,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           onAccept: notifier.accept,
           onTabSelected: _selectTab,
           onOpenPerson: _openPerson,
+          wide: wide,
         );
     }
     return FriendsView(
@@ -138,6 +162,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
       onFindPeople: () => _selectTab(3),
       onTabSelected: _selectTab,
       onOpenPerson: _openPerson,
+      wide: wide,
     );
   }
 }

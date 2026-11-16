@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/connection_check.dart';
@@ -15,6 +16,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/status_pill.dart';
 import 'change_password_sheet.dart';
@@ -277,51 +279,111 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return Scaffold(
       // `SafeArea` keeps the page away from the notch and the home line.
       body: SafeArea(
-        child: Column(
-          children: [
-            // Figma: the Top bar. Both the back arrow and the profile button
-            // lead to the Profile tab. When Settings was put over a page (the
-            // page *Can't reach the server*, 6.5), the arrow goes back to it.
-            AppTopBar(
-              title: 'Settings',
-              onBack: () => context.canPop()
-                  ? context.pop()
-                  : context.go(AppRoutes.profile),
-              trailing: TopBarProfileButton(
-                onPressed: () => context.go(AppRoutes.profile),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildServerCard(),
-                    const SizedBox(height: 16),
-                    // The state of the link comes from the backend (2.4 and 2.5);
-                    // until then Google shows the button *Link*.
-                    LinkedAccountsCard(onLinkGoogle: () {}),
-                    const SizedBox(height: 16),
-                    SecurityCard(onChangePassword: _openChangePassword),
-                    const SizedBox(height: 16),
-                    _buildDeviceCard(),
-                    const SizedBox(height: 16),
-                    SecondaryButton(
-                      kind: SecondaryButtonKind.danger,
-                      label: 'Log out',
-                      iconAsset: 'assets/icons/log_out.svg',
-                      isLoading: _loggingOut,
-                      onPressed: _loggingOut ? null : _logOut,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final size = WindowSize.forWidth(width);
+            if (!size.isCompact) return _wide(context, width, size);
+            return Column(
+              children: [
+                _topBar(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildServerCard(),
+                        const SizedBox(height: 16),
+                        ..._otherCards(),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  /// The widest content of a big window: two columns of form side by side.
+  static const double _twoColumnsMaxWidth =
+      2 * AppLayout.formMaxWidth + AppLayout.columnGap;
+
+  /// The page on a wide window (bonus VI.1), [width] wide.
+  ///
+  /// A tablet keeps the column of the phone, as wide as a form in the middle (the
+  /// Server card is a form). From [WindowSize.expanded] the Server card is on the
+  /// left and the other cards (with *Log out*) on the right, each column at most a
+  /// form wide. A phone held sideways (a short window) keeps one column.
+  Widget _wide(BuildContext context, double width, WindowSize size) {
+    final short = AppLayout.isShort(MediaQuery.sizeOf(context).height);
+    final maxWidth = size.atLeast(WindowSize.expanded) && !short
+        ? _twoColumnsMaxWidth
+        : AppLayout.formMaxWidth;
+    final side = AppLayout.sideInset(width, maxWidth: maxWidth);
+    return Column(
+      children: [
+        _topBar(contentMaxWidth: maxWidth),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(side, 20, side, 32),
+            // One under the other (the order of the phone) when the content is a
+            // form wide; side by side when it holds two. Each column is a group for
+            // the Tab key: it goes through the Server card first.
+            child: TwoPane(
+              breakpoint: AppLayout.readingMaxWidth,
+              start: FocusTraversalGroup(child: _buildServerCard()),
+              end: FocusTraversalGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _otherCards(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Figma: the Top bar. Both the back arrow and the profile button lead to the
+  /// Profile tab. When Settings was put over a page (the page *Can't reach the
+  /// server*, 6.5), the arrow goes back to it. On a wide window [contentMaxWidth]
+  /// puts the buttons at the edges of the content.
+  Widget _topBar({double? contentMaxWidth}) {
+    return AppTopBar(
+      title: 'Settings',
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.profile),
+      trailing: TopBarProfileButton(
+        onPressed: () => context.go(AppRoutes.profile),
+      ),
+      contentMaxWidth: contentMaxWidth,
+    );
+  }
+
+  /// The cards under the Server card, 16 apart, and *Log out*.
+  List<Widget> _otherCards() {
+    return [
+      // The state of the link comes from the backend (2.4 and 2.5); until then
+      // Google shows the button *Link*.
+      LinkedAccountsCard(onLinkGoogle: () {}),
+      const SizedBox(height: 16),
+      SecurityCard(onChangePassword: _openChangePassword),
+      const SizedBox(height: 16),
+      _buildDeviceCard(),
+      const SizedBox(height: 16),
+      SecondaryButton(
+        kind: SecondaryButtonKind.danger,
+        label: 'Log out',
+        iconAsset: 'assets/icons/log_out.svg',
+        isLoading: _loggingOut,
+        onPressed: _loggingOut ? null : _logOut,
+      ),
+    ];
   }
 }
 
@@ -342,7 +404,10 @@ enum _Connection {
 
 /// The "Test connection" button on the left and the status pill on the right.
 ///
-/// Figma: the "Connection" row of the Server card (`17:49333`).
+/// Figma: the "Connection" row of the Server card (`17:49333`). On a narrow phone
+/// (320) the button and the long pill *Can't reach the server* do not fit side by
+/// side: the pill then goes under the button, 8 lower (a `Wrap`), instead of going
+/// out of the card.
 class _ConnectionRow extends StatelessWidget {
   const _ConnectionRow({required this.connection, required this.onTest});
 
@@ -351,8 +416,10 @@ class _ConnectionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 8,
       children: [
         SecondaryButton(
           label: 'Test connection',

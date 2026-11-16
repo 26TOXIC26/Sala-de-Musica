@@ -7,6 +7,7 @@ import '../../core/format/time_ago.dart';
 import '../../data/friendship.dart';
 import '../../data/person.dart';
 import '../../shared/widgets/small_pill_button.dart';
+import 'friends_layout.dart';
 import 'friends_tabs.dart';
 import 'request_card.dart';
 
@@ -18,6 +19,9 @@ import 'request_card.dart';
 /// cards, 12 apart. A tap on *Accept* or *Reject* sends the answer
 /// ([onAccept], [onReject]); while it goes both buttons of the card are pale. A
 /// problem is told in a snack bar, and the card stays.
+///
+/// On a [wide] window (bonus VI.1) the cards go in columns and the tabs keep about
+/// the width of a phone (see [FriendsLayout]).
 class RequestsView extends StatefulWidget {
   const RequestsView({
     super.key,
@@ -28,6 +32,7 @@ class RequestsView extends StatefulWidget {
     this.onTabSelected,
     this.onOpenPerson,
     this.now,
+    this.wide = false,
   });
 
   /// The requests that wait, in the order to show them.
@@ -46,6 +51,9 @@ class RequestsView extends StatefulWidget {
 
   /// The time to count from for *2h ago* (the time of now when it is `null`).
   final DateTime? now;
+
+  /// `true` on a wide window.
+  final bool wide;
 
   @override
   State<RequestsView> createState() => _RequestsViewState();
@@ -85,6 +93,7 @@ class _RequestsViewState extends State<RequestsView> {
           friendsCount: widget.friendsCount,
           requestsCount: count,
           onSelected: widget.onTabSelected,
+          wide: widget.wide,
         ),
         const SizedBox(height: 24),
         // Figma: Body/14/Regular with a line of 22, soft.
@@ -94,10 +103,11 @@ class _RequestsViewState extends State<RequestsView> {
           _ => '$count people want to be your friend.',
         }, style: AppText.body14.copyWith(color: AppColors.textSoft)),
         if (count > 0) const SizedBox(height: 24),
-        for (var index = 0; index < count; index++) ...[
-          if (index > 0) const SizedBox(height: 12),
-          _card(widget.requests[index], now),
-        ],
+        FriendsGrid(
+          children: [
+            for (final request in widget.requests) _card(request, now),
+          ],
+        ),
       ],
     );
   }

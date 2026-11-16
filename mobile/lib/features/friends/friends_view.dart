@@ -6,6 +6,7 @@ import '../../data/person.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/person_row.dart';
+import 'friends_layout.dart';
 import 'friends_tabs.dart';
 
 /// The inside of the Friends page: the tabs, the search box, and the friends (or
@@ -21,6 +22,9 @@ import 'friends_tabs.dart';
 /// The search box filters the friends by name as the user types (the case does not
 /// matter, and the spaces around the text do not count). Figma has no look for a
 /// search that finds nobody: the app says it in one muted line under the box.
+///
+/// On a [wide] window (bonus VI.1) the friends go in columns, and the tabs, the box
+/// and the empty state keep about the width of a phone (see [FriendsLayout]).
 class FriendsView extends StatefulWidget {
   const FriendsView({
     super.key,
@@ -30,6 +34,7 @@ class FriendsView extends StatefulWidget {
     required this.onFindPeople,
     this.onTabSelected,
     this.onOpenPerson,
+    this.wide = false,
   });
 
   /// The friends to show, in this order.
@@ -50,6 +55,9 @@ class FriendsView extends StatefulWidget {
 
   /// What happens when the user taps a friend (it opens the profile of the friend).
   final ValueChanged<Person>? onOpenPerson;
+
+  /// `true` on a wide window.
+  final bool wide;
 
   @override
   State<FriendsView> createState() => _FriendsViewState();
@@ -78,6 +86,14 @@ class _FriendsViewState extends State<FriendsView> {
   Widget build(BuildContext context) {
     final requests = widget.requestsCount;
     final shown = _shown;
+    final wide = widget.wide;
+    final empty = EmptyState(
+      iconAsset: 'assets/icons/users_40.svg',
+      title: 'No friends yet',
+      message: 'Find people who like the same music.',
+      actionLabel: 'Find people',
+      onAction: widget.onFindPeople,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -86,26 +102,34 @@ class _FriendsViewState extends State<FriendsView> {
           friendsCount: widget.friendsCount,
           requestsCount: requests,
           onSelected: widget.onTabSelected,
+          wide: wide,
         ),
         if (widget.friends.isEmpty) ...[
           const SizedBox(height: 56),
-          EmptyState(
-            iconAsset: 'assets/icons/users_40.svg',
-            title: 'No friends yet',
-            message: 'Find people who like the same music.',
-            actionLabel: 'Find people',
-            onAction: widget.onFindPeople,
-          ),
+          if (wide)
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: FriendsLayout.emptyMaxWidth,
+                ),
+                child: empty,
+              ),
+            )
+          else
+            empty,
         ] else ...[
           const SizedBox(height: 20),
-          AppTextField(
-            controller: _search,
-            hintText: 'Search friends',
-            leadingIconAsset: 'assets/icons/search.svg',
-            clearable: true,
-            textInputAction: TextInputAction.search,
-            autocorrect: false,
-            onChanged: (_) => setState(() {}),
+          FriendsBarWidth(
+            wide: wide,
+            child: AppTextField(
+              controller: _search,
+              hintText: 'Search friends',
+              leadingIconAsset: 'assets/icons/search.svg',
+              clearable: true,
+              textInputAction: TextInputAction.search,
+              autocorrect: false,
+              onChanged: (_) => setState(() {}),
+            ),
           ),
           const SizedBox(height: 20),
           if (shown.isEmpty)
@@ -117,16 +141,18 @@ class _FriendsViewState extends State<FriendsView> {
                 style: AppText.body14.copyWith(color: AppColors.textMuted),
               ),
             ),
-          for (var index = 0; index < shown.length; index++) ...[
-            if (index > 0) const SizedBox(height: 12),
-            PersonRow(
-              name: shown[index].name,
-              image: _pictureOf(shown[index]),
-              onTap: widget.onOpenPerson == null
-                  ? null
-                  : () => widget.onOpenPerson!(shown[index]),
-            ),
-          ],
+          FriendsGrid(
+            children: [
+              for (final friend in shown)
+                PersonRow(
+                  name: friend.name,
+                  image: _pictureOf(friend),
+                  onTap: widget.onOpenPerson == null
+                      ? null
+                      : () => widget.onOpenPerson!(friend),
+                ),
+            ],
+          ),
         ],
       ],
     );

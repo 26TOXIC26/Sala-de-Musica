@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/app_tappable.dart';
 
 /// The small round picture of the signed in user, for the top of a tab page (the
 /// header of Profile, Events...), 32 pixels like in the header of Figma. It shows the
@@ -22,24 +23,20 @@ class MyAvatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final url = ref.watch(myProfileProvider).value?.avatarUrl;
     void open() => context.go(AppRoutes.profile);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        label: 'My profile',
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: open,
-            // The picture alone says nothing to a screen reader (not even "image"): the
-            // button says *My profile*.
-            child: ExcludeSemantics(
-              child: AppAvatar(
-                size: 32,
-                image: url == null ? null : NetworkImage(url),
-              ),
-            ),
-          ),
+    // The picture alone says nothing to a screen reader (not even "image"): the
+    // button says *My profile*.
+    return Semantics(
+      button: true,
+      label: 'My profile',
+      onTap: open,
+      excludeSemantics: true,
+      // The hand of the mouse, and the Tab and Enter keys of a computer.
+      child: AppTappable(
+        onTap: open,
+        borderRadius: BorderRadius.circular(16),
+        child: AppAvatar(
+          size: 32,
+          image: url == null ? null : NetworkImage(url),
         ),
       ),
     );

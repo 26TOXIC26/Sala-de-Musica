@@ -14,12 +14,19 @@ import 'devices_buttons.dart';
 /// tracking 0.6, green), 4 apart; the title is Plus Jakarta Sans **Bold** 28 (a line of
 /// 36, tracking -0.42); the sentence is Inter Regular 14 (a line of 22, soft).
 class DevicesIntro extends StatelessWidget {
-  const DevicesIntro({super.key});
+  const DevicesIntro({super.key, this.padding = phonePadding});
+
+  /// The space around it. A wide page gives none at the sides: its content column
+  /// has its own (bonus VI.1).
+  final EdgeInsets padding;
+
+  /// Figma: 16 above, 8 under, 20 at the sides.
+  static const EdgeInsets phonePadding = EdgeInsets.fromLTRB(20, 16, 20, 8);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      padding: padding,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,12 +166,19 @@ class DevicesHeading extends StatelessWidget {
 /// says *queue authority*: the app has no queue on a device, so it says *playback
 /// control*.
 class DevicesSafetyNote extends StatelessWidget {
-  const DevicesSafetyNote({super.key});
+  const DevicesSafetyNote({super.key, this.padding = phonePadding});
+
+  /// The space around it. A wide page gives none at the sides: its content column
+  /// has its own (bonus VI.1).
+  final EdgeInsets padding;
+
+  /// Figma: 24 above, 20 at the sides.
+  static const EdgeInsets phonePadding = EdgeInsets.fromLTRB(20, 24, 20, 0);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      padding: padding,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/dashed_button.dart';
 import '../../shared/widgets/status_pill.dart';
 
@@ -142,9 +143,11 @@ class _GenreChip extends StatelessWidget {
       label: semanticsLabel,
       excludeSemantics: true,
       onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: onTap, child: pill),
+      // The hand of the mouse, and the Tab and Enter keys of a computer.
+      child: AppTappable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: pill,
       ),
     );
   }

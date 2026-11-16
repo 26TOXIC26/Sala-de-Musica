@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../app/theme/app_layout.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/realtime/socket_link.dart';
@@ -22,6 +23,7 @@ import '../search/track_search_host.dart';
 import '../search/track_search_sheet.dart';
 import 'delegate_row.dart';
 import 'delegate_sheet.dart';
+import 'device_columns.dart';
 import 'device_card.dart';
 import 'device_text.dart';
 import 'devices_intro.dart';
@@ -52,12 +54,28 @@ import 'shared_controls.dart';
 /// and the buttons of the scope that the user got (*Play* or *Pause*, *Choose a song*
 /// with the track search). The buttons are pale while the device is not connected or
 /// while a command is on its way; *Rescan* loads both lists.
+///
+/// On a wide window (bonus VI.1) the content is a column in the middle, at most
+/// [_maxWidth] wide, and each list puts its cards in columns; the arrow and the
+/// picture of the top bar stand at the edges of that column. On a phone held
+/// sideways the content keeps clear of the notch on the left and on the right.
 class DevicesPage extends ConsumerStatefulWidget {
   const DevicesPage({super.key});
 
   @override
   ConsumerState<DevicesPage> createState() => _DevicesPageState();
 }
+
+/// The widest content of the page on a wide window: a page of cards in columns.
+const double _maxWidth = AppLayout.wideMaxWidth;
+
+/// The narrowest card of a column, and the most columns.
+const double _minCardWidth = 340;
+const int _maxColumns = 3;
+
+/// A note of an empty list is as wide as two cards at most, at the left like the
+/// cards: a column of one card would break its sentence in two.
+const int _noteColumns = 2;
 
 class _DevicesPageState extends ConsumerState<DevicesPage> {
   /// The changes on their way: `revoke <device> <friend>`, `remove <device>` and
@@ -125,67 +143,121 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
       }
     });
     return Scaffold(
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: insets.top + 64,
-              bottom: insets.bottom + 40,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const DevicesIntro(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  child: Column(
-                    children: [
-                      DevicesHeading(
-                        count: list?.length,
-                        onRescan: devices.isLoading ? null : _rescan,
-                      ),
-                      if (_problem case final problem?) ...[
-                        const SizedBox(height: 16),
-                        AppBanner(kind: AppBannerKind.error, message: problem),
-                      ],
-                      const SizedBox(height: 16),
-                      ..._devices(devices, notifier),
-                      const SizedBox(height: 24),
-                      DevicesHeading(
-                        title: 'Shared with me',
-                        count: shared.value?.length,
-                        onRescan: null,
-                        rescan: false,
-                      ),
-                      const SizedBox(height: 16),
-                      ..._shared(shared),
-                    ],
-                  ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // The room between the notches of a phone held sideways.
+          final width = constraints.maxWidth - insets.left - insets.right;
+          final wide = !WindowSize.forWidth(width).isCompact;
+          // On a phone the parts have their own 20 at the sides (Figma); on a wide
+          // page the list puts its content column in the middle instead.
+          final side = wide
+              ? AppLayout.sideInset(width, maxWidth: _maxWidth)
+              : 0.0;
+          final edge = wide ? 0.0 : 20.0;
+          return Stack(
+            children: [
+              SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  insets.left + side,
+                  insets.top + 64,
+                  insets.right + side,
+                  insets.bottom + 40,
                 ),
-                const DevicesSafetyNote(),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: BackTopBar(
-              title: 'Delegated Audio Devices',
-              onBack: _back,
-              trailing: const MyAvatar(),
-            ),
-          ),
-        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DevicesIntro(
+                      padding: DevicesIntro.phonePadding.copyWith(
+                        left: edge,
+                        right: edge,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(edge, 8, edge, 0),
+                      child: Column(
+                        children: [
+                          DevicesHeading(
+                            count: list?.length,
+                            onRescan: devices.isLoading ? null : _rescan,
+                          ),
+                          if (_problem case final problem?) ...[
+                            const SizedBox(height: 16),
+                            AppBanner(
+                              kind: AppBannerKind.error,
+                              message: problem,
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          ..._devices(devices, notifier, grid: wide),
+                          const SizedBox(height: 24),
+                          DevicesHeading(
+                            title: 'Shared with me',
+                            count: shared.value?.length,
+                            onRescan: null,
+                            rescan: false,
+                          ),
+                          const SizedBox(height: 16),
+                          ..._shared(shared, grid: wide),
+                        ],
+                      ),
+                    ),
+                    DevicesSafetyNote(
+                      padding: DevicesSafetyNote.phonePadding.copyWith(
+                        left: edge,
+                        right: edge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: BackTopBar(
+                  title: 'Delegated Audio Devices',
+                  onBack: _back,
+                  trailing: const MyAvatar(),
+                  contentMaxWidth: wide ? _maxWidth : null,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// The cards (16 apart), or the look of the loading, of the problem, of no device.
+  /// The cards of a list: 16 apart one under the other on a phone, in columns on a
+  /// wide page ([grid]), at most [maxColumns].
+  List<Widget> _cards(
+    List<Widget> cards, {
+    required bool grid,
+    int maxColumns = _maxColumns,
+  }) {
+    if (grid) {
+      return [
+        DeviceColumns(
+          minCardWidth: _minCardWidth,
+          maxColumns: maxColumns,
+          children: cards,
+        ),
+      ];
+    }
+    return [
+      for (final (index, card) in cards.indexed) ...[
+        if (index > 0) const SizedBox(height: 16),
+        card,
+      ],
+    ];
+  }
+
+  /// The cards, or the look of the loading, of the problem, of no device.
   List<Widget> _devices(
     AsyncValue<List<Device>> devices,
-    DevicesController notifier,
-  ) {
+    DevicesController notifier, {
+    required bool grid,
+  }) {
     final list = devices.value;
     if (list == null) {
       if (devices.hasError) {
@@ -201,18 +273,20 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
       return const [ListSpinner('Loading your devices')];
     }
     if (list.isEmpty) {
-      return const [
-        EmptyNote('No device yet. Open the app on a phone or a browser.'),
-      ];
+      return _cards(
+        const [
+          EmptyNote('No device yet. Open the app on a phone or a browser.'),
+        ],
+        grid: grid,
+        maxColumns: _noteColumns,
+      );
     }
     final myClientId = ref.watch(deviceClientIdProvider);
     final now = ref.watch(clockProvider)();
-    return [
-      for (final (index, device) in list.indexed) ...[
-        if (index > 0) const SizedBox(height: 16),
+    return _cards([
+      for (final device in list)
         _card(device, notifier, myClientId: myClientId, now: now),
-      ],
-    ];
+    ], grid: grid);
   }
 
   Widget _card(
@@ -254,9 +328,11 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
     );
   }
 
-  /// The devices of the friends (16 apart), or the look of the loading, of the problem,
-  /// of none.
-  List<Widget> _shared(AsyncValue<List<SharedDevice>> shared) {
+  /// The devices of the friends, or the look of the loading, of the problem, of none.
+  List<Widget> _shared(
+    AsyncValue<List<SharedDevice>> shared, {
+    required bool grid,
+  }) {
     final list = shared.value;
     if (list == null) {
       if (shared.hasError) {
@@ -272,19 +348,20 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
       return const [ListSpinner('Loading the devices of your friends')];
     }
     if (list.isEmpty) {
-      return const [
-        EmptyNote(
-          'When a friend gives you the control of a device, it is here.',
-        ),
-      ];
+      return _cards(
+        const [
+          EmptyNote(
+            'When a friend gives you the control of a device, it is here.',
+          ),
+        ],
+        grid: grid,
+        maxColumns: _noteColumns,
+      );
     }
     final now = ref.watch(clockProvider)();
-    return [
-      for (final (index, device) in list.indexed) ...[
-        if (index > 0) const SizedBox(height: 16),
-        _sharedCard(device, now),
-      ],
-    ];
+    return _cards([
+      for (final device in list) _sharedCard(device, now),
+    ], grid: grid);
   }
 
   Widget _sharedCard(SharedDevice device, DateTime now) {

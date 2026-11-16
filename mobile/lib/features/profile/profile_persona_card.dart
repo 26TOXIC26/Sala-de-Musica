@@ -17,12 +17,16 @@ import 'profile_avatar.dart';
 /// they are not drawn and the button comes up. Figma also has a second button,
 /// *Privacy Controls*, but it opened the same page as *Edit Profile* (the 3 privacy
 /// layers are on the Edit page), so it is not drawn: one button, the whole width.
+///
+/// On a wide page the card can be much wider than on a phone: [buttonMaxWidth] then
+/// keeps the button about as wide as on a phone, in the middle under the name.
 class ProfilePersonaCard extends StatelessWidget {
   const ProfilePersonaCard({
     super.key,
     required this.name,
     this.image,
     this.onEdit,
+    this.buttonMaxWidth,
   });
 
   /// The name of the person.
@@ -34,8 +38,20 @@ class ProfilePersonaCard extends StatelessWidget {
   /// What *Edit Profile* does. `null` makes the button pale.
   final VoidCallback? onEdit;
 
+  /// The widest that *Edit Profile* gets, or `null`: the whole width of the card
+  /// (Figma).
+  final double? buttonMaxWidth;
+
   @override
   Widget build(BuildContext context) {
+    final edit = SecondaryButton(
+      kind: SecondaryButtonKind.compact,
+      label: 'Edit Profile',
+      iconAsset: 'assets/icons/pencil.svg',
+      letterSpacing: 0.14,
+      onPressed: onEdit,
+    );
+    final maxWidth = buttonMaxWidth;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
@@ -77,13 +93,15 @@ class ProfilePersonaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SecondaryButton(
-                    kind: SecondaryButtonKind.compact,
-                    label: 'Edit Profile',
-                    iconAsset: 'assets/icons/pencil.svg',
-                    letterSpacing: 0.14,
-                    onPressed: onEdit,
-                  ),
+                  if (maxWidth == null)
+                    edit
+                  else
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxWidth),
+                        child: edit,
+                      ),
+                    ),
                 ],
               ),
             ),

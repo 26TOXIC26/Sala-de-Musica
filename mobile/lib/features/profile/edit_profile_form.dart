@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/photos/photo_picker.dart';
@@ -12,9 +13,11 @@ import '../../core/validation/field_rules.dart';
 import '../../data/my_profile.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../auth/form_input.dart';
 import 'add_genre_sheet.dart';
@@ -22,6 +25,7 @@ import 'edit_layer_card.dart';
 import 'genre_editor.dart';
 import 'photo_field.dart';
 import 'photo_sheet.dart';
+import 'profile_frame.dart';
 
 /// The most characters of the public bio. The design shows a counter (`103 /
 /// 300`). The backend has no limit: this one is only the phone's.
@@ -121,6 +125,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
   /// shows in an error banner above the big button.
   String? _problem;
 
+  /// The bar of *Save changes* when it is the end of the list (a short window), so
+  /// the list can scroll to its banner.
+  final _barKey = GlobalKey();
+
   List<FormInput> get _inputs => [_name];
 
   @override
@@ -160,6 +168,21 @@ class _EditProfileFormState extends State<EditProfileForm> {
   /// The user wrote in a text area, or changed the genres.
   void _clearProblem() {
     if (_problem != null) setState(() => _problem = null);
+  }
+
+  /// A problem is shown. On a short window the banner is at the end of the list,
+  /// maybe out of sight (the user pressed the *Save* of the top bar): the list
+  /// scrolls down to it. The bar stuck at the bottom is always in sight.
+  void _revealProblem() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final bar = _barKey.currentContext;
+      if (!mounted || bar == null || _problem == null) return;
+      Scrollable.ensureVisible(
+        bar,
+        alignment: 1,
+        duration: const Duration(milliseconds: 250),
+      );
+    });
   }
 
   void _removeGenre(String genre) {
@@ -262,6 +285,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
           _problem = problem.message;
         }
       });
+      _revealProblem();
       return;
     }
 
@@ -340,6 +364,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
         _isPicking = false;
         _problem = error.message;
       });
+      _revealProblem();
     }
   }
 
@@ -356,48 +381,146 @@ class _EditProfileFormState extends State<EditProfileForm> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final size = WindowSize.forWidth(width);
+        if (!size.isCompact) return _wide(context, width, size);
+        return Column(
+          children: [
+            _topBar(),
+            Expanded(
+              child: SingleChildScrollView(
+                // Figma: 24 above, 20 at the sides, 32 under.
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _photoRing(),
+                    const SizedBox(height: 24),
+                    _identity(),
+                    const SizedBox(height: 24),
+                    const _PrivacyOverview(),
+                    const SizedBox(height: 24),
+                    _publicCard(),
+                    const SizedBox(height: 24),
+                    _friendsCard(),
+                    const SizedBox(height: 24),
+                    _privateCard(),
+                  ],
+                ),
+              ),
+            ),
+            _SaveBar(isSaving: _isSaving, problem: _problem, onPressed: _save),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The form on a wide window (bonus VI.1), [width] wide.
+  ///
+  /// A tablet keeps the one column of the phone, a form column in the middle
+  /// ([AppLayout.formMaxWidth]). From [WindowSize.expanded] the photo and the fields
+  /// about the person are a column on the left ([ProfileFrame.personaWidth]) and the
+  /// 3 layers are a column of form on the right, like the Profile tab. The bar of
+  /// *Save changes* keeps the whole width of the window, its button stands under the
+  /// content on the right, as wide as on a phone ([ProfileFrame.buttonMaxWidth]) in
+  /// every layout, so it is never a long bar.
+  ///
+  /// A phone held sideways has little height: it keeps the one column, and the bar
+  /// is not stuck at the bottom there, it is the end of the list (the *Save* of the
+  /// top bar stays in sight).
+  Widget _wide(BuildContext context, double width, WindowSize size) {
+    final short = AppLayout.isShort(MediaQuery.sizeOf(context).height);
+    final twoColumns = size.atLeast(WindowSize.expanded) && !short;
+    final maxWidth = twoColumns
+        ? ProfileFrame.editMaxWidth
+        : AppLayout.formMaxWidth;
+    final side = AppLayout.sideInset(width, maxWidth: maxWidth);
+    final bar = _SaveBar(
+      key: short ? _barKey : null,
+      isSaving: _isSaving,
+      problem: _problem,
+      onPressed: _save,
+      sticky: !short,
+      side: side,
+      buttonMaxWidth: ProfileFrame.buttonMaxWidth,
+    );
     return Column(
       children: [
-        AppTopBar(
-          title: 'Edit profile',
-          // The arrow waits while we send the changes (an answer that comes after
-          // the user has left would be lost).
-          onBack: _isSaving ? () {} : () => context.go(AppRoutes.profile),
-          // Pale while we wait.
-          trailing: TopBarTextAction(
-            label: 'Save',
-            onPressed: _isSaving ? null : _save,
-          ),
-        ),
+        _topBar(contentMaxWidth: maxWidth),
         Expanded(
           child: SingleChildScrollView(
-            // Figma: 24 above, 20 at the sides, 32 under.
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            padding: EdgeInsets.fromLTRB(side, 24, side, short ? 24 : 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _PhotoRing(
-                  image: _shownPhoto,
-                  canChange: widget.pickPhoto != null,
-                  // Pale while we wait for the backend, like the fields.
-                  onTap: _isSaving ? null : _changePhoto,
+                // One under the other (the order of the phone) or side by side. Each
+                // column is a group for the Tab key: it goes down the photo and the
+                // fields first, then down the layers.
+                TwoPane(
+                  startWidth: ProfileFrame.personaWidth,
+                  breakpoint: ProfileFrame.twoColumnsFrom,
+                  stackedGap: 24,
+                  start: FocusTraversalGroup(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _photoRing(),
+                        const SizedBox(height: 24),
+                        _identity(),
+                      ],
+                    ),
+                  ),
+                  end: FocusTraversalGroup(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _PrivacyOverview(),
+                        const SizedBox(height: 24),
+                        _publicCard(),
+                        const SizedBox(height: 24),
+                        _friendsCard(),
+                        const SizedBox(height: 24),
+                        _privateCard(),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 24),
-                _identity(),
-                const SizedBox(height: 24),
-                const _PrivacyOverview(),
-                const SizedBox(height: 24),
-                _publicCard(),
-                const SizedBox(height: 24),
-                _friendsCard(),
-                const SizedBox(height: 24),
-                _privateCard(),
+                if (short) bar,
               ],
             ),
           ),
         ),
-        _SaveBar(isSaving: _isSaving, problem: _problem, onPressed: _save),
+        if (!short) bar,
       ],
+    );
+  }
+
+  /// The top bar with *Save*. On a wide window [contentMaxWidth] puts its buttons at
+  /// the edges of the content.
+  Widget _topBar({double? contentMaxWidth}) {
+    return AppTopBar(
+      title: 'Edit profile',
+      // The arrow waits while we send the changes (an answer that comes after
+      // the user has left would be lost).
+      onBack: _isSaving ? () {} : () => context.go(AppRoutes.profile),
+      // Pale while we wait.
+      trailing: TopBarTextAction(
+        label: 'Save',
+        onPressed: _isSaving ? null : _save,
+      ),
+      contentMaxWidth: contentMaxWidth,
+    );
+  }
+
+  Widget _photoRing() {
+    return _PhotoRing(
+      image: _shownPhoto,
+      canChange: widget.pickPhoto != null,
+      // Pale while we wait for the backend, like the fields.
+      onTap: _isSaving ? null : _changePhoto,
     );
   }
 
@@ -559,6 +682,9 @@ class _PhotoRing extends StatelessWidget {
   /// What a tap does. `null`: nothing for now.
   final VoidCallback? onTap;
 
+  /// The ring: the picture of 96 and 4 around it.
+  static const double _ringSize = 104;
+
   @override
   Widget build(BuildContext context) {
     final ring = DecoratedBox(
@@ -581,9 +707,10 @@ class _PhotoRing extends StatelessWidget {
           label: 'Change profile photo',
           onTap: onTap,
           child: ExcludeSemantics(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            // A button for the mouse and the keyboard of a computer too.
+            child: AppTappable(
               onTap: onTap,
+              borderRadius: BorderRadius.circular(_ringSize / 2),
               // The camera is drawn outside of the ring (it does not change the size of
               // the ring, so the page below does not move).
               child: Stack(
@@ -680,11 +807,21 @@ class _Note extends StatelessWidget {
 ///
 /// Figma has no banner here. Ours sits right above the button, so it is in sight
 /// when the user has just pressed it, wherever the page was scrolled to.
+///
+/// On a wide window the bar keeps the whole width (its color hides the list that
+/// scrolls under it) and its content stands [side] from the edges, under the
+/// content of the page; the button is at most [buttonMaxWidth] wide, on the right.
+/// On a short window the bar is not [sticky]: it is the end of
+/// the list, 32 under the last card.
 class _SaveBar extends StatelessWidget {
   const _SaveBar({
+    super.key,
     required this.isSaving,
     required this.problem,
     required this.onPressed,
+    this.sticky = true,
+    this.side = 20,
+    this.buttonMaxWidth,
   });
 
   /// `true` while we wait for the backend: the button shows a spinner.
@@ -695,27 +832,51 @@ class _SaveBar extends StatelessWidget {
 
   final VoidCallback onPressed;
 
+  /// `true`: the bar at the bottom of the page. `false`: the end of the list.
+  final bool sticky;
+
+  /// The space at the left and at the right of a [sticky] bar.
+  final double side;
+
+  /// The widest that the button gets, or `null`: the whole width.
+  final double? buttonMaxWidth;
+
   @override
   Widget build(BuildContext context) {
+    // `isLoading` shows a spinner and ignores taps while we wait.
+    final button = PrimaryButton(
+      label: 'Save changes',
+      isLoading: isSaving,
+      onPressed: onPressed,
+    );
+    final maxWidth = buttonMaxWidth;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (problem != null) ...[
+          AppBanner(kind: AppBannerKind.error, message: problem!),
+          const SizedBox(height: 12),
+        ],
+        if (maxWidth == null)
+          button
+        else
+          Align(
+            alignment: Alignment.centerRight,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: button,
+            ),
+          ),
+      ],
+    );
+    if (!sticky) {
+      return Padding(padding: const EdgeInsets.only(top: 32), child: content);
+    }
     return ColoredBox(
       color: AppColors.backgroundPage,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (problem != null) ...[
-              AppBanner(kind: AppBannerKind.error, message: problem!),
-              const SizedBox(height: 12),
-            ],
-            // `isLoading` shows a spinner and ignores taps while we wait.
-            PrimaryButton(
-              label: 'Save changes',
-              isLoading: isSaving,
-              onPressed: onPressed,
-            ),
-          ],
-        ),
+        padding: EdgeInsets.fromLTRB(side, 16, side, 24),
+        child: content,
       ),
     );
   }
