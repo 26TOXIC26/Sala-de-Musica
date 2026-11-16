@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/share/share_text.dart';
 import '../../data/player_controller.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/responsive_layout.dart';
 import 'now_playing_view.dart';
 import 'up_next_card.dart';
 
@@ -99,7 +101,8 @@ class NowPlayingPage extends ConsumerWidget {
 }
 
 /// What the page shows when no song is loaded: the header with the arrow, and a
-/// sentence.
+/// sentence. On a wide window the sentence keeps the width of a form (bonus VI.1), and
+/// the arrow stands at the edge of that column.
 class _NothingPlaying extends StatelessWidget {
   const _NothingPlaying({required this.problem});
 
@@ -121,16 +124,20 @@ class _NothingPlaying extends StatelessWidget {
               backIconAsset: 'assets/icons/chevron_down.svg',
               backLabel: 'Close',
               onBack: () => NowPlayingPage.close(context),
+              contentMaxWidth: AppLayout.formMaxWidth,
             ),
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: EmptyState(
-                    iconAsset: 'assets/icons/music_note.svg',
-                    title: 'Nothing is playing',
-                    message:
-                        problem ?? 'Start a preview from the track search.',
+                  child: ContentWidth(
+                    maxWidth: AppLayout.formMaxWidth,
+                    child: EmptyState(
+                      iconAsset: 'assets/icons/music_note.svg',
+                      title: 'Nothing is playing',
+                      message:
+                          problem ?? 'Start a preview from the track search.',
+                    ),
                   ),
                 ),
               ),

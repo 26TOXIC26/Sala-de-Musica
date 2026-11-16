@@ -165,31 +165,36 @@ class _PlaybackTimelineState extends State<PlaybackTimeline> {
               // The width is known here: a finger gives a place in pixels.
               LayoutBuilder(
                 builder: (context, box) {
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) => _seekTo(
-                      _placeOf(
-                        _shareAt(details.localPosition.dx, box.maxWidth),
+                  // On a computer the mouse shows the hand over the line: a click
+                  // moves the preview too.
+                  return MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (details) => _seekTo(
+                        _placeOf(
+                          _shareAt(details.localPosition.dx, box.maxWidth),
+                        ),
                       ),
-                    ),
-                    onHorizontalDragStart: (details) => setState(
-                      () => _drag = _shareAt(
-                        details.localPosition.dx,
-                        box.maxWidth,
+                      onHorizontalDragStart: (details) => setState(
+                        () => _drag = _shareAt(
+                          details.localPosition.dx,
+                          box.maxWidth,
+                        ),
                       ),
-                    ),
-                    onHorizontalDragUpdate: (details) => setState(
-                      () => _drag = _shareAt(
-                        details.localPosition.dx,
-                        box.maxWidth,
+                      onHorizontalDragUpdate: (details) => setState(
+                        () => _drag = _shareAt(
+                          details.localPosition.dx,
+                          box.maxWidth,
+                        ),
                       ),
+                      onHorizontalDragEnd: (_) {
+                        final share = _drag;
+                        setState(() => _drag = null);
+                        if (share != null) _seekTo(_placeOf(share));
+                      },
+                      child: line,
                     ),
-                    onHorizontalDragEnd: (_) {
-                      final share = _drag;
-                      setState(() => _drag = null);
-                      if (share != null) _seekTo(_placeOf(share));
-                    },
-                    child: line,
                   );
                 },
               )
