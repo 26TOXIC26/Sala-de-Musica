@@ -73,9 +73,24 @@ Wi-Fi needs it). The database (5433), Redis (6379) and Mailhog (1025, 8025) answ
 
 ```sh
 make mobile-deps        # the Dart packages (the first time)
-make mobile-run         # the app in Chrome, at http://localhost:5000
+make mobile-run         # the app in Chrome, at http://localhost:5001
+make web                # or: the backend + the app for any browser tab, at http://localhost:5001
 make mobile-run-phone   # or: in the Android emulator (it starts the emulator first)
+make ios                # or: the backend + the app in the iPhone Simulator (a Mac with Xcode)
+make mobile-xcode       # or: open the project in Xcode, to use its own Run button
 ```
+
+The iPhone rules need Xcode (free, App Store); without it they stop at once and say what to install:
+`make check-xcode`. Everything else, the layout for every screen size included, can be tried in a
+browser with `make web`.
+
+**Any screen (bonus VI.1, multi-platform):** the same app runs on Android, in a browser and in the
+iPhone Simulator (`make ios`), and its layout follows the size of the window, from a 320-pixel
+phone to a big computer screen. A phone has the Figma layout with the tabs at the bottom; a tablet or a phone held sideways has the tabs in a rail on the left; a computer has a
+side bar with the name of the app. The pages use the room: cards in columns, two panes side by side
+(the live room, the playlist editor, Now Playing, the profile), forms in a readable column, and the
+sheets become windows in the middle of the screen. To see it, run `make web` and resize the browser
+window (or use the phone and tablet sizes of the developer tools). How it is built: `plan.md`, Phase 9.
 
 The app finds the backend by itself: `http://localhost:8000` in Chrome, `http://10.0.2.2:8000` in the
 Android emulator. On a real phone, open **Profile → the gear (Settings) → Server** and write the

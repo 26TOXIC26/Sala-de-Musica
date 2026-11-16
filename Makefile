@@ -16,6 +16,8 @@ COMPOSE = PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$
 #
 # The usual days:
 #   make up      start the backend, open the virtual phone and run the app in it
+#   make web     start the backend and serve the app to any browser (any window size)
+#   make ios     start the backend and run the app in the iOS Simulator (a Mac with Xcode)
 #   make down    close the phone and stop the backend
 #   make env     (once) make .env from .env.example
 
@@ -33,6 +35,22 @@ all: up
 # Only the backend:  make backend-up      The app in Chrome:  make mobile-run
 up: backend-up
 	@$(MAKE) --no-print-directory mobile-run-phone
+
+# The app in a browser (bonus VI.1: the app adapts to any size of window, from a small phone to a
+# big screen). Start the backend, then serve the app at http://localhost:$(WEB_PORT): open that
+# address in any tab of the browser you already use, and make the window narrow or wide (or try the
+# phone and tablet sizes of the developer tools). Press r here to reload the app, q to stop it (the
+# backend stays on: make down).
+web: backend-up
+	@echo "The app will be at http://localhost:$(WEB_PORT) (open it in your browser)."
+	@$(MAKE) --no-print-directory mobile-run DEVICE=web-server
+
+# The app in the iPhone Simulator of Xcode. It checks Xcode first (nothing starts without it), then
+# starts the backend, then the Simulator, then the app. The Simulator reaches the backend at
+# http://localhost:8000. Press r here to reload, q to stop the app (the backend stays on: make down).
+# Only the app:  make mobile-run-ios      In Xcode itself:  make mobile-xcode
+ios: check-xcode backend-up
+	@$(MAKE) --no-print-directory mobile-run-ios
 
 # Stop everything: close the virtual phone (this also ends the app that runs in it), then the
 # backend. The data stays. Every step skips what is not running, so it is safe to run twice.
@@ -58,7 +76,7 @@ env:
 		    .env.example > .env && echo ".env made from .env.example, with a new SECRET_KEY and DB_PASSWORD."; \
 	fi
 
-.PHONY: all up down clean fclean re env
+.PHONY: all up web ios down clean fclean re env
 
 # ----------------------------------------------------
 # The backend (Django, Postgres, Redis and Mailhog, in Docker)
@@ -116,9 +134,10 @@ FLUTTER ?= $(shell which flutter 2>/dev/null || echo $(HOME)/develop/flutter/bin
 # The device for `make mobile-run`. chrome = the browser.
 # To use another one:       make mobile-run DEVICE=<device id>   (list them: flutter devices)
 DEVICE ?= chrome
-# The port of the page in Chrome (http://localhost:5000). We fix it on purpose: a browser
-# keeps the saved settings (like the server address) for one address AND one port, and
-# a random port would lose them at every run. If 5000 is busy:  make mobile-run WEB_PORT=5001
+# The port of the page in the browser (http://localhost:5001; on a Mac, 5000 is taken by the
+# AirPlay receiver). We fix it on purpose: a browser keeps the saved settings (like the server
+# address) for one address AND one port, and a random port would lose them at every run.
+# If 5001 is busy:  make mobile-run WEB_PORT=5002
 WEB_PORT ?= 5001
 # The name of the virtual Android phone (made in mini phase 0.10).
 AVD ?= musicroom_pixel
@@ -149,7 +168,7 @@ check-flutter:
 mobile-deps: check-flutter
 	cd mobile && $(FLUTTER) pub get
 
-# Run the app (in Chrome: http://localhost:5000). Press q in the terminal to stop it.
+# Run the app (in Chrome: http://localhost:$(WEB_PORT)). Press q in the terminal to stop it.
 mobile-run: check-flutter
 	cd mobile && $(FLUTTER) run -d $(DEVICE) $(if $(filter chrome web-server,$(DEVICE)),--web-port=$(WEB_PORT)) $(DART_DEFINES)
 
@@ -206,4 +225,58 @@ mobile-test: check-flutter
 mobile-analyze: check-flutter
 	cd mobile && $(FLUTTER) analyze
 
-.PHONY: check-flutter mobile-deps mobile-run mobile-emulator phone-start mobile-run-phone mobile-down mobile-clean mobile-test mobile-analyze
+# ----------------------------------------------------
+# The iPhone and the iPad (a Mac with Xcode)
+# ----------------------------------------------------
+# Xcode (free, in the App Store) holds the iOS Simulator and the tools that build an iOS app.
+# Without it nothing below can work, so every rule checks it first and says what to do.
+# To pick another Simulator or a real iPhone:  make mobile-run-ios IOS_DEVICE=<id or name>
+# (list them: flutter devices). Empty = the Simulator that is already running, or else the first
+# iPhone that Xcode has.
+IOS_DEVICE ?=
+
+# Stops with a clear message when Xcode is not installed or not set up.
+check-xcode:
+	@xcrun --find simctl >/dev/null 2>&1 || { \
+		echo "Xcode was not found (the iOS Simulator is part of it)."; \
+		echo "  1. Install Xcode from the App Store, and open it once."; \
+		echo "  2. sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"; \
+		echo "  3. sudo xcodebuild -runFirstLaunch"; \
+		echo "Then run this command again. (The app also runs in a browser without Xcode:  make web)"; \
+		exit 1; }
+
+# Run the app in the iOS Simulator. With no Simulator running it starts one (IOS_DEVICE, or the first
+# iPhone that Xcode has; a name like "iPhone 17e" works too), waits until it is ready (about 40
+# seconds) and shows its screen. The boot is tried twice: a Simulator that is shut down while it
+# starts (it happens the first time) is started again. Press r to reload, q to stop the app (the Simulator stays open). The app finds the backend
+# by itself: in the Simulator the computer is `localhost`.
+# The Simulator is started with simctl, not with `open -a Simulator`: Xcode 27 has no Simulator.app
+# any more (its screen is shown by DeviceHub.app), and simctl works with every Xcode.
+mobile-run-ios: check-flutter check-xcode
+	@device="$(IOS_DEVICE)"; \
+	if [ -z "$$device" ]; then \
+		device=$$(xcrun simctl list devices booted | grep -Eo '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | head -n 1); \
+	fi; \
+	if [ -z "$$device" ]; then \
+		device=$$(xcrun simctl list devices available | grep iPhone | grep -Eo '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | head -n 1); \
+	fi; \
+	[ -n "$$device" ] || { echo "No iPhone Simulator was found. Add one in Xcode (Window > Devices and Simulators)."; exit 1; }; \
+	xcrun simctl list devices booted | grep -q "$$device" || echo "Starting the iOS Simulator ..."; \
+	for attempt in 1 2; do \
+		xcrun simctl list devices booted | grep -q "$$device" || xcrun simctl boot "$$device" || exit 1; \
+		xcrun simctl bootstatus "$$device" >/dev/null 2>&1; \
+	done; \
+	tools="$$(xcode-select -p)"; \
+	for screen in "$$tools/Applications/Simulator.app" "$$tools/../Applications/DeviceHub.app"; do \
+		if [ -d "$$screen" ]; then open "$$screen"; break; fi; \
+	done; \
+	echo "Running the app on $$device ..."; \
+	cd mobile && $(FLUTTER) run -d "$$device" $(DART_DEFINES)
+
+# Open the project in Xcode, to use its own Run button (or to run on a real iPhone: choose your
+# team in Signing & Capabilities first). It makes the Flutter files that Xcode needs before it opens.
+mobile-xcode: check-flutter check-xcode
+	cd mobile && $(FLUTTER) pub get && $(FLUTTER) build ios --config-only --no-codesign
+	open mobile/ios/Runner.xcworkspace
+
+.PHONY: check-flutter check-xcode mobile-run-ios mobile-xcode mobile-deps mobile-run mobile-emulator phone-start mobile-run-phone mobile-down mobile-clean mobile-test mobile-analyze
