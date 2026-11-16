@@ -149,6 +149,19 @@ mini-phases-darija.md   Every mini phase explained in Darija
 en.subject.pdf      The subject
 ```
 
+## The icon and the start screens
+
+The icon of the app (Android, iOS), its start screens and the icons of the web page (the tab icon
+too) all come from one picture: `mobile/assets/icons/logo.png`. To change the logo, replace that
+file and run, on a Mac (it uses the picture tools of macOS):
+
+```sh
+cd mobile && swift tool/make_app_icons.swift
+```
+
+It makes every size again (the files are in git, so the other computers do not need to run it).
+`mobile/test/app_icons_test.dart` checks the sizes and the files.
+
 ## Every request is logged
 
 The subject asks that every action of the app is logged on the backend with the platform, the device

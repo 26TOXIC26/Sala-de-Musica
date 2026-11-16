@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark color of the logo (the picture assets/icons/logo.png has it as its background).
+         It is behind the icon of the app and behind the logo of the start screen, so the
+         logo shows no frame. -->
+    <color name="ic_launcher_background">#090A0F</color>
+    <color name="launch_background">#090A0F</color>
+</resources>
