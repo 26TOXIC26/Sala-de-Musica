@@ -147,7 +147,7 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
     final inset = MediaQuery.paddingOf(context);
     final now = ref.watch(clockProvider)();
     final hostName = ref.watch(myProfileProvider).value?.displayName ?? '';
-    final isGeo = draft.rule == VotingRule.locationAndTime;
+    final isGeo = draft.effectiveRule == VotingRule.locationAndTime;
 
     const header = ReviewStepHeader(
       sentence:
@@ -163,7 +163,7 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
       description: draft.description,
     );
     final governance = ReviewGovernanceCard(
-      rule: draft.rule,
+      rule: draft.effectiveRule,
       isPublic: draft.isPublic,
       radiusMeters: draft.radiusMeters,
     );

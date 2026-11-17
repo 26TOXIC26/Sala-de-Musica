@@ -198,8 +198,12 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
       timeProblem: (_showProblems || _timesEdited) ? problems.time : null,
       hasPlace: position != null,
       placeTitle: position == null ? 'No place yet' : 'My position',
+      // A private room has no rule that needs the place (everyone in the room votes), so
+      // the place is only a plus there.
       placeSubtitle: position == null
-          ? 'Add your position to keep the votes inside the venue.'
+          ? (draft.isPublic
+                ? 'Add your position to keep the votes inside the venue.'
+                : 'Optional. Add your position to give the room a place.')
           : '${position.latitude.toStringAsFixed(4)}, '
                 '${position.longitude.toStringAsFixed(4)}',
       placeProblem: _locationProblem ?? (_showProblems ? problems.place : null),

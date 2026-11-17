@@ -1,3 +1,8 @@
+/// What a private room says about voting. A private room has no rule to choose: only the
+/// invited people can find it, and every one of them votes, with no exception.
+const String privateRoomVotingText =
+    'Everyone in the room can vote on upcoming tracks, with no exception.';
+
 /// Who can vote in a room. The three rules of the Create Room form (Figma `1:1237`):
 /// each one is a choice of the two licenses of the event (`POST events/`).
 enum VotingRule {

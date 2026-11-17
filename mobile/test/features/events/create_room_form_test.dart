@@ -110,7 +110,6 @@ void main() {
     ) async {
       final page = await _open(tester);
 
-      await tester.tap(find.text('Private (Invite)'));
       await tester.tap(find.text('Location + Time Restricted'));
       await tester.pump();
       final bar = find.byWidgetPredicate(
@@ -125,21 +124,23 @@ void main() {
         tester.getRect(bar.first).centerRight - const Offset(1, 0),
       );
       await tester.pump();
+      await tester.tap(find.text('Private (Invite)'));
+      await tester.pump();
 
       expect(page.draft.isPublic, isFalse);
+      // The rule and the radius are kept, but a private room does not use them.
       expect(page.draft.rule, VotingRule.locationAndTime);
       expect(page.draft.radiusMeters, 110);
+      expect(page.draft.effectiveRule, VotingRule.everyone);
     });
 
     testWidgets(
-      'the page opens with what the draft has: the texts, the switch, '
-      'the rule, the radius',
+      'the page opens with what the draft has: the texts, the rule, the radius',
       (tester) async {
         final page = await _open(tester, location: AppRoutes.events);
         page.notifier
           ..setTitle('Kept title')
           ..setDescription('Kept description')
-          ..setPublic(false)
           ..setRule(VotingRule.locationAndTime)
           ..setRadius(80);
 
@@ -150,7 +151,7 @@ void main() {
         expect(find.text('Kept description'), findsOneWidget);
         expect(find.text('80 meters'), findsOneWidget);
         expect(find.byType(RoomRadiusBox), findsOneWidget);
-        expect(find.text('Private Room · 80 m geofence'), findsOneWidget);
+        expect(find.text('Public Room · 80 m geofence'), findsOneWidget);
       },
     );
 
@@ -171,7 +172,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Come back to me'), findsOneWidget);
-        expect(find.text('Private Room · Everyone votes'), findsOneWidget);
+        expect(
+          find.text('Private Room · Everyone invited votes'),
+          findsOneWidget,
+        );
       },
     );
 
@@ -207,12 +211,23 @@ void main() {
       await _open(tester);
       expect(find.text('Public Room · Everyone votes'), findsOneWidget);
 
-      await tester.tap(find.text('Private (Invite)'));
       await tester.tap(find.text('Invited Circle Only'));
       await tester.pump();
-      expect(find.text('Private Room · Invited only'), findsOneWidget);
+      expect(find.text('Public Room · Invited only'), findsOneWidget);
 
+      // A private room has no rule: everyone invited votes.
+      await tester.tap(find.text('Private (Invite)'));
+      await tester.pump();
+      expect(
+        find.text('Private Room · Everyone invited votes'),
+        findsOneWidget,
+      );
+
+      // The rule that was chosen is back with the public room.
       await tester.tap(find.text('Public (Nearby)'));
+      await tester.pump();
+      expect(find.text('Public Room · Invited only'), findsOneWidget);
+
       await tester.tap(find.text('Location + Time Restricted'));
       await tester.pump();
       expect(find.text('Public Room · 50 m geofence'), findsOneWidget);
@@ -270,7 +285,10 @@ void main() {
       expect(find.byType(CreateRoomPage), findsOneWidget);
       expect(find.text('Kept on the way'), findsOneWidget);
       expect(find.text('And this'), findsOneWidget);
-      expect(find.text('Private Room · Everyone votes'), findsOneWidget);
+      expect(
+        find.text('Private Room · Everyone invited votes'),
+        findsOneWidget,
+      );
       expect(find.text('Give your room a name.'), findsNothing);
     });
 
@@ -766,5 +784,96 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  group('a private room has no voting rules', () {
+    testWidgets('Private takes the three rules and the radius away, and says '
+        'that everyone in the room votes', (tester) async {
+      await _open(tester);
+      expect(find.byType(RoomRuleCard), findsNWidgets(3));
+
+      await tester.tap(find.text('Private (Invite)'));
+      await tester.pump();
+
+      expect(find.byType(RoomRuleCard), findsNothing);
+      expect(find.byType(RoomRadiusBox), findsNothing);
+      expect(find.text(privateRoomVotingText), findsOneWidget);
+      expect(find.text('Democratic Voting Rules'), findsOneWidget);
+      expect(find.text('Public (Nearby)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Public brings the rules back, with the one that was chosen', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.tap(find.text('Invited Circle Only'));
+      await tester.tap(find.text('Private (Invite)'));
+      await tester.pump();
+
+      await tester.tap(find.text('Public (Nearby)'));
+      await tester.pump();
+
+      expect(find.byType(RoomRuleCard), findsNWidgets(3));
+      expect(find.text(privateRoomVotingText), findsNothing);
+      final selected = tester
+          .widgetList<RoomRuleCard>(find.byType(RoomRuleCard))
+          .where((card) => card.selected)
+          .single;
+      expect(selected.title, 'Invited Circle Only');
+    });
+
+    testWidgets('the page ends with the button 32 under the sentence', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.tap(find.text('Private (Invite)'));
+      await tester.pump();
+
+      final sentence = tester.getRect(find.text(privateRoomVotingText));
+      final footer = tester.getRect(find.byType(CreateRoomFooter));
+      expect(footer.top - sentence.bottom, 32);
+    });
+
+    testWidgets(
+      'the place is only optional: its sentence no longer talks about '
+      'the votes',
+      (tester) async {
+        await _open(tester);
+        expect(
+          find.text('Add your position to keep the votes inside the venue.'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Private (Invite)'));
+        await tester.pump();
+
+        expect(
+          find.text('Add your position to keep the votes inside the venue.'),
+          findsNothing,
+        );
+        expect(
+          find.text('Optional. Add your position to give the room a place.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('Location + Time was chosen, then Private: no place is asked '
+        'for, and the review page opens', (tester) async {
+      await _open(tester);
+      await _type(tester, 'A private night');
+      await tester.tap(find.text('Location + Time Restricted'));
+      await tester.tap(find.text('Private (Invite)'));
+      await tester.pump();
+
+      await tester.tap(_reviewButton());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CreateRoomReviewPage), findsOneWidget);
+      expect(find.text('Add your position to use this rule.'), findsNothing);
+      expect(find.text('Everyone in the room'), findsOneWidget);
+      expect(find.textContaining('m Perimeter'), findsNothing);
+    });
   });
 }

@@ -196,8 +196,8 @@ void main() {
     test('what the rule says', () {
       expect(_draft().summary, 'Public Room · Everyone votes');
       expect(
-        _draft(rule: VotingRule.invitedOnly, isPublic: false).summary,
-        'Private Room · Invited only',
+        _draft(rule: VotingRule.invitedOnly).summary,
+        'Public Room · Invited only',
       );
       expect(
         _draft(rule: VotingRule.locationAndTime, radius: 70).summary,
@@ -210,6 +210,71 @@ void main() {
         _draft(rule: VotingRule.locationAndTime, radius: 49.6).summary,
         'Public Room · 50 m geofence',
       );
+    });
+  });
+
+  group('a private room has no rule to choose', () {
+    test('whatever rule was chosen, everyone in the room votes', () {
+      for (final rule in VotingRule.values) {
+        expect(
+          _draft(isPublic: false, rule: rule).effectiveRule,
+          VotingRule.everyone,
+          reason: '$rule',
+        );
+      }
+    });
+
+    test('a public room keeps the rule that was chosen', () {
+      for (final rule in VotingRule.values) {
+        expect(_draft(rule: rule).effectiveRule, rule, reason: '$rule');
+      }
+    });
+
+    test(
+      'the chosen rule is kept: it is back when the room is public again',
+      () {
+        final draft = _draft(rule: VotingRule.invitedOnly);
+
+        final private = draft.copyWith(isPublic: false);
+        expect(private.rule, VotingRule.invitedOnly);
+        expect(
+          private.copyWith(isPublic: true).effectiveRule,
+          VotingRule.invitedOnly,
+        );
+      },
+    );
+
+    test('the summary says that everyone invited votes', () {
+      for (final rule in VotingRule.values) {
+        expect(
+          _draft(isPublic: false, rule: rule, radius: 70).summary,
+          'Private Room · Everyone invited votes',
+          reason: '$rule',
+        );
+      }
+    });
+
+    test('Location + Time does not ask for a place (the rule is not used)', () {
+      final draft = _draft(isPublic: false, rule: VotingRule.locationAndTime);
+
+      expect(draft.problems.place, isNull);
+      expect(draft.problems.isEmpty, isTrue);
+    });
+
+    test('the room goes with no license and no radius', () {
+      for (final rule in VotingRule.values) {
+        final event = _draft(
+          isPublic: false,
+          rule: rule,
+          position: _place,
+          radius: 80,
+        ).toNewEvent();
+
+        expect(event.isPublic, isFalse, reason: '$rule');
+        expect(event.requiresInviteLicense, isFalse, reason: '$rule');
+        expect(event.requiresGeoTimeLicense, isFalse, reason: '$rule');
+        expect(event.radiusMeters, isNull, reason: '$rule');
+      }
     });
   });
 

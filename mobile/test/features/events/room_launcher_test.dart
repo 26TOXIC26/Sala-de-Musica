@@ -98,14 +98,13 @@ void main() {
           rule: VotingRule.locationAndTime,
           position: const GeoPoint(48.8966, 2.3184),
           radius: 80,
-          isPublic: false,
         ),
       );
 
       final body = app.backend.createdEvents.single;
       expect(body['title'], 'Midnight Grooves');
       expect(body['description'], 'Soul all night');
-      expect(body['is_public'], isFalse);
+      expect(body['is_public'], isTrue);
       expect(body['requires_invite_license'], isFalse);
       expect(body['requires_geo_time_license'], isTrue);
       expect(body['geo_latitude'], 48.8966);
@@ -113,6 +112,26 @@ void main() {
       expect(body['geo_radius_meters'], 80.0);
       expect(body['time_window_start'], _start.toUtc().toIso8601String());
       expect(body['time_window_end'], _end.toUtc().toIso8601String());
+    });
+
+    test('a private room is sent with no license, whatever rule was chosen '
+        '(everyone in the room votes)', () async {
+      final app = await _start0();
+
+      await app.launcher.launch(
+        _draft(
+          rule: VotingRule.locationAndTime,
+          position: const GeoPoint(48.8966, 2.3184),
+          radius: 80,
+          isPublic: false,
+        ),
+      );
+
+      final body = app.backend.createdEvents.single;
+      expect(body['is_public'], isFalse);
+      expect(body['requires_invite_license'], isFalse);
+      expect(body['requires_geo_time_license'], isFalse);
+      expect(body['geo_radius_meters'], isNull);
     });
 
     test('clears the form: the next Create Room starts empty', () async {

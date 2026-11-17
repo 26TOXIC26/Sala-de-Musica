@@ -30,7 +30,8 @@ class CreateRoomDraft {
   /// Public (anybody can find it) or private (only the invited).
   final bool isPublic;
 
-  /// Who can vote.
+  /// The rule that the user chose for a public room. A private room has no choice: see
+  /// [effectiveRule].
   final VotingRule rule;
 
   /// The radius of the rule *Location + Time Restricted*, in meters.
@@ -77,12 +78,20 @@ class CreateRoomDraft {
     );
   }
 
+  /// Who can vote, for real. In a public room it is the [rule] that the user chose. In a
+  /// private room it is always *Everyone in Room*: only the invited people can find the
+  /// room, and every one of them votes, with no exception. (The chosen [rule] is kept, so
+  /// the user finds it again when the room goes back to public.)
+  VotingRule get effectiveRule => isPublic ? rule : VotingRule.everyone;
+
   /// One short line that sums the room up, for the bottom of the page: `Public Room ·
-  /// Everyone votes`, `Private Room · Invited only`, `Public Room · 50 m geofence`.
+  /// Everyone votes`, `Private Room · Everyone invited votes`, `Public Room · 50 m
+  /// geofence`.
   String get summary {
     final room = isPublic ? 'Public Room' : 'Private Room';
-    final votes = switch (rule) {
-      VotingRule.everyone => 'Everyone votes',
+    final votes = switch (effectiveRule) {
+      VotingRule.everyone =>
+        isPublic ? 'Everyone votes' : 'Everyone invited votes',
       VotingRule.invitedOnly => 'Invited only',
       VotingRule.locationAndTime => '${radiusMeters.round()} m geofence',
     };
@@ -95,9 +104,10 @@ class CreateRoomDraft {
   /// that does not need it: *Live Near You* uses it to say how far the event is). The
   /// radius is sent only with the rule *Location + Time Restricted*; for the other
   /// rules the bar of the radius is not on the screen, so the backend keeps its own
-  /// default.
+  /// default. A private room sends no license at all (see [effectiveRule]).
   NewEvent toNewEvent() {
     final place = position;
+    final rule = effectiveRule;
     return NewEvent(
       title: title.trim(),
       description: description.trim(),
@@ -115,12 +125,12 @@ class CreateRoomDraft {
   /// What is wrong with the draft (nothing, when it can go to the review page).
   ///
   /// The rules (plan 5.4): a title is needed, the event closes after it starts, and the
-  /// rule *Location + Time Restricted* needs a place.
+  /// rule *Location + Time Restricted* (a public room only) needs a place.
   CreateRoomProblems get problems {
     return CreateRoomProblems(
       title: title.trim().isEmpty ? CreateRoomProblems.titleMissing : null,
       time: end.isAfter(start) ? null : CreateRoomProblems.closesTooEarly,
-      place: rule.requiresGeoTimeLicense && position == null
+      place: effectiveRule.requiresGeoTimeLicense && position == null
           ? CreateRoomProblems.placeMissing
           : null,
     );

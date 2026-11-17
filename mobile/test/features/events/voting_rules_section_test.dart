@@ -163,6 +163,49 @@ void main() {
     expect(calls.publics, [false]);
   });
 
+  testWidgets('a private room has no rules to choose: the heading, the switch '
+      'and one sentence', (tester) async {
+    await tester.pumpWidget(
+      cardPage(_section(isPublic: false, rule: VotingRule.locationAndTime)),
+    );
+
+    expect(find.byType(RoomRuleCard), findsNothing);
+    expect(find.byType(RoomRadiusBox), findsNothing);
+    expect(find.text('Democratic Voting Rules'), findsOneWidget);
+    expect(find.byType(RoomAccessSwitch), findsOneWidget);
+    final sentence = find.text(privateRoomVotingText);
+    expect(sentence, findsOneWidget);
+    expect(
+      privateRoomVotingText,
+      'Everyone in the room can vote on upcoming tracks, with no exception.',
+    );
+    // 16 under the switch, and 4 in from the sides.
+    final rect = tester.getRect(sentence);
+    expect(rect.top, 40 + 48 + 16);
+    expect(rect.left, 4);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a public room has the three rules and not the sentence', (
+    tester,
+  ) async {
+    await tester.pumpWidget(cardPage(_section()));
+
+    expect(find.byType(RoomRuleCard), findsNWidgets(3));
+    expect(find.text(privateRoomVotingText), findsNothing);
+  });
+
+  testWidgets('in a private room the switch still goes back to Public', (
+    tester,
+  ) async {
+    final calls = _Calls();
+    await tester.pumpWidget(cardPage(_section(isPublic: false, calls: calls)));
+
+    await tester.tap(find.text('Public (Nearby)'));
+
+    expect(calls.publics, [true]);
+  });
+
   testWidgets('a tap on a rule calls onRuleChanged with that rule', (
     tester,
   ) async {

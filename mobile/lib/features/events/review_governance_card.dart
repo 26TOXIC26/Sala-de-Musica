@@ -68,7 +68,10 @@ class ReviewGovernanceCard extends StatelessWidget {
                         VotingRule.locationAndTime => '$meters m Radial',
                       },
                       note: switch (rule) {
-                        VotingRule.everyone => 'Open to all guests',
+                        VotingRule.everyone =>
+                          isPublic
+                              ? 'Open to all guests'
+                              : 'Everyone in the room',
                         VotingRule.invitedOnly => 'Only people you invite',
                         VotingRule.locationAndTime => 'Physical presence check',
                       },
@@ -104,7 +107,7 @@ class ReviewGovernanceCard extends StatelessWidget {
                   ? 'Only people inside $meters m of your position, during the time '
                         'window, can vote on upcoming tracks. Listeners outside this '
                         'area can still tune into the live broadcast.'
-                  : rule.description,
+                  : (isPublic ? rule.description : privateRoomVotingText),
             ),
           ],
         ),

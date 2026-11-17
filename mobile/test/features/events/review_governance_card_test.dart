@@ -270,6 +270,29 @@ void main() {
         expect(find.text('Public'), findsNothing);
       },
     );
+
+    testWidgets(
+      'a private room says that everyone in the room votes, with no exception',
+      (tester) async {
+        await tester.pumpWidget(cardPage(_card(isPublic: false)));
+
+        expect(find.text('Everyone'), findsOneWidget);
+        expect(find.text('Everyone in the room'), findsOneWidget);
+        expect(find.text('Open to all guests'), findsNothing);
+        expect(find.text(privateRoomVotingText), findsOneWidget);
+        expect(find.textContaining('Unrestricted'), findsNothing);
+      },
+    );
+
+    testWidgets('a public room keeps its own words for the rule Everyone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(_card()));
+
+      expect(find.text('Open to all guests'), findsOneWidget);
+      expect(find.text(VotingRule.everyone.description), findsOneWidget);
+      expect(find.text(privateRoomVotingText), findsNothing);
+    });
   });
 
   group('the dark box', () {
