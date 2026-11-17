@@ -6,6 +6,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/secondary_button.dart';
+import '../../shared/widgets/status_pill.dart';
 import 'profile_avatar.dart';
 
 /// The first card of the Profile page: the big picture, the name, and the button
@@ -25,6 +26,7 @@ class ProfilePersonaCard extends StatelessWidget {
     super.key,
     required this.name,
     this.image,
+    this.premium = false,
     this.onEdit,
     this.buttonMaxWidth,
   });
@@ -34,6 +36,10 @@ class ProfilePersonaCard extends StatelessWidget {
 
   /// The picture of the person, or `null` for no picture.
   final ImageProvider? image;
+
+  /// `true`: the label *Premium Member* of Figma is drawn under the name (bonus VI.3, the user is on
+  /// the Premium offer). A Free user has no label: the card is as it was.
+  final bool premium;
 
   /// What *Edit Profile* does. `null` makes the button pale.
   final VoidCallback? onEdit;
@@ -93,6 +99,10 @@ class ProfilePersonaCard extends StatelessWidget {
                       letterSpacing: -0.22,
                     ),
                   ),
+                  if (premium) ...[
+                    const SizedBox(height: 6),
+                    const Center(child: _PremiumLabel()),
+                  ],
                   const SizedBox(height: 16),
                   if (maxWidth == null)
                     edit
@@ -108,6 +118,25 @@ class ProfilePersonaCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// *Premium Member*, the label that Figma draws under the name: a small round pill with the
+/// sparkles, in the cyan of the app.
+class _PremiumLabel extends StatelessWidget {
+  const _PremiumLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    return StatusPill(
+      text: 'Premium Member',
+      background: AppColors.surfaceTealTint,
+      color: AppColors.accentCyan,
+      leading: const StatusPillIcon(
+        'assets/icons/sparkles_22.svg',
+        AppColors.accentCyan,
       ),
     );
   }

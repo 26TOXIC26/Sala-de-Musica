@@ -14,6 +14,7 @@ import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_member.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/premium_banner.dart';
 import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
@@ -71,6 +72,13 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
   /// The sentence of the last problem, for the red banner.
   String? _problem;
 
+  /// `true` when that problem is *Premium only* (bonus VI.3: making a viewer an editor): the banner
+  /// then offers *Switch to Premium* and the same call is made again when it worked.
+  bool _premiumNeeded = false;
+
+  /// The last call that was refused for Premium, to make again.
+  Future<void> Function()? _again;
+
   /// What the last invitation did (*Added 2 collaborators.*), for the green line.
   String? _notice;
 
@@ -91,6 +99,7 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     setState(() {
       _menuOf = null;
       _problem = null;
+      _premiumNeeded = false;
       _notice = null;
       _busy.add(member.userId);
     });
@@ -98,7 +107,12 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
       await call();
     } catch (error) {
       if (!mounted) return;
-      setState(() => _problem = ApiException.from(error).message);
+      final problem = ApiException.from(error);
+      setState(() {
+        _problem = problem.message;
+        _premiumNeeded = problem.premiumRequired;
+        _again = problem.premiumRequired ? () => _run(member, call) : null;
+      });
     } finally {
       if (mounted) setState(() => _busy.remove(member.userId));
     }
@@ -110,6 +124,7 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     setState(() {
       _menuOf = null;
       _problem = null;
+      _premiumNeeded = false;
       _notice = null;
     });
     final added = await showPlaylistInviteSheet(
@@ -221,12 +236,19 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
       ],
       if (_problem != null) ...[
         const SizedBox(height: 24),
-        AppBanner(
-          kind: AppBannerKind.error,
-          message: _problem!,
-          linkLabel: 'Dismiss',
-          onLinkPressed: () => setState(() => _problem = null),
-        ),
+        if (_premiumNeeded)
+          PremiumBanner(
+            message: _problem!,
+            // The user is on Premium now: the same change is made again.
+            onSwitched: () => _again?.call(),
+          )
+        else
+          AppBanner(
+            kind: AppBannerKind.error,
+            message: _problem!,
+            linkLabel: 'Dismiss',
+            onLinkPressed: () => setState(() => _problem = null),
+          ),
       ],
     ];
     // The people.

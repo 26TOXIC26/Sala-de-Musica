@@ -9,6 +9,7 @@ import '../../data/new_playlist.dart';
 import '../../data/playlist.dart';
 import '../../data/playlists_repository.dart';
 import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/premium_banner.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
@@ -59,6 +60,10 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
   /// The sentence of a problem that is not about the title. It shows in an error banner.
   String? _problemMessage;
 
+  /// `true` when that problem is *Premium only* (bonus VI.3: *Only invited people can edit*): the
+  /// banner then offers *Switch to Premium*, and the playlist is sent again when it worked.
+  bool _premiumNeeded = false;
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +90,7 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
   void _onTitleChanged() {
     setState(() {
       _problemMessage = null;
+      _premiumNeeded = false;
       _title.serverError = null;
     });
   }
@@ -106,6 +112,7 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
     setState(() {
       _isLoading = true;
       _problemMessage = null;
+      _premiumNeeded = false;
       _title.serverError = null;
     });
 
@@ -134,6 +141,7 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
           _title.serverError = about;
         } else {
           _problemMessage = problem.message;
+          _premiumNeeded = problem.premiumRequired;
         }
       });
       return;
@@ -193,7 +201,14 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
             // Figma has no banner in this sheet. Ours sits right above the button, so it
             // is in sight when the user has just pressed it.
             if (_problemMessage != null) ...[
-              AppBanner(kind: AppBannerKind.error, message: _problemMessage!),
+              if (_premiumNeeded)
+                PremiumBanner(
+                  message: _problemMessage!,
+                  // The user is on Premium now: the same playlist is sent again.
+                  onSwitched: () => _create(),
+                )
+              else
+                AppBanner(kind: AppBannerKind.error, message: _problemMessage!),
               const SizedBox(height: 20),
             ],
             // `onPressed: null` gives the pale look (Figma draws only the active

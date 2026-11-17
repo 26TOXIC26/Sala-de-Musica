@@ -23,6 +23,7 @@ import 'change_password_sheet.dart';
 import 'device_card.dart';
 import 'linked_accounts_card.dart';
 import 'security_card.dart';
+import 'subscription_card.dart';
 
 /// The Settings page.
 ///
@@ -374,6 +375,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       const SizedBox(height: 16),
       SecurityCard(onChangePassword: _openChangePassword),
       const SizedBox(height: 16),
+      // The offer of the user, Free or Premium (bonus VI.3). It draws nothing (not even the space
+      // under it) until the backend has said which offer the user is on.
+      const SubscriptionCard(),
       _buildDeviceCard(),
       const SizedBox(height: 16),
       SecondaryButton(

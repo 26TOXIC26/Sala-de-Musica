@@ -47,6 +47,7 @@ class InviteFriendsBody extends StatelessWidget {
     this.selectedIds = const {},
     this.errorMessage,
     this.problemMessage,
+    this.problemBanner,
     this.query = '',
     this.onChanged,
     this.onToggle,
@@ -85,6 +86,11 @@ class InviteFriendsBody extends StatelessWidget {
   /// A problem of *Send invites*, told in a red banner at the top of the sheet.
   final String? problemMessage;
 
+  /// A banner of the caller, drawn at the place of the red one ([problemMessage] is then not
+  /// drawn). The sheet *Invite friends* of a playlist gives the banner *Switch to Premium* here
+  /// (bonus VI.3). `null`: the red banner of [problemMessage], if there is a message.
+  final Widget? problemBanner;
+
   /// The text that was searched (for *No friends found for “...”*).
   final String query;
 
@@ -99,7 +105,9 @@ class InviteFriendsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parts = <Widget>[
-      if (problemMessage != null)
+      if (problemBanner != null)
+        problemBanner!
+      else if (problemMessage != null)
         AppBanner(kind: AppBannerKind.error, message: problemMessage!),
       ?leading,
       Text(

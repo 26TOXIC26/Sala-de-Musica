@@ -12,6 +12,7 @@ import '../../data/playlist_member.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_segmented_control.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/premium_banner.dart';
 import '../events/invite_friends_view.dart';
 
 /// Opens the sheet *Invite friends* over the Members page of a playlist and waits until the
@@ -76,6 +77,14 @@ class _PlaylistInviteHostState extends ConsumerState<PlaylistInviteHost> {
   bool _busy = false;
   String? _problem;
 
+  /// `true` when that problem is *Premium only* (bonus VI.3: only a Premium user can make a friend
+  /// an editor): the banner then offers *Switch to Premium*, and the same friends are added again
+  /// when it worked.
+  bool _premiumNeeded = false;
+
+  /// The friends of the last try, for that second try.
+  List<String> _lastIds = const [];
+
   @override
   void dispose() {
     _box.dispose();
@@ -85,6 +94,7 @@ class _PlaylistInviteHostState extends ConsumerState<PlaylistInviteHost> {
   void _toggle(Person person) {
     setState(() {
       _problem = null;
+      _premiumNeeded = false;
       if (!_selected.remove(person.id)) _selected.add(person.id);
     });
   }
@@ -92,6 +102,7 @@ class _PlaylistInviteHostState extends ConsumerState<PlaylistInviteHost> {
   void _chooseRole(int index) {
     setState(() {
       _problem = null;
+      _premiumNeeded = false;
       _role = index == 0 ? PlaylistRole.editor : PlaylistRole.viewer;
     });
   }
@@ -100,18 +111,22 @@ class _PlaylistInviteHostState extends ConsumerState<PlaylistInviteHost> {
     final controller = ref.read(
       playlistDetailProvider(widget.playlistId).notifier,
     );
+    _lastIds = ids;
     setState(() {
       _busy = true;
       _problem = null;
+      _premiumNeeded = false;
     });
     final int added;
     try {
       added = await controller.invite(ids, _role);
     } catch (error) {
       if (!mounted) return;
+      final problem = ApiException.from(error);
       setState(() {
         _busy = false;
-        _problem = ApiException.from(error).message;
+        _problem = problem.message;
+        _premiumNeeded = problem.premiumRequired;
       });
       return;
     }
@@ -187,6 +202,13 @@ class _PlaylistInviteHostState extends ConsumerState<PlaylistInviteHost> {
               ? ApiException.from(friends.error!).message
               : null,
           problemMessage: _problem,
+          problemBanner: _premiumNeeded && _problem != null
+              ? PremiumBanner(
+                  message: _problem!,
+                  // The user is on Premium now: the same friends are added again.
+                  onSwitched: () => _send(_lastIds),
+                )
+              : null,
           query: _query,
           onChanged: (text) => setState(() => _query = text.trim()),
           onToggle: _busy ? null : _toggle,

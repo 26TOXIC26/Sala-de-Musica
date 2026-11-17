@@ -15,6 +15,7 @@ import '../../data/my_profile_controller.dart';
 import '../../data/events_controller.dart';
 import '../../data/friends_controller.dart';
 import '../../data/log_out.dart';
+import '../../data/plan.dart';
 import '../../data/playlist.dart';
 import '../../data/playlists_controller.dart';
 import '../../shared/widgets/app_banner.dart';
@@ -374,6 +375,8 @@ class ProfilePage extends ConsumerWidget {
     return ProfilePersonaCard(
       name: profile.displayName,
       image: _pictureOf(profile),
+      // *Premium Member* under the name for a user on the Premium offer (bonus VI.3).
+      premium: profile.plan == Plan.premium,
       // The Edit page has the 3 privacy layers too.
       onEdit: () => context.go(AppRoutes.editProfile),
       buttonMaxWidth: buttonMaxWidth,
