@@ -16,6 +16,9 @@
 //            LaunchImage.imageset/*.png           the picture of the start screen
 //   web      favicon.png                          the little icon of the browser tab (only the
 //                                                 headphones and the S: the name is too small there)
+//   app      assets/images/logo_mark.png          the same headphones and S, 256 pixels, for the logo
+//                                                 tile of the splash page, of Welcome and of the
+//                                                 side bar (the name is written next to it)
 //            icons/Icon-*.png                     the icon of an installed page (and of iOS)
 //
 // The logo is a picture with its own dark background (#090A0F). Every file here keeps that
@@ -158,6 +161,7 @@ mark.setFillColor(background)
 // The picture starts at the top, the context at the bottom: this is the strip with the name.
 mark.fill(CGRect(x: 0, y: 0, width: 760, height: 75))
 save(resized(mark.makeImage()!, to: 64), "web/favicon.png")
+save(resized(mark.makeImage()!, to: 256), "assets/images/logo_mark.png")
 for side in [192, 512] {
   save(resized(logo, to: side), "web/icons/Icon-\(side).png")
   // A "maskable" icon is cut by the phone into any shape: the logo stays in the middle 80 percent.

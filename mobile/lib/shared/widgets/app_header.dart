@@ -80,7 +80,7 @@ class AppHeader extends StatelessWidget {
                       // -0.45.
                       Flexible(
                         child: Text(
-                          brandShown ? title : 'Music Room',
+                          brandShown ? title : 'Sala de Musica',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppText.title18.copyWith(

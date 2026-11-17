@@ -54,11 +54,13 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('MyAvatar', () {
-    testWidgets('is a picture of 32 by default', (tester) async {
+    testWidgets('is a picture of 34 in a round button of 36 by default', (
+      tester,
+    ) async {
       await _openEvents(tester, _backend());
 
       final avatar = _avatar(tester);
-      expect(avatar.size, 32);
+      expect(avatar.size, 34);
       // The sample user has no address of a picture.
       expect(avatar.image, isNull);
     });
@@ -217,19 +219,25 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('is still 32 by 32, with the mouse as a hand over it', (
-      tester,
-    ) async {
-      await open(tester, _backend(), AppRoutes.events);
+    testWidgets(
+      'is a round button of 36 by 36, with the mouse as a hand over it',
+      (tester) async {
+        await open(tester, _backend(), AppRoutes.events);
 
-      expect(tester.getSize(find.byType(MyAvatar)), const Size(32, 32));
-      final region = tester.widget<MouseRegion>(
-        find.descendant(
-          of: find.byType(MyAvatar),
-          matching: find.byType(MouseRegion),
-        ),
-      );
-      expect(region.cursor, SystemMouseCursors.click);
-    });
+        expect(tester.getSize(find.byType(MyAvatar)), const Size(36, 36));
+        // The button has the hand of the mouse (and one more region that listens to the
+        // mouse for its soft look).
+        final regions = tester.widgetList<MouseRegion>(
+          find.descendant(
+            of: find.byType(MyAvatar),
+            matching: find.byType(MouseRegion),
+          ),
+        );
+        expect(
+          regions.any((region) => region.cursor == SystemMouseCursors.click),
+          isTrue,
+        );
+      },
+    );
   });
 }

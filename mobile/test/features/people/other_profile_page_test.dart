@@ -88,7 +88,7 @@ void main() {
         const Rect.fromLTWH(0, 0, 390, 64),
       );
       expect(find.text('Listener profile'), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsOneWidget);
+      expect(find.text('SALA DE MUSICA'), findsOneWidget);
       expect(find.byTooltip('Back'), findsOneWidget);
       expect(find.byTooltip('Profile'), findsOneWidget);
       expect(find.byType(AppBottomBar), findsNothing);

@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/app_avatar.dart';
-import '../../shared/widgets/app_tappable.dart';
+import '../../shared/widgets/header_round_button.dart';
 
 /// The small round picture of the signed in user, for the top of a tab page (the
-/// header of Profile, Events...), 32 pixels like in the header of Figma. It shows the
+/// header of Profile, Events...), a [HeaderRoundButton] of 36 pixels. It shows the
 /// picture that the backend has; while the profile loads, or when there is no picture,
 /// or when it cannot be loaded, it shows the person on a dark disc.
 ///
@@ -30,12 +30,12 @@ class MyAvatar extends ConsumerWidget {
       label: 'My profile',
       onTap: open,
       excludeSemantics: true,
-      // The hand of the mouse, and the Tab and Enter keys of a computer.
-      child: AppTappable(
+      // The hand of the mouse, the Tab and Enter keys of a computer, and the soft answer
+      // of the button. The picture fills the round, inside its thin line.
+      child: HeaderRoundButton(
         onTap: open,
-        borderRadius: BorderRadius.circular(16),
         child: AppAvatar(
-          size: 32,
+          size: HeaderRoundButton.size - 2,
           image: url == null ? null : NetworkImage(url),
         ),
       ),

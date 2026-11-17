@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/load_fonts.dart';
+
 const _labels = ['Home', 'Events', 'Playlists', 'Profile'];
 
 /// Puts the bar at the bottom of a page, like the app does.
@@ -26,6 +28,8 @@ Widget _page({
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   testWidgets('shows the 4 tabs of the design, from left to right', (
     tester,
   ) async {
@@ -137,6 +141,126 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  group('the look of Sala de Musica', () {
+    Future<void> phone(WidgetTester tester, {int currentIndex = 0}) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_page(currentIndex: currentIndex));
+    }
+
+    Finder tab(String label) => find
+        .ancestor(of: find.text(label), matching: find.byType(InkWell))
+        .first;
+
+    AnimatedContainer pill(WidgetTester tester, String label) =>
+        tester.widget<AnimatedContainer>(
+          find
+              .descendant(
+                of: tab(label),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+
+    testWidgets('the four tabs have the same width: 12 of room at each side, '
+        'a quarter of the rest each', (tester) async {
+      await phone(tester);
+
+      const width = (390 - 24) / 4;
+      for (final entry in _labels.indexed) {
+        final rect = tester.getRect(tab(entry.$2));
+        expect(rect.width, width, reason: entry.$2);
+        expect(rect.left, 12 + entry.$1 * width, reason: entry.$2);
+        expect(rect.height, 64, reason: entry.$2);
+      }
+    });
+
+    testWidgets('the four icons and the four names are each on one line (every '
+        'icon is in a box of 24)', (tester) async {
+      await phone(tester);
+
+      final nameTops = {
+        for (final label in _labels) tester.getTopLeft(find.text(label)).dy,
+      };
+      expect(nameTops, hasLength(1));
+      final iconCenters = {
+        for (final label in _labels)
+          tester
+              .getCenter(
+                find.descendant(
+                  of: tab(label),
+                  matching: find.byType(SvgPicture),
+                ),
+              )
+              .dy,
+      };
+      expect(iconCenters, hasLength(1));
+    });
+
+    testWidgets('the open tab has a teal pill of 56 x 28 behind its icon and a '
+        'semi bold name; the others have none', (tester) async {
+      await phone(tester, currentIndex: 1);
+
+      final open = pill(tester, 'Events');
+      expect(
+        tester.getSize(
+          find
+              .descendant(
+                of: tab('Events'),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        ),
+        const Size(56, 28),
+      );
+      expect(
+        (open.decoration! as BoxDecoration).color,
+        AppColors.surfaceTealTint,
+      );
+      expect(
+        (open.decoration! as BoxDecoration).borderRadius,
+        BorderRadius.circular(14),
+      );
+      expect(
+        tester.widget<Text>(find.text('Events')).style!.fontWeight,
+        FontWeight.w600,
+      );
+      for (final label in ['Home', 'Playlists', 'Profile']) {
+        expect(
+          (pill(tester, label).decoration! as BoxDecoration).color,
+          AppColors.surfaceTransparent,
+          reason: label,
+        );
+        expect(
+          tester.widget<Text>(find.text(label)).style!.fontWeight,
+          FontWeight.w500,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('a thin line marks the top of the bar', (tester) async {
+      await phone(tester);
+
+      final lines = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(AppBottomBar),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .where((decoration) => decoration.border != null);
+      expect(lines, hasLength(1));
+      expect(
+        (lines.single.border! as Border).top.color,
+        AppColors.borderSubtle,
+      );
+    });
   });
 
   group('with a mini player above the tabs (3.4)', () {

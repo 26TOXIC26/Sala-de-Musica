@@ -133,14 +133,14 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('the places (Figma 17:50042)', () {
-    testWidgets('the top bar: MUSIC ROOM and Collaborators, 64 high', (
+    testWidgets('the top bar: SALA DE MUSICA and Collaborators, 64 high', (
       tester,
     ) async {
       await _open(tester);
 
       expect(find.byType(PlaylistMembersPage), findsOneWidget);
       expect(find.text('Collaborators'), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsOneWidget);
+      expect(find.text('SALA DE MUSICA'), findsOneWidget);
       expect(
         tester.getRect(find.byType(AppTopBar)),
         const Rect.fromLTWH(0, 0, 390, 64),

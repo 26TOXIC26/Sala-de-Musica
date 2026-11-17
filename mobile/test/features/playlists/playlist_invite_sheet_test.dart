@@ -166,7 +166,7 @@ void main() {
 
       expect(find.byType(PlaylistInviteHost), findsOneWidget);
       expect(find.text('Invite friends'), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsWidgets);
+      expect(find.text('SALA DE MUSICA'), findsWidgets);
       final sheet = _sheet(tester);
       expect(sheet.top, 100);
       expect(sheet.height, 878);

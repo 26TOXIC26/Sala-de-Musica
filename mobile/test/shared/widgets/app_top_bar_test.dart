@@ -129,11 +129,11 @@ void main() {
   });
 
   group('the text', () {
-    testWidgets('MUSIC ROOM is the label style in the soft color, then the '
+    testWidgets('SALA DE MUSICA is the label style in the soft color, then the '
         'title', (tester) async {
       await tester.pumpWidget(_page(_bar(onBack: () {})));
 
-      final brand = tester.widget<Text>(find.text('MUSIC ROOM')).style!;
+      final brand = tester.widget<Text>(find.text('SALA DE MUSICA')).style!;
       expect(brand.color, AppColors.textSoft);
       expect(brand.fontFamily, 'Inter');
       expect(brand.fontSize, 12);
@@ -143,7 +143,7 @@ void main() {
 
       // The brand is above the title: 16 and 28 pixels, 44 in all, in the
       // middle of the 64.
-      final brandRect = tester.getRect(find.text('MUSIC ROOM'));
+      final brandRect = tester.getRect(find.text('SALA DE MUSICA'));
       final titleRect = tester.getRect(find.text('Create account'));
       expect(brandRect.height, 16);
       expect(titleRect.height, 28);
@@ -165,7 +165,10 @@ void main() {
       expect(text.style, style);
       expect(tester.getSize(find.text('Now Playing')).height, 24);
       // The others are not touched.
-      expect(tester.widget<Text>(find.text('MUSIC ROOM')).style!.fontSize, 12);
+      expect(
+        tester.widget<Text>(find.text('SALA DE MUSICA')).style!.fontSize,
+        12,
+      );
     });
 
     testWidgets('the title is Plus Jakarta Sans SemiBold 22, centered', (

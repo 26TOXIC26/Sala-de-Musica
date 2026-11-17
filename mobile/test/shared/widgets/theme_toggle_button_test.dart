@@ -5,18 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('ThemeToggleButton displays and toggles theme mode', (tester) async {
+  testWidgets('ThemeToggleButton displays and toggles theme mode', (
+    tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: ThemeToggleButton(),
-          ),
-        ),
+        child: const MaterialApp(home: Scaffold(body: ThemeToggleButton())),
       ),
     );
 

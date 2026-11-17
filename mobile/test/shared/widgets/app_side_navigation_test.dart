@@ -1,6 +1,7 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_layout.dart';
 import 'package:app/app/theme/app_theme.dart';
+import 'package:app/shared/widgets/app_image.dart';
 import 'package:app/shared/widgets/app_side_navigation.dart';
 import 'package:app/shared/widgets/app_tabs.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +47,26 @@ Finder get _bar => find.byType(AppSideNavigation);
 Color? _labelColor(WidgetTester tester, String label) =>
     tester.widget<Text>(find.text(label)).style?.color;
 
+/// The box of the tab with the word [label] (its color, and the line over it).
+AnimatedContainer _tab(WidgetTester tester, String label) =>
+    tester.widget<AnimatedContainer>(
+      find
+          .ancestor(
+            of: find.text(label),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
+    );
+
+Color? _tint(WidgetTester tester, String label) =>
+    (_tab(tester, label).decoration! as BoxDecoration).color;
+
+Color? _line(WidgetTester tester, String label) =>
+    ((_tab(tester, label).foregroundDecoration! as BoxDecoration).border!
+            as Border)
+        .top
+        .color;
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -84,7 +105,7 @@ void main() {
           reason: 'the icon is above its name',
         );
       }
-      expect(find.text('Music Room'), findsNothing);
+      expect(find.text('Sala de Musica'), findsNothing);
     });
 
     testWidgets('each tab is 64 high and as wide as the rail minus 8 on each '
@@ -99,16 +120,79 @@ void main() {
     });
   });
 
+  testWidgets(
+    'the bar is a shade lighter than the page, with a thin line on its '
+    'right',
+    (tester) async {
+      await _show(tester);
+
+      final bar = tester.widget<DecoratedBox>(
+        find.descendant(of: _bar, matching: find.byType(DecoratedBox)).first,
+      );
+      final decoration = bar.decoration as BoxDecoration;
+      expect(decoration.color, AppColors.surfaceTextField);
+      expect(
+        (decoration.border! as Border).right.color,
+        AppColors.borderSubtle,
+      );
+    },
+  );
+
   group('the wide side bar', () {
     testWidgets('is 248 wide with the name of the app on top', (tester) async {
       await _show(tester, extended: true);
 
       expect(tester.getSize(_bar).width, AppLayout.sideBarWidth);
-      expect(find.text('Music Room'), findsOneWidget);
+      expect(find.text('Sala de Musica'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Music Room')).dy,
+        tester.getTopLeft(find.text('Sala de Musica')).dy,
         lessThan(tester.getTopLeft(find.text('Home')).dy),
       );
+    });
+
+    testWidgets('the logo of the app is in a round-cornered tile with a thin '
+        'line, next to the name', (tester) async {
+      await _show(tester, extended: true);
+
+      final logo = find.byType(AppImage);
+      expect(logo, findsOneWidget);
+      expect(
+        tester.widget<AppImage>(logo).image,
+        const ResizeImage(
+          AssetImage('assets/images/logo_mark.png'),
+          width: 120,
+        ),
+      );
+      // A tile of 40.
+      expect(tester.getSize(logo), const Size(40, 40));
+      expect(
+        tester.getRect(logo).right,
+        lessThan(tester.getTopLeft(find.text('Sala de Musica')).dx),
+      );
+    });
+
+    testWidgets('the open tab has a small teal mark on its left, the others '
+        'have none', (tester) async {
+      await _show(tester, extended: true, currentIndex: 1);
+
+      Color? mark(String label) {
+        final tab = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(Stack),
+        );
+        final container = tester.widget<AnimatedContainer>(
+          find
+              .descendant(
+                of: tab.first,
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        return (container.decoration! as BoxDecoration).color;
+      }
+
+      expect(mark('Events'), AppColors.actionPrimary);
+      expect(mark('Home'), AppColors.surfaceTransparent);
     });
 
     testWidgets('each tab is a row of 48: the icon, then its name beside it', (
@@ -138,21 +222,14 @@ void main() {
       for (final other in ['Home', 'Events', 'Profile']) {
         expect(_labelColor(tester, other), AppColors.textSoft, reason: other);
       }
-      final open = tester.widget<Material>(
-        find
-            .ancestor(
-              of: find.text('Playlists'),
-              matching: find.byType(Material),
-            )
-            .first,
+      expect(_tint(tester, 'Playlists'), AppColors.surfaceTealTint);
+      expect(_tint(tester, 'Home'), AppColors.surfaceTransparent);
+      // The thin teal line is only round the open tab.
+      expect(
+        _line(tester, 'Playlists'),
+        AppColors.actionPrimary.withValues(alpha: 0.28),
       );
-      expect(open.color, AppColors.surfaceTealTint);
-      final closed = tester.widget<Material>(
-        find
-            .ancestor(of: find.text('Home'), matching: find.byType(Material))
-            .first,
-      );
-      expect(closed.color, AppColors.surfaceTransparent);
+      expect(_line(tester, 'Home'), AppColors.surfaceTransparent);
     });
 
     testWidgets('$kind: a tap gives the number of the tab', (tester) async {

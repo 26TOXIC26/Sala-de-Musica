@@ -265,7 +265,7 @@ void main() {
         const Rect.fromLTWH(0, 222, 390, 64),
       );
       expect(find.text('Sheet title'), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsOneWidget);
+      expect(find.text('SALA DE MUSICA'), findsOneWidget);
       expect(
         tester.getRect(find.byTooltip('Close')),
         const Rect.fromLTWH(20, 232, 44, 44),

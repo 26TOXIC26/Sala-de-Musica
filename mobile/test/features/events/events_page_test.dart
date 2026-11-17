@@ -81,27 +81,30 @@ void main() {
       expect(find.byType(AppBottomBar), findsOneWidget);
     });
 
-    testWidgets('the header is 64 high: "Events" under "Music Room", and the '
-        'photo of the user on the right', (tester) async {
-      await _open(tester);
+    testWidgets(
+      'the header is 64 high: "Events" under "Sala de Musica", and the '
+      'photo of the user on the right',
+      (tester) async {
+        await _open(tester);
 
-      expect(
-        tester.getRect(find.byType(AppHeader)),
-        const Rect.fromLTWH(0, 0, 390, 64),
-      );
-      final subtitle = tester.getRect(
-        find.descendant(
-          of: find.byType(AppHeader),
-          matching: find.text('Events'),
-        ),
-      );
-      expect(subtitle.topLeft, const Offset(20, 36));
-      expect(subtitle.height, 16);
-      expect(
-        tester.getRect(find.byType(MyAvatar)),
-        const Rect.fromLTWH(338, 16, 32, 32),
-      );
-    });
+        expect(
+          tester.getRect(find.byType(AppHeader)),
+          const Rect.fromLTWH(0, 0, 390, 64),
+        );
+        final subtitle = tester.getRect(
+          find.descendant(
+            of: find.byType(AppHeader),
+            matching: find.text('Events'),
+          ),
+        );
+        expect(subtitle.topLeft, const Offset(20, 36));
+        expect(subtitle.height, 16);
+        expect(
+          tester.getRect(find.byType(MyAvatar)),
+          const Rect.fromLTWH(334, 14, 36, 36),
+        );
+      },
+    );
 
     testWidgets('the title block is under the header, 20 from the sides', (
       tester,

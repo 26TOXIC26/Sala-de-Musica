@@ -107,7 +107,7 @@ class AppTopBar extends StatelessWidget {
                 children: [
                   // Figma: Label/12/Medium — 16 tracking 0.6, soft color.
                   Text(
-                    'MUSIC ROOM',
+                    'SALA DE MUSICA',
                     maxLines: 1,
                     style: AppText.label.copyWith(color: AppColors.textSoft),
                   ),

@@ -133,7 +133,7 @@ void main() {
     testWidgets('without contentMaxWidth: 20 at both sides', (tester) async {
       await _show(tester, header(), 1200);
 
-      expect(tester.getTopLeft(find.text('Music Room')).dx, 20);
+      expect(tester.getTopLeft(find.text('Sala de Musica')).dx, 20);
       expect(tester.getTopRight(find.byKey(const Key('right'))).dx, 1180);
     });
 
@@ -141,14 +141,14 @@ void main() {
         'column', (tester) async {
       await _show(tester, header(contentMaxWidth: 1000), 1200);
 
-      expect(tester.getTopLeft(find.text('Music Room')).dx, 100);
+      expect(tester.getTopLeft(find.text('Sala de Musica')).dx, 100);
       expect(tester.getTopRight(find.byKey(const Key('right'))).dx, 1100);
     });
 
     testWidgets('with it on a phone: 20, as in Figma', (tester) async {
       await _show(tester, header(contentMaxWidth: 1000), 390);
 
-      expect(tester.getTopLeft(find.text('Music Room')).dx, 20);
+      expect(tester.getTopLeft(find.text('Sala de Musica')).dx, 20);
       expect(tester.getTopRight(find.byKey(const Key('right'))).dx, 370);
     });
   });

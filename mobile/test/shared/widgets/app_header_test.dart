@@ -42,7 +42,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_page(const AppHeader(title: 'Profile')));
 
-      final brand = tester.getRect(find.text('Music Room'));
+      final brand = tester.getRect(find.text('Sala de Musica'));
       expect(brand.left, 20);
       expect(brand.top, 12);
       expect(brand.height, 24);
@@ -57,7 +57,7 @@ void main() {
       'name is Inter Medium 12 in the soft color', (tester) async {
     await tester.pumpWidget(_page(const AppHeader(title: 'Profile')));
 
-    final brand = tester.widget<Text>(find.text('Music Room')).style!;
+    final brand = tester.widget<Text>(find.text('Sala de Musica')).style!;
     expect(brand.fontFamily, AppText.titleFont);
     expect(brand.fontSize, 18);
     expect(brand.fontWeight, FontWeight.w600);
@@ -78,7 +78,7 @@ void main() {
       'in the middle of its line', (tester) async {
     await tester.pumpWidget(_page(const AppHeader(title: 'Profile')));
 
-    final brand = tester.getRect(find.text('Music Room'));
+    final brand = tester.getRect(find.text('Sala de Musica'));
     final dotFinder = find.byWidgetPredicate(
       (widget) =>
           widget is DecoratedBox &&

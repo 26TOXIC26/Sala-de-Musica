@@ -207,7 +207,7 @@ void main() {
     );
 
     testWidgets(
-      'the top bar: MUSIC ROOM and New playlist, 64 high under the handle',
+      'the top bar: SALA DE MUSICA and New playlist, 64 high under the handle',
       (tester) async {
         await _openSheet(tester);
 
@@ -217,7 +217,7 @@ void main() {
           ),
           const Rect.fromLTWH(0, 122, 390, 64),
         );
-        expect(_inSheet(find.text('MUSIC ROOM')), findsOneWidget);
+        expect(_inSheet(find.text('SALA DE MUSICA')), findsOneWidget);
       },
     );
 

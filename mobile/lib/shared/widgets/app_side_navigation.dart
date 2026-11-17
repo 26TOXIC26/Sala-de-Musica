@@ -5,14 +5,15 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
 import 'app_tabs.dart';
+import 'logo_mark.dart';
 
 /// The 4 tabs on the left side of a wide window (bonus VI.1). A phone has them at
 /// the bottom ([AppBottomBar]); a tablet or a computer has the room on the side,
 /// and the pages keep the whole height.
 ///
 /// Figma draws no wide frame, so this bar takes the pieces of the bottom bar: the
-/// same icons and names, cyan for the open tab and soft grey for the others, on
-/// the color of the page.
+/// same icons and names, teal for the open tab and soft grey for the others. The bar is a
+/// shade lighter than the page and a thin line marks its edge.
 ///
 /// - A [WindowSize.medium] window gets a narrow rail ([AppLayout.railWidth]): the
 ///   icon with its name under it, like the bottom bar.
@@ -20,7 +21,9 @@ import 'app_tabs.dart';
 ///   bar ([AppLayout.sideBarWidth]): the name of the app on top, then each icon
 ///   with its name beside it.
 ///
-/// The open tab sits on a soft cyan tint, so it is seen from far on a big screen.
+/// The open tab sits on a soft teal tint with a thin teal line (and, in the wide bar, a small
+/// teal mark on its left), so it is seen from far on a big screen. A tab under the mouse
+/// gets lighter.
 class AppSideNavigation extends StatelessWidget {
   const AppSideNavigation({
     super.key,
@@ -44,9 +47,9 @@ class AppSideNavigation extends StatelessWidget {
       width: extended ? AppLayout.sideBarWidth : AppLayout.railWidth,
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          color: AppColors.backgroundPage,
-          // A thin line between the bar and the page.
-          border: Border(right: BorderSide(color: AppColors.surfaceChip)),
+          // A shade lighter than the page, and a thin line between the bar and the page.
+          color: AppColors.surfaceTextField,
+          border: Border(right: BorderSide(color: AppColors.borderSubtle)),
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -86,8 +89,9 @@ class AppSideNavigation extends StatelessWidget {
   }
 }
 
-/// The top of the bar: the radio sign of the app (the tile of the Welcome page),
-/// and in the wide bar the name of the app beside it.
+/// The top of the bar: the logo of the app (the headphones and the S,
+/// `assets/images/logo_mark.png`) in a round-cornered tile, and in the wide bar the name of
+/// the app beside it.
 class _Brand extends StatelessWidget {
   const _Brand({required this.extended});
 
@@ -95,27 +99,14 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The tile of the Welcome page: the radio sign on the raised color.
-    final sign = Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      alignment: Alignment.center,
-      child: SvgPicture.asset(
-        'assets/icons/radio_logo.svg',
-        width: 24,
-        height: 24,
-      ),
-    );
+    // The logo, cut in a tile of 40 with a thin line.
+    const sign = LogoMark(size: 40, radius: 12);
     if (!extended) {
       return ExcludeSemantics(child: Center(child: sign));
     }
     return Semantics(
       header: true,
-      label: 'Music Room',
+      label: 'Sala de Musica',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -125,7 +116,7 @@ class _Brand extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Music Room',
+                'Sala de Musica',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.title18,
@@ -217,6 +208,10 @@ class _SideItem extends StatelessWidget {
       );
     }
 
+    final radius = BorderRadius.circular(12);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
     return Semantics(
       // What a screen reader says: "Home, button, selected" (like the bottom bar).
       button: true,
@@ -224,15 +219,60 @@ class _SideItem extends StatelessWidget {
       label: tab.label,
       onTap: onTap,
       excludeSemantics: true,
-      child: Material(
-        color: selected
-            ? AppColors.surfaceTealTint
-            : AppColors.surfaceTransparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: content,
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.surfaceTealTint
+              : AppColors.surfaceTransparent,
+          borderRadius: radius,
+        ),
+        // A thin teal line around the open tab. It is drawn over the tab, so it takes no
+        // room: the tab keeps its size whether it is open or not.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
+            color: selected
+                ? AppColors.actionPrimary.withValues(alpha: 0.28)
+                : AppColors.surfaceTransparent,
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            // The tab under the mouse gets lighter; a press shows a soft teal.
+            hoverColor: AppColors.surfaceCard.withValues(alpha: 0.7),
+            highlightColor: AppColors.surfaceTealTint,
+            splashColor: AppColors.surfaceTealTint,
+            child: Stack(
+              children: [
+                content,
+                // The small teal mark on the left of the open tab (wide bar).
+                if (extended)
+                  Positioned(
+                    left: 0,
+                    top: 14,
+                    bottom: 14,
+                    child: AnimatedContainer(
+                      duration: duration,
+                      curve: Curves.easeOut,
+                      width: 3,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.actionPrimary
+                            : AppColors.surfaceTransparent,
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(3),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -241,7 +281,7 @@ class _SideItem extends StatelessWidget {
 
 /// Tells the pages of the tabs whether the side bar shows the name of the app (an
 /// [WindowSize.expanded] or [WindowSize.large] window). Their header ([AppHeader])
-/// then shows the name of the page instead, so `Music Room` is not written twice
+/// then shows the name of the page instead, so `Sala de Musica` is not written twice
 /// side by side. Outside of the frame of the tabs (or on a phone) it is `false`.
 class SideBarBrandScope extends InheritedWidget {
   const SideBarBrandScope({

@@ -50,13 +50,13 @@ Future<void> _open(
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('the title is Add a track, with MUSIC ROOM above it', (
+  testWidgets('the title is Add a track, with SALA DE MUSICA above it', (
     tester,
   ) async {
     await _open(tester);
 
     expect(find.text('Add a track'), findsOneWidget);
-    expect(find.text('MUSIC ROOM'), findsOneWidget);
+    expect(find.text('SALA DE MUSICA'), findsOneWidget);
   });
 
   testWidgets('the sheet is 744 high at the bottom: 100 of the page stay '

@@ -319,28 +319,31 @@ void main() {
   });
 
   group('the header', () {
-    testWidgets('64 high: a down arrow of 44 on the left, MUSIC ROOM over Now '
-        'Playing, the profile button on the right', (tester) async {
-      final handle = tester.ensureSemantics();
-      await _open(tester);
+    testWidgets(
+      '64 high: a down arrow of 44 on the left, SALA DE MUSICA over Now '
+      'Playing, the profile button on the right',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _open(tester);
 
-      expect(tester.getSize(find.byType(AppTopBar)).height, 64);
-      expect(
-        tester.getRect(find.byTooltip('Close')),
-        const Rect.fromLTWH(20, 10, 44, 44),
-      );
-      expect(_icon('chevron_down.svg'), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsOneWidget);
-      final title = tester.widget<Text>(find.text('Now Playing')).style!;
-      expect(title.fontFamily, AppText.titleFont);
-      expect(title.fontSize, 18);
-      expect(title.height! * title.fontSize!, closeTo(24, 0.001));
-      expect(title.letterSpacing, -0.09);
-      expect(tester.getSize(find.text('Now Playing')).height, 24);
-      expect(find.byType(TopBarProfileButton), findsOneWidget);
-      expect(tester.getRect(find.byType(TopBarProfileButton)).right, 370);
-      handle.dispose();
-    });
+        expect(tester.getSize(find.byType(AppTopBar)).height, 64);
+        expect(
+          tester.getRect(find.byTooltip('Close')),
+          const Rect.fromLTWH(20, 10, 44, 44),
+        );
+        expect(_icon('chevron_down.svg'), findsOneWidget);
+        expect(find.text('SALA DE MUSICA'), findsOneWidget);
+        final title = tester.widget<Text>(find.text('Now Playing')).style!;
+        expect(title.fontFamily, AppText.titleFont);
+        expect(title.fontSize, 18);
+        expect(title.height! * title.fontSize!, closeTo(24, 0.001));
+        expect(title.letterSpacing, -0.09);
+        expect(tester.getSize(find.text('Now Playing')).height, 24);
+        expect(find.byType(TopBarProfileButton), findsOneWidget);
+        expect(tester.getRect(find.byType(TopBarProfileButton)).right, 370);
+        handle.dispose();
+      },
+    );
 
     testWidgets('it sits over a blur in the page color at 85%, with a shadow '
         'under it', (tester) async {

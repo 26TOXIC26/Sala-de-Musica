@@ -90,13 +90,13 @@ void main() {
 
   testWidgets(
     'the title is in the middle between the arrow and the picture: from '
-    '64 to 330, Plus Jakarta SemiBold 18, a line of 24, tracking -0.45',
+    '64 to 326, Plus Jakarta SemiBold 18, a line of 24, tracking -0.45',
     (tester) async {
       await tester.pumpWidget(_bar());
 
       final rect = tester.getRect(find.text('Live Room Session'));
       expect(rect.left, 64);
-      expect(rect.right, 330);
+      expect(rect.right, 326);
       expect(rect.top, 20);
       expect(rect.height, 24);
       final style = styleOf(tester, 'Live Room Session');
@@ -113,10 +113,12 @@ void main() {
     },
   );
 
-  testWidgets('there is no line MUSIC ROOM above the title', (tester) async {
+  testWidgets('there is no line SALA DE MUSICA above the title', (
+    tester,
+  ) async {
     await tester.pumpWidget(_bar());
 
-    expect(find.text('MUSIC ROOM'), findsNothing);
+    expect(find.text('SALA DE MUSICA'), findsNothing);
   });
 
   testWidgets('a long title stays on one line with three dots', (tester) async {
@@ -129,15 +131,15 @@ void main() {
   });
 
   testWidgets(
-    'the picture of the user is 32, 20 from the right edge, 16 from the '
-    'top',
+    'the picture of the user is a round button of 36, 20 from the right edge, '
+    '14 from the top',
     (tester) async {
       await tester.pumpWidget(_bar());
       await tester.pump();
 
       expect(
         tester.getRect(find.byType(MyAvatar)),
-        const Rect.fromLTWH(338, 16, 32, 32),
+        const Rect.fromLTWH(334, 14, 36, 36),
       );
     },
   );

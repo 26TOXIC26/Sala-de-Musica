@@ -10,7 +10,10 @@ import 'app_tabs.dart';
 
 /// The bottom bar with the 4 tabs: Home, Events, Playlists, Profile.
 ///
-/// Figma: the `Nav` of the frame "Music Room — Home & Discovery" (`1:1077`).
+/// Figma: the `Nav` of the frame "Music Room — Home & Discovery" (`1:1077`), refined for
+/// Sala de Musica: a thin line on top, the four tabs of the same width (a big place for a
+/// finger), every icon in a box of 24 so the four names are on one line, and the open tab
+/// on a soft teal pill with its name in semi bold.
 /// [miniPlayer] sits above the tabs inside the same blur, like the card of
 /// `1:1058` in Figma.
 class AppBottomBar extends StatelessWidget {
@@ -44,9 +47,15 @@ class AppBottomBar extends StatelessWidget {
         // `ClipRect` keeps the blur inside the bar.
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: ColoredBox(
-            // The page color at 95%, so the blurred page shows a little.
-            color: AppColors.backgroundPage.withValues(alpha: 0.95),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              // The page color at 95%, so the blurred page shows a little.
+              color: AppColors.backgroundPage.withValues(alpha: 0.95),
+              // The thin line that separates the bar from the page.
+              border: const Border(
+                top: BorderSide(color: AppColors.borderSubtle),
+              ),
+            ),
             // `Material` is here so the tabs can show a touch effect on top of
             // the color above.
             child: Material(
@@ -55,24 +64,31 @@ class AppBottomBar extends StatelessWidget {
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // The card keeps its 20 pixels from the edges of the screen (12 of
+                      // the bar and 8 here), as in Figma.
                       // (`?x` adds x to the list only when it is not null.)
-                      ?miniPlayer,
+                      if (miniPlayer case final card?)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: card,
+                        ),
                       SizedBox(
                         height: 64,
                         child: Row(
-                          // The free space is shared evenly around the 4 tabs.
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          // The 4 tabs have the same width.
                           children: [
                             for (var i = 0; i < appTabs.length; i++)
-                              _BarItem(
-                                tab: appTabs[i],
-                                selected: i == currentIndex,
-                                onTap: () => onTap(i),
+                              Expanded(
+                                child: _BarItem(
+                                  tab: appTabs[i],
+                                  selected: i == currentIndex,
+                                  onTap: () => onTap(i),
+                                ),
                               ),
                           ],
                         ),
@@ -89,7 +105,7 @@ class AppBottomBar extends StatelessWidget {
   }
 }
 
-/// One tab: the icon, and the name under it.
+/// One tab: the icon on its pill, and the name under it.
 class _BarItem extends StatelessWidget {
   const _BarItem({
     required this.tab,
@@ -97,22 +113,29 @@ class _BarItem extends StatelessWidget {
     required this.onTap,
   });
 
+  /// The pill behind the icon of the open tab.
+  static const double _pillWidth = 56;
+  static const double _pillHeight = 28;
+
   final AppTab tab;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    // The open tab is cyan. The others are soft grey.
+    // The open tab is teal. The others are soft grey.
     final color = selected ? AppColors.actionPrimary : AppColors.textSoft;
 
-    // Figma has no text style for these names (the original frames use raw
-    // values): Inter Medium 12, line 16, letter spacing 0.24.
-    final labelStyle = AppText.body12Medium.copyWith(
-      color: color,
-      height: 16 / 12,
-      letterSpacing: 0.24,
-    );
+    // Inter, 12, line 16, letter spacing 0.24: Medium, and Semi Bold for the open tab.
+    final labelStyle =
+        (selected ? AppText.body12SemiBold : AppText.body12Medium).copyWith(
+          color: color,
+          height: 16 / 12,
+          letterSpacing: 0.24,
+        );
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
 
     return Semantics(
       // What a screen reader says: "Home, button, selected".
@@ -123,23 +146,42 @@ class _BarItem extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          // A finger needs at least 44 x 44 pixels to hit a button.
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          height: 64,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // The SVG file has its own color. `colorFilter` paints it with
-              // the color of the state (cyan or grey).
-              SvgPicture.asset(
-                tab.icon,
-                width: tab.iconWidth,
-                height: tab.iconHeight,
-                colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+              AnimatedContainer(
+                duration: duration,
+                curve: Curves.easeOut,
+                width: _pillWidth,
+                height: _pillHeight,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.surfaceTealTint
+                      : AppColors.surfaceTransparent,
+                  borderRadius: BorderRadius.circular(_pillHeight / 2),
+                ),
+                // Every icon has its own size (Figma): a box of 24 puts the
+                // four names on one line.
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Center(
+                    // The SVG file has its own color. `colorFilter` paints it with
+                    // the color of the state (teal or grey).
+                    child: SvgPicture.asset(
+                      tab.icon,
+                      width: tab.iconWidth,
+                      height: tab.iconHeight,
+                      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(tab.label, style: labelStyle),
             ],
           ),

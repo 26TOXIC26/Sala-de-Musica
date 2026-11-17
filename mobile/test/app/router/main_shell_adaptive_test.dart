@@ -98,7 +98,7 @@ void main() {
         reason: 'a rail: no name of the app',
       );
       expect(
-        find.descendant(of: _side, matching: find.text('Music Room')),
+        find.descendant(of: _side, matching: find.text('Sala de Musica')),
         findsNothing,
       );
       expect(
@@ -132,7 +132,7 @@ void main() {
         expect(tester.widget<AppSideNavigation>(_side).extended, isTrue);
         expect(tester.getSize(_side).width, AppLayout.sideBarWidth);
         expect(
-          find.descendant(of: _side, matching: find.text('Music Room')),
+          find.descendant(of: _side, matching: find.text('Sala de Musica')),
           findsOneWidget,
         );
         expect(
@@ -209,31 +209,31 @@ void main() {
     Finder inHeader(String text) =>
         find.descendant(of: find.byType(AppHeader), matching: find.text(text));
 
-    testWidgets('a phone: Music Room with the name of the page under it '
+    testWidgets('a phone: Sala de Musica with the name of the page under it '
         '(Figma)', (tester) async {
       await _open(tester, const Size(390, 844));
 
-      expect(inHeader('Music Room'), findsOneWidget);
+      expect(inHeader('Sala de Musica'), findsOneWidget);
       expect(inHeader('Home'), findsOneWidget);
     });
 
     for (final size in const [Size(700, 900), Size(1024, 768)]) {
       testWidgets('a rail (no name of the app in it, ${size.width.toInt()}): '
-          'the header keeps Music Room', (tester) async {
+          'the header keeps Sala de Musica', (tester) async {
         await _open(tester, size);
 
-        expect(inHeader('Music Room'), findsOneWidget);
+        expect(inHeader('Sala de Musica'), findsOneWidget);
       });
     }
 
-    testWidgets('the wide side bar shows Music Room: the header shows the '
+    testWidgets('the wide side bar shows Sala de Musica: the header shows the '
         'name of the page in its place, once', (tester) async {
       await _open(tester, const Size(1440, 900));
 
-      expect(inHeader('Music Room'), findsNothing);
+      expect(inHeader('Sala de Musica'), findsNothing);
       expect(inHeader('Home'), findsOneWidget);
       expect(
-        find.descendant(of: _side, matching: find.text('Music Room')),
+        find.descendant(of: _side, matching: find.text('Sala de Musica')),
         findsOneWidget,
       );
     });

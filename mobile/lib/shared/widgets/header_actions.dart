@@ -23,13 +23,10 @@ class HeaderActions extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showTheme) ...[
-          const ThemeToggleButton(),
-          const SizedBox(width: 6),
-        ],
+        if (showTheme) ...[const ThemeToggleButton(), const SizedBox(width: 8)],
         if (showBell) ...[
           const NotificationBellButton(),
-          if (showAvatar) const SizedBox(width: 6),
+          if (showAvatar) const SizedBox(width: 8),
         ],
         if (showAvatar) const MyAvatar(),
       ],

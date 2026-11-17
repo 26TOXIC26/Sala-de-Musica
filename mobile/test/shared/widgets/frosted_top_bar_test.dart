@@ -42,25 +42,28 @@ void main() {
     );
   });
 
-  testWidgets('MUSIC ROOM and the title are in the middle, the title in Plus '
-      'Jakarta SemiBold 18 with a line of 24', (tester) async {
-    tester.view.physicalSize = const Size(390, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _page(FrostedTopBar(title: 'Create Room', onClose: () {})),
-    );
+  testWidgets(
+    'SALA DE MUSICA and the title are in the middle, the title in Plus '
+    'Jakarta SemiBold 18 with a line of 24',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _page(FrostedTopBar(title: 'Create Room', onClose: () {})),
+      );
 
-    expect(tester.getCenter(find.text('MUSIC ROOM')).dx, 195);
-    final title = tester.getRect(find.text('Create Room'));
-    expect(title.center.dx, 195);
-    expect(title.height, 24);
-    final style = tester.widget<Text>(find.text('Create Room')).style!;
-    expect(style.fontFamily, AppText.titleFont);
-    expect(style.fontSize, 18);
-    expect(style.height, closeTo(24 / 18, 0.001));
-    expect(style.letterSpacing, -0.09);
-  });
+      expect(tester.getCenter(find.text('SALA DE MUSICA')).dx, 195);
+      final title = tester.getRect(find.text('Create Room'));
+      expect(title.center.dx, 195);
+      expect(title.height, 24);
+      final style = tester.widget<Text>(find.text('Create Room')).style!;
+      expect(style.fontFamily, AppText.titleFont);
+      expect(style.fontSize, 18);
+      expect(style.height, closeTo(24 / 18, 0.001));
+      expect(style.letterSpacing, -0.09);
+    },
+  );
 
   testWidgets('the arrow on the left points down, in a button of 44 at '
       '(20, 10); a tap calls onClose', (tester) async {
