@@ -1664,6 +1664,27 @@ You asked for **one bonus of the subject: *Multi-platform support* (VI.1)**. The
 
 *Not done, on purpose:* editing the title or the people offline (they are owner-only actions with checks on the server), and reordering a song that was added offline and has not been sent yet (it has no place on the server; the app says so).
 
+**Free and Premium (bonus VI.3, 2026-11-17, your request).** The subject asks for two offers that the user can switch between, and for some functionalities that only the paid one has (*the Music Playlist Editor for instance*). There is no payment: the switch is a test shop, so an evaluator can try both.
+
+| | Free | Premium |
+|---|---|---|
+| Listen, vote, suggest songs, host rooms, control a friend's phone | yes | yes |
+| Make playlists, add / remove / move songs | yes | yes |
+| Share a playlist with a friend as a **viewer** | yes | yes |
+| **Choose who can edit:** the switch *Only invited people can edit* (`requires_license`) and the role **Editor** | no | yes |
+
+*Why this one.* It is the part of the Playlist Editor that is about *other editors* (the plan of 7.6: *Playlist Editor with other editors*). Everything the mandatory part needs (basics, visibility, concurrency, a viewer) works on Free, and the **demo accounts** (`alice`, `bob`, `admin`) are **Premium**, so nothing of the mandatory part is behind the offer for an evaluator who uses them. A new account that registers is **Free**, and can switch in one tap.
+
+*Where it is checked.* In the **backend** (`core/plans.py`), not only in the app: `POST playlists/` and `PATCH playlists/{id}/` with `requires_license` going from off to on, `POST playlists/{id}/members/` and `PATCH .../members/{user_id}/` with the role going to `EDITOR`. A call that a Free user may not make is a **403** `{"error": "<a sentence>", "code": "premium_required"}` (in the API docs as `PremiumRequiredAnswer`). The owner's offer decides: a Free editor of a Premium playlist edits it as before.
+
+*What does not change.* Going back to Free **takes nothing away**: the license, the editors and the playlists that exist stay, and an editor keeps editing. Free only stops the owner from adding new ones (an owner who went back to Free can still change the title, turn the license **off**, or make an editor a viewer).
+
+*In the app.* **Settings > Subscription** (the two offers, *Current*, *Switch to Premium* / *Switch to Free*, and the line *No payment: this is a demo*; it draws nothing for a user who is signed out or when the backend does not say the offer), **Premium Member** under the name on the Profile, and, where a Free user meets it (the sheets *New playlist*, *Playlist settings* and *Invite friends*, and the role of a person on the Members page), the sentence of the backend with the link **Switch to Premium**: when the switch worked, the same call is made again, so the user does not do it twice.
+
+*Tests.* Backend: `apps/users/test_plan.py` (the switch, the profile, the docs) and `apps/playlists/test_premium.py` (the Free side and the Premium side of every call, going back to Free, whose offer counts); the tests of the older playlist rules now make their owners Premium. App: `test/data/plan_test.dart`, `test/features/settings/subscription_card_test.dart`, `test/features/profile/premium_label_test.dart` and `test/features/playlists/premium_offer_test.dart` (the four places with the banner). The fake backend of the tests refuses like the real one when `profile['plan']` is `FREE`.
+
+*To show it.* Log in as `alice@42.fr` (Premium) > Settings > *Subscription* > *Switch to Free*; make a playlist, turn on *Only invited people can edit* in *Playlist settings* > *Save changes*: the banner says it is Premium > *Switch to Premium*: it is saved.
+
 ## 9. Subject checklist
 
 The mandatory part of the subject (chapter V, and the general rules of chapter IV), line by line, as checked in **6.12** (2026-10-28).
@@ -1702,7 +1723,8 @@ the real backend (31 of 31). ✓ done, ⚠ done but not fully checked, ✗ missi
 | IV.2 | The app does every action of the project | ⚠ | — | Every action, **except linking Google (2.5)** |
 | VI.1 | Bonus: multi-platform support (the service on the web, responsive, any screen size) | ✓ | Phase 9 | 5758 tests; every page at 7 sizes; a real Chrome against the real backend (login, tabs, resize, sheets, drag and drop at 3 sizes); *only assessed if the mandatory part is perfect (2.5 above)* |
 | VI.4 | Bonus: offline mode (read, change and sync, with conflicts and old data) | ✓ | Phase 9 (*Offline mode*, 2026-11-17) | Saved copy + queue + sync; `test/core/offline`, `test/data/offline_*`, `playlist_detail_offline`, `offline_pill`, `continue_offline`, `playlist_editor_offline` |
-| VI.2–VI.3 | Bonus (iBeacon, paid plan) | — | 7.6 (the plan) | Planned in section 9.1; nothing built |
+| VI.3 | Bonus: free subscription vs. paid subscription | ✓ | Phase 9 (*Free and Premium*, 2026-11-17) | `User.plan`, `POST users/me/plan/`, the 403 `premium_required`; `core/plans.py`, `apps/playlists/test_premium.py`, `apps/users/test_plan.py`, `test/features/playlists/premium_offer_test.dart`, `test/features/settings/subscription_card_test.dart` |
+| VI.2 | Bonus (iBeacon) | — | 7.6 (the plan) | Planned in section 9.1; nothing built |
 
 **What is left for the mandatory part:** (1) **link Google in the app** (mini phase 2.5); (2) **try the Google sign-in with a real Google
 account** (your client ID in `.env`); (3) **push**, so that the CI shows its green check. (C8, the password of the local
@@ -1718,12 +1740,12 @@ Google to an account in the app (it needs your Google client ID to be tried for 
 
 | Bonus (subject VI) | What it means in this app | What we have already | What it costs | Order |
 |---|---|---|---|---|
-| **VI.3 Free and paid plans** | Two offers, *Free* and *Premium*, and the user switches between them (no real payment: a switch in Settings, like a test shop). Some features are Premium only, for example the Playlist Editor with other editors; a Free user can still listen, vote and make playlists alone. | Figma draws *Premium Member* under the name on the Profile (`1:1569`; hidden today: no data). Nothing in the backend. | **Backend:** a `plan` on the user, `POST users/me/plan/`, the checks in the calls of the playlists (an answer that says *Premium only*), tests. **App:** the badge of Figma, a *Subscription* card in Settings, a polite message where a Free user meets a Premium feature. About **4 mini phases**. | **1st**: small, clear to show, and it matches Figma. |
+| **VI.3 Free and paid plans** | **DONE in Phase 9 (2026-11-17).** Two offers, *Free* and *Premium*, and the user switches between them in Settings (no real payment). **Premium adds one functionality of the Playlist Editor: choosing who can edit** (the switch *Only invited people can edit* and the role *Editor*); a Free user can still listen, vote, make playlists, add songs and share a playlist as a viewer. | The backend and the app had nothing about offers. | Done: `User.plan`, `POST users/me/plan/`, the checks in the playlist calls (403 `premium_required`), the card *Subscription* in Settings, *Premium Member* on the Profile, and a banner *Switch to Premium* where a Free user meets it. See *Free and Premium* at the end of Phase 9. | Done. |
 | **VI.1 Web on every screen** | **DONE in Phase 9 (2026-11-15).** The same app in a browser (and on a tablet, and on a phone held sideways), with a layout that follows the size of the window. | The phone column is gone: a rail or a side bar for the tabs, pages in columns and panes, sheets that become windows. | See Phase 9 in part 8. | **Done** |
 | **VI.2 IoT (iBeacon)** | When a user comes near a public event, the app tells them: its name, its place, its music, how to join. | The events have a place and a radius (the licenses of Phase 4), and the app reads the location (`lib/core/location/`). | A real iBeacon needs Bluetooth beacons (hardware) and a real phone. The honest version without hardware is a **geofence**: while the app is open it watches the location and shows a banner near a public event. Watching while the app is closed needs native work on Android and iOS. About **3 mini phases** for the geofence, more for real beacons. | **3rd** (the geofence) |
 | **VI.4 Offline mode** | **DONE in Phase 9 (2026-11-17).** The app keeps the last playlists and events, lets the user add, remove and move songs without the network, and sends the changes when the server answers again. | A playlist has versions and the backend answers 409 when it changed (5.x). | Done: a saved copy of the last answers, a queue of changes on the phone, the sync, the conflicts and the old data. See *Offline mode* at the end of Phase 9. | Done. |
 
-**My recommendation:** 2.5 first. Then **VI.3** (the paid plan), then **VI.1** (the web layout). VI.2 as a geofence if there is time; VI.4
+**My recommendation (written in 7.6; VI.1, VI.3 and VI.4 are done now, VI.2 is not):** 2.5 first. Then **VI.3** (the paid plan), then **VI.1** (the web layout). VI.2 as a geofence if there is time; VI.4
 only when everything else is done. **You choose**: say which bonuses you want, and the mini phases are added to part 8 (Phase 9: Phase 8 is the profile photo and the links, 2026-10-29).
 
 ## 10. Be ready to explain

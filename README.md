@@ -165,6 +165,19 @@ cd mobile && swift tool/make_app_icons.swift
 It makes every size again (the files are in git, so the other computers do not need to run it).
 `mobile/test/app_icons_test.dart` checks the sizes and the files.
 
+## Free and Premium (bonus VI.3)
+
+Every account is on one of two offers, **Free** or **Premium**, and switches in **Settings > Subscription**
+(there is no payment: it is a demo of the two offers). Premium adds one thing: **choosing who can edit** a
+playlist, that is the switch *Only invited people can edit* and the role *Editor*. A Free user can listen, vote,
+make playlists, add and move songs, and share a playlist with a friend as a *viewer*. The backend checks it (a
+403 with the code `premium_required`); the app shows the sentence with a link **Switch to Premium**, and makes the
+call again when it worked.
+
+A new account is **Free**. The demo accounts of `make backend-seed` are **Premium**, so nothing of the mandatory part
+is behind the offer: to see the Free side, log in as one of them, open Settings > Subscription and press *Switch to
+Free*. Going back to Free takes nothing away. Details: `plan.md`, *Free and Premium*.
+
 ## Offline mode (bonus VI.4)
 
 The app works without the server. It keeps a copy of the last playlists and events, so the Library and

@@ -107,7 +107,8 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 ## 3. What is not done (be ready to say it)
 
-- The bonuses: **done** are multi-platform (VI.1) and **offline mode** (VI.4); **not built** are the iBeacon (VI.2) and the paid plan (VI.3). The plan is in `plan.md` (7.6 and 9.1).
+- The bonuses: **done** are multi-platform (VI.1), **Free and Premium** (VI.3) and **offline mode** (VI.4); **not built** is the iBeacon (VI.2). The plan is in `plan.md` (7.6 and 9.1).
+- **Premium** has one thing that Free has not: choosing who can edit a playlist. There is no payment (a switch, on purpose: it is a demo of two offers).
 - **Offline** works for the Library and the events (read) and for adding, removing and moving songs in a playlist. A **vote** or a **room** needs the server on purpose (the backend checks the invitation, the place and the time).
 - A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
@@ -119,6 +120,15 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - The **load run with all 3 services** is not made yet: the first measure (2026-10-28) has Vote and Editor only.
   The script, the data and the summary already have the third step (`run_load_test.sh`, then paste the table in
   `REPORT.md`).
+
+## Free and Premium: the questions to expect (bonus VI.3)
+
+- **What are the two offers?** *Free* and *Premium*, and the user switches in Settings > Subscription (both ways). There is **no payment** on purpose: it is a demo, so an evaluator can try both in a minute.
+- **What does Premium give?** One functionality of the Playlist Editor: **choosing who can edit**: the switch *Only invited people can edit* and the role *Editor*. Free can listen, vote, make playlists, add and move songs and share a playlist as a *viewer*. The subject's example is the Playlist Editor.
+- **Is it only in the app?** No. The **backend** decides (`core/plans.py`): a Free user who makes one of those calls gets a **403** with the sentence and the code `premium_required`; the app only offers the switch. (A modified app cannot get around it.)
+- **Does the mandatory part still work on Free?** Yes: playlists, songs, order, visibility, the viewer role and the concurrency are all Free. The demo accounts (`alice`, `bob`) are Premium, so a test of the license and of the editors has no step more. A new account is Free.
+- **What if the owner goes back to Free?** Nothing is taken away: the license, the editors and the playlists stay, and an editor keeps editing. Free only stops the owner from adding **new** editors or turning the license on again. The offer of the *owner* counts, not the one of an editor.
+- **Why no more limits (a number of playlists...)?** One clear functionality that is checked everywhere is better than many numbers that nobody can see. More can be added in `core/plans.py`.
 
 ## Offline mode: the questions to expect (bonus VI.4)
 
