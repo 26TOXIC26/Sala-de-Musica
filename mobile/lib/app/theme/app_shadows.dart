@@ -323,4 +323,10 @@ class AppShadows {
       blurRadius: _radius(3),
     ),
   ];
+
+  /// The soft ring round a small status dot (the green dot of *Synced*): the same color at
+  /// 30%, 3 pixels wide, with no blur. It takes no room (a shadow is not part of the layout).
+  static List<BoxShadow> dotHalo(Color color) => [
+    BoxShadow(color: color.withValues(alpha: 0.3), spreadRadius: 3),
+  ];
 }

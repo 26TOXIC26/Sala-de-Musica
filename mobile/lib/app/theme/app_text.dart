@@ -224,7 +224,7 @@ class AppText {
       dartName: 'label',
       figmaName: 'Label/12/Medium — 16 tracking 0.6',
       style: label,
-      example: 'MUSIC ROOM',
+      example: 'SALA DE MUSICA',
     ),
   ];
 

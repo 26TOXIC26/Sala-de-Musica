@@ -9,35 +9,37 @@ class _Expected {
   final double opacity;
 }
 
-/// A snapshot of the Figma variables of the collection "Music Room — Colors",
-/// read from Figma on 2026-10-19 (read again on 2026-10-20 in the Phase 0
-/// check: the same 27 colors, nothing changed).
+/// The palette of the app: the Figma variables of the collection "Music Room —
+/// Colors" (read on 2026-10-19), with the refinement of Sala de Musica of 2026-11-17: the
+/// surfaces, the texts and the main teal have new values (see `AppColors`), and there is
+/// one more color, `border/subtle`.
 ///
-/// If the designer changes a color in Figma, change it here AND in `AppColors`.
+/// If a color changes, change it here AND in `AppColors`.
 const _figma = <String, _Expected>{
   'background/page': _Expected(0x0D0E11),
-  'surface/card': _Expected(0x292A2D),
-  'surface/text-field': _Expected(0x1B1B1F),
-  'surface/chip': _Expected(0x1F1F23),
-  'surface/raised': _Expected(0x343538),
+  'surface/card': _Expected(0x22252A),
+  'surface/text-field': _Expected(0x141619),
+  'surface/chip': _Expected(0x1B1D21),
+  'surface/raised': _Expected(0x2B2F35),
   'surface/error': _Expected(0x17343B),
-  'surface/teal-tint': _Expected(0x5FA8B3, 0.10),
+  'border/subtle': _Expected(0x292D32),
+  'surface/teal-tint': _Expected(0x64ABB6, 0.10),
   'surface/success-tint': _Expected(0xA5D2A2, 0.10),
   'surface/warning-tint': _Expected(0x8FC7D1, 0.15),
   'surface/transparent': _Expected(0x0D0E11, 0),
-  'text/primary': _Expected(0xE3E2E6),
-  'text/soft': _Expected(0xBBC6CA),
-  'text/muted': _Expected(0x8C9DA3),
+  'text/primary': _Expected(0xF1F3F4),
+  'text/soft': _Expected(0xA5ADB2),
+  'text/muted': _Expected(0x8A959B),
   'text/on-primary': _Expected(0x0D0E11),
   'text/on-success': _Expected(0x113816),
   'text/error': _Expected(0xA9DCE5),
   'text/warning': _Expected(0x8FC7D1),
-  'action/primary': _Expected(0x5FA8B3),
-  'accent/cyan': _Expected(0x5FA8B3),
+  'action/primary': _Expected(0x64ABB6),
+  'accent/cyan': _Expected(0x64ABB6),
   'status/success': _Expected(0xA5D2A2),
   'status/warning': _Expected(0x8FC7D1),
   'overlay/dimmed': _Expected(0x0D0E11, 0.60),
-  'effect/teal-glow': _Expected(0x5FA8B3, 0.20),
+  'effect/teal-glow': _Expected(0x64ABB6, 0.20),
   'brand/google-red': _Expected(0xEA4335),
   'brand/google-blue': _Expected(0x4285F4),
   'brand/google-yellow': _Expected(0xFBBC05),

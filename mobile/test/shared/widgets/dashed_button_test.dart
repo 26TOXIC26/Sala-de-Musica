@@ -314,9 +314,9 @@ void main() {
       for (var i = 0; i < pixels.length; i += 4) {
         final alpha = pixels[i + 3];
         if (alpha > 200) {
-          expect(pixels[i] * 255 / alpha, closeTo(0x5F, 3));
-          expect(pixels[i + 1] * 255 / alpha, closeTo(0xA8, 3));
-          expect(pixels[i + 2] * 255 / alpha, closeTo(0xB3, 3));
+          expect(pixels[i] * 255 / alpha, closeTo(0x64, 3));
+          expect(pixels[i + 1] * 255 / alpha, closeTo(0xAB, 3));
+          expect(pixels[i + 2] * 255 / alpha, closeTo(0xB6, 3));
           found = true;
           break;
         }
