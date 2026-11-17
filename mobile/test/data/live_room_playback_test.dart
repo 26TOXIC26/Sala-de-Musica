@@ -407,23 +407,26 @@ void main() {
   });
 
   group('the room plays next song in queue when track finishes', () {
-    test('when top song finishes, the next highest-voted song plays automatically', () async {
-      final app = await _start();
-      expect(app.state.track?.id, 'deezer-a');
+    test(
+      'when top song finishes, the next highest-voted song plays automatically',
+      () async {
+        final app = await _start();
+        expect(app.state.track?.id, 'deezer-a');
 
-      // Top song finishes playing.
-      app.engine.finish();
-      await app.settle();
-      await app.settle();
+        // Top song finishes playing.
+        app.engine.finish();
+        await app.settle();
+        await app.settle();
 
-      // Next highest-voted song (b, score 12) takes its turn.
-      expect(app.engine.loads, [
-        'https://p.test/a.mp3',
-        'https://p.test/b.mp3',
-      ]);
-      expect(app.state.track?.id, 'deezer-b');
-      expect(app.state.status, PlayStatus.playing);
-    });
+        // Next highest-voted song (b, score 12) takes its turn.
+        expect(app.engine.loads, [
+          'https://p.test/a.mp3',
+          'https://p.test/b.mp3',
+        ]);
+        expect(app.state.track?.id, 'deezer-b');
+        expect(app.state.status, PlayStatus.playing);
+      },
+    );
 
     test('skips tracks without a preview and wraps around to the top when reaching end of queue', () async {
       final app = await _start();
@@ -449,22 +452,23 @@ void main() {
       expect(app.state.status, PlayStatus.playing);
     });
 
-    test('a single song in the queue plays once and does not infinitely loop', () async {
-      final app = await _start(
-        queue: [
-          _row('a', 15, preview: 'https://p.test/a.mp3'),
-        ],
-      );
-      expect(app.state.track?.id, 'deezer-a');
+    test(
+      'a single song in the queue plays once and does not infinitely loop',
+      () async {
+        final app = await _start(
+          queue: [_row('a', 15, preview: 'https://p.test/a.mp3')],
+        );
+        expect(app.state.track?.id, 'deezer-a');
 
-      // Track finishes.
-      app.engine.finish();
-      await app.settle();
-      await app.settle();
+        // Track finishes.
+        app.engine.finish();
+        await app.settle();
+        await app.settle();
 
-      // Does not replay because there is only 1 track in the queue.
-      expect(app.engine.loads, ['https://p.test/a.mp3']);
-      expect(app.state.status, PlayStatus.paused);
-    });
+        // Does not replay because there is only 1 track in the queue.
+        expect(app.engine.loads, ['https://p.test/a.mp3']);
+        expect(app.state.status, PlayStatus.paused);
+      },
+    );
   });
 }

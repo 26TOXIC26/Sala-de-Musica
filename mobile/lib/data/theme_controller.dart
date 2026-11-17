@@ -20,5 +20,6 @@ class ThemeController extends Notifier<ThemeMode> {
 }
 
 /// Provides the active [ThemeMode] and lets screens toggle it.
-final themeControllerProvider =
-    NotifierProvider<ThemeController, ThemeMode>(ThemeController.new);
+final themeControllerProvider = NotifierProvider<ThemeController, ThemeMode>(
+  ThemeController.new,
+);

@@ -27,8 +27,9 @@ class EventsData {
   final Set<String> accepted;
 
   /// Invitations that are neither declined nor accepted yet.
-  List<EventRoom> get pendingInvitations =>
-      invitations.where((e) => !declined.contains(e.id) && !accepted.contains(e.id)).toList();
+  List<EventRoom> get pendingInvitations => invitations
+      .where((e) => !declined.contains(e.id) && !accepted.contains(e.id))
+      .toList();
 
   /// The same data, with the invitation [id] declined.
   EventsData withDeclined(String id) {
@@ -43,27 +44,33 @@ class EventsData {
   /// The same data, with the invitation [id] accepted.
   EventsData withAccepted(String id) {
     return EventsData(
-      events: events.map((e) => e.id == id ? EventRoom(
-        id: e.id,
-        title: e.title,
-        description: e.description,
-        creatorId: e.creatorId,
-        creatorName: e.creatorName,
-        creatorAvatarUrl: e.creatorAvatarUrl,
-        isPublic: e.isPublic,
-        requiresInviteLicense: e.requiresInviteLicense,
-        requiresGeoTimeLicense: e.requiresGeoTimeLicense,
-        latitude: e.latitude,
-        longitude: e.longitude,
-        radiusMeters: e.radiusMeters,
-        windowStart: e.windowStart,
-        windowEnd: e.windowEnd,
-        tracksCount: e.tracksCount,
-        createdAt: e.createdAt,
-        isInvited: true,
-        isAccepted: true,
-        canVote: true,
-      ) : e).toList(),
+      events: events
+          .map(
+            (e) => e.id == id
+                ? EventRoom(
+                    id: e.id,
+                    title: e.title,
+                    description: e.description,
+                    creatorId: e.creatorId,
+                    creatorName: e.creatorName,
+                    creatorAvatarUrl: e.creatorAvatarUrl,
+                    isPublic: e.isPublic,
+                    requiresInviteLicense: e.requiresInviteLicense,
+                    requiresGeoTimeLicense: e.requiresGeoTimeLicense,
+                    latitude: e.latitude,
+                    longitude: e.longitude,
+                    radiusMeters: e.radiusMeters,
+                    windowStart: e.windowStart,
+                    windowEnd: e.windowEnd,
+                    tracksCount: e.tracksCount,
+                    createdAt: e.createdAt,
+                    isInvited: true,
+                    isAccepted: true,
+                    canVote: true,
+                  )
+                : e,
+          )
+          .toList(),
       invitations: invitations,
       declined: declined.difference({id}),
       accepted: {...accepted, id},
@@ -136,7 +143,9 @@ class EventsController extends AsyncNotifier<EventsData> {
     final declined = state.value?.declined ?? const <String>{};
     final accepted = state.value?.accepted ?? const <String>{};
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(() => _load(repository, declined, accepted));
+    final result = await AsyncValue.guard(
+      () => _load(repository, declined, accepted),
+    );
     // The user may have logged out while we waited.
     if (!ref.mounted || build != _builds) return;
     state = result;

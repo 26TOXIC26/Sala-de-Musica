@@ -37,7 +37,9 @@ class LiveRoomPlayback extends Notifier<void> {
       if (state == null) return;
 
       final now = ref.read(clockProvider)();
-      final isUpcoming = state.event.windowStart != null && now.isBefore(state.event.windowStart!);
+      final isUpcoming =
+          state.event.windowStart != null &&
+          now.isBefore(state.event.windowStart!);
       if (isUpcoming) {
         // Room hasn't started yet: UPCOMING rooms shouldn't play any music.
         final playerState = ref.read(playerControllerProvider);
@@ -82,20 +84,25 @@ class LiveRoomPlayback extends Notifier<void> {
       final roomState = ref.read(liveRoomProvider(eventId)).value;
       if (roomState == null) return;
       final now = ref.read(clockProvider)();
-      if (roomState.event.windowStart != null && now.isBefore(roomState.event.windowStart!)) {
+      if (roomState.event.windowStart != null &&
+          now.isBefore(roomState.event.windowStart!)) {
         return;
       }
       if (roomState.event.hasEnded(now)) {
         return;
       }
       final queue = roomState.queue;
-      debugPrint('LiveRoomPlayback: playNext() called. queue size: ${queue.length}');
+      debugPrint(
+        'LiveRoomPlayback: playNext() called. queue size: ${queue.length}',
+      );
       if (queue.isEmpty || queue.length <= 1) return;
 
       final current = ref.read(playerControllerProvider).track;
       final currentId = current?.id;
       final finishedTrackId = lastCompletedTrackId ?? currentId;
-      debugPrint('LiveRoomPlayback: current track: ${current?.title} ($currentId), finished: $finishedTrackId');
+      debugPrint(
+        'LiveRoomPlayback: current track: ${current?.title} ($currentId), finished: $finishedTrackId',
+      );
 
       // Find where the finished track is in the ranked queue.
       final currentIndex = finishedTrackId == null
@@ -122,7 +129,9 @@ class LiveRoomPlayback extends Notifier<void> {
         var ok = await player.ensurePlaying(candidate.toTrack());
         if (!ok && ref.mounted) {
           // If loading failed (e.g. preview URL had an expired token), refresh the queue and retry.
-          debugPrint('LiveRoomPlayback: preview failed for ${candidate.title}, refreshing queue via catchUp()...');
+          debugPrint(
+            'LiveRoomPlayback: preview failed for ${candidate.title}, refreshing queue via catchUp()...',
+          );
           try {
             await ref.read(liveRoomProvider(eventId).notifier).catchUp();
             final freshState = ref.read(liveRoomProvider(eventId)).value;
@@ -142,7 +151,9 @@ class LiveRoomPlayback extends Notifier<void> {
         }
 
         if (ok) {
-          debugPrint('LiveRoomPlayback: now playing next track: ${candidate.title}');
+          debugPrint(
+            'LiveRoomPlayback: now playing next track: ${candidate.title}',
+          );
           break;
         }
       }
@@ -154,10 +165,14 @@ class LiveRoomPlayback extends Notifier<void> {
     // Listen to audio engine completion: when a song reaches the end, play the next track.
     final engine = ref.watch(audioEngineProvider);
     final engineSubscription = engine.state.listen((engineState) {
-      debugPrint('LiveRoomPlayback: engine state: ${engineState.processing}, playing: ${engineState.playing}');
+      debugPrint(
+        'LiveRoomPlayback: engine state: ${engineState.processing}, playing: ${engineState.playing}',
+      );
       if (engineState.processing == EngineProcessing.completed) {
         final current = ref.read(playerControllerProvider).track;
-        debugPrint('LiveRoomPlayback: track completed: ${current?.title} (${current?.id}), lastCompleted: $lastCompletedTrackId');
+        debugPrint(
+          'LiveRoomPlayback: track completed: ${current?.title} (${current?.id}), lastCompleted: $lastCompletedTrackId',
+        );
         if (current == null || current.id == lastCompletedTrackId) return;
         lastCompletedTrackId = current.id;
         scheduleMicrotask(() {

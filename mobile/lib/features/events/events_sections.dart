@@ -103,13 +103,14 @@ bool matchesFilters(EventRoom event, EventsQuery query) {
 /// The chips do not hide an invitation (the user may want to answer it); the search does.
 EventsSections buildSections(EventsData data, EventsQuery query) {
   final now = query.now;
-  final pendingInvitedIds = {for (final invitation in data.pendingInvitations) invitation.id};
+  final pendingInvitedIds = {
+    for (final invitation in data.pendingInvitations) invitation.id,
+  };
   final hideFromVisible = {...pendingInvitedIds, ...data.declined};
 
   final invitations = [
     for (final invitation in data.pendingInvitations)
-      if (!invitation.hasEnded(now) &&
-          matchesSearch(invitation, query.search))
+      if (!invitation.hasEnded(now) && matchesSearch(invitation, query.search))
         invitation,
   ];
 

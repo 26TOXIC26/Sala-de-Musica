@@ -104,7 +104,8 @@ class LiveRoomData {
     final isCreator = myUserId != null && event.creatorId == myUserId;
     final isAccepted = event.isAccepted || isAcceptedOverride;
     final needsAcceptedInvite = !event.isPublic || event.requiresInviteLicense;
-    final canVote = !ended &&
+    final canVote =
+        !ended &&
         (!needsAcceptedInvite || isCreator || isAccepted) &&
         (isAccepted || isCreator || event.canVote);
     return LiveRoomData(
