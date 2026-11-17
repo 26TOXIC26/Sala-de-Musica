@@ -4,6 +4,10 @@ from django.utils.deprecation import MiddlewareMixin
 
 logger = logging.getLogger('audit')
 
+#: The questions that are not actions of a user: the app asks them by itself to know if the server is there
+#: (`core/health.py`). They are not written in the log (it would fill with one row per phone per question).
+NOT_LOGGED_PATHS = ('/api/health/',)
+
 class AuditLoggingMiddleware(MiddlewareMixin):
     """
     Mandatory 42 Subject Requirement:
@@ -21,6 +25,8 @@ class AuditLoggingMiddleware(MiddlewareMixin):
         request.app_version = request.headers.get('x-app-version', 'Unknown')
 
     def process_response(self, request, response):
+        if request.path in NOT_LOGGED_PATHS:
+            return response
         duration_ms = 0
         if hasattr(request, 'start_time'):
             duration_ms = int((time.time() - request.start_time) * 1000)
