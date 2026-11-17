@@ -182,7 +182,9 @@ Free*. Going back to Free takes nothing away. Details: `plan.md`, *Free and Prem
 
 The app works without the server. It keeps a copy of the last playlists and events, so the Library and
 the Events tab still open, and a song that you add, remove or move in a playlist is kept on the phone and
-shown at once (*Waiting to sync*). A small card at the top says *Offline · 2 changes waiting to sync*.
+shown at once (*Waiting to sync*). A small **red strip** says *You're offline* (at the bottom of a phone, at the top of a
+wide window) and stays as long as the connection is lost; when it is back the strip turns **green** (*Back online*) and
+goes away five seconds later.
 When the server answers again the changes are sent, in order; if somebody changed the order of the same
 playlist meanwhile, the other person wins and the editor tells you. Voting and rooms need the server.
 
