@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/device_link.dart';
 import '../data/theme_controller.dart';
-import '../shared/widgets/offline_pill.dart';
+import '../shared/widgets/connection_strip.dart';
 import '../shared/widgets/reconnecting_pill.dart';
+import '../shared/widgets/sync_problems_card.dart';
+import 'connection_strip_layer.dart';
 import 'router/app_router.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_layout.dart';
@@ -55,9 +57,18 @@ class MusicRoomApp extends ConsumerWidget {
       // every size: each one adapts its layout to the room that it has (bonus
       // VI.1, see `WindowSize`). (`page!` means: we know `page` is not empty.)
       builder: (context, page) {
-        // Over the pages: the pill *Reconnecting…* of a lost live link, and the pill of the offline
-        // mode (it also keeps the synchronisation of the offline changes alive).
-        Widget content = OfflineLayer(child: ReconnectingLayer(child: page!));
+        // Over the pages: the strip that says whether the server can be reached (red *You're
+        // offline*, green *Back online*; it pushes the pages away), the card of the changes that
+        // the server refused, and the pill *Reconnecting…* of a lost live link. (The card also
+        // keeps the synchronisation of the offline changes alive.)
+        Widget content = ConnectionStripLayer(
+          // On a phone the strip is at the bottom (the top is for the header of the page); on a wide
+          // window it is a small header at the top.
+          edge: WindowSize.of(context).isCompact
+              ? StripEdge.bottom
+              : StripEdge.top,
+          child: SyncProblemsLayer(child: ReconnectingLayer(child: page!)),
+        );
         // A short message (a snack bar) floats over the bottom of the window. On a
         // phone it takes the width of the screen; on a wide window it keeps the
         // width of a sheet, in the middle.

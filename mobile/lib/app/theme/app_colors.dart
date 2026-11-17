@@ -87,6 +87,17 @@ class AppColors {
   /// The soft green of the icon and the text on [surfaceSuccessDeep].
   static const Color textSuccessSoft = Color(0xFF94C091);
 
+  /// The solid red of the strip *You're offline* at the top of the app (the palette of Figma has
+  /// no red: its error colors are teal, and a strip that says that the connection is lost must be
+  /// red). White text on it is 6.5 to 1. It is not in [all]: it is not a variable of Figma.
+  static const Color statusOffline = Color(0xFFB3261E);
+
+  /// The solid green of the strip *Back online* (white text on it is 5.3 to 1).
+  static const Color statusOnline = Color(0xFF1F7A3A);
+
+  /// The white of the text on [statusOffline] and [statusOnline].
+  static const Color textOnStatus = Color(0xFFFFFFFF);
+
   // --- colors of the Create Room frame that are not Figma variables ---
   // The frame (`1:1098`) draws the radio buttons of the browser: a white disc with a
   // gray line. They are not in [all] on purpose.

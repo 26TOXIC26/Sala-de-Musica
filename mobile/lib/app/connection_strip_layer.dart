@@ -1,0 +1,132 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/offline/server_reachability.dart';
+import '../data/connection_strip.dart';
+import '../data/offline_sync.dart';
+import '../shared/widgets/connection_strip.dart';
+
+/// Puts the [ConnectionStrip] at one edge of the app, and **pushes the pages away** while it is there
+/// (a strip that covered a page would hide its header or its tabs).
+///
+/// - **A phone** ([StripEdge.bottom]): the strip is at the **bottom**, under the tabs. The top of a phone
+///   is for the header of the page.
+/// - **A wide window** ([StripEdge.top]): the strip is a small header at the top, under the status bar.
+///
+/// `MusicRoomApp` chooses the edge from the size of the window (it is the frame of the app, so it may
+/// read it). The strip takes the place of the room that the phone keeps at that edge (the status bar,
+/// or the bar of gestures): while it is out, the pages get a [MediaQuery] with the screen that is
+/// left (shorter by the strip) and no room for that edge (the strip has it), so a page lays itself out
+/// as on a screen that stops at the strip, and nothing is counted twice. The keyboard is counted too:
+/// it covers the strip, so the pages only lose what goes over them.
+///
+/// The strip slides in and out ([MediaQuery.disableAnimationsOf] turns the slide off), and the room of
+/// the pages follows it, frame by frame. The tree of the pages is the same with or without the strip,
+/// and at either edge (only the numbers of its `MediaQuery` change), so the pages keep their state
+/// when it comes and goes, or when the window changes its size.
+///
+/// With `announceConnectionProvider` off (the tests) it is just the pages.
+class ConnectionStripLayer extends ConsumerStatefulWidget {
+  const ConnectionStripLayer({
+    super.key,
+    required this.edge,
+    required this.child,
+  });
+
+  /// Where the strip is: the bottom on a phone, the top on a wide window.
+  final StripEdge edge;
+
+  /// The pages of the app.
+  final Widget child;
+
+  @override
+  ConsumerState<ConnectionStripLayer> createState() =>
+      _ConnectionStripLayerState();
+}
+
+class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer> {
+  /// What the strip said last: it keeps saying it while it slides away.
+  StripContent? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ref.watch(announceConnectionProvider)) return widget.child;
+    final content = ref.watch(connectionStripProvider);
+    if (content != null) _last = content;
+    final media = MediaQuery.of(context);
+    final atTop = widget.edge == StripEdge.top;
+    final inset = atTop ? media.padding.top : media.padding.bottom;
+    final full = inset + ConnectionStrip.height;
+    return TweenAnimationBuilder<double>(
+      // How much of the strip is out: from nothing to all of it.
+      tween: Tween<double>(end: content == null ? 0 : full),
+      duration: media.disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, shown, _) {
+        final strip = _last;
+        // The strip is whole and slides in from its edge: its line shows first.
+        final slot = strip == null || shown <= 0
+            ? null
+            : ClipRect(
+                child: OverflowBox(
+                  alignment: atTop
+                      ? Alignment.bottomCenter
+                      : Alignment.topCenter,
+                  minHeight: full,
+                  maxHeight: full,
+                  child: ConnectionStrip(
+                    content: strip,
+                    inset: inset,
+                    edge: widget.edge,
+                    onRetry: strip.offline
+                        ? () => ref.read(offlineSyncProvider.notifier).retry()
+                        : null,
+                  ),
+                ),
+              );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Both slots are always there, so the pages keep their place in the tree.
+            SizedBox(height: atTop ? shown : 0, child: atTop ? slot : null),
+            Expanded(
+              child: MediaQuery(
+                data: media.copyWith(
+                  size: Size(
+                    media.size.width,
+                    math.max(0, media.size.height - shown),
+                  ),
+                  padding: atTop
+                      ? media.padding.copyWith(
+                          top: math.max(0, media.padding.top - shown),
+                        )
+                      : media.padding.copyWith(
+                          bottom: math.max(0, media.padding.bottom - shown),
+                        ),
+                  viewPadding: atTop
+                      ? media.viewPadding.copyWith(
+                          top: math.max(0, media.viewPadding.top - shown),
+                        )
+                      : media.viewPadding.copyWith(
+                          bottom: math.max(0, media.viewPadding.bottom - shown),
+                        ),
+                  viewInsets: atTop
+                      ? media.viewInsets
+                      : media.viewInsets.copyWith(
+                          bottom: math.max(0, media.viewInsets.bottom - shown),
+                        ),
+                ),
+                child: widget.child,
+              ),
+            ),
+            SizedBox(height: atTop ? 0 : shown, child: atTop ? null : slot),
+          ],
+        );
+      },
+    );
+  }
+}

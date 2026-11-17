@@ -1,0 +1,444 @@
+import 'dart:math' as math;
+
+import 'package:app/app/connection_strip_layer.dart';
+import 'package:app/app/theme/app_colors.dart';
+import 'package:app/app/theme/app_theme.dart';
+import 'package:app/core/api/api_client.dart';
+import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/core/offline/server_reachability.dart';
+import 'package:app/data/offline_sync.dart';
+import 'package:app/data/token_store.dart';
+import 'package:app/shared/widgets/connection_strip.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_http_adapter.dart';
+import '../helpers/fake_room_socket.dart';
+import '../helpers/load_fonts.dart';
+import '../helpers/memory_token_store.dart';
+import '../helpers/offline_world.dart';
+import '../helpers/pump_app.dart';
+
+// The strip at the edge of the app (bonus VI.4, *Offline Mode*): red *You're offline*, green *Back
+// online* for five seconds, at the bottom of a phone and at the top of a wide window, and the pages
+// are pushed away while it is there.
+
+/// A phone with a status bar of 47 and a bar of gestures of 34 (the numbers of an iPhone).
+const _phone = FakeViewPadding(top: 47, bottom: 34);
+
+/// The pages' view of the screen, written down each time the pages are laid out.
+class _Capture extends StatelessWidget {
+  const _Capture({required this.onData, required this.child});
+
+  final void Function(MediaQueryData data) onData;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    onData(MediaQuery.of(context));
+    return child;
+  }
+}
+
+/// What a test needs from the app that it drew.
+class _Harness {
+  _Harness(this.tester, this.wait, this.adapter);
+
+  final WidgetTester tester;
+  final FakeWait wait;
+  final FakeHttpAdapter adapter;
+
+  /// What the pages saw last of the screen.
+  MediaQueryData? page;
+
+  ProviderContainer get container =>
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold)));
+
+  /// The first call that gets no answer, and the slide of the strip.
+  Future<void> goOffline() async {
+    container.read(serverReachabilityProvider.notifier).reportNoAnswer();
+    await tester.pumpAndSettle();
+  }
+
+  /// The first call that is answered, and the slide of the strip.
+  Future<void> comeBack() async {
+    container.read(serverReachabilityProvider.notifier).reportAnswer();
+    await tester.pumpAndSettle();
+  }
+
+  Rect get stripRect => tester.getRect(find.byType(ConnectionStrip));
+  Rect get pageRect => tester.getRect(find.byKey(const Key('page')));
+  Size get screen => tester.view.physicalSize / tester.view.devicePixelRatio;
+}
+
+Future<_Harness> _pump(
+  WidgetTester tester, {
+  StripEdge edge = StripEdge.bottom,
+  Size size = const Size(390, 800),
+  FakeViewPadding padding = _phone,
+  FakeViewPadding insets = FakeViewPadding.zero,
+  ThemeData? theme,
+  Widget? page,
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1.0
+    ..padding = padding
+    ..viewPadding = padding
+    ..viewInsets = insets;
+  addTearDown(tester.view.reset);
+  final wait = FakeWait();
+  final adapter = FakeHttpAdapter.down();
+  late final _Harness harness;
+  harness = _Harness(tester, wait, adapter);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
+        clientInfoProvider.overrideWithValue(fakeClientInfo),
+        httpClientAdapterProvider.overrideWithValue(adapter),
+        tokenStoreProvider.overrideWithValue(MemoryTokenStore(offlineLogin)),
+        // The app asks the server every few seconds while it is offline: not in this test.
+        offlineProbeIntervalProvider.overrideWithValue(const Duration(days: 1)),
+        wait.override,
+      ],
+      child: MaterialApp(
+        theme: theme ?? AppTheme.dark,
+        builder: (context, child) =>
+            ConnectionStripLayer(edge: edge, child: child!),
+        home: _Capture(
+          onData: (data) => harness.page = data,
+          child: Scaffold(body: page ?? Container(key: const Key('page'))),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return harness;
+}
+
+Color _stripColor(WidgetTester tester) => tester
+    .widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(ConnectionStrip),
+        matching: find.byType(ColoredBox),
+      ),
+    )
+    .color;
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  group('online', () {
+    testWidgets('there is no strip and the pages have the whole screen', (
+      tester,
+    ) async {
+      final app = await _pump(tester);
+
+      expect(find.byType(ConnectionStrip), findsNothing);
+      expect(app.pageRect, Offset.zero & app.screen);
+      expect(app.page!.padding.top, 47);
+      expect(app.page!.padding.bottom, 34);
+      expect(app.page!.size, const Size(390, 800));
+    });
+  });
+
+  group('on a phone: at the bottom', () {
+    testWidgets(
+      'red when the connection is lost, in the bar of gestures, and the pages move up',
+      (tester) async {
+        final app = await _pump(tester);
+
+        await app.goOffline();
+
+        expect(find.text("You're offline"), findsOneWidget);
+        expect(_stripColor(tester), AppColors.statusOffline);
+        // At the bottom of the screen: the line (28) and, under it, the room of the bar of gestures (34).
+        expect(
+          app.stripRect,
+          const Rect.fromLTWH(0, 800 - 28 - 34, 390, 28 + 34),
+        );
+        // The pages end where the strip starts, and have the screen that is left, without a bar of
+        // gestures (the strip has it).
+        expect(app.pageRect, const Rect.fromLTWH(0, 0, 390, 800 - 28 - 34));
+        expect(app.page!.size, const Size(390, 800 - 28 - 34));
+        expect(app.page!.padding.bottom, 0);
+        expect(app.page!.padding.top, 47);
+      },
+    );
+
+    testWidgets(
+      'green when the connection is back, and gone five seconds later',
+      (tester) async {
+        final app = await _pump(tester);
+        await app.goOffline();
+
+        await app.comeBack();
+
+        expect(find.text('Back online'), findsOneWidget);
+        expect(find.text("You're offline"), findsNothing);
+        expect(_stripColor(tester), AppColors.statusOnline);
+        // No *Retry* on the green one.
+        expect(find.text('Retry'), findsNothing);
+
+        app.wait.finish(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ConnectionStrip), findsNothing);
+        expect(app.pageRect, Offset.zero & app.screen);
+        expect(app.page!.padding.bottom, 34);
+      },
+    );
+
+    testWidgets('red stays as long as the app is offline: nothing hides it', (
+      tester,
+    ) async {
+      final app = await _pump(tester);
+
+      await app.goOffline();
+      await tester.pump(const Duration(minutes: 5));
+      await tester.pumpAndSettle();
+
+      expect(find.text("You're offline"), findsOneWidget);
+      expect(app.wait.asked, isEmpty);
+    });
+
+    testWidgets(
+      'has the white text and the Retry of a red strip, and a tap asks the server',
+      (tester) async {
+        final app = await _pump(tester);
+        await app.goOffline();
+        expect(find.text('Retry'), findsOneWidget);
+        expect(app.adapter.requests, isEmpty);
+
+        await tester.tap(find.text('Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // The question of the app: a call to the server (it gets no answer here).
+        expect(app.adapter.requests, hasLength(1));
+        expect(app.adapter.requests.single.method, 'GET');
+        final text = tester.widget<Text>(find.text("You're offline"));
+        expect(text.style!.color, AppColors.textOnStatus);
+      },
+    );
+
+    testWidgets(
+      'the keyboard goes over the strip: the pages lose only what goes over them',
+      (tester) async {
+        final app = await _pump(
+          tester,
+          insets: const FakeViewPadding(bottom: 300),
+          padding: const FakeViewPadding(top: 47),
+        );
+        expect(app.page!.viewInsets.bottom, 300);
+
+        await app.goOffline();
+
+        // The strip (28; the bar of gestures is under the keyboard now) is 28 high, and the keyboard
+        // covers it: of the 300 pixels of the keyboard, 28 are over the strip, not over the pages.
+        expect(app.page!.viewInsets.bottom, 300 - 28);
+        expect(app.page!.size.height, 800 - 28);
+      },
+    );
+  });
+
+  group('on a wide window: at the top, a small header', () {
+    testWidgets(
+      'red at the top under the status bar, and the pages move down',
+      (tester) async {
+        final app = await _pump(tester, edge: StripEdge.top);
+
+        await app.goOffline();
+
+        expect(app.stripRect, const Rect.fromLTWH(0, 0, 390, 47 + 28));
+        expect(
+          app.pageRect,
+          const Rect.fromLTWH(0, 47 + 28, 390, 800 - 47 - 28),
+        );
+        expect(app.page!.padding.top, 0);
+        expect(app.page!.padding.bottom, 34);
+        expect(app.page!.size, const Size(390, 800 - 47 - 28));
+      },
+    );
+
+    testWidgets('without a status bar (a computer) it is 28 high', (
+      tester,
+    ) async {
+      final app = await _pump(
+        tester,
+        edge: StripEdge.top,
+        size: const Size(1200, 800),
+        padding: FakeViewPadding.zero,
+      );
+
+      await app.goOffline();
+
+      expect(app.stripRect, const Rect.fromLTWH(0, 0, 1200, 28));
+      expect(app.pageRect.top, 28);
+    });
+  });
+
+  group('the pages', () {
+    testWidgets('keep their state when the strip comes and goes', (
+      tester,
+    ) async {
+      var built = 0;
+      final app = await _pump(tester, page: _Counts(onInit: () => built++));
+      expect(built, 1);
+
+      await app.goOffline();
+      await app.comeBack();
+      app.wait.finish(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Never built again: the strip only changes the numbers of the screen that the pages see.
+      expect(built, 1);
+    });
+
+    testWidgets(
+      'are laid out again for the room that is left, with the slide',
+      (tester) async {
+        final app = await _pump(tester);
+        final heights = <double>[];
+
+        app.container
+            .read(serverReachabilityProvider.notifier)
+            .reportNoAnswer();
+        await tester.pump();
+        // Halfway through the slide the pages have a height between the two.
+        await tester.pump(const Duration(milliseconds: 110));
+        heights.add(app.pageRect.height);
+        await tester.pumpAndSettle();
+        heights.add(app.pageRect.height);
+
+        expect(heights[0], lessThan(800));
+        expect(heights[0], greaterThan(800 - 28 - 34));
+        expect(heights[1], 800 - 28 - 34);
+      },
+    );
+  });
+
+  group('the colors', () {
+    testWidgets(
+      'are the same in light mode: the filter of light mode is turned back',
+      (tester) async {
+        final app = await _pump(tester, theme: AppTheme.light);
+
+        await app.goOffline();
+
+        // The strip is inside the piece that turns the filter of light mode back, as a photo is.
+        expect(
+          find.ancestor(
+            of: find.byType(ColoredBox),
+            matching: find.byType(ColorFiltered),
+          ),
+          findsWidgets,
+        );
+        expect(_stripColor(tester), AppColors.statusOffline);
+      },
+    );
+
+    testWidgets('are not turned in dark mode', (tester) async {
+      final app = await _pump(tester);
+
+      await app.goOffline();
+
+      expect(
+        find.descendant(
+          of: find.byType(ConnectionStrip),
+          matching: find.byType(ColorFiltered),
+        ),
+        findsNothing,
+      );
+    });
+
+    test(
+      'white on the red and on the green is easy to read (4.5 to 1 at least)',
+      () {
+        double luminance(Color c) {
+          double channel(double v) => v <= 0.03928
+              ? v / 12.92
+              : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+          return 0.2126 * channel(c.r) +
+              0.7152 * channel(c.g) +
+              0.0722 * channel(c.b);
+        }
+
+        double contrast(Color a, Color b) {
+          final hi = math.max(luminance(a), luminance(b));
+          final lo = math.min(luminance(a), luminance(b));
+          return (hi + 0.05) / (lo + 0.05);
+        }
+
+        expect(
+          contrast(AppColors.textOnStatus, AppColors.statusOffline),
+          greaterThan(4.5),
+        );
+        expect(
+          contrast(AppColors.textOnStatus, AppColors.statusOnline),
+          greaterThan(4.5),
+        );
+      },
+    );
+  });
+
+  testWidgets('with the announcement off (the tests) there is only the pages', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 800)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          announceConnectionProvider.overrideWithValue(false),
+          sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
+          clientInfoProvider.overrideWithValue(fakeClientInfo),
+          httpClientAdapterProvider.overrideWithValue(FakeHttpAdapter.down()),
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore(offlineLogin)),
+        ],
+        child: MaterialApp(
+          builder: (context, child) =>
+              ConnectionStripLayer(edge: StripEdge.bottom, child: child!),
+          home: Scaffold(body: Container(key: const Key('page'))),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold)),
+    );
+
+    container.read(serverReachabilityProvider.notifier).reportNoAnswer();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConnectionStrip), findsNothing);
+    expect(
+      tester.getRect(find.byKey(const Key('page'))),
+      const Rect.fromLTWH(0, 0, 390, 800),
+    );
+  });
+}
+
+/// A page with a state that counts how many times it was made.
+class _Counts extends StatefulWidget {
+  const _Counts({required this.onInit});
+
+  final VoidCallback onInit;
+
+  @override
+  State<_Counts> createState() => _CountsState();
+}
+
+class _CountsState extends State<_Counts> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(key: const Key('page'));
+}

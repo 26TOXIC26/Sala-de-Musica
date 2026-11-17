@@ -9,6 +9,7 @@ import 'package:app/data/offline_sync.dart';
 import 'package:app/data/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -85,11 +86,13 @@ class OfflineWorld {
 /// - [now]: the time of the app (a fixed one, or a function the test moves).
 /// - [probeEvery]: how often the app asks *are you there?* while offline. The default is an
 ///   hour, so no timer fires in a test that does not look at it.
+/// - [overrides]: more providers to replace (the fake wait of the green strip, for example).
 Future<OfflineWorld> startOfflineWorld({
   SharedPreferences? preferences,
   FakeAuthBackend? backend,
   DateTime Function()? now,
   Duration probeEvery = const Duration(hours: 1),
+  List<Override> overrides = const [],
 }) async {
   final fake = backend ?? FakeAuthBackend();
   final network = SwitchableNetwork(fake.adapter);
@@ -102,6 +105,7 @@ Future<OfflineWorld> startOfflineWorld({
       httpClientAdapterProvider.overrideWithValue(network),
       tokenStoreProvider.overrideWithValue(MemoryTokenStore(offlineLogin)),
       offlineProbeIntervalProvider.overrideWithValue(probeEvery),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);

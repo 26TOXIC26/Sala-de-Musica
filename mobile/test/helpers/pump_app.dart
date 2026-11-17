@@ -5,6 +5,7 @@ import 'package:app/app/router/route_guard.dart';
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/api/client_info.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/core/offline/server_reachability.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/login_status.dart';
 import 'package:app/data/player_controller.dart';
@@ -71,6 +72,10 @@ Future<SharedPreferences> fakePreferences([
 ///   of a room. By default the connection never opens and the wait never ends.
 /// - [deviceLink]: `true` starts the real player socket of this device (7.5); by default
 ///   it is quiet (no registration, no socket).
+/// - [announceConnection]: `true` turns on the strip at the edge of the app (red *You're offline*,
+///   green *Back online*), and makes the app ask the server every few seconds while it is offline.
+///   By default it is off: a call that fails in a test is then no news for the screen, and the pages
+///   keep the room that the test measured.
 /// - [window]: the size of the window (1 pixel = 1 logical pixel), for a test of a
 ///   tablet or a computer (bonus VI.1). Without it the window that the test set
 ///   itself is kept; a test that set nothing gets a phone column of 390 x 600 (the
@@ -96,6 +101,7 @@ Future<GoRouter> pumpApp(
   FakeRoomSockets? roomSockets,
   FakeWait? roomWait,
   bool deviceLink = false,
+  bool announceConnection = false,
   Size? window,
   bool settle = true,
   Duration settleTime = const Duration(seconds: 1),
@@ -142,6 +148,10 @@ Future<GoRouter> pumpApp(
         roomWait?.override ?? quietRoomWaitOverride,
         // Nor the player socket of this device (7.5): it would register the device.
         if (!deviceLink) quietDeviceLinkOverride,
+        // The app does not announce a lost connection (the red strip *You're offline* that pushes
+        // the pages away): a call that fails in a test is no news for the screen, and the pages of
+        // the tests keep their places. A test of the strip gives `announceConnection: true`.
+        announceConnectionProvider.overrideWithValue(announceConnection),
         ...overrides,
       ],
       child: const MusicRoomApp(),

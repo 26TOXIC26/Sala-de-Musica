@@ -45,6 +45,13 @@ class ServerReachability extends Notifier<Reachability> {
   }
 }
 
+/// Does the app **announce** a lost connection (the red strip *You're offline* at the top, then the
+/// green one *Back online*) and keep asking the server whether it is back, whatever the user has
+/// on the phone? It does (`true`). A test turns it off (`pumpApp` does): a call that fails in a
+/// test is then no news for the screen and starts no timer, so the pages of the tests are not
+/// pushed down by a strip that the test did not ask for.
+final announceConnectionProvider = Provider<bool>((ref) => true);
+
 /// Is the app online? The first call that fails puts it offline (see [ServerReachability]).
 final serverReachabilityProvider =
     NotifierProvider<ServerReachability, Reachability>(ServerReachability.new);

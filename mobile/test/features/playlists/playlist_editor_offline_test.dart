@@ -62,6 +62,8 @@ void main() {
         tester,
         location: AppRoutes.playlistEditorFor(_id),
         preferences: await _phone(),
+        // This test looks at the red strip.
+        announceConnection: true,
       );
 
       expect(find.byType(PlaylistEditorPage), findsOneWidget);
@@ -73,8 +75,11 @@ void main() {
       // Only that song says that it waits (the others say who added them).
       expect(find.text('Waiting to sync'), findsOneWidget);
       expect(find.textContaining('Added by'), findsWidgets);
-      // The pill of the app says what is going on.
-      expect(find.text('Offline · 1 change waiting to sync'), findsOneWidget);
+      // The red strip of the app says what is going on.
+      expect(
+        find.text("You're offline · 1 change waiting to sync"),
+        findsOneWidget,
+      );
     },
   );
 }

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:app/app/router/app_routes.dart';
 import 'package:app/features/home/home_page.dart';
 import 'package:app/features/offline/cant_reach_server_page.dart';
-import 'package:app/shared/widgets/offline_pill.dart';
+import 'package:app/shared/widgets/connection_strip.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +49,8 @@ void main() {
       tokenStore: MemoryTokenStore(fakeLogin),
       adapter: _off,
       preferences: withCopy ? await _phoneWithACopy() : null,
+      // These tests look at the red strip.
+      announceConnection: true,
     );
   }
 
@@ -64,18 +66,28 @@ void main() {
   });
 
   testWidgets(
-    'with a saved copy the page offers Continue offline, and the pill does not repeat it',
+    'with a saved copy the page offers Continue offline, under the red strip that says it is offline',
     (tester) async {
       await start(tester, withCopy: true);
 
       expect(find.byType(CantReachServerPage), findsOneWidget);
       expect(_continueOffline(), findsOneWidget);
-      expect(find.byType(OfflinePill), findsNothing);
+      expect(find.byType(ConnectionStrip), findsOneWidget);
+      expect(find.text("You're offline · showing saved data"), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Continue offline opens the app, and the pill says that the data is saved',
+    'without a saved copy the red strip says only that it is offline',
+    (tester) async {
+      await start(tester, withCopy: false);
+
+      expect(find.text("You're offline"), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Continue offline opens the app, and the red strip, at the bottom of the phone, says that the data is saved',
     (tester) async {
       await start(tester, withCopy: true);
 
@@ -84,7 +96,11 @@ void main() {
 
       expect(find.byType(CantReachServerPage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
-      expect(find.text('Offline · showing saved data'), findsOneWidget);
+      expect(find.text("You're offline · showing saved data"), findsOneWidget);
+      // A phone: the strip is the last thing at the bottom of the screen, not a header.
+      final strip = tester.getRect(find.byType(ConnectionStrip));
+      expect(strip.bottom, 844);
+      expect(strip.top, greaterThan(422));
     },
   );
 }
