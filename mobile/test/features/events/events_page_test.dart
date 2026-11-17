@@ -2,6 +2,7 @@ import 'package:app/app/router/app_routes.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/core/location/distance.dart';
 import 'package:app/core/location/location_service.dart';
+import 'package:app/features/events/create_room_page.dart';
 import 'package:app/features/events/event_filter_bar.dart';
 import 'package:app/features/events/events_intro.dart';
 import 'package:app/features/events/events_page.dart';
@@ -10,10 +11,13 @@ import 'package:app/features/profile/my_avatar.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_header.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:app/shared/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../helpers/events_card_helpers.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
@@ -25,7 +29,7 @@ import '../../helpers/pump_app.dart';
 // made in 4.5 and 4.6.
 
 /// Opens the Events tab in a window of the size of the Figma frame.
-Future<void> _open(
+Future<GoRouter> _open(
   WidgetTester tester, {
   Size size = const Size(390, 844),
 }) async {
@@ -35,7 +39,7 @@ Future<void> _open(
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
-  await pumpApp(
+  return pumpApp(
     tester,
     location: AppRoutes.events,
     adapter: backend.adapter,
@@ -306,8 +310,8 @@ void main() {
       expect(tester.getTopLeft(find.byType(EventsIntro)).dy, 47 + 64);
     });
 
-    testWidgets('on a short screen the end of the page is 24 above the bottom '
-        'bar', (tester) async {
+    testWidgets('on a short screen the end of the page keeps the room of the '
+        'button Create Room above the bottom bar', (tester) async {
       await _open(tester, size: const Size(390, 300));
       final bar = tester.getRect(find.byType(AppBottomBar));
       final last = find.byType(PopularEventCard).last;
@@ -317,8 +321,74 @@ void main() {
       await tester.drag(find.text('Discover Events'), const Offset(0, -3000));
       await tester.pumpAndSettle();
 
-      // ...at the end of the page there are 24 pixels between it and the bar.
-      expect(bar.top - tester.getRect(last).bottom, closeTo(24, 0.5));
+      // ...at the end of the page there are 24 pixels and the room of the button
+      // Create Room (its 52 and 16 of air) between it and the bar.
+      expect(
+        bar.top - tester.getRect(last).bottom,
+        closeTo(24 + EventsPage.createButtonRoom, 0.5),
+      );
+    });
+  });
+
+  group('the button Create Room', () {
+    Finder button() => find.widgetWithText(PrimaryButton, 'Create Room');
+
+    testWidgets('floats at the bottom right: 188 x 52, 20 from the right edge '
+        'and 16 above the bottom bar', (tester) async {
+      await _open(tester);
+
+      final bar = tester.getRect(find.byType(AppBottomBar));
+      final rect = tester.getRect(button());
+      expect(rect.size, const Size(188, 52));
+      expect(rect.right, 390 - 20);
+      expect(rect.bottom, bar.top - 16);
+      expect(iconNamed('circle_plus_15.svg'), findsOneWidget);
+    });
+
+    testWidgets('stays there when the list scrolls', (tester) async {
+      await _open(tester);
+      final before = tester.getRect(button());
+
+      await tester.drag(find.text('Discover Events'), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(button()), before);
+    });
+
+    testWidgets('a tap opens the Create Room page', (tester) async {
+      final router = await _open(tester);
+
+      await tester.tap(button());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CreateRoomPage), findsOneWidget);
+      expect(
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
+        AppRoutes.createRoom,
+      );
+    });
+
+    testWidgets('the arrow of Create Room comes back to Events, with the '
+        'button there', (tester) async {
+      await _open(tester);
+      await tester.tap(button());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EventsPage), findsOneWidget);
+      expect(button(), findsOneWidget);
+    });
+
+    testWidgets('a screen reader hears one button, Create Room', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester);
+
+      expect(find.bySemanticsLabel('Create Room'), findsOneWidget);
+      handle.dispose();
     });
   });
 }

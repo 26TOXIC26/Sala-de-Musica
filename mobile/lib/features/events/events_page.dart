@@ -19,6 +19,7 @@ import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/header_actions.dart';
+import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import 'event_filter_bar.dart';
 import 'events_intro.dart';
@@ -55,6 +56,9 @@ import 'popular_event_card.dart';
 /// - the cards of the invitations and of *Popular Tonight* go in columns
 ///   ([ResponsiveGrid]): two on a tablet, three on a computer.
 ///
+/// The button *Create Room* floats over the list, at the bottom right: it opens the
+/// Create Room page ([AppRoutes.createRoom]), like the tile of Home.
+///
 /// The page decides from its own width (inside the tabs the side bar takes a part of the
 /// window), never from the window. A phone keeps the Figma frame.
 class EventsPage extends ConsumerStatefulWidget {
@@ -80,6 +84,14 @@ class EventsPage extends ConsumerStatefulWidget {
 
   /// The space between two sections on a wide page (24 on a phone).
   static const double wideSectionGap = 32;
+
+  /// The button *Create Room*: it floats over the list at the bottom right (on the right
+  /// edge of the content), 16 above the bottom bar (or the mini player). The list keeps
+  /// the room of the button (52 high and 16 of air) at its end, so its last card is
+  /// never under it.
+  static const double createButtonWidth = 188;
+  static const double createButtonGap = 16;
+  static const double createButtonRoom = 52 + createButtonGap;
 
   @override
   ConsumerState<EventsPage> createState() => _EventsPageState();
@@ -174,78 +186,98 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           final searchWidth = wide
               ? _searchWidthInTitle(width - 2 * side)
               : null;
-          return Column(
+          final bottom = MediaQuery.paddingOf(context).bottom;
+          return Stack(
+            fit: StackFit.expand,
             children: [
-              AppHeader(
-                title: 'Events',
-                trailing: const HeaderActions(),
-                contentMaxWidth: wide ? AppLayout.wideMaxWidth : null,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    bottom: 24 + MediaQuery.paddingOf(context).bottom,
+              Column(
+                children: [
+                  AppHeader(
+                    title: 'Events',
+                    trailing: const HeaderActions(),
+                    contentMaxWidth: wide ? AppLayout.wideMaxWidth : null,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: side),
-                        child: EventsIntro(
-                          onRadar: _toggleNearby,
-                          search: searchWidth == null
-                              ? null
-                              : SizedBox(
-                                  width: searchWidth,
-                                  child: _searchBox(),
-                                ),
-                        ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      // 24 at the end of the list, and the room of the button *Create Room*
+                      // that floats over it.
+                      padding: EdgeInsets.only(
+                        bottom: 24 + EventsPage.createButtonRoom + bottom,
                       ),
-                      if (searchWidth == null) ...[
-                        const SizedBox(height: 16),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: side),
-                          child: _searchBox(),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      EventFilterBar(
-                        selected: _filters,
-                        onToggle: _toggle,
-                        padding: side,
-                      ),
-                      if (_locationProblem != null)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(side, 16, side, 0),
-                          child: AppBanner(
-                            kind: AppBannerKind.error,
-                            message: _locationProblem!,
-                            linkLabel: 'Try again',
-                            onLinkPressed: _toggleNearby,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: side),
+                            child: EventsIntro(
+                              onRadar: _toggleNearby,
+                              search: searchWidth == null
+                                  ? null
+                                  : SizedBox(
+                                      width: searchWidth,
+                                      child: _searchBox(),
+                                    ),
+                            ),
                           ),
-                        ),
-                      const SizedBox(height: 24),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: side),
-                        child: events.when(
-                          data: (data) => _sections(data, now, wide: wide),
-                          loading: () => const Padding(
-                            padding: EdgeInsets.only(top: 32),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.accentCyan,
-                                semanticsLabel: 'Loading events',
+                          if (searchWidth == null) ...[
+                            const SizedBox(height: 16),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: side),
+                              child: _searchBox(),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          EventFilterBar(
+                            selected: _filters,
+                            onToggle: _toggle,
+                            padding: side,
+                          ),
+                          if (_locationProblem != null)
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+                              child: AppBanner(
+                                kind: AppBannerKind.error,
+                                message: _locationProblem!,
+                                linkLabel: 'Try again',
+                                onLinkPressed: _toggleNearby,
+                              ),
+                            ),
+                          const SizedBox(height: 24),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: side),
+                            child: events.when(
+                              data: (data) => _sections(data, now, wide: wide),
+                              loading: () => const Padding(
+                                padding: EdgeInsets.only(top: 32),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: AppColors.accentCyan,
+                                    semanticsLabel: 'Loading events',
+                                  ),
+                                ),
+                              ),
+                              error: (error, stackTrace) => _loadProblem(
+                                ApiException.from(error).message,
+                                wide: wide,
                               ),
                             ),
                           ),
-                          error: (error, stackTrace) => _loadProblem(
-                            ApiException.from(error).message,
-                            wide: wide,
-                          ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ),
+                ],
+              ),
+              Positioned(
+                right: side,
+                bottom: EventsPage.createButtonGap + bottom,
+                child: SizedBox(
+                  width: EventsPage.createButtonWidth,
+                  child: PrimaryButton(
+                    label: 'Create Room',
+                    iconAsset: 'assets/icons/circle_plus_15.svg',
+                    onPressed: () => context.push(AppRoutes.createRoom),
                   ),
                 ),
               ),

@@ -14,6 +14,7 @@ import 'package:app/features/events/popular_event_card.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_header.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:app/shared/widgets/primary_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -304,6 +305,48 @@ void main() {
     );
   });
 
+  group('the button Create Room on a wide page', () {
+    Finder button() => find.widgetWithText(PrimaryButton, 'Create Room');
+
+    testWidgets('a tablet (768 x 1024): at the right edge of the content, 16 '
+        'above the bottom', (tester) async {
+      await _open(tester, const Size(768, 1024));
+
+      final content = _content(AppLayout.railWidth, 768 - AppLayout.railWidth);
+      final rect = _rect(tester, button());
+      expect(rect.size, const Size(188, 52));
+      expect(rect.right, content.left + content.width);
+      expect(rect.bottom, 1024 - 16);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a computer (1440 x 900): at the right edge of the content, '
+        'not of the window', (tester) async {
+      await _open(tester, const Size(1440, 900));
+
+      final content = _content(
+        AppLayout.sideBarWidth,
+        1440 - AppLayout.sideBarWidth,
+      );
+      final rect = _rect(tester, button());
+      expect(rect.right, content.left + content.width);
+      expect(rect.right, lessThan(1440));
+      expect(rect.bottom, 900 - 16);
+    });
+
+    testWidgets('the last card of the list is never under the button', (
+      tester,
+    ) async {
+      await _open(tester, const Size(768, 1024));
+
+      await tester.drag(find.text('Discover Events'), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+
+      final last = _rect(tester, find.byType(PopularEventCard).last);
+      expect(last.bottom, lessThanOrEqualTo(_rect(tester, button()).top - 8));
+    });
+  });
+
   group('a computer (1440 x 900)', () {
     // The wide side bar takes 248: the page is 1192 wide (an expanded page: 40 on
     // the sides), its content 1112.
@@ -422,7 +465,7 @@ void main() {
       await tester.drag(find.text('Discover Events'), const Offset(0, -3000));
       await tester.pumpAndSettle();
       final last = _rect(tester, find.byType(PopularEventCard).last);
-      expect(last.bottom, 390 - 24);
+      expect(last.bottom, 390 - 24 - EventsPage.createButtonRoom);
       expect(tester.takeException(), isNull);
     });
 

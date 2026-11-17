@@ -54,7 +54,10 @@ Future<_Sheet> _open(WidgetTester tester, Size size) async {
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
 Finder get _host => find.byType(InviteFriendsHost);
-Finder get _send => find.byType(PrimaryButton);
+// The button of the sheet. (The Events page under the sheet has its own PrimaryButton, *Create
+// Room*.)
+Finder get _send =>
+    find.descendant(of: _host, matching: find.byType(PrimaryButton));
 
 void main() {
   setUpAll(loadAppFonts);
