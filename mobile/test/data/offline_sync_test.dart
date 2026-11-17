@@ -8,6 +8,7 @@ import 'package:app/data/pending_queue.dart';
 import 'package:app/data/playlist_detail_controller.dart';
 import 'package:app/data/playlists_controller.dart';
 import 'package:app/data/track.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
@@ -198,6 +199,8 @@ void main() {
     final world = await _editorOffline();
     await _editor(world).addTrack(_song);
     await _editor(world).removeTrack(_strobe);
+    // The questions that the failed calls started are answered (no network) before it comes back.
+    await _settle();
     // The network comes back for one call, then goes again.
     world.network
       ..down = false
@@ -275,6 +278,9 @@ void main() {
       world.network.down = true;
       await _editor(world).addTrack(_song);
       expect(world.container.read(pendingQueueProvider), hasLength(1));
+      // The question that the failed call started finds no answer: the app is offline now.
+      await _settle();
+      expect(world.container.read(serverReachabilityProvider).offline, isTrue);
 
       // The network comes back. Nobody does anything: the app finds out and sends.
       world.network.down = false;
@@ -288,6 +294,72 @@ void main() {
       expect(world.backend.addedPlaylistTracks, hasLength(1));
     },
   );
+
+  test('a call that failed alone while the server is there: the change goes out by itself, not at the next time offline', () async {
+    final world = await startOfflineWorld(
+      probeEvery: const Duration(milliseconds: 30),
+    );
+    world.container.listen(playlistDetailProvider(seedPlaylistId), (_, _) {});
+    await world.container.read(playlistDetailProvider(seedPlaylistId).future);
+    await _settle();
+    world.container.read(offlineSyncProvider);
+    // One call is refused (a browser that blinked) and the server is there for everything else.
+    world.backend.addPlaylistTrackAnswer = (options) async {
+      world.backend.addPlaylistTrackAnswer = null;
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'one call that failed alone',
+      );
+    };
+
+    await _editor(world).addTrack(_song);
+    await _settle();
+    // The change waits, and the app is not offline: the server answered the question.
+    expect(world.container.read(serverReachabilityProvider).online, isTrue);
+
+    final giveUp = DateTime.now().add(const Duration(seconds: 3));
+    while (world.container.read(pendingQueueProvider).isNotEmpty &&
+        DateTime.now().isBefore(giveUp)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect(world.container.read(pendingQueueProvider), isEmpty);
+    // The fake counts every call that reached it: the one that failed alone, and the one that went
+    // out by itself.
+    expect(world.backend.addedPlaylistTracks, hasLength(2));
+  });
+
+  test('a server that is busy keeps the change, and it goes out by itself when the server is well again', () async {
+    final world = await startOfflineWorld(
+      probeEvery: const Duration(milliseconds: 30),
+    );
+    world.container.listen(playlistDetailProvider(seedPlaylistId), (_, _) {});
+    await world.container.read(playlistDetailProvider(seedPlaylistId).future);
+    await _settle();
+    world.container.read(offlineSyncProvider);
+    world.network.down = true;
+    await _editor(world).addTrack(_song);
+    await _settle();
+    world.backend.addPlaylistTrackAnswer = (options) async =>
+        jsonAnswer('{"detail":"boom"}', 500);
+    await _comeBack(world);
+    expect(world.container.read(pendingQueueProvider), hasLength(1));
+    // The server said 500 (once, or more: the app tries again every few milliseconds in this test).
+    final failedTries = world.backend.addedPlaylistTracks.length;
+    expect(failedTries, greaterThanOrEqualTo(1));
+
+    // The server is well again. Nobody does anything.
+    world.backend.addPlaylistTrackAnswer = null;
+    final giveUp = DateTime.now().add(const Duration(seconds: 3));
+    while (world.container.read(pendingQueueProvider).isNotEmpty &&
+        DateTime.now().isBefore(giveUp)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect(world.container.read(pendingQueueProvider), isEmpty);
+    // One more call went out, and it was taken: the change is not sent twice.
+    expect(world.backend.addedPlaylistTracks, hasLength(failedTries + 1));
+  });
 
   test('the Library does not stay on an obsolete copy: it reads the server when it is back', () async {
     final world = await startOfflineWorld();

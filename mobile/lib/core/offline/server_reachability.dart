@@ -1,70 +1,121 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api/api_exception.dart';
 import '../clock/clock.dart';
 
-/// Can the phone reach the backend right now? (bonus VI.4, *Offline Mode*)
+/// Can the app reach the backend right now? (bonus VI.4, *Offline Mode*)
+///
+/// The app is **online** when two things are true: the device has a network ([deviceOnline]: the
+/// WiFi or the mobile data is on, the phone is not in airplane mode; the browser says it) and the
+/// server answers ([serverUp]).
 class Reachability {
-  const Reachability({required this.online, this.offlineSince});
+  const Reachability({
+    required this.serverUp,
+    this.deviceOnline = true,
+    this.offlineSince,
+  });
 
-  /// `true`: the last call got an answer (any answer, even a 401 or a 500: a server that
-  /// answers is a server that is there).
-  final bool online;
+  /// `true`: the server answers (any answer, even a 401 or a 500: a server that answers is a server
+  /// that is there).
+  final bool serverUp;
 
-  /// The moment of the first call that got no answer. `null` while [online].
+  /// `true`: the device has a network. A backend on the same computer as the app (a developer) still
+  /// answers when the WiFi is off, but the app is offline all the same: that is what the user sees.
+  final bool deviceOnline;
+
+  /// The moment when the app went offline. `null` while [online].
   final DateTime? offlineSince;
 
+  bool get online => serverUp && deviceOnline;
+
   bool get offline => !online;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Reachability &&
+      other.serverUp == serverUp &&
+      other.deviceOnline == deviceOnline &&
+      other.offlineSince == offlineSince;
+
+  @override
+  int get hashCode => Object.hash(serverUp, deviceOnline, offlineSince);
 }
 
-/// What the app knows about the network, learned **from its own calls**: a call that gets no
-/// answer (no network, a server that is off, a timeout) puts the app *offline*, and the next
-/// call that gets an answer puts it back *online*. No plugin is needed, and the app cannot
-/// disagree with its own calls (a phone can show full bars and still not reach the server).
+/// What the app knows about the connection. It is told by `ConnectionChecker` (a call that failed, a
+/// socket that closed: *is the server really away?*), by the live connection, by every call that gets
+/// an answer, and by the device (`DeviceWatcher`).
 ///
-/// It only changes when the answer to *can I reach the server?* changes, so a page that
-/// watches it is not drawn for every call.
+/// It only changes when something it knows changes, so a page that watches it is not drawn for every
+/// call.
 class ServerReachability extends Notifier<Reachability> {
   @override
-  Reachability build() => const Reachability(online: true);
+  Reachability build() => const Reachability(serverUp: true);
 
-  /// A call got an answer from the server.
+  /// The server answered something: it is there.
   void reportAnswer() {
-    if (!ref.mounted || state.online) return;
-    state = const Reachability(online: true);
+    if (!ref.mounted || state.serverUp) return;
+    _change(serverUp: true);
   }
 
-  /// A call got no answer.
+  /// The server did not answer (and it was checked: see `ConnectionChecker`).
   void reportNoAnswer() {
-    if (!ref.mounted || state.offline) return;
+    if (!ref.mounted || !state.serverUp) return;
+    _change(serverUp: false);
+  }
+
+  /// The device has a network ([online] `true`) or has none: the WiFi was turned off, the phone went
+  /// in airplane mode, the browser says *offline*.
+  void setDeviceOnline(bool online) {
+    if (!ref.mounted || state.deviceOnline == online) return;
+    _change(deviceOnline: online);
+  }
+
+  void _change({bool? serverUp, bool? deviceOnline}) {
+    final was = state;
+    final up = serverUp ?? was.serverUp;
+    final device = deviceOnline ?? was.deviceOnline;
+    final online = up && device;
     state = Reachability(
-      online: false,
-      offlineSince: ref.read(clockProvider)(),
+      serverUp: up,
+      deviceOnline: device,
+      // The time of the first moment offline: it does not move while the app stays offline.
+      offlineSince: online
+          ? null
+          : (was.online ? ref.read(clockProvider)() : was.offlineSince),
     );
   }
 }
 
-/// Does the app **announce** a lost connection (the red strip *You're offline* at the top, then the
-/// green one *Back online*) and keep asking the server whether it is back, whatever the user has
-/// on the phone? It does (`true`). A test turns it off (`pumpApp` does): a call that fails in a
-/// test is then no news for the screen and starts no timer, so the pages of the tests are not
-/// pushed down by a strip that the test did not ask for.
+/// Does the app **announce** a lost connection (the red strip *You're offline* at the edge of the app,
+/// then the green one *Back online*), keep a live connection to the server, ask before it believes
+/// that the server is gone, and follow the network of the device? It does (`true`). A test turns it
+/// off (`pumpApp` does): a call that fails in a test is then reported at once, as it was before the
+/// strip, and starts no timer, so the pages of the tests are not pushed by a strip that the test did
+/// not ask for.
 final announceConnectionProvider = Provider<bool>((ref) => true);
 
-/// Is the app online? The first call that fails puts it offline (see [ServerReachability]).
+/// Is the app online? (see [ServerReachability])
 final serverReachabilityProvider =
     NotifierProvider<ServerReachability, Reachability>(ServerReachability.new);
 
-/// Tells [ServerReachability] about every call of the Dio client of the app. It never changes a
-/// call: it only looks at how it ended.
+/// Tells what happened to every call of the Dio client of the app. It never changes a call: it only
+/// looks at how it ended.
+///
+/// - The server **answered** (any status, 404 and 500 too): [onAnswer]. It is there.
+/// - The call **could not reach** the server (no network, nobody listening at that address, a
+///   connection that did not open in time): [onNoAnswer]. It is only a **doubt**: the app asks the
+///   server before it says that it is gone (a call can fail alone: a browser that refuses one
+///   request, a server that restarts).
+/// - A call that **reached** the server and waited too long for the answer (the sending or the
+///   receiving timed out) says nothing: the server is there, only slow (a search that goes to
+///   another service), and the call has its own message.
 class ReachabilityInterceptor extends Interceptor {
   ReachabilityInterceptor({required this.onAnswer, required this.onNoAnswer});
 
   /// The server answered.
   final void Function() onAnswer;
 
-  /// The server did not answer.
+  /// The call could not reach the server.
   final void Function() onNoAnswer;
 
   @override
@@ -78,14 +129,50 @@ class ReachabilityInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.type != DioExceptionType.cancel) {
-      final kind = ApiException.fromDioException(err).kind;
-      if (kind == ApiErrorKind.noNetwork || kind == ApiErrorKind.timeout) {
+    switch (err.type) {
+      case DioExceptionType.connectionError:
+      case DioExceptionType.connectionTimeout:
         onNoAnswer();
-      } else {
+      case DioExceptionType.badResponse:
         onAnswer();
-      }
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.cancel:
+        // Connected but slow, or the app itself gave up: nothing to learn.
+        break;
+      default:
+        // The server answered (even if Dio could not read the answer): it is there.
+        if (err.response != null) onAnswer();
     }
     handler.next(err);
+  }
+}
+
+/// Stops the calls of the app while the device has no network: they fail at once with the error of a
+/// call that could not reach the server, as if the network were really gone.
+///
+/// Without it, an app whose backend is on the same computer (a developer, an evaluator on a laptop)
+/// would go on talking to it with the WiFi off, and the strip would say *offline* while every song
+/// that the user adds goes through. With it, the strip and the app agree: nothing is sent, the saved
+/// copy is read, the changes wait on the phone and go out when the network is back.
+class DeviceOfflineGuard extends Interceptor {
+  DeviceOfflineGuard({required this.isOffline});
+
+  /// Does the device have no network now?
+  final bool Function() isOffline;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (isOffline()) {
+      handler.reject(
+        DioException.connectionError(
+          requestOptions: options,
+          reason: 'The device has no network.',
+        ),
+        true,
+      );
+      return;
+    }
+    handler.next(options);
   }
 }

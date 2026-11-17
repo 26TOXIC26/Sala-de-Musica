@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_connection.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/fake_room_socket.dart';
 import '../helpers/load_fonts.dart';
@@ -43,11 +44,17 @@ class _Capture extends StatelessWidget {
 
 /// What a test needs from the app that it drew.
 class _Harness {
-  _Harness(this.tester, this.wait, this.adapter, this.sockets);
+  _Harness(this.tester, this.wait, this.server, this.sockets, this.device);
 
   final WidgetTester tester;
   final FakeWait wait;
-  final FakeHttpAdapter adapter;
+
+  /// The server, as the question *are you there?* finds it: away by default (the tests that want it
+  /// there say so).
+  final FakeHealthServer server;
+
+  /// The network of the device.
+  final FakeDeviceNetwork device;
 
   /// The live connections that the layer opened (the heartbeat sockets).
   final FakeRoomSockets sockets;
@@ -83,6 +90,7 @@ Future<_Harness> _pump(
   FakeViewPadding insets = FakeViewPadding.zero,
   ThemeData? theme,
   Widget? page,
+  bool deviceOnline = true,
 }) async {
   tester.view
     ..physicalSize = size
@@ -92,17 +100,20 @@ Future<_Harness> _pump(
     ..viewInsets = insets;
   addTearDown(tester.view.reset);
   final wait = FakeWait();
-  final adapter = FakeHttpAdapter.down();
+  final server = FakeHealthServer()..there = false;
+  final device = FakeDeviceNetwork(online: deviceOnline);
   final sockets = FakeRoomSockets();
   late final _Harness harness;
-  harness = _Harness(tester, wait, adapter, sockets);
+  harness = _Harness(tester, wait, server, sockets, device);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
         clientInfoProvider.overrideWithValue(fakeClientInfo),
-        httpClientAdapterProvider.overrideWithValue(adapter),
+        httpClientAdapterProvider.overrideWithValue(server),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(offlineLogin)),
+        // The network of the device is a fake: the test turns the WiFi off and on.
+        device.asOverride,
         // The app asks the server every few seconds while it is offline: not in this test.
         offlineProbeIntervalProvider.overrideWithValue(const Duration(days: 1)),
         wait.override,
@@ -217,15 +228,14 @@ void main() {
         final app = await _pump(tester);
         await app.goOffline();
         expect(find.text('Retry'), findsOneWidget);
-        expect(app.adapter.requests, isEmpty);
+        expect(app.server.missed, 0);
 
         await tester.tap(find.text('Retry'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
         // The question of the app: a call to the server (it gets no answer here).
-        expect(app.adapter.requests, hasLength(1));
-        expect(app.adapter.requests.single.method, 'GET');
+        expect(app.server.missed, 1);
         final text = tester.widget<Text>(find.text("You're offline"));
         expect(text.style!.color, AppColors.textOnStatus);
       },
@@ -306,13 +316,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ConnectionStrip), findsNothing);
 
-        // The server stops (or the network goes): the socket closes, and the strip is red at once.
+        // The server stops (or the network goes): the socket closes, the one question gets no answer,
+        // and the strip is red at once.
+        app.server.there = false;
         app.sockets.last.lose();
         await tester.pumpAndSettle();
         expect(find.text("You're offline"), findsOneWidget);
         expect(_stripColor(tester), AppColors.statusOffline);
 
         // The app tries again after a second; the server is back: the strip is green.
+        app.server.there = true;
         app.wait.finish(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(app.sockets.sockets, hasLength(2));
@@ -325,8 +338,9 @@ void main() {
         app.wait.finish(const Duration(seconds: 5));
         await tester.pumpAndSettle();
         expect(find.byType(ConnectionStrip), findsNothing);
-        // Not one call of the REST API was needed.
-        expect(app.adapter.requests, isEmpty);
+        // Not one call of the REST API was needed: only the one question, which got no answer.
+        expect(app.server.missed, 1);
+        expect(app.server.asked, isEmpty);
       },
     );
 
@@ -339,7 +353,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text("You're offline"), findsOneWidget);
-        expect(app.adapter.requests, isEmpty);
+        // Only the one question was asked, and nobody answered it.
+        expect(app.server.missed, 1);
       },
     );
 
@@ -349,13 +364,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ConnectionStrip), findsNothing);
 
-      // The three seconds for the pong end, and the server said nothing.
+      // The three seconds for the pong end, and the server said nothing (and it is away).
       app.wait.finish(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
       expect(find.text("You're offline"), findsOneWidget);
       expect(app.sockets.sockets.first.closed, isTrue);
     });
+
+    testWidgets(
+      'a pong that is late while the server is there does not make it red',
+      (tester) async {
+        final app = await _pump(tester);
+        app.server.there = true;
+        app.sockets.last.open();
+        await tester.pumpAndSettle();
+
+        app.wait.finish(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+
+        // The connection was closed and opened again, but the question found the server: no news.
+        expect(app.sockets.sockets.first.closed, isTrue);
+        expect(app.server.asked, hasLength(1));
+        expect(find.byType(ConnectionStrip), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a server that answers but whose socket does not work: the strip never moves, try after try',
+      (tester) async {
+        final app = await _pump(tester);
+        app.server.there = true;
+
+        for (var i = 0; i < 6; i++) {
+          app.sockets.last.refuse(
+            'WebSocketChannelException: was not upgraded to websocket',
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(ConnectionStrip),
+            findsNothing,
+            reason: 'after the failure number ${i + 1}',
+          );
+          app.wait.finish(app.wait.asked.last);
+          await tester.pumpAndSettle();
+        }
+
+        expect(app.sockets.sockets, hasLength(7));
+        expect(app.server.asked, hasLength(6));
+        expect(find.byType(ConnectionStrip), findsNothing);
+      },
+    );
 
     testWidgets(
       'the connection rests in the background, and starts again, with a new check, when the app is back',
@@ -396,6 +455,81 @@ void main() {
         expect(app.sockets.sockets, hasLength(1));
       },
     );
+  });
+
+  group('the network of the device', () {
+    testWidgets(
+      'the WiFi turned off is red at once, though the server still answers; turned on, it is green',
+      (tester) async {
+        final app = await _pump(tester);
+        app.server.there = true;
+        app.sockets.last.open();
+        await tester.pumpAndSettle();
+        expect(find.byType(ConnectionStrip), findsNothing);
+
+        app.device.turn(on: false);
+        await tester.pumpAndSettle();
+        expect(find.text("You're offline"), findsOneWidget);
+        expect(_stripColor(tester), AppColors.statusOffline);
+
+        // A minute goes by, and the server (on the same computer) goes on answering: still red.
+        await tester.pump(const Duration(minutes: 1));
+        expect(find.text("You're offline"), findsOneWidget);
+
+        app.device.turn(on: true);
+        await tester.pumpAndSettle();
+        expect(find.text('Back online'), findsOneWidget);
+        expect(_stripColor(tester), AppColors.statusOnline);
+
+        app.wait.finish(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(ConnectionStrip), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a device with no network at the start: red from the first frame',
+      (tester) async {
+        final app = await _pump(tester, deviceOnline: false);
+        app.server.there = true;
+
+        expect(find.text("You're offline"), findsOneWidget);
+        expect(_stripColor(tester), AppColors.statusOffline);
+      },
+    );
+
+    testWidgets(
+      'a tap on Retry with the WiFi off stays red (it does not flash green)',
+      (tester) async {
+        final app = await _pump(tester, deviceOnline: false);
+        app.server.there = true;
+
+        await tester.tap(find.text('Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text("You're offline"), findsOneWidget);
+        expect(find.text('Back online'), findsNothing);
+      },
+    );
+
+    testWidgets('a tab that woke up and finds the WiFi off turns red', (
+      tester,
+    ) async {
+      final app = await _pump(tester);
+      app.server.there = true;
+      app.sockets.last.open();
+      await tester.pumpAndSettle();
+
+      // The browser said nothing; the app looks again when it comes back to the screen.
+      app.device.changeQuietly(on: false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text("You're offline"), findsOneWidget);
+    });
   });
 
   group('the pages', () {

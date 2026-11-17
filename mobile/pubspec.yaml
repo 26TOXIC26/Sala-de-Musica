@@ -40,6 +40,7 @@ dependencies:
   # iOS and the web.
   just_audio: ^0.10.6
   geolocator: ^14.1.2
+  web: ^1.1.1
   web_socket_channel: ^3.0.3
   # Lets the user choose a photo from the gallery (or take one with the camera) for the
   # profile picture (mini phase 8.3). In Chrome it opens the file chooser.

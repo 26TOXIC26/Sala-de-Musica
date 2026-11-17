@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/offline/device_network.dart';
 import '../core/offline/live_connection.dart';
 import '../core/offline/server_reachability.dart';
 import '../data/connection_strip.dart';
@@ -29,10 +30,12 @@ import '../shared/widgets/connection_strip.dart';
 /// when it comes and goes, or when the window changes its size.
 ///
 /// **It is live.** While the strip is on duty, this layer keeps the live connection of the app
-/// ([liveConnectionProvider]: a WebSocket `ws/live/` with a ping every few seconds) alive, so the strip
-/// turns red when the server goes and green when it is back **without the user doing anything**. The
-/// connection rests while the app is in the background (a phone does not keep a socket for an app
-/// that is not on the screen) and starts again, with a new check, when the app comes back.
+/// ([liveConnectionProvider]: a WebSocket `ws/live/` with a ping every few seconds) alive, and follows
+/// the network of the device ([deviceWatcherProvider]: the WiFi turned off, the browser that says
+/// *offline*), so the strip turns red when the server goes or the network goes, and green when it is
+/// back, **without the user doing anything**. The connection rests while the app is in the
+/// background (a phone does not keep a socket for an app that is not on the screen) and starts again,
+/// with a new check, when the app comes back.
 ///
 /// With `announceConnectionProvider` off (the tests) it is just the pages.
 class ConnectionStripLayer extends ConsumerStatefulWidget {
@@ -81,6 +84,9 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
       case AppLifecycleState.detached:
         ref.read(liveConnectionProvider).stop();
       case AppLifecycleState.resumed:
+        // The network may have changed while the app was away: look at it again, and start a new
+        // connection (its first ping checks that the server is there).
+        ref.read(deviceWatcherProvider).refresh();
         ref.invalidate(liveConnectionProvider);
       case AppLifecycleState.inactive:
         break;
@@ -90,8 +96,10 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(announceConnectionProvider)) return widget.child;
-    // The live connection is on while the strip is: it is what makes the strip live.
+    // The live connection is on while the strip is: it is what makes the strip live. So is the
+    // watcher of the network of the device (the WiFi turned off is *offline*, whatever the server says).
     ref.watch(liveConnectionProvider);
+    ref.watch(deviceWatcherProvider);
     final content = ref.watch(connectionStripProvider);
     if (content != null) _last = content;
     final media = MediaQuery.of(context);
