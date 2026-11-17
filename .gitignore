@@ -47,3 +47,7 @@ key.properties
 
 # The results of the load test (6.9): they hold access tokens while it runs.
 backend/benchmarks/results/
+
+# The saved page of the 42 intra evaluation scale: it holds the login and a CSRF token of the
+# person who saved it, so it never goes in git.
+correction.html
