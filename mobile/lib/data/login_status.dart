@@ -65,11 +65,27 @@ final loginCheckProvider = FutureProvider<bool>((ref) async {
   return true;
 });
 
+/// The user pressed *Continue offline* on the page *Can't reach the server* (bonus VI.4): the app
+/// opens with what the phone saved (the playlists and the events), and the changes wait for the
+/// server (`OfflineSync`). It only makes sense when a saved copy exists, so the page offers the
+/// button only then.
+class ContinueOffline extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void choose() => state = true;
+}
+
+final continueOfflineProvider = NotifierProvider<ContinueOffline, bool>(
+  ContinueOffline.new,
+);
+
 /// The status of the login, for the router: [LoginStatus.checking] until the
 /// saved login is read and checked, then [LoginStatus.signedIn],
 /// [LoginStatus.unreachable] or [LoginStatus.signedOut]. It changes when the user
 /// logs in or out. While *Try again* checks again, it stays
-/// [LoginStatus.unreachable] (the page stays, its button waits).
+/// [LoginStatus.unreachable] (the page stays, its button waits). After *Continue offline* it
+/// is [LoginStatus.signedIn] even though the check found no server.
 final loginStatusProvider = Provider<LoginStatus>((ref) {
   final login = ref.watch(authControllerProvider);
   // Always watch the check, even when there is no login: this is what starts
@@ -82,5 +98,9 @@ final loginStatusProvider = Provider<LoginStatus>((ref) {
   if (login.value == null) return LoginStatus.signedOut;
   // A login, and the backend has not answered yet (the first time).
   if (!check.hasValue) return LoginStatus.checking;
-  return check.value! ? LoginStatus.signedIn : LoginStatus.unreachable;
+  // The server did not answer, but the user chose to work offline.
+  final offline = ref.watch(continueOfflineProvider);
+  return check.value! || offline
+      ? LoginStatus.signedIn
+      : LoginStatus.unreachable;
 });

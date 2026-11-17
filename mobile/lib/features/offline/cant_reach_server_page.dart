@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../core/offline/offline_cache.dart';
 import '../../data/login_status.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
@@ -26,6 +27,9 @@ import '../auth/account_page_frame.dart';
 ///   server answers, the router sends the user on to the page they wanted.
 /// - *Change server address* opens Settings (its Server card holds the address); its back
 ///   arrow comes back here.
+/// - *Continue offline* (bonus VI.4, only when the phone saved a copy of the playlists or of the
+///   events) opens the app on that copy: the user can read, and add, remove and move songs;
+///   the changes wait on the phone and are sent when the server answers.
 class CantReachServerPage extends ConsumerWidget {
   const CantReachServerPage({super.key});
 
@@ -55,6 +59,16 @@ class CantReachServerPage extends ConsumerWidget {
                 label: 'Change server address',
                 onPressed: () => context.push(AppRoutes.settings),
               ),
+              // A phone that saved the playlists and the events can still show them.
+              if (ref.watch(offlineCacheProvider).hasData) ...[
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  kind: SecondaryButtonKind.card,
+                  label: 'Continue offline',
+                  onPressed: () =>
+                      ref.read(continueOfflineProvider.notifier).choose(),
+                ),
+              ],
             ],
           ),
         ),

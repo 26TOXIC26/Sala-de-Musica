@@ -333,12 +333,15 @@ class PlaylistEditorPage extends ConsumerWidget {
           title: track.title,
           artist: track.artist,
           lengthText: trackLengthText(track),
-          addedText: addedByText(track, now: now, myId: myId),
-          addedName: added?.name,
+          // A song added offline says that it waits for the server (bonus VI.4).
+          addedText: track.isPending
+              ? 'Waiting to sync'
+              : addedByText(track, now: now, myId: myId),
+          addedName: track.isPending ? null : added?.name,
           addedAfter: added?.after ?? '',
           // The songs of the user have no link (*Added by You*).
           addedById: track.addedById == myId ? null : track.addedById,
-          isRecent: isRecentlyAdded(track, now),
+          isRecent: !track.isPending && isRecentlyAdded(track, now),
           cover: _cover(track),
           showMore: canChange,
           onMore: () => _removeTrack(context, ref, track),
