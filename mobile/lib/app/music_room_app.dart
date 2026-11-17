@@ -45,6 +45,11 @@ class MusicRoomApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
+      // No slow change between the two themes. The filter of light mode (below) comes at
+      // once, and a picture turns its colors back by looking at the brightness of the
+      // theme (`PreserveImageColors`): if the theme changed slowly, the pictures would show
+      // turned colors for the first moments of the change.
+      themeAnimationDuration: Duration.zero,
       // `builder` wraps every page of the app. The pages fill the window at
       // every size: each one adapts its layout to the room that it has (bonus
       // VI.1, see `WindowSize`). (`page!` means: we know `page` is not empty.)

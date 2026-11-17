@@ -1,10 +1,13 @@
 import 'package:app/app/router/main_shell.dart';
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_layout.dart';
+import 'package:app/app/theme/app_theme.dart';
+import 'package:app/data/theme_controller.dart';
 import 'package:app/features/home/home_page.dart';
 import 'package:app/shared/widgets/app_bottom_bar.dart';
 import 'package:app/shared/widgets/app_side_navigation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump_app.dart';
@@ -27,6 +30,43 @@ void main() {
 
   // Bonus VI.1: the app fills a wide window (no phone column with black sides any
   // more); the frame of the tabs shows them on the side.
+  testWidgets(
+    'light mode: the filter and the light theme come in the same frame, '
+    'so the pictures never show turned colors',
+    (tester) async {
+      await pumpApp(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MainShell)),
+      );
+      expect(
+        Theme.of(tester.element(find.byType(MainShell))).brightness,
+        Brightness.dark,
+      );
+
+      container.read(themeControllerProvider.notifier).setMode(ThemeMode.light);
+      await tester.pump();
+
+      // One frame later (no wait for an animation): the theme is light, and the filter
+      // is over the app.
+      expect(
+        Theme.of(tester.element(find.byType(MainShell))).brightness,
+        Brightness.light,
+      );
+      final filter = tester.widget<ColorFiltered>(
+        find
+            .ancestor(
+              of: find.byType(MainShell),
+              matching: find.byType(ColorFiltered),
+            )
+            .first,
+      );
+      expect(
+        filter.colorFilter,
+        const ColorFilter.matrix(AppTheme.lightColorFilterMatrix),
+      );
+    },
+  );
+
   testWidgets('on a wide window the app fills the whole window', (
     tester,
   ) async {
