@@ -113,6 +113,7 @@ class PlaylistGridCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: AppShadows.subtle,
       ),
       child: onTap == null

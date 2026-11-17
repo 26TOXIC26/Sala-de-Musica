@@ -56,6 +56,7 @@ class ProfilePersonaCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: AppShadows.floating,
       ),
       // The glow goes out of the corner: the round corners cut it.

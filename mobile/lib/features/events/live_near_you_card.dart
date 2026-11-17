@@ -98,6 +98,7 @@ class LiveNearYouCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.borderSubtle),
             boxShadow: AppShadows.miniPlayer,
           ),
           child: ClipRRect(

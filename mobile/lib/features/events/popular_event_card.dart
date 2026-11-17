@@ -164,6 +164,7 @@ class PopularEventCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: AppShadows.subtle,
       ),
       child: tap == null

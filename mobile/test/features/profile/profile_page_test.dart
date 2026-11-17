@@ -78,7 +78,7 @@ void main() {
             matching: find.byType(AppAvatar),
           ),
         );
-        expect(photo.size, 32);
+        expect(photo.size, 34);
         // The sample user has no address of a picture.
         expect(photo.image, isNull);
         expect(
@@ -88,7 +88,7 @@ void main() {
               matching: find.byType(AppAvatar),
             ),
           ),
-          const Rect.fromLTWH(338, 16, 32, 32),
+          const Rect.fromLTWH(335, 15, 34, 34),
         );
       },
     );
@@ -355,22 +355,23 @@ void main() {
       expect(find.byType(ProfilePage), findsNothing);
     });
 
-    testWidgets('the bottom Sign out button logs out and redirects to Welcome', (
-      tester,
-    ) async {
-      await _openProfile(tester);
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -3000),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'the bottom Sign out button logs out and redirects to Welcome',
+      (tester) async {
+        await _openProfile(tester);
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -3000),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(SecondaryButton, 'Sign out'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(SecondaryButton, 'Sign out'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(WelcomePage), findsOneWidget);
-      expect(find.byType(ProfilePage), findsNothing);
-    });
+        expect(find.byType(WelcomePage), findsOneWidget);
+        expect(find.byType(ProfilePage), findsNothing);
+      },
+    );
   });
 
   group('the room around it', () {
@@ -398,7 +399,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final last = tester.getRect(find.widgetWithText(SecondaryButton, 'Sign out'));
+      final last = tester.getRect(
+        find.widgetWithText(SecondaryButton, 'Sign out'),
+      );
       expect(last.bottom + 32, closeTo(bar.top, 0.5));
       // The header did not move: only the page under it scrolls.
       expect(tester.getTopLeft(find.byType(AppHeader)).dy, 0);

@@ -73,6 +73,7 @@ class ProfileLayerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: AppShadows.floating,
       ),
       child: Padding(

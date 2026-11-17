@@ -167,6 +167,7 @@ class CrateCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceChip,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.borderSubtle),
           boxShadow: AppShadows.floating,
         ),
         // The whole card is the button, for the mouse and the keyboard of a computer
