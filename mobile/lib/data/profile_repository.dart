@@ -5,6 +5,7 @@ import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import '../core/photos/photo_picker.dart';
 import 'my_profile.dart';
+import 'plan.dart';
 
 /// The calls of the profile of the user who is logged in. Like [AuthRepository],
 /// a page does not talk to Dio itself: it asks this class, and a call that fails
@@ -51,6 +52,27 @@ class ProfileRepository {
     final Response<Object?> response;
     try {
       response = await _dio.patch<Object?>('users/me/', data: changes);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final profile = MyProfile.fromAnswer(response.data);
+    if (profile == null) {
+      // The backend said "yes" but sent something that is not a profile.
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return profile;
+  }
+
+  /// Switches the offer of the user: `POST users/me/plan/` with `{plan}` (bonus VI.3). There is no
+  /// payment. Gives the whole profile as the backend has it now, so its `plan` is the new one. A
+  /// problem is an [ApiException] of the same kinds as for [fetchMine].
+  Future<MyProfile> changePlan(Plan plan) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'users/me/plan/',
+        data: {'plan': plan.apiName},
+      );
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
     }

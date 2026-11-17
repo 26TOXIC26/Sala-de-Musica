@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show listEquals;
 
+import 'plan.dart';
+
 /// The profile of the user who is logged in, as `GET users/me/` gives it.
 ///
 /// The backend keeps 3 texts, one for each layer of the subject: the public bio
@@ -16,6 +18,7 @@ class MyProfile {
     this.friendsOnlyBio = '',
     this.privateNotes = '',
     this.musicPreferences = const [],
+    this.plan,
   });
 
   final String id;
@@ -38,6 +41,10 @@ class MyProfile {
 
   /// The names of the genres, in the order that the user put them.
   final List<String> musicPreferences;
+
+  /// The offer of the user, Free or Premium (bonus VI.3). `null` when the backend did not say (an
+  /// older backend): the app then shows nothing about it and lets the backend decide.
+  final Plan? plan;
 
   /// Reads the answer of `GET users/me/`.
   ///
@@ -67,6 +74,7 @@ class MyProfile {
                 if (genre is String && genre.trim().isNotEmpty) genre.trim(),
             ]
           : const [],
+      plan: Plan.fromApi(body['plan']),
     );
   }
 
@@ -82,6 +90,7 @@ class MyProfile {
         other.publicBio == publicBio &&
         other.friendsOnlyBio == friendsOnlyBio &&
         other.privateNotes == privateNotes &&
+        other.plan == plan &&
         listEquals(other.musicPreferences, musicPreferences);
   }
 
@@ -94,6 +103,7 @@ class MyProfile {
     publicBio,
     friendsOnlyBio,
     privateNotes,
+    plan,
     Object.hashAll(musicPreferences),
   );
 

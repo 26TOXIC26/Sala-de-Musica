@@ -77,6 +77,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.fieldErrors = const {},
     this.waitToken,
+    this.premiumRequired = false,
   });
 
   /// Turns anything that was thrown into an [ApiException]. Use this in a
@@ -144,6 +145,10 @@ class ApiException implements Exception {
     // email that is not verified. It is a 403, but it needs its own handling.
     final needsVerification =
         statusCode == 403 && data is Map && data['needs_verification'] == true;
+    // The backend says `code: premium_required` when a Free user makes a call that only Premium
+    // may make (bonus VI.3). It is a 403 with a sentence; the code tells the app to offer the switch.
+    final premiumRequired =
+        statusCode == 403 && data is Map && data['code'] == 'premium_required';
     final kind = needsVerification
         ? ApiErrorKind.emailNotVerified
         : _kindOf(statusCode);
@@ -189,6 +194,7 @@ class ApiException implements Exception {
       message: text ?? _defaultMessage(kind),
       fieldErrors: fieldErrors,
       waitToken: waitToken,
+      premiumRequired: premiumRequired,
     );
   }
 
@@ -212,6 +218,11 @@ class ApiException implements Exception {
   /// [ApiErrorKind.emailNotVerified] answer, and only when the backend gave it. It
   /// is not in [toString] (a secret must not be written in a log).
   final String? waitToken;
+
+  /// `true` for a 403 that says `code: premium_required`: the call is only for Premium users
+  /// (bonus VI.3). [message] is the sentence of the backend (*Only Premium members can ...*);
+  /// the app offers the switch to Premium next to it.
+  final bool premiumRequired;
 
   @override
   String toString() {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/photos/photo_picker.dart';
 import 'auth_controller.dart';
 import 'my_profile.dart';
+import 'plan.dart';
 import 'profile_repository.dart';
 
 /// The profile of the user who is logged in, loaded from the backend.
@@ -64,6 +65,24 @@ class MyProfileController extends AsyncNotifier<MyProfile> {
   /// Removes the profile photo (see [ProfileRepository.removeAvatar]).
   Future<void> removePhoto() {
     return _keep((repository) => repository.removeAvatar());
+  }
+
+  /// Switches the offer, Free or Premium (see [ProfileRepository.changePlan]; bonus VI.3), and
+  /// keeps the profile that the backend answers, so Settings, the Profile tab and the pages that
+  /// meet a Premium feature all know the new offer at once. A problem is thrown to the caller.
+  ///
+  /// When the profile is still loading for the first time, the switch waits for it: an answer
+  /// that was made before the switch must not come after it and put the old offer back.
+  Future<void> switchPlan(Plan plan) async {
+    if (state.isLoading) {
+      try {
+        await future;
+      } catch (_) {
+        // The first load failed: the switch tells its own problem if the server is still out of
+        // reach.
+      }
+    }
+    await _keep((repository) => repository.changePlan(plan));
   }
 
   /// Makes a call that answers with the whole profile and keeps that profile.

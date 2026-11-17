@@ -788,6 +788,25 @@ class FakeAuthBackend {
   /// What `PATCH users/me/` received (the body), in order.
   final List<Map<Object?, Object?>> patchBodies = [];
 
+  /// The offers that `POST users/me/plan/` received (bonus VI.3), in order (`'PREMIUM'`). A good call
+  /// puts the offer in [profile] (`plan`) and answers 200 with the profile.
+  ///
+  /// **The offer of the fake user:** the default profile has no `plan` at all (an older backend: nothing
+  /// is gated, as before the offers). With `profile['plan'] = 'FREE'` the fake refuses, like the real
+  /// backend, the two things that only Premium can do: *Only invited people can edit* (the license) and
+  /// making a friend an editor; the refusal is a 403 `{"error": ..., "code": "premium_required"}`.
+  final List<String> planCalls = [];
+
+  /// Changes how `POST users/me/plan/` answers (to make it slow or to make it fail).
+  Future<ResponseBody> Function(RequestOptions options)? planAnswer;
+
+  bool get _isFree => profile['plan'] == 'FREE';
+
+  ResponseBody _premiumRequired(String message) => jsonAnswer(
+    jsonEncode({'error': message, 'code': 'premium_required'}),
+    403,
+  );
+
   /// Changes how `PATCH users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? patchAnswer;
 
@@ -1294,6 +1313,14 @@ class FakeAuthBackend {
             404,
           );
         }
+        if (_isFree &&
+            body['role'] == 'EDITOR' &&
+            people[index]['role'] != 'EDITOR') {
+          return _premiumRequired(
+            'Only Premium members can make a friend an editor. A viewer can '
+            'be added on the Free plan.',
+          );
+        }
         people[index] = {...people[index], 'role': body['role']};
         playlistMembers = {...playlistMembers, id: people};
         return jsonAnswer(jsonEncode(people[index]), 200);
@@ -1403,6 +1430,14 @@ class FakeAuthBackend {
             ]),
       ];
       final index = people.indexWhere((row) => row['user'] == userId);
+      if (_isFree &&
+          role == 'EDITOR' &&
+          (index < 0 || people[index]['role'] != 'EDITOR')) {
+        return _premiumRequired(
+          'Only Premium members can make a friend an editor. A viewer can '
+          'be added on the Free plan.',
+        );
+      }
       if (index >= 0) {
         people[index] = {...people[index], 'role': role};
       } else {
@@ -1488,6 +1523,13 @@ class FakeAuthBackend {
           );
         }
       }
+      if (_isFree &&
+          body['requires_license'] == true &&
+          found.first['requires_license'] != true) {
+        return _premiumRequired(
+          'Only Premium members can limit editing to invited people.',
+        );
+      }
       final changed = {
         ...found.first,
         for (final key in const [
@@ -1528,6 +1570,11 @@ class FakeAuthBackend {
         return jsonAnswer(
           '{"title": ["Ensure this field has no more than 200 characters."]}',
           400,
+        );
+      }
+      if (_isFree && body['requires_license'] == true) {
+        return _premiumRequired(
+          'Only Premium members can limit editing to invited people.',
         );
       }
       final created = samplePlaylist(
@@ -2022,6 +2069,28 @@ class FakeAuthBackend {
     // upload changes the picture), the name must be written (150 characters at
     // most), the texts are free (null is fine), the genres cannot be null (and
     // are not checked more). The answer is the whole profile.
+    // The offer of the user (bonus VI.3): `POST users/me/plan/` with `{plan}`.
+    if (options.path == 'users/me/plan/' && options.method == 'POST') {
+      final requested = (options.data as Map)['plan'];
+      planCalls.add('$requested');
+      if (planAnswer != null) return planAnswer!(options);
+      if (token != 'Bearer $validAccess') {
+        return jsonAnswer(
+          '{"detail": "Given token not valid for any token type", '
+          '"code": "token_not_valid"}',
+          401,
+        );
+      }
+      if (requested != 'FREE' && requested != 'PREMIUM') {
+        return jsonAnswer(
+          '{"plan": ["\\"$requested\\" is not a valid choice."]}',
+          400,
+        );
+      }
+      profile = {...profile, 'plan': requested};
+      return jsonAnswer(jsonEncode(profile), 200);
+    }
+
     if (options.path == 'users/me/' && options.method == 'PATCH') {
       final body = Map<Object?, Object?>.of(options.data as Map);
       patchBodies.add(body);
