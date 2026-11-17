@@ -75,6 +75,20 @@ class SeedCommandTests(TestCase):
         self.assertFalse(admin.check_password('AdminPassword123!'))
         self.assertTrue(admin.is_staff and admin.is_superuser)
 
+    def test_the_demo_accounts_are_premium_so_nothing_of_the_mandatory_part_is_behind_the_offer(self):
+        self.run_seed(GOOD_ENV)
+
+        for email in ('alice@42.fr', 'bob@42.fr', 'admin@musicroom.local'):
+            self.assertEqual(User.objects.get(email=email).plan, 'PREMIUM', email)
+
+    def test_running_the_seed_again_makes_the_demo_accounts_premium_again(self):
+        self.run_seed(GOOD_ENV)
+        User.objects.filter(email='alice@42.fr').update(plan='FREE')
+
+        self.run_seed(GOOD_ENV)
+
+        self.assertEqual(User.objects.get(email='alice@42.fr').plan, 'PREMIUM')
+
     def test_the_passwords_are_not_printed(self):
         output = self.run_seed(GOOD_ENV)
 

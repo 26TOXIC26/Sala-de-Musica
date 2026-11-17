@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from core import plans
 from .avatars import AvatarAddressField, avatar_address, prepare_avatar
 from .models import Friendship
 
@@ -25,14 +26,16 @@ class MyProfileSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'email', 'display_name', 'avatar_url',
             'public_bio', 'friends_only_bio', 'private_notes',
-            'music_preferences', 'date_joined'
+            'music_preferences', 'date_joined', 'plan'
         ]
         # `avatar_url` cannot be written (mini phase 8.8): a picture is only an upload (`PUT users/me/avatar/`) or the
         # picture of Google at the first sign-in. Before, any user could write any web address, and the phone of
         # every person who saw them then loaded it: its owner learned their address (IP), and it could even be an
         # address of their home network (a router page). A client that sends it gets a 200 and nothing changes,
         # like for `email`.
-        read_only_fields = ['id', 'email', 'date_joined', 'avatar_url']
+        # `plan` is only changed by `POST users/me/plan/` (bonus VI.3), like the picture: a client that sends it in
+        # `PATCH users/me/` gets a 200 and nothing changes.
+        read_only_fields = ['id', 'email', 'date_joined', 'avatar_url', 'plan']
         extra_kwargs = {
             'public_bio': {'max_length': PUBLIC_BIO_MAX},
             'friends_only_bio': {'max_length': OTHER_TEXT_MAX},
@@ -46,6 +49,11 @@ class MyProfileSerializer(serializers.ModelSerializer):
         data['avatar_url'] = avatar_address(user, self.context.get('request'))
         return data
 
+
+
+class PlanSerializer(serializers.Serializer):
+    """The body of `POST users/me/plan/`: the offer to switch to."""
+    plan = serializers.ChoiceField(choices=list(plans.PLANS), help_text='`FREE` or `PREMIUM`.')
 
 
 class AvatarUploadSerializer(serializers.Serializer):

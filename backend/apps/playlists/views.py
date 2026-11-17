@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Max, Prefetch
 from django.contrib.auth import get_user_model
-from drf_spectacular.utils import extend_schema, inline_serializer, OpenApiResponse
+from drf_spectacular.utils import extend_schema, extend_schema_view, inline_serializer, OpenApiResponse
 from .models import Playlist, PlaylistMember, PlaylistTrack
 from .serializers import (
     PlaylistSerializer, PlaylistTrackSerializer, PlaylistMemberSerializer,
@@ -16,12 +16,24 @@ from .services import (
     broadcast_playlist_update, ConcurrentConflictError, playlists_visible_to
 )
 from apps.users.services import are_friends
-from core.api_docs import ErrorAnswer, MessageAnswer
+from core.api_docs import ErrorAnswer, MessageAnswer, PremiumRequiredAnswer
 from core.permissions import OnlyCreatorChanges
+from core.plans import EDITOR_NEEDS_PREMIUM, LICENSE_NEEDS_PREMIUM, require_premium
 
 User = get_user_model()
 
+# The two things of a playlist that only a Premium owner can switch on (bonus VI.3, core/plans.py).
+_PREMIUM_403 = OpenApiResponse(
+    PremiumRequiredAnswer,
+    description='The license (`requires_license`) is Premium only: `code` is `premium_required`.')
+
+
 @extend_schema(tags=['Playlists & Collaborative Editor'])
+@extend_schema_view(
+    create=extend_schema(responses={201: PlaylistSerializer, 403: _PREMIUM_403}),
+    update=extend_schema(responses={200: PlaylistSerializer, 403: _PREMIUM_403}),
+    partial_update=extend_schema(responses={200: PlaylistSerializer, 403: _PREMIUM_403}),
+)
 class PlaylistViewSet(viewsets.ModelViewSet):
     serializer_class = PlaylistSerializer
     # Anybody who can see a playlist reads it; only its creator changes or deletes it (gap G1).
@@ -43,10 +55,17 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         return playlists
 
     def perform_create(self, serializer):
+        # "Only invited people can edit" is Premium only (bonus VI.3): a Free user makes playlists, open ones.
+        if serializer.validated_data.get('requires_license'):
+            require_premium(self.request.user, LICENSE_NEEDS_PREMIUM)
         playlist = serializer.save(creator=self.request.user)
         PlaylistMember.objects.create(playlist=playlist, user=self.request.user, role='OWNER')
 
     def perform_update(self, serializer):
+        # The license goes from off to on: Premium only (bonus VI.3). A playlist that has it already keeps
+        # it, and its owner can still change its title, even after going back to Free.
+        if serializer.validated_data.get('requires_license') and not serializer.instance.requires_license:
+            require_premium(self.request.user, LICENSE_NEEDS_PREMIUM)
         playlist = serializer.save()
         # After an update, `UpdateModelMixin` empties the prefetched songs of the playlist that
         # it loaded, and the answer shows the songs: load the playlist again, with its songs, all
@@ -54,7 +73,12 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         serializer.instance = self.get_queryset().get(pk=playlist.pk)
 
     @extend_schema(methods=['GET'], responses={200: PlaylistMemberSerializer(many=True)})
-    @extend_schema(methods=['POST'], request=InviteMemberSerializer, responses={200: OpenApiResponse(MessageAnswer, description='The person is in the playlist with that role.')})
+    @extend_schema(methods=['POST'], request=InviteMemberSerializer, responses={
+        200: OpenApiResponse(MessageAnswer, description='The person is in the playlist with that role.'),
+        403: OpenApiResponse(
+            PremiumRequiredAnswer,
+            description='Only the creator invites (`error` only); an EDITOR is Premium only (`code` is `premium_required`).'),
+    })
     @action(detail=True, methods=['get', 'post'])
     def members(self, request, pk=None):
         """
@@ -81,14 +105,24 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         # a friend of the owner and without having agreed (it showed in their Library).
         if not are_friends(request.user, target_user):
             return Response({'error': 'You can only add your friends.'}, status=status.HTTP_400_BAD_REQUEST)
+        # Making a friend an EDITOR is Premium only (bonus VI.3); a VIEWER is free. A friend who is an editor
+        # already stays one: the same call changes nothing.
+        role = serializer.validated_data['role']
+        if role == 'EDITOR' and not PlaylistMember.objects.filter(playlist=playlist, user=target_user, role='EDITOR').exists():
+            require_premium(request.user, EDITOR_NEEDS_PREMIUM)
         member, _ = PlaylistMember.objects.update_or_create(
             playlist=playlist,
             user=target_user,
-            defaults={'role': serializer.validated_data['role']}
+            defaults={'role': role}
         )
         return Response({'message': f'{target_user.display_name} added to playlist with role {member.role}.'})
 
-    @extend_schema(methods=['PATCH'], request=ChangeRoleSerializer, responses={200: PlaylistMemberSerializer})
+    @extend_schema(methods=['PATCH'], request=ChangeRoleSerializer, responses={
+        200: PlaylistMemberSerializer,
+        403: OpenApiResponse(
+            PremiumRequiredAnswer,
+            description='Only the creator changes roles (`error` only); an EDITOR is Premium only (`code` is `premium_required`).'),
+    })
     @extend_schema(methods=['DELETE'], responses={200: OpenApiResponse(MessageAnswer, description='The member is out of the playlist.')})
     @action(detail=True, methods=['patch', 'delete'], url_path=r'members/(?P<user_id>[0-9a-fA-F-]{36})', url_name='member')
     def member(self, request, pk=None, user_id=None):
@@ -111,6 +145,9 @@ class PlaylistViewSet(viewsets.ModelViewSet):
             if target_is_owner:
                 return Response({'error': 'The role of the owner cannot be changed.'}, status=status.HTTP_400_BAD_REQUEST)
             member = get_object_or_404(PlaylistMember, playlist=playlist, user_id=user_id)
+            # A viewer becomes an EDITOR: Premium only (bonus VI.3).
+            if serializer.validated_data['role'] == 'EDITOR' and member.role != 'EDITOR':
+                require_premium(request.user, EDITOR_NEEDS_PREMIUM)
             member.role = serializer.validated_data['role']
             member.save(update_fields=['role'])
             return Response(PlaylistMemberSerializer(member, context={'request': request}).data)

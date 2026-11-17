@@ -18,7 +18,8 @@ def befriend(user_a, user_b):
 
 class PlaylistEditorTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email='dj@42.fr', password='Password123!', display_name='DJ 42', is_email_verified=True)
+        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
+        self.user = User.objects.create_user(email='dj@42.fr', password='Password123!', display_name='DJ 42', is_email_verified=True, plan='PREMIUM')
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
 
@@ -350,7 +351,8 @@ class PlaylistMembersTests(TestCase):
     `members_count`."""
 
     def setUp(self):
-        self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True)
+        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
+        self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True, plan='PREMIUM')
         self.editor = User.objects.create_user(email='editor@42.fr', password='Password123!', display_name='Editor', is_email_verified=True)
         self.viewer = User.objects.create_user(email='viewer@42.fr', password='Password123!', display_name='Viewer', is_email_verified=True)
         self.stranger = User.objects.create_user(email='stranger@42.fr', password='Password123!', display_name='Stranger', is_email_verified=True)
@@ -810,7 +812,8 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
     DELETE = 'Only the playlist creator can delete this playlist.'
 
     def setUp(self):
-        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
+        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
+        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True, plan='PREMIUM')
         self.owner, self.editor, self.viewer, self.stranger = make('owner'), make('editor'), make('viewer'), make('stranger')
         self.playlist = Playlist.objects.create(title='Mine', description='Old words', creator=self.owner, is_public=True, requires_license=True)
         PlaylistMember.objects.create(playlist=self.playlist, user=self.owner, role='OWNER')
@@ -984,7 +987,8 @@ class OnlyFriendsInAPlaylistTests(TestCase):
     anybody there, without being their friend and without their agreement (it showed in their Library)."""
 
     def setUp(self):
-        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
+        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
+        make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True, plan='PREMIUM')
         self.owner, self.friend, self.stranger = make('owner'), make('friend'), make('stranger')
         befriend(self.friend, self.owner)
         self.playlist = Playlist.objects.create(title='Mine', creator=self.owner, is_public=False)

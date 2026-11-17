@@ -18,6 +18,16 @@ class ErrorAnswer(serializers.Serializer):
     error = serializers.CharField()
 
 
+class PremiumRequiredAnswer(serializers.Serializer):
+    """
+    `{"error": "...", "code": "premium_required"}`: the call needs the Premium offer (bonus VI.3). The
+    user switches with `POST users/me/plan/` and can then make the same call again.
+    """
+
+    error = serializers.CharField()
+    code = serializers.CharField(help_text='Always `premium_required`: the app reads it to offer the switch.')
+
+
 class TokensAnswer(serializers.Serializer):
     """The two JWT tokens of a login: `access` for each call, `refresh` to get a new `access`."""
 

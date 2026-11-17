@@ -1,0 +1,168 @@
+"""
+The two offers, Free and Premium (bonus VI.3, free vs paid): a new account is Free, the user switches
+with `POST users/me/plan/` (there is no payment), and the profile says which offer the user is on.
+What Premium adds (choosing who can edit a playlist) is tested in `apps/playlists/test_premium.py`.
+"""
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from apps.authentication.test_api_docs import MEMORY_CACHE, schema
+from apps.users.models import Friendship
+from core import plans
+
+User = get_user_model()
+
+URL = '/api/users/me/plan/'
+
+
+def make(email, **extra):
+    return User.objects.create_user(
+        email=email, password='Password123!', display_name=email.split('@')[0].title(),
+        is_email_verified=True, **extra)
+
+
+def client_of(user=None):
+    client = APIClient()
+    if user is not None:
+        client.force_authenticate(user=user)
+    return client
+
+
+class ThePlansTests(TestCase):
+    def test_the_constants_of_the_backend_are_the_choices_of_the_model(self):
+        choices = [value for value, _ in User._meta.get_field('plan').choices]
+        self.assertEqual(choices, list(plans.PLANS))
+        self.assertEqual(User._meta.get_field('plan').default, plans.FREE)
+
+    def test_a_user_is_premium_only_on_the_premium_plan(self):
+        self.assertFalse(plans.is_premium(make('free@42.fr')))
+        self.assertTrue(plans.is_premium(make('paid@42.fr', plan=plans.PREMIUM)))
+        # Something that is not a user (an anonymous visitor) is not Premium.
+        self.assertFalse(plans.is_premium(object()))
+
+
+class SwitchTests(TestCase):
+    def setUp(self):
+        self.user = make('maya@42.fr')
+
+    def test_a_new_account_is_free_and_the_profile_says_so(self):
+        res = client_of(self.user).get('/api/users/me/')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['plan'], 'FREE')
+
+    @override_settings(CACHES=MEMORY_CACHE)
+    def test_an_account_that_registers_through_the_api_is_free(self):
+        cache.clear()
+        res = client_of().post('/api/auth/register/', {
+            'email': 'new@42.fr', 'password': 'SecurePassword123!', 'display_name': 'New'}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(User.objects.get(email='new@42.fr').plan, 'FREE')
+
+    def test_the_user_switches_to_premium_and_back_to_free(self):
+        client = client_of(self.user)
+
+        up = client.post(URL, {'plan': 'PREMIUM'}, format='json')
+        self.user.refresh_from_db()
+        self.assertEqual(up.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.user.plan, 'PREMIUM')
+        self.assertEqual(client.get('/api/users/me/').data['plan'], 'PREMIUM')
+
+        down = client.post(URL, {'plan': 'FREE'}, format='json')
+        self.user.refresh_from_db()
+        self.assertEqual(down.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.user.plan, 'FREE')
+
+    def test_the_answer_is_the_whole_profile_with_the_new_plan(self):
+        res = client_of(self.user).post(URL, {'plan': 'PREMIUM'}, format='json')
+
+        self.assertEqual(res.data['plan'], 'PREMIUM')
+        self.assertEqual(res.data['email'], 'maya@42.fr')
+        self.assertEqual(res.data['display_name'], 'Maya')
+        # The private notes are in it too, like in `GET users/me/`: it is the profile of the user.
+        self.assertIn('private_notes', res.data)
+
+    def test_switching_to_the_plan_that_the_user_is_on_changes_nothing(self):
+        client = client_of(self.user)
+        self.assertEqual(client.post(URL, {'plan': 'FREE'}, format='json').status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.plan, 'FREE')
+
+    def test_a_plan_that_does_not_exist_is_a_400_and_nothing_changes(self):
+        client = client_of(self.user)
+        for body in ({'plan': 'GOLD'}, {'plan': 'premium'}, {'plan': ''}, {}):
+            res = client.post(URL, body, format='json')
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, body)
+            self.assertIn('plan', res.data, body)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.plan, 'FREE')
+
+    def test_a_login_is_needed(self):
+        res = client_of().post(URL, {'plan': 'PREMIUM'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_only_the_plan_of_the_caller_changes(self):
+        other = make('other@42.fr')
+
+        client_of(self.user).post(URL, {'plan': 'PREMIUM'}, format='json')
+
+        other.refresh_from_db()
+        self.assertEqual(other.plan, 'FREE')
+
+    def test_the_profile_cannot_write_the_plan(self):
+        # The plan changes only through `POST users/me/plan/`: `PATCH users/me/` ignores it (a 200, like for the email).
+        res = client_of(self.user).patch(
+            '/api/users/me/', {'plan': 'PREMIUM', 'display_name': 'Maya Two'}, format='json')
+
+        self.user.refresh_from_db()
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.user.display_name, 'Maya Two')
+        self.assertEqual(self.user.plan, 'FREE')
+
+    def test_nobody_else_sees_the_plan_of_a_user(self):
+        paid = make('paid@42.fr', plan='PREMIUM')
+        friend = make('friend@42.fr')
+        Friendship.objects.create(sender=friend, receiver=paid, status='ACCEPTED')
+
+        as_stranger = client_of(self.user).get(f'/api/users/{paid.id}/')
+        as_friend = client_of(friend).get(f'/api/users/{paid.id}/')
+
+        self.assertEqual(as_stranger.status_code, status.HTTP_200_OK)
+        self.assertNotIn('plan', as_stranger.data)
+        self.assertNotIn('plan', as_friend.data)
+        # The user sees it on their own profile page.
+        self.assertEqual(client_of(paid).get(f'/api/users/{paid.id}/').data['plan'], 'PREMIUM')
+
+
+class ApiDocsTests(TestCase):
+    def test_the_switch_is_in_the_docs_with_its_two_plans(self):
+        docs = schema()
+
+        operation = docs['paths']['/api/users/me/plan/']['post']
+        body = operation['requestBody']['content']['application/json']['schema']['$ref'].split('/')[-1]
+        plan = docs['components']['schemas'][body]['properties']['plan']
+        # The choices are a named enum of the docs (a `$ref`, maybe inside `allOf`), or written in the field itself.
+        if 'allOf' in plan:
+            plan = plan['allOf'][0]
+        if '$ref' in plan:
+            plan = docs['components']['schemas'][plan['$ref'].split('/')[-1]]
+        self.assertEqual(plan['enum'], ['FREE', 'PREMIUM'])
+        self.assertIn('200', operation['responses'])
+
+    def test_the_playlist_calls_that_need_premium_say_so_in_the_docs(self):
+        docs = schema()
+
+        for address, method in (
+            ('/api/playlists/', 'post'),
+            ('/api/playlists/{id}/', 'patch'),
+            ('/api/playlists/{id}/members/', 'post'),
+            ('/api/playlists/{id}/members/{user_id}/', 'patch'),
+        ):
+            answers = docs['paths'][address][method]['responses']
+            self.assertIn('403', answers, f'{method.upper()} {address}')
+            ref = answers['403']['content']['application/json']['schema']['$ref'].split('/')[-1]
+            self.assertEqual(ref, 'PremiumRequiredAnswer', f'{method.upper()} {address}')

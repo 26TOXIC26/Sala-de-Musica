@@ -35,6 +35,9 @@ class Command(BaseCommand):
             }
         )
         admin.set_password(admin_password)
+        # The demo accounts are Premium (bonus VI.3), so nothing of the mandatory part is behind the offer.
+        # A new account that registers is Free; Settings > Subscription switches (in both directions).
+        admin.plan = 'PREMIUM'
         admin.save()
 
         # 2. Create Demo Users
@@ -50,6 +53,7 @@ class Command(BaseCommand):
             }
         )
         alice.set_password(user_password)
+        alice.plan = 'PREMIUM'
         alice.save()
 
         bob, _ = User.objects.get_or_create(
@@ -64,6 +68,7 @@ class Command(BaseCommand):
             }
         )
         bob.set_password(user_password)
+        bob.plan = 'PREMIUM'
         bob.save()
 
         # 3. Create Friendship between Alice and Bob

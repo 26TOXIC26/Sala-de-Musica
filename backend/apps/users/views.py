@@ -9,7 +9,7 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiRespon
 from .avatars import AVATAR_MAX_BYTES, TOO_BIG, delete_avatar_file
 from .models import Friendship
 from .serializers import (
-    AvatarUploadSerializer, MyProfileSerializer, PublicProfileSerializer,
+    AvatarUploadSerializer, MyProfileSerializer, PlanSerializer, PublicProfileSerializer,
     FriendProfileSerializer, FriendshipSerializer
 )
 
@@ -25,6 +25,28 @@ class MyProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+@extend_schema(tags=['Users'])
+class MyPlanView(views.APIView):
+    """
+    The offer of the authenticated user (bonus VI.3, free vs paid): `POST {"plan": "FREE" | "PREMIUM"}`
+    switches to it and answers with the whole profile, like `GET users/me/`.
+
+    There is no payment: the switch is a test shop, so both offers can be tried. What Premium adds
+    (choosing who can edit a playlist) is in `core/plans.py`; the calls that need it answer **403**
+    with `{"error": "...", "code": "premium_required"}`. Going back to Free takes nothing away: what
+    exists stays, Free only stops new editors and new licenses.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(request=PlanSerializer, responses={200: MyProfileSerializer})
+    def post(self, request):
+        body = PlanSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        user = request.user
+        user.plan = body.validated_data['plan']
+        user.save(update_fields=['plan'])
+        return Response(MyProfileSerializer(user, context={'request': request}).data)
 
 @extend_schema(tags=['Users'])
 class MyAvatarView(views.APIView):
