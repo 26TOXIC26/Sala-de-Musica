@@ -123,7 +123,8 @@ class SwitchTests(TestCase):
         self.assertEqual(self.user.display_name, 'Maya Two')
         self.assertEqual(self.user.plan, 'FREE')
 
-    def test_nobody_else_sees_the_plan_of_a_user(self):
+    def test_nobody_else_sees_the_name_of_the_offer_of_a_user(self):
+        # Others only get the public mark `is_premium` (see `PremiumMarkTests`), never `plan` itself.
         paid = make('paid@42.fr', plan='PREMIUM')
         friend = make('friend@42.fr')
         Friendship.objects.create(sender=friend, receiver=paid, status='ACCEPTED')
@@ -138,7 +139,74 @@ class SwitchTests(TestCase):
         self.assertEqual(client_of(paid).get(f'/api/users/{paid.id}/').data['plan'], 'PREMIUM')
 
 
+class PremiumMarkTests(TestCase):
+    """
+    A Premium account is marked in its profile (the badge *Premium account* and the ring around the
+    picture, in the app): everybody who opens the profile gets `is_premium`, a yes or no and nothing more.
+    """
+
+    def setUp(self):
+        self.viewer = make('viewer@42.fr')
+        self.paid = make('paid@42.fr', plan=plans.PREMIUM)
+        self.free = make('free@42.fr')
+
+    def test_a_stranger_sees_that_a_premium_account_is_premium(self):
+        res = client_of(self.viewer).get(f'/api/users/{self.paid.id}/')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIs(res.data['is_premium'], True)
+
+    def test_a_free_account_is_not_marked(self):
+        res = client_of(self.viewer).get(f'/api/users/{self.free.id}/')
+
+        self.assertIs(res.data['is_premium'], False)
+
+    def test_a_friend_gets_the_mark_with_the_friends_only_text(self):
+        Friendship.objects.create(sender=self.viewer, receiver=self.paid, status='ACCEPTED')
+
+        res = client_of(self.viewer).get(f'/api/users/{self.paid.id}/')
+
+        self.assertIs(res.data['is_premium'], True)
+        self.assertIn('friends_only_bio', res.data)
+
+    def test_the_search_carries_the_mark_too(self):
+        res = client_of(self.viewer).get('/api/users/search/', {'q': 'paid'})
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual([row['is_premium'] for row in res.data], [True])
+
+    def test_it_follows_the_offer_of_the_account_both_ways(self):
+        owner = client_of(self.free)
+        owner.post(URL, {'plan': 'PREMIUM'}, format='json')
+        self.assertIs(client_of(self.viewer).get(f'/api/users/{self.free.id}/').data['is_premium'], True)
+
+        owner.post(URL, {'plan': 'FREE'}, format='json')
+        self.assertIs(client_of(self.viewer).get(f'/api/users/{self.free.id}/').data['is_premium'], False)
+
+    def test_it_is_only_a_yes_or_no_and_the_private_parts_stay_private(self):
+        res = client_of(self.viewer).get(f'/api/users/{self.paid.id}/')
+
+        self.assertNotIn('plan', res.data)
+        self.assertNotIn('private_notes', res.data)
+        self.assertNotIn('email', res.data)
+
+    def test_it_costs_no_query_more(self):
+        # The mark is read from the user that the call loaded already: the 3 queries are the user, the
+        # check of the friendship, and the line of the audit log.
+        with self.assertNumQueries(3):
+            client_of(self.viewer).get(f'/api/users/{self.paid.id}/')
+
+
 class ApiDocsTests(TestCase):
+    def test_the_public_mark_is_a_boolean_in_the_docs(self):
+        docs = schema()['components']['schemas']
+
+        for name in ('PublicProfile', 'FriendProfile'):
+            mark = docs[name]['properties']['is_premium']
+            self.assertEqual(mark['type'], 'boolean', name)
+            self.assertTrue(mark['readOnly'], name)
+            self.assertNotIn('plan', docs[name]['properties'], name)
+
     def test_the_switch_is_in_the_docs_with_its_two_plans(self):
         docs = schema()
 

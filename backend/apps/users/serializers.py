@@ -63,15 +63,27 @@ class AvatarUploadSerializer(serializers.Serializer):
     def validate_avatar(self, upload):
         return prepare_avatar(upload)
 
-class PublicProfileSerializer(serializers.ModelSerializer):
-    """Profile visible to strangers (only public bio & music tastes)."""
+class PremiumMarkMixin(serializers.Serializer):
+    """
+    The public mark of a Premium account (bonus VI.3): `is_premium`, only a yes or no. The app draws the
+    badge *Premium account* and the ring of the primary color around the picture. The name of the offer
+    (`plan`) is still only for its owner (`MyProfileSerializer`): nothing about payment or limits is public.
+    """
+    is_premium = serializers.SerializerMethodField(help_text='`true` when the user is on the Premium offer.')
+
+    def get_is_premium(self, user) -> bool:
+        return plans.is_premium(user)
+
+
+class PublicProfileSerializer(PremiumMarkMixin, serializers.ModelSerializer):
+    """Profile visible to strangers (only public bio & music tastes, and whether the account is Premium)."""
     avatar_url = AvatarAddressField()
 
     class Meta:
         model = User
-        fields = ['id', 'display_name', 'avatar_url', 'public_bio', 'music_preferences']
+        fields = ['id', 'display_name', 'avatar_url', 'public_bio', 'music_preferences', 'is_premium']
 
-class FriendProfileSerializer(serializers.ModelSerializer):
+class FriendProfileSerializer(PremiumMarkMixin, serializers.ModelSerializer):
     """Profile visible to accepted friends (public + friends-only bio)."""
     avatar_url = AvatarAddressField()
 
@@ -79,7 +91,7 @@ class FriendProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'display_name', 'avatar_url',
-            'public_bio', 'friends_only_bio', 'music_preferences'
+            'public_bio', 'friends_only_bio', 'music_preferences', 'is_premium'
         ]
 
 class FriendshipSerializer(serializers.ModelSerializer):
