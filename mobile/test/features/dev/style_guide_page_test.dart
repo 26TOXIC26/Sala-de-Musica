@@ -16,12 +16,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('describeColor', () {
     test('a solid color shows only its hex value', () {
-      expect(describeColor(AppColors.actionPrimary), '#5FA8B3');
+      expect(describeColor(AppColors.actionPrimary), '#64ABB6');
       expect(describeColor(AppColors.backgroundPage), '#0D0E11');
     });
 
     test('a see-through color also shows its opacity', () {
-      expect(describeColor(AppColors.surfaceTealTint), '#5FA8B3 at 10%');
+      expect(describeColor(AppColors.surfaceTealTint), '#64ABB6 at 10%');
       expect(describeColor(AppColors.overlayDimmed), '#0D0E11 at 60%');
       expect(describeColor(AppColors.surfaceTransparent), '#0D0E11 at 0%');
     });
@@ -71,7 +71,7 @@ void main() {
       final why = entry.dartName;
       // The example of the label style is "MUSIC ROOM". The 3 top bars of the
       // Top bar section write it too, so there are 4 in all.
-      final expected = entry.example == 'MUSIC ROOM' ? 4 : 1;
+      final expected = entry.example == 'SALA DE MUSICA' ? 4 : 1;
       expect(find.text(entry.example), findsNWidgets(expected), reason: why);
       expect(
         find.text('AppText.${entry.dartName}'),
@@ -95,7 +95,7 @@ void main() {
       expect(find.text(entry.name), findsOneWidget, reason: entry.name);
     }
     expect(
-      find.text('#5FA8B3'),
+      find.text('#64ABB6'),
       findsNWidgets(2),
     ); // action/primary, accent/cyan
 
@@ -233,7 +233,7 @@ void main() {
     // that is too long.
     expect(find.byType(AppTopBar), findsNWidgets(3));
     // 3 bars, plus the example of the label style.
-    expect(find.text('MUSIC ROOM'), findsNWidgets(4));
+    expect(find.text('SALA DE MUSICA'), findsNWidgets(4));
     expect(find.byType(TopBarProfileButton), findsNWidgets(2));
 
     // 5 banners: the 4 kinds, and a long message.

@@ -19,7 +19,7 @@ import 'location_demo.dart';
 import 'now_playing_demo.dart';
 import 'track_search_demo.dart';
 
-/// Writes a color as text: `#5FA8B3`, or `#5FA8B3 at 10%` when it is see-through.
+/// Writes a color as text: `#64ABB6`, or `#64ABB6 at 10%` when it is see-through.
 String describeColor(Color color) {
   // `toARGB32()` packs the color in one number: alpha, red, green, blue.
   // `& 0xFFFFFF` keeps only red, green and blue.
