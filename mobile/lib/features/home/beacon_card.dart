@@ -56,12 +56,15 @@ class BeaconCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(16);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: radius,
-        boxShadow: AppShadows.floating,
+        // A room that is live has a thin teal line, not the gray one of the other cards.
+        border: Border.all(
+          color: AppColors.actionPrimary.withValues(alpha: 0.3),
+        ),
       ),
       child: ClipRRect(
         borderRadius: radius,

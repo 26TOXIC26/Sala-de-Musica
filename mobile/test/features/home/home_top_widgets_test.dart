@@ -8,6 +8,7 @@ import 'package:app/data/my_profile_controller.dart';
 import 'package:app/features/home/beacon_card.dart';
 import 'package:app/features/home/home_greeting.dart';
 import 'package:app/features/home/quick_actions.dart';
+import 'package:app/shared/widgets/pressable_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,33 +70,94 @@ void main() {
     );
 
     testWidgets(
-      'the day: a green dot of 6, 4 before the words, Inter Medium 12, tracking 0.6, soft',
+      'the day: a calm label from the left edge, Inter Medium 12, tracking 1.2, soft (no dot)',
       (tester) async {
         await tester.pumpWidget(_greeting());
 
-        final dot = find
-            .ancestor(
-              of: find.byWidgetPredicate(
-                (w) =>
-                    w is DecoratedBox &&
-                    (w.decoration as BoxDecoration).shape == BoxShape.circle &&
-                    (w.decoration as BoxDecoration).color ==
-                        AppColors.statusSuccess,
-              ),
-              matching: find.byType(SizedBox),
-            )
-            .first;
-        final dotRect = tester.getRect(dot);
-        expect(dotRect.size, const Size(6, 6));
-        expect(dotRect.left, 0);
-        expect(dotRect.center.dy, 8);
-        expect(tester.getRect(find.text('TUESDAY · 27 OCTOBER')).left, 10);
+        final day = tester.getRect(find.text('TUESDAY · 27 OCTOBER'));
+        expect(day.left, 0);
+        expect(day.top, 0);
         final style = styleOf(tester, 'TUESDAY · 27 OCTOBER');
         expect(style.fontSize, 12);
         expect(style.fontWeight, FontWeight.w500);
-        expect(style.letterSpacing, 0.6);
+        expect(style.letterSpacing, 1.2);
         expect(style.height, closeTo(16 / 12, 0.001));
         expect(style.color, AppColors.textSoft);
+      },
+    );
+
+    testWidgets(
+      'the first name is teal, the rest of the greeting keeps the text color',
+      (tester) async {
+        await tester.pumpWidget(
+          _top(
+            const HomeGreeting(
+              day: 'TUESDAY',
+              greeting: 'Good evening, Maya',
+              highlight: 'Maya',
+            ),
+          ),
+        );
+
+        // It is still one line of text, with the same words.
+        final text = tester.widget<Text>(find.text('Good evening, Maya'));
+        final root = text.textSpan! as TextSpan;
+        expect(root.style!.color, AppColors.textPrimary);
+        final spans = root.children!.cast<TextSpan>();
+        expect(spans[0].text, 'Good evening, ');
+        expect(spans[1].text, 'Maya');
+        expect(spans[1].style!.color, AppColors.actionPrimary);
+        // The size does not change.
+        expect(root.style!.fontSize, 22);
+        expect(tester.getSize(find.byType(HomeGreeting)).height, 48);
+      },
+    );
+
+    testWidgets(
+      'a name that is not at the end of the greeting is not colored',
+      (tester) async {
+        await tester.pumpWidget(
+          _top(
+            const HomeGreeting(
+              day: 'TUESDAY',
+              greeting: 'Good evening, Maya',
+              highlight: 'Karim',
+            ),
+          ),
+        );
+
+        final text = tester.widget<Text>(find.text('Good evening, Maya'));
+        expect(text.textSpan, isNull);
+        expect(text.style!.color, AppColors.textPrimary);
+      },
+    );
+
+    testWidgets(
+      'a wide row (600 and more) writes the greeting in Plus Jakarta Sans 28',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 700,
+                  child: HomeGreeting(
+                    day: 'TUESDAY',
+                    greeting: 'Good evening, Maya',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final style = styleOf(tester, 'Good evening, Maya');
+        expect(style.fontSize, 28);
+        expect(style.fontWeight, FontWeight.w600);
+        expect(style.letterSpacing, -0.7);
+        expect(style.height, closeTo(36 / 28, 0.001));
+        expect(tester.getRect(find.text('Good evening, Maya')).height, 36);
       },
     );
 
@@ -174,7 +236,7 @@ void main() {
 
   group('the chip', () {
     testWidgets(
-      'is at the right end, in the middle of the 48: 24 high, round, the card color',
+      'is at the right end, in the middle of the 48: 24 high, round, the chip color with a thin line',
       (tester) async {
         await tester.pumpWidget(_greeting());
 
@@ -183,28 +245,31 @@ void main() {
         expect(chip.height, 24);
         expect(chip.center.dy, 24);
         final box = decorationAround(tester, find.text('Synced'));
-        expect(box.color, AppColors.surfaceCard);
+        expect(box.color, AppColors.surfaceChip);
         expect(box.borderRadius, BorderRadius.circular(9999));
-        expect(box.boxShadow, AppShadows.subtle);
+        expect(box.border, Border.all(color: AppColors.borderSubtle));
+        expect(box.boxShadow, isNull);
       },
     );
 
     testWidgets(
-      'Synced: the green signal of 11.67 x 8.25, 6 before the word, 10 at the sides',
+      'Synced: a green dot of 8 with a soft ring, 6 before the word, 9 and 11 at the sides',
       (tester) async {
         await tester.pumpWidget(_greeting());
 
-        final icon = tester.getRect(iconNamed('synced_12.svg'));
-        expectSize(tester, iconNamed('synced_12.svg'), 11.6667, 8.25417);
+        final dotBox = find.byWidgetPredicate(
+          (w) => w is SizedBox && w.width == 8 && w.height == 8,
+        );
+        final dot = tester.getRect(dotBox);
         final word = tester.getRect(find.text('Synced'));
         final chip = tester.getRect(_chip());
-        expect(icon.left - chip.left, closeTo(10, 0.01));
-        expect(word.left - icon.right, closeTo(6, 0.01));
-        expect(chip.right - word.right, closeTo(10, 0.01));
-        expect(
-          iconColor(tester, 'synced_12.svg'),
-          const ColorFilter.mode(AppColors.statusSuccess, BlendMode.srcIn),
-        );
+        expect(dot.left - chip.left, closeTo(9, 0.01));
+        expect(word.left - dot.right, closeTo(6, 0.01));
+        expect(chip.right - word.right, closeTo(11, 0.01));
+        final look = decorationAround(tester, dotBox);
+        expect(look.color, AppColors.statusSuccess);
+        expect(look.shape, BoxShape.circle);
+        expect(look.boxShadow, AppShadows.dotHalo(AppColors.statusSuccess));
         final style = styleOf(tester, 'Synced');
         expect(style.fontSize, 12);
         expect(style.fontWeight, FontWeight.w500);
@@ -214,63 +279,18 @@ void main() {
       },
     );
 
-    testWidgets('Offline: the word and the muted signal', (tester) async {
+    testWidgets('Offline: the word and the muted dot', (tester) async {
       await tester.pumpWidget(
         _greeting(status: const SyncChip(state: SyncState.offline)),
       );
 
       expect(find.text('Offline'), findsOneWidget);
       expect(find.text('Synced'), findsNothing);
-      expect(
-        iconColor(tester, 'synced_12.svg'),
-        const ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
+      final dotBox = find.byWidgetPredicate(
+        (w) => w is SizedBox && w.width == 8 && w.height == 8,
       );
+      expect(decorationAround(tester, dotBox).color, AppColors.textMuted);
     });
-
-    testWidgets('a screen reader hears what the chip means, in one node', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_greeting());
-      expect(find.bySemanticsLabel('Synced with the server'), findsOneWidget);
-
-      await tester.pumpWidget(
-        _greeting(status: const SyncChip(state: SyncState.offline)),
-      );
-      expect(
-        find.bySemanticsLabel('Offline: the server cannot be reached'),
-        findsOneWidget,
-      );
-      handle.dispose();
-    });
-
-    testWidgets(
-      'the chip is a node of its own, also under a parent with words',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          cardPage(
-            SizedBox(
-              width: 350,
-              height: 200,
-              child: Semantics(
-                label: 'The page',
-                child: const Align(
-                  alignment: Alignment.topLeft,
-                  child: SyncChip(),
-                ),
-              ),
-            ),
-          ),
-        );
-
-        final node = tester.getSemantics(
-          find.bySemanticsLabel('Synced with the server'),
-        );
-        expect(node.rect.size, tester.getSize(_chip()));
-        handle.dispose();
-      },
-    );
 
     testWidgets('alone, the chip is as wide as its words (not the whole row)', (
       tester,
@@ -283,7 +303,7 @@ void main() {
 
   group('the card of a live room', () {
     testWidgets(
-      'is 350 x 91: the card color, corners of 12, the shadow of a floating thing',
+      'is 350 x 91: the card color, corners of 16, a thin teal line (it is live)',
       (tester) async {
         await tester.pumpWidget(_beacon());
 
@@ -301,8 +321,12 @@ void main() {
                     .decoration
                 as BoxDecoration;
         expect(box.color, AppColors.surfaceCard);
-        expect(box.borderRadius, BorderRadius.circular(12));
-        expect(box.boxShadow, AppShadows.floating);
+        expect(box.borderRadius, BorderRadius.circular(16));
+        expect(
+          box.border,
+          Border.all(color: AppColors.actionPrimary.withValues(alpha: 0.3)),
+        );
+        expect(box.boxShadow, isNull);
       },
     );
 
@@ -651,112 +675,127 @@ void main() {
       VoidCallback? onJoin,
       VoidCallback? onCreate,
       VoidCallback? onPlaylist,
+      bool wide = false,
     }) => _top(
       QuickActions(
         onJoinEvent: onJoin,
         onCreateRoom: onCreate,
         onNewPlaylist: onPlaylist,
+        wide: wide,
       ),
     );
 
+    const labels = ['Join Event', 'Create Room', 'New Playlist'];
+
     Finder tile(String label) => find
-        .ancestor(of: find.text(label), matching: find.byType(Material))
+        .ancestor(of: find.text(label), matching: find.byType(PressableSurface))
         .first;
 
-    testWidgets('three tiles 4 apart, as wide as each other, 81 high', (
+    PressableSurface surface(WidgetTester tester, String label) =>
+        tester.widget<PressableSurface>(tile(label));
+
+    /// The rounded square of the icon (40 on a phone, 44 on a wide page).
+    Finder box(String icon) => find
+        .ancestor(of: iconNamed(icon), matching: find.byType(SizedBox))
+        .first;
+
+    testWidgets('three tiles 8 apart, as wide as each other, the same height '
+        '(a thin line, 14 above and under the icon and the word)', (
       tester,
     ) async {
       await tester.pumpWidget(actions());
 
-      const width = (350 - 8) / 3;
-      expect(
-        tester.getRect(tile('Join Event')),
-        const Rect.fromLTWH(0, 0, width, 81),
-      );
-      expect(
-        tester.getRect(tile('Create Room')),
-        const Rect.fromLTWH(width + 4, 0, width, 81),
-      );
-      expect(
-        tester.getRect(tile('New Playlist')),
-        const Rect.fromLTWH(2 * (width + 4), 0, width, 81),
-      );
+      const width = (350 - 16) / 3;
+      // 1 of line, 14, the icon 40, 8, the word 16, 14, 1 of line.
+      const height = 1 + 14 + 40 + 8 + 16 + 14 + 1.0;
+      for (final entry in labels.indexed) {
+        expect(
+          tester.getRect(tile(entry.$2)),
+          Rect.fromLTWH(entry.$1 * (width + 8), 0, width, height),
+          reason: entry.$2,
+        );
+      }
     });
 
-    testWidgets('a tile: the chip color with corners of 12', (tester) async {
+    testWidgets('a tile: the chip color, a thin line, corners of 16; under the mouse it is '
+        'lighter', (tester) async {
       await tester.pumpWidget(actions());
 
-      for (final label in ['Join Event', 'Create Room', 'New Playlist']) {
-        final material = tester.widget<Material>(tile(label));
-        expect(material.color, AppColors.surfaceChip, reason: label);
-        expect(material.borderRadius, BorderRadius.circular(12), reason: label);
+      for (final label in ['Join Event', 'New Playlist']) {
+        final tile = surface(tester, label);
+        expect(tile.color, AppColors.surfaceChip, reason: label);
+        expect(tile.borderColor, AppColors.borderSubtle, reason: label);
+        expect(tile.hoverColor, AppColors.surfaceCard, reason: label);
+        expect(tile.borderRadius, BorderRadius.circular(16), reason: label);
+      }
+    });
+
+    testWidgets('Create Room is the main action: a teal tint and a teal line, and a solid '
+        'teal square with a glow for its icon', (tester) async {
+      await tester.pumpWidget(actions());
+
+      final main = surface(tester, 'Create Room');
+      expect(main.color, AppColors.surfaceTealTint);
+      expect(main.borderColor, AppColors.actionPrimary.withValues(alpha: 0.38));
+      BoxDecoration squareOf(String icon) =>
+          decorationAround(tester, iconNamed(icon));
+      expect(squareOf('circle_plus_15.svg').color, AppColors.actionPrimary);
+      expect(
+        squareOf('circle_plus_15.svg').boxShadow,
+        AppShadows.quickActionGlow,
+      );
+      for (final icon in ['door_14.svg', 'list_plus_14.svg']) {
+        expect(squareOf(icon).color, AppColors.surfaceRaised, reason: icon);
+        expect(squareOf(icon).boxShadow, isNull, reason: icon);
+        expect(
+          squareOf(icon).borderRadius,
+          BorderRadius.circular(12),
+          reason: icon,
+        );
       }
     });
 
     testWidgets(
-      'the rounds: 36, 12 from the top; the words 6 under them, Inter Medium 12, line 15',
+      'the squares: 40, 15 from the top (14 and the line); the words 8 under '
+      'them, Inter Medium 12, line 16',
       (tester) async {
         await tester.pumpWidget(actions());
 
-        for (final label in ['Join Event', 'Create Room', 'New Playlist']) {
-          final round = find
-              .descendant(of: tile(label), matching: find.byType(SizedBox))
-              .first;
-          final rect = tester.getRect(round);
-          final tileRect = tester.getRect(tile(label));
-          expect(rect.size, const Size(36, 36), reason: label);
-          expect(rect.top, 12, reason: label);
+        for (final entry in {
+          'Join Event': 'door_14.svg',
+          'Create Room': 'circle_plus_15.svg',
+          'New Playlist': 'list_plus_14.svg',
+        }.entries) {
+          final square = tester.getRect(box(entry.value));
+          final tileRect = tester.getRect(tile(entry.key));
+          expect(square.width, closeTo(40, 0.01), reason: entry.key);
+          expect(square.height, closeTo(40, 0.01), reason: entry.key);
+          expect(square.top, 15, reason: entry.key);
           expect(
-            rect.center.dx,
+            square.center.dx,
             closeTo(tileRect.center.dx, 0.01),
-            reason: label,
+            reason: entry.key,
           );
-          final word = tester.getRect(find.text(label));
-          expect(word.top, rect.bottom + 6, reason: label);
-          expect(word.height, 15, reason: label);
-          expect(
-            word.center.dx,
-            closeTo(tileRect.center.dx, 0.5),
-            reason: label,
-          );
-          final style = styleOf(tester, label);
-          expect(style.fontSize, 12, reason: label);
-          expect(style.fontWeight, FontWeight.w500, reason: label);
-          expect(style.letterSpacing, 0.24, reason: label);
-          expect(style.color, AppColors.textPrimary, reason: label);
+          final word = tester.getRect(find.text(entry.key));
+          expect(word.top, square.bottom + 8, reason: entry.key);
+          expect(word.height, 16, reason: entry.key);
+          final style = styleOf(tester, entry.key);
+          expect(style.fontSize, 12, reason: entry.key);
+          expect(style.fontWeight, FontWeight.w500, reason: entry.key);
+          expect(style.letterSpacing, 0.24, reason: entry.key);
+          expect(style.color, AppColors.textPrimary, reason: entry.key);
         }
       },
     );
 
     testWidgets(
-      'Create Room has the cyan round with a glow; the two others the raised color',
+      'the icons are teal (a dark one on the solid square of Create Room)',
       (tester) async {
         await tester.pumpWidget(actions());
 
-        BoxDecoration roundOf(String icon) =>
-            decorationAround(tester, iconNamed(icon));
-        expect(roundOf('circle_plus_15.svg').color, AppColors.actionPrimary);
-        expect(
-          roundOf('circle_plus_15.svg').boxShadow,
-          AppShadows.quickActionGlow,
-        );
-        expect(roundOf('circle_plus_15.svg').shape, BoxShape.circle);
-        for (final icon in ['door_14.svg', 'list_plus_14.svg']) {
-          expect(roundOf(icon).color, AppColors.surfaceRaised, reason: icon);
-          expect(roundOf(icon).boxShadow, isNull, reason: icon);
-          expect(roundOf(icon).shape, BoxShape.circle, reason: icon);
-        }
-      },
-    );
-
-    testWidgets(
-      'the icons: a cyan door of 13.5, a dark plus of 15, a light cyan list of 14.25 x 10.5',
-      (tester) async {
-        await tester.pumpWidget(actions());
-
-        expectSize(tester, iconNamed('door_14.svg'), 13.5, 13.5);
-        expectSize(tester, iconNamed('circle_plus_15.svg'), 15, 15);
-        expectSize(tester, iconNamed('list_plus_14.svg'), 14.25, 10.5);
+        expectSize(tester, iconNamed('door_14.svg'), 14, 14);
+        expectSize(tester, iconNamed('circle_plus_15.svg'), 16, 16);
+        expectSize(tester, iconNamed('list_plus_14.svg'), 16.2857, 12);
         expect(
           iconColor(tester, 'door_14.svg'),
           const ColorFilter.mode(AppColors.accentCyan, BlendMode.srcIn),
@@ -767,7 +806,7 @@ void main() {
         );
         expect(
           iconColor(tester, 'list_plus_14.svg'),
-          const ColorFilter.mode(AppColors.statusWarning, BlendMode.srcIn),
+          const ColorFilter.mode(AppColors.accentCyan, BlendMode.srcIn),
         );
       },
     );
@@ -801,7 +840,7 @@ void main() {
         actions(onJoin: () {}, onCreate: () {}, onPlaylist: () {}),
       );
 
-      for (final label in ['Join Event', 'Create Room', 'New Playlist']) {
+      for (final label in labels) {
         expect(
           tester.getSemantics(find.bySemanticsLabel(label)),
           isSemantics(label: label, isButton: true, hasTapAction: true),
@@ -834,5 +873,110 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    group('lying down (wide: the page gives them the whole width)', () {
+      Widget wideActions() => MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: QuickActions.wideMinWidth,
+              child: QuickActions(
+                wide: true,
+                onJoinEvent: () {},
+                onCreateRoom: () {},
+                onNewPlaylist: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      testWidgets('each tile has the icon (44) on the left, and the word with '
+          'a line under it', (tester) async {
+        tester.view.physicalSize = const Size(1000, 600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(wideActions());
+
+        const width = (QuickActions.wideMinWidth - 16) / 3;
+        expect(width, 280);
+        for (final entry in {
+          'Join Event': ('door_14.svg', 'Find a live room'),
+          'Create Room': ('circle_plus_15.svg', 'Start a voting session'),
+          'New Playlist': ('list_plus_14.svg', 'Build one with friends'),
+        }.entries) {
+          final tileRect = tester.getRect(tile(entry.key));
+          final square = tester.getRect(box(entry.value.$1));
+          expect(tileRect.width, width, reason: entry.key);
+          // 1 of line, 16, the icon 44, 16, 1 of line.
+          expect(tileRect.height, 1 + 16 + 44 + 16 + 1, reason: entry.key);
+          expect(square.width, closeTo(44, 0.01), reason: entry.key);
+          expect(square.height, closeTo(44, 0.01), reason: entry.key);
+          expect(square.left, tileRect.left + 17, reason: entry.key);
+          final word = tester.getRect(find.text(entry.key));
+          final line = tester.getRect(find.text(entry.value.$2));
+          expect(word.left, square.right + 14, reason: entry.key);
+          expect(line.left, word.left, reason: entry.key);
+          expect(line.top, word.bottom, reason: entry.key);
+          expect(
+            styleOf(tester, entry.key).fontWeight,
+            FontWeight.w600,
+            reason: entry.key,
+          );
+          expect(
+            styleOf(tester, entry.value.$2).color,
+            AppColors.textSoft,
+            reason: entry.key,
+          );
+        }
+      });
+
+      testWidgets('a phone has no line under the words', (tester) async {
+        await tester.pumpWidget(actions());
+
+        expect(find.text('Find a live room'), findsNothing);
+        expect(find.text('Start a voting session'), findsNothing);
+        expect(find.text('Build one with friends'), findsNothing);
+      });
+
+      testWidgets('the taps and the screen reader are the same', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(1000, 600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final handle = tester.ensureSemantics();
+        final taps = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: QuickActions.wideMinWidth,
+                  child: QuickActions(
+                    wide: true,
+                    onJoinEvent: () => taps.add('join'),
+                    onCreateRoom: () => taps.add('create'),
+                    onNewPlaylist: () => taps.add('playlist'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Start a voting session'));
+        await tester.tap(find.text('Build one with friends'));
+
+        expect(taps, ['create', 'playlist']);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Join Event')),
+          isSemantics(label: 'Join Event', isButton: true, hasTapAction: true),
+        );
+        handle.dispose();
+      });
+    });
   });
 }

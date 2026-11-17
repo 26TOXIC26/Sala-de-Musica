@@ -132,7 +132,8 @@ class HomeLink extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(label, style: style),
-            if (chevron)
+            if (chevron) ...[
+              const SizedBox(width: 4),
               SvgPicture.asset(
                 'assets/icons/chevron_right_7.svg',
                 height: 7,
@@ -141,6 +142,7 @@ class HomeLink extends StatelessWidget {
                   BlendMode.srcIn,
                 ),
               ),
+            ],
           ],
         ),
       ),

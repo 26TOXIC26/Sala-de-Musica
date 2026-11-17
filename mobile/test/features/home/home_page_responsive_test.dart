@@ -5,6 +5,7 @@ import 'package:app/core/clock/clock.dart';
 import 'package:app/features/events/events_page.dart';
 import 'package:app/features/home/beacon_card.dart';
 import 'package:app/features/home/community_queue_card.dart';
+import 'package:app/features/home/home_empty_card.dart';
 import 'package:app/features/home/home_event_card.dart';
 import 'package:app/features/home/home_greeting.dart';
 import 'package:app/features/home/home_page.dart';
@@ -15,8 +16,9 @@ import 'package:app/features/home/taste_row.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_header.dart';
 import 'package:app/shared/widgets/header_actions.dart';
-import 'package:app/shared/widgets/list_states.dart';
+import 'package:app/shared/widgets/pressable_surface.dart';
 import 'package:app/shared/widgets/responsive_layout.dart';
+import 'package:app/shared/widgets/small_pill_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -232,8 +234,9 @@ void main() {
         expect(queue.width, half);
         expect(queue.top, heading.bottom + 4);
         expect(queue.bottom, actions.bottom);
-        // The buttons keep the height of Figma; the queue card takes the free room.
-        expect(actions.height, 81);
+        // The buttons keep the height of a tile on a phone (1 + 14 + 40 + 8 + 16 + 14 + 1);
+        // the queue card takes the free room.
+        expect(actions.height, 94);
         expect(queue.height, greaterThan(136));
         expect(tester.takeException(), isNull);
       });
@@ -259,7 +262,7 @@ void main() {
       final tile = find
           .ancestor(
             of: find.text('Join Event'),
-            matching: find.byType(Material),
+            matching: find.byType(PressableSurface),
           )
           .first;
       final tileRect = tester.getRect(tile);
@@ -267,6 +270,7 @@ void main() {
         find.descendant(of: tile, matching: find.byType(SizedBox)).first,
       );
       expect(tileRect.height, beacon.height);
+      expect(round.size, const Size.square(40));
       expect(
         round.top - tileRect.top,
         tileRect.bottom - tester.getRect(find.text('Join Event')).bottom,
@@ -274,30 +278,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('no live room: the three buttons alone keep the left column '
-        '(as wide as a room card under them), as high as in Figma', (
-      tester,
-    ) async {
-      const window = Size(1440, 900);
-      await _open(tester, window, backend: _backend(live: false));
+    testWidgets(
+      'no live room, a computer (1440 x 900): the three buttons alone '
+      'have the whole column and lie down, 78 high',
+      (tester) async {
+        const window = Size(1440, 900);
+        await _open(tester, window, backend: _backend(live: false));
 
-      expect(find.byType(BeaconCard), findsNothing);
-      expect(find.byType(CommunityQueueCard), findsNothing);
-      final column = _column(window);
-      final half = (column.width - AppLayout.columnGap) / 2;
-      final actions = _rect(tester, QuickActions);
-      expect(
-        actions,
-        Rect.fromLTWH(
-          column.left,
-          _rect(tester, HomeGreeting).bottom + 12,
-          half,
-          81,
-        ),
-      );
-      expect(actions.width, tester.getRect(find.byType(HomeEventCard)).width);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.byType(BeaconCard), findsNothing);
+        expect(find.byType(CommunityQueueCard), findsNothing);
+        final column = _column(window);
+        // The column is 1112, more than QuickActions.wideMinWidth (856).
+        expect(column.width, greaterThanOrEqualTo(QuickActions.wideMinWidth));
+        expect(
+          _rect(tester, QuickActions),
+          Rect.fromLTWH(
+            column.left,
+            _rect(tester, HomeGreeting).bottom + 12,
+            column.width,
+            // 1 (line) + 16 + 44 (icon) + 16 + 1 (line).
+            78,
+          ),
+        );
+        // A tile that lies down says what its button does under its word.
+        expect(find.text('Find a live room'), findsOneWidget);
+        expect(find.text('Start a voting session'), findsOneWidget);
+        expect(find.text('Build one with friends'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'no live room, 1000 x 768 (a column of 832, under 856): the '
+      'three buttons alone keep the tiles of a phone, over the whole column',
+      (tester) async {
+        const window = Size(1000, 768);
+        await _open(tester, window, backend: _backend(live: false));
+
+        expect(find.byType(BeaconCard), findsNothing);
+        final column = _column(window);
+        expect(column.width, lessThan(QuickActions.wideMinWidth));
+        // Two cards of 350 fit, so the page is in two columns, but the buttons are alone.
+        expect(
+          _rect(tester, QuickActions),
+          Rect.fromLTWH(
+            column.left,
+            _rect(tester, HomeGreeting).bottom + 12,
+            column.width,
+            // The tile of a phone: 1 + 14 + 40 + 8 + 16 + 14 + 1.
+            94,
+          ),
+        );
+        expect(find.text('Find a live room'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('a wide phone held sideways (915 x 412): two columns too, and '
         'the header goes up with the page', (tester) async {
@@ -359,18 +394,64 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('no room and no playlist: the short sentences are as wide as '
-        'the column', (tester) async {
+    testWidgets('no room and no playlist: the two cards are as wide as the '
+        'column, with the button at the right end', (tester) async {
       const window = Size(1440, 900);
       await _open(tester, window, backend: _backend(playlists: 0)..events = []);
 
       final column = _column(window);
-      for (final note in tester.widgetList(find.byType(EmptyNote))) {
-        final rect = tester.getRect(find.byWidget(note));
+      expect(find.byType(HomeEmptyCard), findsNWidgets(2));
+      expect(find.text('No live rooms right now.'), findsOneWidget);
+      expect(find.text('No public playlists yet.'), findsOneWidget);
+      for (final card in tester.widgetList(find.byType(HomeEmptyCard))) {
+        final rect = tester.getRect(find.byWidget(card));
         expect(rect.left, column.left);
         expect(rect.width, column.width);
+        // The column is over 560 wide, so the button is at the right end, in the middle
+        // of the height: 16 + 44 (the round icon) + 16.
+        expect(rect.height, 76);
+        final button = tester.getRect(
+          find.descendant(
+            of: find.byWidget(card),
+            matching: find.byType(SmallPillButton),
+          ),
+        );
+        expect(button.right, rect.right - 16);
+        expect(button.center.dy, rect.center.dy);
       }
-      expect(find.byType(EmptyNote), findsNWidgets(2));
+      expect(find.text('Create a room'), findsOneWidget);
+      expect(find.text('New playlist'), findsOneWidget);
+    });
+
+    testWidgets('no room and no playlist on a phone (390 x 844): the two cards '
+        'are as wide as the column, with the button under the words', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        const Size(390, 844),
+        backend: _backend(playlists: 0)..events = [],
+      );
+
+      expect(find.byType(HomeEmptyCard), findsNWidgets(2));
+      for (final card in tester.widgetList(find.byType(HomeEmptyCard))) {
+        final rect = tester.getRect(find.byWidget(card));
+        expect(rect.left, 20);
+        expect(rect.width, 350);
+        // The words (20 + 2 + 18), 12 and the button (32) in a padding of 16:
+        // 16 + 84 + 16.
+        expect(rect.height, 116);
+        final button = tester.getRect(
+          find.descendant(
+            of: find.byWidget(card),
+            matching: find.byType(SmallPillButton),
+          ),
+        );
+        // Under the words, which start after the icon (44) and 14.
+        expect(button.left, rect.left + 16 + 44 + 14);
+        expect(button.bottom, rect.bottom - 16);
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('rooms that cannot be read: the red banner is as wide as the '
@@ -472,10 +553,12 @@ void main() {
       final actions = _rect(tester, QuickActions);
       final heading = tester.getRect(_heading('Community Queue In Play'));
       final queue = _rect(tester, CommunityQueueCard);
-      expect(beacon, Rect.fromLTWH(column.left, 140, column.width, 91));
-      expect(actions, Rect.fromLTWH(column.left, 243, column.width, 81));
+      // The page is 680 wide (600 or more): the greeting is 54 high (16 + 2 + 36), so the
+      // card is at 80 + 54 + 12; the buttons are 94 high, 12 under the card.
+      expect(beacon, Rect.fromLTWH(column.left, 146, column.width, 91));
+      expect(actions, Rect.fromLTWH(column.left, 249, column.width, 94));
       expect(heading.top, actions.bottom + 20);
-      expect(queue, Rect.fromLTWH(column.left, 372, column.width, 136));
+      expect(queue, Rect.fromLTWH(column.left, 391, column.width, 136));
       final cards = find.byType(HomeEventCard);
       final first = tester.getRect(cards.first);
       final second = tester.getRect(cards.last);
@@ -531,7 +614,7 @@ void main() {
       expect(_rect(tester, BeaconCard), const Rect.fromLTWH(20, 140, 280, 91));
       expect(
         _rect(tester, QuickActions),
-        const Rect.fromLTWH(20, 243, 280, 81),
+        const Rect.fromLTWH(20, 243, 280, 94),
       );
       expect(_rect(tester, CommunityQueueCard).width, 280);
       final cards = find.byType(HomeEventCard);

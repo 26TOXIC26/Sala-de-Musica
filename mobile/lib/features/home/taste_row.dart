@@ -104,16 +104,21 @@ class TasteRow extends StatelessWidget {
 /// A card of [TasteRow].
 ///
 /// Figma: *Crate 1: Neo-Soul Warmth* (`1:991`), 160 wide: the picture of 160 (the chip color,
-/// corners of 12, the shadow of a floating thing) with a dark fade at the bottom (the page
-/// color from 80% at the bottom to nothing at the middle), and 8 from its bottom edges the pill
-/// *18 Tracks* (the page color, corners of 4, 6 and 2 inside, Inter Semi Bold 10, a line of 15)
-/// and a cyan round of 24 with a dark play of 5.5 x 7; 8 under the picture the name (Inter Semi
-/// Bold 14, a line of 20, tracking 0.14) and the line under it (Inter Regular 12, a line of 18,
+/// the shadow of a floating thing) with a dark fade at the bottom, and at its bottom edge the
+/// pill *18 Tracks* and a cyan round with a play; under the picture the name (Inter Semi Bold
+/// 14, a line of 20, tracking 0.14) and the line under it (Inter Regular 12, a line of 18,
 /// tracking 0.12, soft).
+///
+/// Refined for Sala de Musica: corners of 16 and a thin light line round the picture, a
+/// deeper fade at the bottom (so the pill and the play button read on any cover), the pill
+/// round and a little see-through, and a play button of 32 (a place for a finger) with a
+/// ring. **Under the mouse** the cover grows a little (4%, inside its corners) and the name
+/// turns teal; a press makes the card a little smaller ([PressableSurface] feedback is not
+/// used here: the card has no box, only a picture). The picture stays a square.
 ///
 /// A wide page gives a bigger [width]: the picture stays a square, and its music note grows
 /// with it (a fifth of the picture).
-class TasteCard extends StatelessWidget {
+class TasteCard extends StatefulWidget {
   const TasteCard({
     super.key,
     required this.pick,
@@ -130,6 +135,9 @@ class TasteCard extends StatelessWidget {
 
   /// The free space that the row keeps under the words of its cards.
   static const double _roomUnder = 8;
+
+  /// The corners of the picture.
+  static const double _radius = 16;
 
   /// The name of the playlist: Inter Semi Bold 14, a line of 20.
   static TextStyle get _nameStyle =>
@@ -157,10 +165,26 @@ class TasteCard extends StatelessWidget {
       textScaler.scale(style.fontSize!) * style.height!;
 
   @override
+  State<TasteCard> createState() => _TasteCardState();
+}
+
+class _TasteCardState extends State<TasteCard> {
+  bool _hovered = false;
+
+  void _hover(bool value) {
+    if (_hovered != value) setState(() => _hovered = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(12);
+    final pick = widget.pick;
+    final width = widget.width;
+    final radius = BorderRadius.circular(TasteCard._radius);
     final cover = pick.cover;
     final noteHeight = width * 32 / TasteRow.phoneCardWidth;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
     // The whole card is one button (the picture and the words under it, like the cards of
     // the Library); for a screen reader it says its words once, and the play button inside it
     // is a stop of its own (rule 18 of 4.4), so the card does not hide what is in it.
@@ -177,93 +201,131 @@ class TasteCard extends StatelessWidget {
         // corners of the picture). The 8 between the picture and the name opens the card
         // too (the whole box counts).
         borderRadius: radius,
-        child: SizedBox(
-          width: width,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  boxShadow: AppShadows.floating,
-                ),
-                child: ClipRRect(
-                  borderRadius: radius,
-                  child: SizedBox(
-                    height: width,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        // The words of the card say what the picture is.
-                        ExcludeSemantics(
-                          child: cover == null
-                              ? EventCoverPlaceholder(noteHeight: noteHeight)
-                              : AppImage(
-                                  image: cover,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      EventCoverPlaceholder(
-                                        noteHeight: noteHeight,
-                                      ),
-                                ),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [
-                                AppColors.backgroundPage.withValues(alpha: 0.8),
-                                AppColors.surfaceTransparent,
-                              ],
-                              stops: const [0, 0.5],
+        child: MouseRegion(
+          onEnter: (_) => _hover(true),
+          onExit: (_) => _hover(false),
+          child: SizedBox(
+            width: width,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    boxShadow: AppShadows.floating,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: radius,
+                    child: SizedBox(
+                      height: width,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // The words of the card say what the picture is.
+                          ExcludeSemantics(
+                            child: AnimatedScale(
+                              scale: _hovered ? 1.04 : 1,
+                              duration: duration,
+                              curve: Curves.easeOut,
+                              child: cover == null
+                                  ? EventCoverPlaceholder(
+                                      noteHeight: noteHeight,
+                                    )
+                                  : AppImage(
+                                      image: cover,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              EventCoverPlaceholder(
+                                                noteHeight: noteHeight,
+                                              ),
+                                    ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          left: 8,
-                          right: 8,
-                          bottom: 8,
-                          // As high as the play round, also without it: the pill stays
-                          // at the same place on every card.
-                          height: _PlayRound.size,
-                          child: Row(
-                            children: [
-                              ExcludeSemantics(
-                                child: _CountPill(count: pick.tracksCount),
+                          // The fade at the bottom, deep enough for the pill and the play
+                          // button on a light cover.
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  AppColors.backgroundPage.withValues(
+                                    alpha: 0.9,
+                                  ),
+                                  AppColors.surfaceTransparent,
+                                ],
+                                stops: const [0, 0.62],
                               ),
-                              const Spacer(),
-                              if (pick.onPlay case final onPlay?)
-                                _PlayRound(
-                                  title: pick.title,
-                                  onPressed: onPlay,
-                                ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            left: 10,
+                            right: 10,
+                            bottom: 10,
+                            // As high as the play round, also without it: the pill stays
+                            // at the same place on every card.
+                            height: _PlayRound.size,
+                            child: Row(
+                              children: [
+                                ExcludeSemantics(
+                                  child: _CountPill(count: pick.tracksCount),
+                                ),
+                                const Spacer(),
+                                if (pick.onPlay case final onPlay?)
+                                  _PlayRound(
+                                    title: pick.title,
+                                    onPressed: onPlay,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          // A thin light line round the picture, over everything.
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: radius,
+                                border: Border.all(
+                                  color: AppColors.textPrimary.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: _wordsGap),
-              ExcludeSemantics(
-                child: Text(
-                  pick.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _nameStyle,
+                const SizedBox(height: TasteCard._wordsGap),
+                ExcludeSemantics(
+                  // The name turns teal under the mouse, softly.
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(
+                      end: _hovered
+                          ? AppColors.actionPrimary
+                          : AppColors.textPrimary,
+                    ),
+                    duration: duration,
+                    builder: (context, color, _) => Text(
+                      pick.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TasteCard._nameStyle.copyWith(color: color),
+                    ),
+                  ),
                 ),
-              ),
-              ExcludeSemantics(
-                child: Text(
-                  pick.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _lineStyle,
+                ExcludeSemantics(
+                  child: Text(
+                    pick.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TasteCard._lineStyle,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -282,11 +344,13 @@ class _CountPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.backgroundPage,
-        borderRadius: BorderRadius.circular(4),
+        // A little see-through: the cover shows under it.
+        color: AppColors.backgroundPage.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.1)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Text(
           _tracks(count),
           style: AppText.body10.copyWith(
@@ -303,8 +367,8 @@ class _CountPill extends StatelessWidget {
 class _PlayRound extends StatelessWidget {
   const _PlayRound({required this.title, required this.onPressed});
 
-  /// The width and the height of the round (Figma).
-  static const double size = 24;
+  /// The width and the height of the round (24 in Figma, 32 here: a place for a finger).
+  static const double size = 32;
 
   final String title;
   final VoidCallback onPressed;
@@ -327,12 +391,17 @@ class _PlayRound extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.actionPrimary,
               shape: BoxShape.circle,
+              // A ring of the page color, so the round stands out on any cover.
+              border: Border.all(
+                color: AppColors.backgroundPage.withValues(alpha: 0.4),
+                width: 2,
+              ),
               boxShadow: AppShadows.subtle,
             ),
             child: Center(
               child: SvgPicture.asset(
                 'assets/icons/play_outline_7.svg',
-                height: 7,
+                height: 9,
                 colorFilter: const ColorFilter.mode(
                   AppColors.textOnPrimary,
                   BlendMode.srcIn,

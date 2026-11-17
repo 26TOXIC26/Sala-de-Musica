@@ -60,8 +60,8 @@ class CommunityQueueCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: AppShadows.floating,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.borderSubtle),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),

@@ -8,6 +8,7 @@ import 'package:app/features/events/events_page.dart';
 import 'package:app/features/events/live_room_page.dart';
 import 'package:app/features/home/beacon_card.dart';
 import 'package:app/features/home/community_queue_card.dart';
+import 'package:app/features/home/home_empty_card.dart';
 import 'package:app/features/home/home_event_card.dart';
 import 'package:app/features/home/home_greeting.dart';
 import 'package:app/features/home/home_page.dart';
@@ -20,6 +21,7 @@ import 'package:app/features/playlists/playlist_editor_page.dart';
 import 'package:app/shared/widgets/app_banner.dart';
 import 'package:app/shared/widgets/app_header.dart';
 import 'package:app/shared/widgets/app_text_field.dart';
+import 'package:app/shared/widgets/small_pill_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +36,8 @@ import '../../helpers/pump_app.dart';
 
 // The Home page, its top (mini phase 6.1), on a phone of 390 like the Figma frame `1:779`:
 // the header, then 16 under it the greeting (y 80), the card of a live room (y 140) and the
-// three buttons (y 243).
+// three buttons (y 243). The buttons are tiles with a thin line (94 high), so everything
+// under them is 13 lower than in Figma (81 high).
 
 final _evening = DateTime(2026, 10, 27, 20);
 
@@ -73,7 +76,7 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('the places (Figma 1:779)', () {
-    testWidgets('the header: Music Room and Home, 64 high', (tester) async {
+    testWidgets('the header: Sala de Musica and Home, 64 high', (tester) async {
       await _open(tester);
 
       expect(find.byType(HomePage), findsOneWidget);
@@ -81,7 +84,7 @@ void main() {
         tester.getRect(find.byType(AppHeader)),
         const Rect.fromLTWH(0, 0, 390, 64),
       );
-      expect(find.text('Music Room'), findsOneWidget);
+      expect(find.text('Sala de Musica'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(AppHeader),
@@ -134,12 +137,13 @@ void main() {
       );
     });
 
-    testWidgets('the three buttons at (20, 243), 350 x 81', (tester) async {
+    testWidgets('the three buttons at (20, 243), 350 x 94', (tester) async {
       await _open(tester);
 
+      // A tile: the line of 1, 14, the icon of 40, 8, the word of 16, 14 and the line of 1.
       expect(
         tester.getRect(find.byType(QuickActions)),
-        const Rect.fromLTWH(20, 243, 350, 81),
+        const Rect.fromLTWH(20, 243, 350, 94),
       );
     });
 
@@ -307,13 +311,14 @@ void main() {
       (tester) async {
         await _open(tester, size: tall);
 
+        // The buttons end at 243 + 94 = 337.
         expect(
           tester.getRect(heading('Community Queue In Play')),
-          const Rect.fromLTWH(20, 344, 350, 24),
+          const Rect.fromLTWH(20, 357, 350, 24),
         );
         expect(
           tester.getRect(find.byType(CommunityQueueCard)),
-          const Rect.fromLTWH(20, 372, 350, 136),
+          const Rect.fromLTWH(20, 385, 350, 136),
         );
       },
     );
@@ -325,11 +330,11 @@ void main() {
 
         expect(
           tester.getRect(heading('Curated Active Events')),
-          const Rect.fromLTWH(20, 532, 350, 42),
+          const Rect.fromLTWH(20, 545, 350, 42),
         );
         expect(
           tester.getRect(find.byType(HomeEventCard)),
-          const Rect.fromLTWH(20, 582, 350, 169),
+          const Rect.fromLTWH(20, 595, 350, 169),
         );
       },
     );
@@ -341,11 +346,11 @@ void main() {
 
         expect(
           tester.getRect(heading('Based on Your Taste')),
-          const Rect.fromLTWH(20, 775, 350, 42),
+          const Rect.fromLTWH(20, 788, 350, 42),
         );
         expect(
           tester.getRect(find.byType(TasteRow)),
-          const Rect.fromLTWH(0, 825, 390, 214),
+          const Rect.fromLTWH(0, 838, 390, 214),
         );
         expectSize(tester, iconNamed('sparkles_22.svg'), 22, 22);
         expect(tester.getRect(iconNamed('sparkles_22.svg')).right, 370);
@@ -557,7 +562,7 @@ void main() {
       // Curated Active Events comes 24 under the buttons.
       expect(
         tester.getRect(find.text('Curated Active Events')).top,
-        243 + 81 + 24,
+        243 + 94 + 24,
       );
     });
 
@@ -699,29 +704,47 @@ void main() {
       final backend = FakeAuthBackend()..events = [];
       await _open(tester, backend: backend, size: const Size(390, 1400));
 
-      expect(
-        find.text('No rooms are live or coming up right now.'),
-        findsOneWidget,
-      );
+      expect(find.text('No live rooms right now.'), findsOneWidget);
       expect(find.byType(HomeEventCard), findsNothing);
-      final words = find.text('No rooms are live or coming up right now.');
-      final boxFinder = find
-          .ancestor(of: words, matching: find.byType(DecoratedBox))
-          .first;
-      final box = tester.getRect(boxFinder);
+      // It is a card: the sentence, a line that says what to do, and a small button.
+      final cardFinder = find.byType(HomeEmptyCard);
+      expect(cardFinder, findsOneWidget);
+      final box = tester.getRect(cardFinder);
       expect(box.left, 20);
       expect(box.width, 350);
-      // The chip color, corners of 12, 16 inside, the words soft in the middle.
+      // The chip color, a thin line, corners of 16, 16 inside.
       final decoration =
-          tester.widget<DecoratedBox>(boxFinder).decoration as BoxDecoration;
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: cardFinder,
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
       expect(decoration.color, AppColors.surfaceChip);
-      expect(decoration.borderRadius, BorderRadius.circular(12));
+      expect(decoration.borderRadius, BorderRadius.circular(16));
+      expect(decoration.border, Border.all(color: AppColors.borderSubtle));
+      final words = find.text('No live rooms right now.');
       final text = tester.widget<Text>(words);
-      expect(text.textAlign, TextAlign.center);
-      expect(text.style?.color, AppColors.textSoft);
+      expect(text.style?.color, AppColors.textPrimary);
       expect(text.style?.fontSize, 14);
+      final hint = find.text('Start one and let your friends vote.');
+      expect(hint, findsOneWidget);
+      expect(tester.widget<Text>(hint).style?.color, AppColors.textSoft);
+      // On a phone (under 560) the button is under the words, 12 under the hint.
+      final button = find.widgetWithText(SmallPillButton, 'Create a room');
+      expect(button, findsOneWidget);
       expect(tester.getRect(words).top, box.top + 16);
-      expect(tester.getRect(words).bottom, box.bottom - 16);
+      expect(tester.getRect(words).left, box.left + 16 + 44 + 14);
+      expect(tester.getRect(button).left, tester.getRect(words).left);
+      expect(tester.getRect(button).top, tester.getRect(hint).bottom + 12);
+      expect(tester.getRect(button).bottom, box.bottom - 16);
+      // 16, the message (20), 2, the hint (18), 12, the button (32) and 16.
+      expect(box.height, 16 + 20 + 2 + 18 + 12 + 32 + 16);
     });
 
     testWidgets(

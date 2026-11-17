@@ -237,7 +237,7 @@ void main() {
     );
 
     testWidgets(
-      'Explore all: Inter Medium 12 and a cyan chevron of 4.32 x 7 right after it',
+      'Explore all: Inter Medium 12 and a cyan chevron of 4.32 x 7, 4 after it',
       (tester) async {
         await tester.pumpWidget(
           _top(const HomeLink(label: 'Explore all', chevron: true)),
@@ -246,9 +246,10 @@ void main() {
         expect(styleOf(tester, 'Explore all').fontWeight, FontWeight.w500);
         final chevron = iconNamed('chevron_right_7.svg');
         expectSize(tester, chevron, 4.31667, 7);
+        // 4 of space between the words and the chevron.
         expect(
           tester.getRect(chevron).left,
-          closeTo(tester.getRect(find.text('Explore all')).right, 0.01),
+          closeTo(tester.getRect(find.text('Explore all')).right + 4, 0.01),
         );
         expect(
           tester.getCenter(chevron).dy,
@@ -286,7 +287,7 @@ void main() {
 
   group('the card Community Queue In Play', () {
     testWidgets(
-      'is 350 x 136 (no faces of voters, no Up next): the card color, corners of 12, floating',
+      'is 350 x 136 (no faces of voters, no Up next): the card color, corners of 16, a thin line',
       (tester) async {
         await tester.pumpWidget(_queue());
 
@@ -296,8 +297,9 @@ void main() {
         );
         final box = _boxOf(tester, CommunityQueueCard);
         expect(box.color, AppColors.surfaceCard);
-        expect(box.borderRadius, BorderRadius.circular(12));
-        expect(box.boxShadow, AppShadows.floating);
+        expect(box.borderRadius, BorderRadius.circular(16));
+        expect(box.border, Border.all(color: AppColors.borderSubtle));
+        expect(box.boxShadow, isNull);
       },
     );
 
@@ -535,7 +537,10 @@ void main() {
 
       expect(
         tester.getSize(find.byType(HomeLink)).width,
-        closeTo(tester.getSize(find.text('Explore all')).width + 4.31667, 0.01),
+        closeTo(
+          tester.getSize(find.text('Explore all')).width + 4 + 4.31667,
+          0.01,
+        ),
       );
     });
 
@@ -583,7 +588,7 @@ void main() {
 
   group('the event cards', () {
     testWidgets(
-      'a card with a song: 350 x 169, the chip color, corners of 12, floating',
+      'a card with a song: 350 x 169, the chip color, corners of 16, a thin line',
       (tester) async {
         await tester.pumpWidget(_event());
 
@@ -593,8 +598,9 @@ void main() {
         );
         final box = _boxOf(tester, HomeEventCard);
         expect(box.color, AppColors.surfaceChip);
-        expect(box.borderRadius, BorderRadius.circular(12));
-        expect(box.boxShadow, AppShadows.floating);
+        expect(box.borderRadius, BorderRadius.circular(16));
+        expect(box.border, Border.all(color: AppColors.borderSubtle));
+        expect(box.boxShadow, isNull);
       },
     );
 
@@ -1004,7 +1010,7 @@ void main() {
     );
 
     testWidgets(
-      'the picture: 160, corners of 12, floating, the music note when there is none',
+      'the picture: 160, corners of 16, floating, the music note when there is none',
       (tester) async {
         await tester.pumpWidget(row());
 
@@ -1020,7 +1026,7 @@ void main() {
             matching: find.byType(ClipRRect),
           ),
         );
-        expect(clip.borderRadius, BorderRadius.circular(12));
+        expect(clip.borderRadius, BorderRadius.circular(16));
         expect(
           decorationAround(
             tester,
@@ -1035,7 +1041,7 @@ void main() {
     );
 
     testWidgets(
-      'the fade: the page color from 80% at the bottom to nothing at the middle',
+      'the fade: the page color from 90% at the bottom to nothing at 62% of the height',
       (tester) async {
         await tester.pumpWidget(row());
 
@@ -1054,10 +1060,10 @@ void main() {
                 as LinearGradient;
         expect(fade.begin, Alignment.bottomCenter);
         expect(fade.end, Alignment.topCenter);
-        expect(fade.stops, [0, 0.5]);
+        expect(fade.stops, [0, 0.62]);
         expect(
           fade.colors.first,
-          AppColors.backgroundPage.withValues(alpha: 0.8),
+          AppColors.backgroundPage.withValues(alpha: 0.9),
         );
         expect(fade.colors.last.a, 0);
         // The fade covers the whole picture.
@@ -1075,7 +1081,7 @@ void main() {
     );
 
     testWidgets(
-      'the pill 18 Tracks at 8 from the bottom left, Semi Bold 10, the page color',
+      'the pill 18 Tracks at 10 from the bottom left, Semi Bold 10, the page color a little see-through, round',
       (tester) async {
         await tester.pumpWidget(row());
 
@@ -1086,15 +1092,16 @@ void main() {
             )
             .first;
         final rect = tester.getRect(pill);
-        expect(rect.left, 28);
-        expect(rect.height, 19);
-        expect(rect.center.dy, closeTo(160 - 8 - 12, 0.01));
+        expect(rect.left, 30);
+        expect(rect.height, 21);
+        // In the middle of the line of the play round (32 high, 10 from the bottom).
+        expect(rect.center.dy, closeTo(160 - 10 - 16, 0.01));
         final box =
             tester.widget<DecoratedBox>(pill).decoration as BoxDecoration;
-        expect(box.color, AppColors.backgroundPage);
-        expect(box.borderRadius, BorderRadius.circular(4));
+        expect(box.color, AppColors.backgroundPage.withValues(alpha: 0.72));
+        expect(box.borderRadius, BorderRadius.circular(999));
         expect(styleOf(tester, '18 Tracks').fontWeight, FontWeight.w600);
-        expect(tester.getRect(find.text('18 Tracks')).left - rect.left, 6);
+        expect(tester.getRect(find.text('18 Tracks')).left - rect.left, 8);
         expect(styleOf(tester, '18 Tracks').color, AppColors.textPrimary);
         expect(find.text('1 Track'), findsOneWidget);
       },
@@ -1117,7 +1124,7 @@ void main() {
         expect(
           tester.getRect(find.text('1 Track')).left -
               tester.getRect(card('Deep House Haven')).left,
-          8 + 6,
+          10 + 8,
         );
         // The pill is as high on the card as on a card with the play round.
         expect(
@@ -1136,7 +1143,7 @@ void main() {
     );
 
     testWidgets(
-      'the play round: 24 at 8 from the bottom right, cyan, a dark play of 5.5 x 7',
+      'the play round: 32 at 10 from the bottom right, cyan with a ring, a dark play of 7.1 x 9',
       (tester) async {
         await tester.pumpWidget(row());
 
@@ -1149,13 +1156,21 @@ void main() {
             .first;
         expect(
           tester.getRect(round),
-          const Rect.fromLTWH(20 + 160 - 8 - 24, 160 - 8 - 24, 24, 24),
+          const Rect.fromLTWH(20 + 160 - 10 - 32, 160 - 10 - 32, 32, 32),
         );
         final box = decorationAround(tester, play);
         expect(box.color, AppColors.actionPrimary);
         expect(box.shape, BoxShape.circle);
+        // A ring of the page color, so the round stands out on any cover.
+        expect(
+          box.border,
+          Border.all(
+            color: AppColors.backgroundPage.withValues(alpha: 0.4),
+            width: 2,
+          ),
+        );
         expect(box.boxShadow, AppShadows.subtle);
-        expectSize(tester, play, 5.5, 7);
+        expectSize(tester, play, 7.0714, 9);
         expect(tester.getCenter(play), tester.getCenter(round));
         expect(
           tester.widget<SvgPicture>(play).colorFilter,
@@ -1182,6 +1197,47 @@ void main() {
           AppColors.textSoft,
         );
         expect(styleOf(tester, 'Cleo Sol, Joy Oladokun').letterSpacing, 0.12);
+      },
+    );
+
+    testWidgets(
+      'under the mouse the picture grows 4% and the name turns teal, softly',
+      (tester) async {
+        await tester.pumpWidget(row());
+        final gesture = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.addPointer(location: const Offset(1, 300));
+        addTearDown(gesture.removePointer);
+        await tester.pump();
+
+        double scale() => tester
+            .widget<AnimatedScale>(
+              find.descendant(
+                of: card('Warm Neo-Soul'),
+                matching: find.byType(AnimatedScale),
+              ),
+            )
+            .scale;
+        expect(scale(), 1);
+        expect(styleOf(tester, 'Warm Neo-Soul').color, AppColors.textPrimary);
+
+        await gesture.moveTo(tester.getCenter(card('Warm Neo-Soul')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(scale(), 1.04);
+        expect(styleOf(tester, 'Warm Neo-Soul').color, AppColors.actionPrimary);
+        // The card next to it is not touched.
+        expect(
+          styleOf(tester, 'Deep House Haven').color,
+          AppColors.textPrimary,
+        );
+
+        await gesture.moveTo(const Offset(1, 300));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(scale(), 1);
+        expect(styleOf(tester, 'Warm Neo-Soul').color, AppColors.textPrimary);
       },
     );
 

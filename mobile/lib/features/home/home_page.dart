@@ -26,6 +26,7 @@ import '../playlists/new_playlist_sheet.dart';
 import '../playlists/playlist_text.dart';
 import 'beacon_card.dart';
 import 'community_queue_card.dart';
+import 'home_empty_card.dart';
 import 'home_event_card.dart';
 import 'home_greeting.dart';
 import 'home_queue.dart';
@@ -89,7 +90,7 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  static const _noRooms = 'No rooms are live or coming up right now.';
+  static const _noRooms = 'No live rooms right now.';
 
   Future<void> _newPlaylist() async {
     final created = await showNewPlaylistSheet(context);
@@ -128,6 +129,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       greeting: HomeGreeting(
         day: dayLine(now),
         greeting: greetingLine(now, name),
+        highlight: firstName(name),
         status: SyncChip(state: syncState),
       ),
       beacon: beacon == null
@@ -141,6 +143,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
       actions: _quickActions(),
       stretchedActions: _quickActions(stretch: true),
+      wideActions: _quickActions(wide: true),
       queue: queue == null
           ? null
           : (
@@ -174,7 +177,15 @@ class _HomePageState extends ConsumerState<HomePage> {
         for (final room in rooms) _roomCard(room, now: now, queue: queue),
       ],
       roomsState: events.when(
-        data: (_) => rooms.isEmpty ? const EmptyNote(_noRooms) : null,
+        data: (_) => rooms.isEmpty
+            ? HomeEmptyCard(
+                iconAsset: 'assets/icons/broadcast_15.svg',
+                message: _noRooms,
+                hint: 'Start one and let your friends vote.',
+                actionLabel: 'Create a room',
+                onAction: () => context.push(AppRoutes.createRoom),
+              )
+            : null,
         loading: () => const ListSpinner('Loading the rooms'),
         error: (error, stackTrace) => _problem(
           error,
@@ -194,8 +205,15 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
       picksState: playlists.when(
-        data: (_) =>
-            picks.isEmpty ? const EmptyNote('No public playlists yet.') : null,
+        data: (_) => picks.isEmpty
+            ? HomeEmptyCard(
+                iconAsset: 'assets/icons/list_plus_14.svg',
+                message: 'No public playlists yet.',
+                hint: 'Make one and it shows up here.',
+                actionLabel: 'New playlist',
+                onAction: _newPlaylist,
+              )
+            : null,
         loading: () => const ListSpinner('Loading the playlists'),
         error: (error, stackTrace) => _problem(
           error,
@@ -226,13 +244,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// The three buttons; with [stretch] as high as the space that they get.
-  QuickActions _quickActions({bool stretch = false}) => QuickActions(
-    onJoinEvent: _openEvents,
-    onCreateRoom: () => context.push(AppRoutes.createRoom),
-    onNewPlaylist: _newPlaylist,
-    stretch: stretch,
-  );
+  /// The three buttons; with [stretch] as high as the space that they get, with [wide] lying
+  /// down (for a page that gives them the whole width).
+  QuickActions _quickActions({bool stretch = false, bool wide = false}) =>
+      QuickActions(
+        onJoinEvent: _openEvents,
+        onCreateRoom: () => context.push(AppRoutes.createRoom),
+        onNewPlaylist: _newPlaylist,
+        stretch: stretch,
+        wide: wide,
+      );
 
   /// The red banner of a list that could not be read, with *Try again*.
   Widget _problem(Object error, {required VoidCallback onRetry}) => AppBanner(
@@ -289,6 +310,7 @@ class _HomeParts {
     required this.beacon,
     required this.actions,
     required this.stretchedActions,
+    required this.wideActions,
     required this.queue,
     required this.curatedHeading,
     required this.roomCards,
@@ -308,6 +330,9 @@ class _HomeParts {
 
   /// The three buttons, as high as the space that they get ([QuickActions.stretch]).
   final Widget stretchedActions;
+
+  /// The three buttons lying down ([QuickActions.wide]), for the whole width of a wide page.
+  final Widget wideActions;
 
   /// *Community Queue In Play*: its heading and its card, or `null`: no song in play.
   final ({Widget heading, Widget card})? queue;
@@ -449,7 +474,7 @@ class _WideHome extends StatelessWidget {
             children: [
               parts.greeting,
               const SizedBox(height: 12),
-              _top(twoColumns: twoColumns),
+              _top(twoColumns: twoColumns, content: content),
               const SizedBox(height: 24),
               parts.curatedHeading,
               const SizedBox(height: 8),
@@ -505,9 +530,10 @@ class _WideHome extends StatelessWidget {
   /// The card of the live room, the three buttons and *Community Queue In Play*: one under
   /// the other as on a phone, or in two columns when two cards fit side by side. The two
   /// columns are as high as each other: the buttons or the queue card take the free room.
-  /// The buttons alone keep the left column (as wide as a room card under them), so they
-  /// are not three long tiles over the whole width.
-  Widget _top({required bool twoColumns}) {
+  /// The buttons alone take the whole width of the column: three tiles that lie down when the
+  /// column has [QuickActions.wideMinWidth] ([content] is its width), three small tiles
+  /// otherwise.
+  Widget _top({required bool twoColumns, required double content}) {
     final beacon = parts.beacon;
     final queue = parts.queue;
     if (!twoColumns) {
@@ -526,8 +552,12 @@ class _WideHome extends StatelessWidget {
       );
     }
     if (queue == null) {
+      // The buttons alone take the whole width: the three tiles lie down when they have
+      // the room for it.
       if (beacon == null) {
-        return _SideBySide(start: parts.actions, end: const SizedBox.shrink());
+        return content >= QuickActions.wideMinWidth
+            ? parts.wideActions
+            : parts.actions;
       }
       return _SideBySide(start: beacon, end: parts.stretchedActions);
     }

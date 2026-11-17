@@ -74,8 +74,8 @@ class HomeEventCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceChip,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: AppShadows.floating,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
