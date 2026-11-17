@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import '../core/location/distance.dart';
+import '../core/offline/offline_cache.dart';
 import 'event_room.dart';
 import 'new_event.dart';
 import 'queue_track.dart';
@@ -12,10 +15,19 @@ import 'vote_result.dart';
 
 /// The calls about event rooms. Like [FriendsRepository], a page does not talk to
 /// Dio: it asks this class, and a call that fails throws an [ApiException].
+///
+/// **Offline (bonus VI.4).** With a [cache], the two lists (`fetchEvents` and
+/// `fetchInvitations`) are saved at every answer, and when the server cannot be reached (no
+/// network, a timeout) they give the saved copy, so the user can still read the events. A
+/// live room (the queue, the votes) needs the server: it is **not** saved, because a vote
+/// must be checked by the backend (the invitation, the place and the time of the room).
 class EventsRepository {
-  EventsRepository(this._dio);
+  EventsRepository(this._dio, {this.cache});
 
   final Dio _dio;
+
+  /// The saved copy of the answers (`null`: nothing is saved, as before the offline mode).
+  final OfflineCache? cache;
 
   /// Loads the events that the user can see: `GET events/` (the public ones, the
   /// ones that the user hosts, and the ones that the user is invited to; the backend
@@ -169,15 +181,24 @@ class EventsRepository {
   }
 
   Future<List<EventRoom>> _fetch(String path) async {
-    final Response<Object?> response;
+    final Object? body;
+    int? status;
     try {
-      response = await _dio.get<Object?>(path);
+      final response = await _dio.get<Object?>(path);
+      body = response.data;
+      status = response.statusCode;
+      if (body is List) unawaited(cache?.save('events.$path', body));
     } on DioException catch (error) {
-      throw ApiException.fromDioException(error);
+      final problem = ApiException.fromDioException(error);
+      final offline =
+          problem.kind == ApiErrorKind.noNetwork ||
+          problem.kind == ApiErrorKind.timeout;
+      final copy = offline ? cache?.read('events.$path')?.json : null;
+      if (copy is! List) throw problem;
+      return [for (final row in copy) ?EventRoom.fromAnswer(row)];
     }
-    final body = response.data;
     if (body is! List) {
-      throw ApiException.fromResponse(statusCode: response.statusCode);
+      throw ApiException.fromResponse(statusCode: status);
     }
     return [for (final row in body) ?EventRoom.fromAnswer(row)];
   }
@@ -186,5 +207,8 @@ class EventsRepository {
 /// The event calls, ready for a page to use (on the Dio client of the app, so on the
 /// saved server address).
 final eventsRepositoryProvider = Provider<EventsRepository>((ref) {
-  return EventsRepository(ref.watch(dioProvider));
+  return EventsRepository(
+    ref.watch(dioProvider),
+    cache: ref.watch(offlineCacheProvider),
+  );
 });

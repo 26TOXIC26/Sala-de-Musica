@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import '../core/offline/offline_cache.dart';
 import 'new_playlist.dart';
 import 'playlist_changes.dart';
 import 'playlist.dart';
@@ -11,24 +14,71 @@ import 'track.dart';
 
 /// The calls about playlists. Like [EventsRepository], a page does not talk to Dio: it
 /// asks this class, and a call that fails throws an `ApiException`.
+///
+/// **Offline (bonus VI.4).** With a [cache], the three reads (`fetchPlaylists`,
+/// `fetchPlaylist`, `fetchMembers`) save every answer of the backend, and when the server
+/// cannot be reached (no network, a timeout) they give the saved copy instead of a problem.
+/// Without a saved copy the problem is thrown as before. A refusal of the backend (a 401, a
+/// 404...) is never answered with the copy: the server was there and said no.
 class PlaylistsRepository {
-  PlaylistsRepository(this._dio);
+  PlaylistsRepository(this._dio, {this.cache});
 
   final Dio _dio;
+
+  /// The saved copy of the answers (`null`: nothing is saved, as before the offline mode).
+  final OfflineCache? cache;
+
+  /// The key of the copy of the list of playlists.
+  static const String listKey = 'playlists';
+
+  /// The key of the copy of one playlist, and of its people.
+  static String playlistKey(String id) => 'playlist.$id';
+  static String membersKey(String id) => 'members.$id';
+
+  /// Reads [path] and saves the answer under [key]; when the server cannot be reached gives
+  /// the saved copy ([otherCopy] is tried when there is none under [key]). The status code is
+  /// `null` for a copy.
+  Future<({Object? body, int? status})> _read(
+    String path,
+    String key, {
+    Object? Function()? otherCopy,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(path);
+      final body = response.data;
+      if (body is List || body is Map) unawaited(cache?.save(key, body));
+      return (body: body, status: response.statusCode);
+    } on DioException catch (error) {
+      final problem = ApiException.fromDioException(error);
+      final offline =
+          problem.kind == ApiErrorKind.noNetwork ||
+          problem.kind == ApiErrorKind.timeout;
+      final copy = offline
+          ? (cache?.read(key)?.json ?? otherCopy?.call())
+          : null;
+      if (copy == null) throw problem;
+      return (body: copy, status: null);
+    }
+  }
+
+  /// The saved row of the playlist [id] in the saved list of playlists, or `null`.
+  Object? _listedRow(String id) {
+    final list = cache?.read(listKey)?.json;
+    if (list is! List) return null;
+    for (final row in list) {
+      if (row is Map && '${row['id']}' == id) return row;
+    }
+    return null;
+  }
 
   /// Loads the playlists that the user can see: `GET playlists/` (the public ones, the
   /// ones that the user made, and the ones that the user is a member of). The backend
   /// answers a plain list, with no pages, and every playlist has its songs.
   Future<List<Playlist>> fetchPlaylists() async {
-    final Response<Object?> response;
-    try {
-      response = await _dio.get<Object?>('playlists/');
-    } on DioException catch (error) {
-      throw ApiException.fromDioException(error);
-    }
-    final body = response.data;
+    final answer = await _read('playlists/', listKey);
+    final body = answer.body;
     if (body is! List) {
-      throw ApiException.fromResponse(statusCode: response.statusCode);
+      throw ApiException.fromResponse(statusCode: answer.status);
     }
     return [for (final row in body) ?Playlist.fromAnswer(row)];
   }
@@ -37,17 +87,15 @@ class PlaylistsRepository {
   /// exist, or a private one that the user cannot see, is a 404 (an `ApiException`, kind
   /// `notFound`).
   Future<Playlist> fetchPlaylist(String id) async {
-    final Response<Object?> response;
-    try {
-      response = await _dio.get<Object?>(
-        'playlists/${Uri.encodeComponent(id)}/',
-      );
-    } on DioException catch (error) {
-      throw ApiException.fromDioException(error);
-    }
-    final playlist = Playlist.fromAnswer(response.data);
+    final answer = await _read(
+      'playlists/${Uri.encodeComponent(id)}/',
+      playlistKey(id),
+      // A playlist that was never opened is still in the saved list.
+      otherCopy: () => _listedRow(id),
+    );
+    final playlist = Playlist.fromAnswer(answer.body);
     if (playlist == null) {
-      throw ApiException.fromResponse(statusCode: response.statusCode);
+      throw ApiException.fromResponse(statusCode: answer.status);
     }
     return playlist;
   }
@@ -55,17 +103,16 @@ class PlaylistsRepository {
   /// Loads the people of a playlist: `GET playlists/{id}/members/` (the creator first, then
   /// the editors, then the viewers). Anybody who can see the playlist can read it.
   Future<List<PlaylistMember>> fetchMembers(String id) async {
-    final Response<Object?> response;
-    try {
-      response = await _dio.get<Object?>(
-        'playlists/${Uri.encodeComponent(id)}/members/',
-      );
-    } on DioException catch (error) {
-      throw ApiException.fromDioException(error);
-    }
-    final body = response.data;
+    final answer = await _read(
+      'playlists/${Uri.encodeComponent(id)}/members/',
+      membersKey(id),
+      // The people of a playlist that was never opened are not saved: the editor opens
+      // with its songs and without faces, which is better than not opening.
+      otherCopy: () => _listedRow(id) == null ? null : const <Object?>[],
+    );
+    final body = answer.body;
     if (body is! List) {
-      throw ApiException.fromResponse(statusCode: response.statusCode);
+      throw ApiException.fromResponse(statusCode: answer.status);
     }
     return [for (final row in body) ?PlaylistMember.fromAnswer(row)];
   }
@@ -261,5 +308,8 @@ class PlaylistsRepository {
 /// The playlist calls, ready for a page to use (on the Dio client of the app, so on the
 /// saved server address).
 final playlistsRepositoryProvider = Provider<PlaylistsRepository>((ref) {
-  return PlaylistsRepository(ref.watch(dioProvider));
+  return PlaylistsRepository(
+    ref.watch(dioProvider),
+    cache: ref.watch(offlineCacheProvider),
+  );
 });
