@@ -64,7 +64,7 @@ Finder get _logInButton => find.byType(PrimaryButton);
 
 // The good news: the title is one text with two looks (*Email* and the italic *verified*).
 Finder get _goodNews => find.text('Email verified', findRichText: true);
-Finder get _goodNewsLine => find.text('Taking you to Music Room…');
+Finder get _goodNewsLine => find.text('Taking you to Sala de Musica…');
 Finder get _backArrow => find.byTooltip('Back');
 
 /// A fake backend that answers the two calls of the page. By default the link is not

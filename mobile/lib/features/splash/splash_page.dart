@@ -1,10 +1,10 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/logo_mark.dart';
 
 /// The splash page: the logo and the name of the app, while the app checks the
 /// saved login (see `loginCheckProvider`).
@@ -143,56 +143,53 @@ class _BrandIdentity extends StatelessWidget {
   }
 }
 
-/// The logo: a dark rounded square with the broadcast sign ((•)) in cyan.
-/// Figma: "Logo tile", 64 pixels, corners of 18.
+/// The logo of Sala de Musica (the headphones and the S, `assets/images/logo_mark.png`) in a
+/// round-cornered tile with a thin line. Figma: "Logo tile", 64 pixels, corners of 18.
 ///
-/// Figma draws the sign wrong in this frame (it is small and sits in the top
-/// left of the tile). We draw it like the Welcome frame does, in the middle,
-/// with the sizes that the Splash frame gives: arcs of 32 and 16 pixels wide, a
-/// dot of 4, a line of 2.
+/// The picture is the same logo as the icon of the app and the start screen of the phone, so
+/// the three screens that the user sees one after the other show one brand. (Figma drew the
+/// broadcast sign (•) here; it stays the sign of the Live parts of the app.)
 class _LogoTile extends StatelessWidget {
   const _LogoTile();
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: SvgPicture.asset(
-        'assets/icons/broadcast.svg',
-        width: 64,
-        height: 64,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const LogoMark(size: 64, radius: 18);
 }
 
-/// "Music Room" and a small green dot ("online"). Figma: "Wordmark".
+/// "Sala de Musica" and a small green dot ("online"). Figma: "Wordmark".
+///
+/// The name is longer than the old one, so the wordmark shrinks to the room that it has
+/// (`FittedBox`) instead of coming out of the screen: a small phone, or a big text asked for
+/// in the settings of the device, still shows the whole name.
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Music Room',
-          // Figma: the Title/28 font, but with a tracking of -0.7 and the
-          // natural line height of the font (35 pixels), not 36.
-          style: AppText.title28.copyWith(letterSpacing: -0.7, height: 35 / 28),
-        ),
-        const SizedBox(width: 7),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.statusSuccess,
-            shape: BoxShape.circle,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Sala de Musica',
+            // Figma: the Title/28 font, but with a tracking of -0.7 and the
+            // natural line height of the font (35 pixels), not 36.
+            style: AppText.title28.copyWith(
+              letterSpacing: -0.7,
+              height: 35 / 28,
+            ),
           ),
-          child: const SizedBox(width: 7, height: 7),
-        ),
-      ],
+          const SizedBox(width: 7),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.statusSuccess,
+              shape: BoxShape.circle,
+            ),
+            child: const SizedBox(width: 7, height: 7),
+          ),
+        ],
+      ),
     );
   }
 }

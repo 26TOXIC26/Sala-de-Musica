@@ -523,7 +523,7 @@ class _VerifiedIntroduction extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         Text(
-          'Taking you to Music Room…',
+          'Taking you to Sala de Musica…',
           textAlign: TextAlign.center,
           style: AppText.body14.copyWith(color: AppColors.textSoft),
         ),

@@ -66,7 +66,7 @@ void main() {
     await _openReset(tester);
 
     expect(find.text('Reset password'), findsWidgets);
-    expect(find.text('MUSIC ROOM'), findsOneWidget);
+    expect(find.text('SALA DE MUSICA'), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
   });
 

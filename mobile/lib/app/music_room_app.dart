@@ -35,7 +35,7 @@ class MusicRoomApp extends ConsumerWidget {
     // `MaterialApp.router` is a `MaterialApp` that asks the router which page to show.
     return MaterialApp.router(
       // The name of the app. Chrome shows it in the browser tab.
-      title: 'Music Room',
+      title: 'Sala de Musica',
       // The color of the app for the system: the bar of a browser and the card
       // of the app among the open apps (the page color, like web/index.html).
       color: AppColors.backgroundPage,

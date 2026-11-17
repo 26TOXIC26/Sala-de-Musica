@@ -177,7 +177,7 @@ void main() {
       await _openLogin(tester);
 
       expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsOneWidget);
+      expect(find.text('SALA DE MUSICA'), findsOneWidget);
       // "Log in" is the title of the top bar and the text of the big button.
       expect(find.text('Log in'), findsNWidgets(2));
       expect(_title, findsOneWidget);

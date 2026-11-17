@@ -114,7 +114,7 @@ void main() {
     await _openVerify(tester);
 
     expect(find.byType(VerifyEmailPage), findsOneWidget);
-    expect(find.text('MUSIC ROOM'), findsOneWidget);
+    expect(find.text('SALA DE MUSICA'), findsOneWidget);
     expect(find.text('Verify email'), findsOneWidget); // the top bar only
     expect(_title, findsOneWidget);
     expect(_waitingCopy, findsOneWidget);

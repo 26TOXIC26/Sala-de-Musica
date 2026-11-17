@@ -5,8 +5,9 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/features/splash/splash_page.dart';
+import 'package:app/shared/widgets/app_image.dart';
+import 'package:app/shared/widgets/logo_mark.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
@@ -39,7 +40,7 @@ Finder get _track {
   );
 }
 
-Finder get _name => find.text('Music Room');
+Finder get _name => find.text('Sala de Musica');
 Finder get _tagline => find.text('Music sounds better together.');
 
 /// The color that a [DecoratedBox] around [finder] paints.
@@ -57,46 +58,50 @@ void main() {
     testWidgets('the logo tile is 64 x 64, in the middle', (tester) async {
       await _openSplash(tester);
 
-      final tile = tester.getRect(find.byType(SvgPicture));
+      final tile = tester.getRect(find.byType(LogoMark));
       expect(tile.left, closeTo(163, 0.01));
       expect(tile.top, closeTo(339.5, 0.01));
       expect(tile.size, const Size(64, 64));
     });
 
-    testWidgets('the logo tile is dark, with corners of 18', (tester) async {
-      await _openSplash(tester);
-
-      final box = tester.widget<DecoratedBox>(
-        find
-            .ancestor(
-              of: find.byType(SvgPicture),
-              matching: find.byType(DecoratedBox),
-            )
-            .first,
-      );
-      final decoration = box.decoration as BoxDecoration;
-      expect(decoration.color, AppColors.surfaceCard);
-      expect(decoration.borderRadius, BorderRadius.circular(18));
-    });
-
-    testWidgets('the logo is the broadcast sign, from the assets', (
+    testWidgets('the logo tile has corners of 18 and a thin line', (
       tester,
     ) async {
       await _openSplash(tester);
 
-      expect(find.byType(SvgPicture), findsOneWidget);
-      final loader = tester
-          .widget<SvgPicture>(find.byType(SvgPicture))
-          .bytesLoader;
-      expect(
-        loader,
-        isA<SvgAssetLoader>().having(
-          (loader) => loader.assetName,
-          'assetName',
-          'assets/icons/broadcast.svg',
+      final clip = tester.widget<ClipRRect>(
+        find.descendant(
+          of: find.byType(LogoMark),
+          matching: find.byType(ClipRRect),
         ),
       );
-      expect(File('assets/icons/broadcast.svg').existsSync(), isTrue);
+      expect(clip.borderRadius, BorderRadius.circular(18));
+      final line = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(LogoMark),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(line.position, DecorationPosition.foreground);
+      expect(
+        (line.decoration as BoxDecoration).border,
+        Border.all(color: AppColors.borderSubtle),
+      );
+    });
+
+    testWidgets('the logo is the headphones and the S of the app, from the '
+        'assets', (tester) async {
+      await _openSplash(tester);
+
+      final image = tester.widget<AppImage>(find.byType(AppImage));
+      expect(
+        image.image,
+        const ResizeImage(
+          AssetImage('assets/images/logo_mark.png'),
+          width: 192,
+        ),
+      );
+      expect(File('assets/images/logo_mark.png').existsSync(), isTrue);
     });
 
     testWidgets('the name is 22 px under the tile, 35 px high, with its dot', (
@@ -107,12 +112,11 @@ void main() {
       final name = tester.getRect(_name);
       expect(name.top, closeTo(339.5 + 64 + 22, 0.01));
       expect(name.height, closeTo(35, 0.01));
-      // Figma: the text is 158 wide. The whole name, with the gap of 7 and the
-      // dot of 7, is 172 wide, in the middle of the screen. Flutter measures a
-      // text about 1 pixel narrower than Figma (it counts the tracking after
-      // the last letter too), so we accept 2 pixels, like for the other pages.
-      expect(name.width, closeTo(158, 2));
-      expect(name.left, closeTo(109, 2));
+      // The text is 188 wide (Sala de Musica; Figma has 158 for Music Room). The whole
+      // name, with the gap of 7 and the dot of 7, is 202 wide, in the middle of the
+      // screen. We accept 2 pixels, like for the other pages.
+      expect(name.width, closeTo(188, 2));
+      expect(name.left, closeTo(94, 2));
 
       final dot = tester.getRect(
         find.byWidgetPredicate(
@@ -152,7 +156,7 @@ void main() {
       (tester) async {
         await _openSplash(tester);
 
-        final top = tester.getRect(find.byType(SvgPicture)).top;
+        final top = tester.getRect(find.byType(LogoMark)).top;
         final bottom = tester.getRect(_tagline).bottom;
         expect(bottom - top, closeTo(165, 0.01));
         expect((top + bottom) / 2, closeTo(844 / 2, 0.01));

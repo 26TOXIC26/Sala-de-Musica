@@ -7,6 +7,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_image.dart';
+import '../../shared/widgets/logo_mark.dart';
 
 /// The big picture card at the top of the Welcome page.
 ///
@@ -287,7 +288,7 @@ class _BrandLockup extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Music Room',
+                  'Sala de Musica',
                   // Figma: Plus Jakarta Sans Bold 18, tracking -0.45, a line of
                   // 24 (a raw style of the frame, not a named one).
                   style: AppText.title18.copyWith(
@@ -323,10 +324,10 @@ class _BrandLockup extends StatelessWidget {
   }
 }
 
-/// The logo of the app: a dark rounded square with the broadcast sign, and a
-/// small green dot ("online") on its bottom right corner. Figma: 40 pixels,
-/// corners of 12; the dot is 10 pixels with a ring of 2 pixels in the color of
-/// the page.
+/// The logo of the app (the headphones and the S, `assets/images/logo_mark.png`) in a
+/// rounded square, and a small green dot ("online") on its bottom right corner. Figma: 40
+/// pixels, corners of 12 (it had the broadcast sign); the dot is 10 pixels with a ring of 2
+/// pixels in the color of the page.
 class _LogoTile extends StatelessWidget {
   const _LogoTile();
 
@@ -342,17 +343,10 @@ class _LogoTile extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: AppShadows.floating,
               ),
-              child: Center(
-                child: SvgPicture.asset(
-                  'assets/icons/radio_logo.svg',
-                  width: 24,
-                  height: 24,
-                ),
-              ),
+              child: const LogoMark(size: 40, radius: 12),
             ),
           ),
           Positioned(

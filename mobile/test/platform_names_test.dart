@@ -15,7 +15,7 @@ void main() {
   test('Android: the name under the icon', () {
     expect(
       _read('android/app/src/main/AndroidManifest.xml'),
-      contains('android:label="Music Room"'),
+      contains('android:label="Sala de Musica"'),
     );
   });
 
@@ -24,13 +24,16 @@ void main() {
 
     expect(
       plist,
-      matches(RegExp(r'CFBundleDisplayName</key>\s*<string>Music Room<')),
+      matches(RegExp(r'CFBundleDisplayName</key>\s*<string>Sala de Musica<')),
     );
-    expect(plist, matches(RegExp(r'CFBundleName</key>\s*<string>Music Room<')));
+    expect(
+      plist,
+      matches(RegExp(r'CFBundleName</key>\s*<string>Sala de Musica<')),
+    );
   });
 
   test('web: the browser tab and the installed page', () {
-    expect(_read('web/index.html'), contains('<title>Music Room</title>'));
-    expect(_read('web/manifest.json'), contains('"name": "Music Room"'));
+    expect(_read('web/index.html'), contains('<title>Sala de Musica</title>'));
+    expect(_read('web/manifest.json'), contains('"name": "Sala de Musica"'));
   });
 }

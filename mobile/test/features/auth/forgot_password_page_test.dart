@@ -85,7 +85,7 @@ void main() {
       await _openForgot(tester);
 
       expect(find.text('Forgot password'), findsOneWidget);
-      expect(find.text('MUSIC ROOM'), findsOneWidget);
+      expect(find.text('SALA DE MUSICA'), findsOneWidget);
       expect(find.byTooltip('Back'), findsOneWidget);
     });
 

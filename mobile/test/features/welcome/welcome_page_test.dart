@@ -9,6 +9,7 @@ import 'package:app/features/auth/login_page.dart';
 import 'package:app/features/auth/register_page.dart';
 import 'package:app/features/welcome/welcome_hero.dart';
 import 'package:app/features/welcome/welcome_teaser_card.dart';
+import 'package:app/shared/widgets/logo_mark.dart';
 import 'package:app/shared/widgets/primary_button.dart';
 import 'package:app/shared/widgets/secondary_button.dart';
 import 'package:app/shared/widgets/social_button.dart';
@@ -285,19 +286,19 @@ void main() {
       await _openWelcome(tester);
 
       // Figma: the lockup starts at (36, 248). The tile is 3 pixels lower, and
-      // the sign of 24 is 8 pixels inside the tile.
+      // the logo (the headphones and the S) fills its 40.
       _expectBox(
-        'sign',
-        tester.getRect(_icon('assets/icons/radio_logo.svg')),
-        left: 36 + 8,
-        top: 251 + 8,
-        width: 24,
-        height: 24,
+        'logo',
+        tester.getRect(find.byType(LogoMark)),
+        left: 36,
+        top: 251,
+        width: 40,
+        height: 40,
       );
 
       _expectBox(
         'name',
-        tester.getRect(find.text('Music Room')),
+        tester.getRect(find.text('Sala de Musica')),
         left: 88,
         top: 248,
         height: 24,
@@ -331,7 +332,7 @@ void main() {
     testWidgets('the name is Plus Jakarta Sans Bold 18', (tester) async {
       await _openWelcome(tester);
 
-      final style = tester.widget<Text>(find.text('Music Room')).style!;
+      final style = tester.widget<Text>(find.text('Sala de Musica')).style!;
       expect(style.fontFamily, AppText.titleFont);
       expect(style.fontWeight, FontWeight.w700);
       expect(style.fontSize, 18);
@@ -785,7 +786,7 @@ void main() {
         'assets/images/listener_2.jpg',
         'assets/images/listener_3.jpg',
         'assets/images/teaser_thumbnail.jpg',
-        'assets/icons/radio_logo.svg',
+        'assets/images/logo_mark.png',
         'assets/icons/waveform.svg',
         'assets/icons/envelope.svg',
         'assets/icons/lock.svg',

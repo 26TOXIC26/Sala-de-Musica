@@ -68,7 +68,7 @@ void main() {
 
     expect(find.byType(RegisterPage), findsOneWidget);
     // The top bar.
-    expect(find.text('MUSIC ROOM'), findsOneWidget);
+    expect(find.text('SALA DE MUSICA'), findsOneWidget);
     // "Create account" is the title of the top bar and the text of the button.
     expect(find.text('Create account'), findsNWidgets(2));
     // The introduction.

@@ -61,7 +61,7 @@ void main() {
     await _openUpdated(tester);
 
     expect(find.text('Password updated'), findsWidgets);
-    expect(find.text('MUSIC ROOM'), findsOneWidget);
+    expect(find.text('SALA DE MUSICA'), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
   });
 

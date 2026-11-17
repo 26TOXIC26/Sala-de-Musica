@@ -17,7 +17,7 @@
          (`Failed to unwrap key`). So the login is not saved on Drive.
     -->
     <application
-        android:label="Music Room"
+        android:label="Sala de Musica"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

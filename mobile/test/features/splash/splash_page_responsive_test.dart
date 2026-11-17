@@ -1,7 +1,7 @@
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/features/splash/splash_page.dart';
+import 'package:app/shared/widgets/logo_mark.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
@@ -45,7 +45,7 @@ void main() {
     ) async {
       await _openSplash(tester, window);
 
-      final logo = tester.getRect(find.byType(SvgPicture));
+      final logo = tester.getRect(find.byType(LogoMark));
       final tagline = tester.getRect(
         find.text('Music sounds better together.'),
       );
