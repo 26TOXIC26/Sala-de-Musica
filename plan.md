@@ -230,7 +230,7 @@ Checked in a real Chrome with the real backend: *Connected*; after `docker stop 
 
 - **Backend:** `make backend-test`.
 - **Flutter:** unit tests (API client, token refresh, models), widget tests for key pages, one integration test for the happy path. Run `flutter analyze` too.
-- **Load test (subject V.7):** made in 6.9. Run `backend/benchmarks/run_load_test.sh` (after `make backend-up`); the k6 script is `backend/benchmarks/load_test_k6.js` and the report `backend/benchmarks/REPORT.md`. The goal: 95% of the requests under 400 ms with fewer than 2% errors.
+- **Load test (subject V.7):** made in 6.9. Run `backend/benchmarks/run_load_test.sh` (after `make backend-up`); the k6 script is `backend/benchmarks/load_test_k6.js` and the report `backend/benchmarks/REPORT.md`. The goal: 95% of the requests under 400 ms with fewer than 2% errors. **Since 2026-11-17 the test has a step for all 3 services** (Music Control Delegation: `GET devices/shared-with-me/` and `POST devices/<id>/command/` on a phone that the 399 other users control; `LOADTEST_SERVICES=vote,editor` is the first test). The script also runs on a Mac with Docker Desktop. The first measure (2 services) is in the report; the run with 3 is still to do.
   The report must also say what machine ran the server (CPU, RAM, cloud or local). The script tests REST only, not WebSocket.
 - **CI (subject V.8):** made in 6.10: `.github/workflows/ci.yml` with two jobs: (1) backend tests with Postgres and Redis, (2) `dart format`, `flutter analyze` and `flutter test`.
 
@@ -1695,7 +1695,7 @@ the real backend (31 of 31). ✓ done, ⚠ done but not fully checked, ✗ missi
 | V.6 | A user reaches their own data, not the data of others | ✓ | 2.x (privacy on the server), G1, G3, G4, G5 | V1.8, V3.6, V6.2 |
 | V.6 | Protect the users: brute force, session theft; name the other hazards | ✓ | 1.19 (G6), JWT rotation and blacklist, Argon2, 6.8 (safe defaults), 8.8 (the photo), C8 (the network) | V6.3 (429 after 5 tries); `DEFENSE.md`; C8 fixed on 2026-10-30: from the network only the backend answers |
 | V.6 | Every action of the app is logged: platform, device, version | ✓ | 0.9 (the 3 headers), the audit middleware | V6.1 |
-| V.7 | Measure how many users it handles, with the machine | ✓ | 6.9 | `backend/benchmarks/REPORT.md` (the subject says *3 services*: we measure the 2 we have) |
+| V.7 | Measure how many users it handles, with the machine | ✓ | 6.9 | `backend/benchmarks/REPORT.md` (the subject says *3 services*: the first measure has 2; the test has the third step since 2026-11-17, the run with 3 is still to do) |
 | V.8 | Tests for each layer, CI | ⚠ | every mini phase; 6.10 (`.github/workflows/ci.yml`) | About 4,960 app tests and 247 backend tests pass; **the first green check on GitHub comes with your next push** |
 | V.8 | Credentials only in `.env`, ignored by git | ✓ | 0.1 (C1), 6.8 (C6) | No `.env`, key or credential file was ever in git (6.12); the old database password of the history opens nothing since C8 (2026-10-30) |
 | IV.1 | The dependencies download from a clone (Makefile); no library we did not write in git | ✓ | 0.4, 6.11 (`make env`) | A fresh clone with the README only (6.11); no vendored library (6.12) |

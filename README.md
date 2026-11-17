@@ -133,7 +133,8 @@ make mobile-analyze   # flutter analyze
 *Actions*).
 
 **Load test** (subject V.7): `backend/benchmarks/run_load_test.sh` (after `make backend-up`). The machine, the
-method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md).
+method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md). The test covers the 3
+services; `LOADTEST_SERVICES=vote,editor` runs the first test (two services).
 
 ## The folders
 

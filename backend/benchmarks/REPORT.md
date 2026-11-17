@@ -1,10 +1,16 @@
 # Load test report (subject V.7, "Ramp-up")
 
-How many people can use Music Room at the same time? This report measures it for the two services of
-the app, **Music Track Vote** and **Music Playlist Editor** (the subject asks for 2 of the 3), on the
-real backend, and says where the limit comes from.
+How many people can use Music Room at the same time? The subject (V.7) asks for *the number of users
+that can simultaneously use your 3 services*. The test has a step for each one: **Music Track Vote**,
+**Music Playlist Editor** and **Music Control Delegation** (added on 2026-11-17). It runs on the real
+backend, and the report says where the limit comes from.
 
-Measured on 2026-10-28 (mini phase 6.9).
+**Two measures, and what is in each:**
+
+| | Services in the test | Measured | Where |
+|---|---|---|---|
+| **First test** | Vote and Editor (`LOADTEST_SERVICES=vote,editor`) | 2026-10-28 (mini phase 6.9), on the Fedora laptop below | all the tables of this page |
+| **All three services** | Vote, Editor and **Delegation** (the default of the script) | **Not run yet** (see *The third service* below) | to add under that title |
 
 ## The machine
 
@@ -29,17 +35,25 @@ same CPU, so the numbers are a little lower than on a server of its own.
   database and Redis as the normal one. With `DEBUG=True` Django keeps every SQL query in memory, which
   is not a real server.
 - **The data:** `python manage.py loadtest_data` makes 400 users (one login token each), a public room
-  with 20 songs and a public playlist with 20 songs where every user is an editor. It is removed at
-  the end (`--clean`, with the log rows of the test). The demo data is never touched.
+  with 20 songs, a public playlist with 20 songs where every user is an editor, and (since 2026-11-17)
+  a phone of the first user that every other user controls. The phone is online for the whole test: a
+  real phone is heard every 20 seconds, k6 opens no WebSocket, and the backend only asks that it was
+  heard in the last 70 seconds, so the test gives it a time in the future. It is all removed at the
+  end (`--clean`, with the log rows of the test). The demo data is never touched.
 - **One virtual user = one very busy person**, logged in with their own account. Again and again:
   1. *Music Track Vote:* reads the queue of the room, then votes for a song (a second vote on the same
      song takes it back, like in the app);
   2. *Music Playlist Editor:* reads the playlist, then moves a song to the top. When somebody moved a
      song first, the answer is **409** (the version changed): this is the normal answer of a shared
      editor, the app then loads the playlist again; it is **not** counted as an error;
-  3. waits 1 second.
+  3. *Music Control Delegation* (added on 2026-11-17; not in the first test): reads the devices that
+     friends gave to the user, then pauses or plays the music of the phone of the first user, who gave
+     the **full control** to the 399 others (they are all their accepted friends). The answer must be
+     **202** (sent to the phone): a 403, a 409 (phone not connected) or a 429 is an error here;
+  4. waits 1 second.
 
-  That is **4 requests about every 1.5 seconds**: much more than a real person (see the last part).
+  The first test (steps 1, 2 and 4) is **4 requests about every 1.5 seconds**; with the third service
+  it is **6 requests**. Both are much more than a real person (see the last part).
 - **The goal of a run** (as in the script since the start): 95% of the requests answered in less than
   **400 ms**, and less than **2%** errors. Each number of users runs for 30 seconds.
 
@@ -106,6 +120,34 @@ This fits the machine: a laptop, between *"dozens for a Raspberry"* and *"thousa
 server"* of the subject. To go further: more processes, a connection pool, and more backend containers
 behind a proxy that share the same Postgres and Redis (`plan.md`, 2.8).
 
+## The third service: Music Control Delegation (added on 2026-11-17)
+
+**What the step asks of the backend.** `GET devices/shared-with-me/` (the friends of the user, then
+their delegations and the owners: a few small SQL queries) and `POST devices/<id>/command/` (the device
+the user may see, the scope that allows the action, then one message to Redis for the phone, no
+WebSocket of the test is open). Unlike the other two services it has a limit on purpose: **60 commands
+a minute for each user** (`device_command`, a 429 after that). The test sends one command per step,
+less than one a second, so it stays under the limit; if a run shows 429 the throttle is the cause, not
+the load.
+
+**What was checked without running the load** (by tests, `apps/authentication/test_loadtest_data.py`):
+the data makes the phone online, 3 users get the full control, a user of the test gets `200` from
+`shared-with-me` and `202` from `command`, and `--clean` removes the phone, the delegations and the
+friendships and nothing of the demo data.
+
+**Not run yet.** The measure with the three services needs the Docker stack, k6 and a quiet machine
+(about 4 minutes of full load); it was not done on the day the step was added. To do it:
+
+```sh
+make backend-up
+backend/benchmarks/run_load_test.sh 10 25 50 100      # the three services (the default)
+```
+
+The script now runs on a Mac with Docker Desktop too (k6 reaches the backend by `host.docker.internal`,
+and `docker compose` uses the project `musicroom` of the Makefile). The table that it prints has a
+column *p95 delegation step*; paste it here with the machine that it printed. Expect *fewer* users
+within the goal than in the table above: each step is now 6 requests instead of 4.
+
 ## What this test does not measure
 
 - The **WebSockets** (the live updates): every user of a room keeps one open; this test measures the
@@ -121,6 +163,7 @@ make backend-up
 backend/benchmarks/run_load_test.sh               # 10, 25, 50, 100, 200 and 400 users, 30 s each
 backend/benchmarks/run_load_test.sh 50 100        # only these numbers of users
 LOADTEST_SERVER="<command>" backend/benchmarks/run_load_test.sh   # try another server command
+LOADTEST_SERVICES=vote,editor backend/benchmarks/run_load_test.sh # the first test (two services)
 ```
 
 The table is printed at the end and written to `backend/benchmarks/results/summary.md` (with the

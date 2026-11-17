@@ -86,7 +86,10 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   demo users), with the data of the check deleted at the end.
 - **CI:** every push runs the backend tests (with Postgres and Redis), `dart format`, `flutter analyze`
   and `flutter test` (`.github/workflows/ci.yml`).
-- **Load test** (subject V.7): [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md). On this
+- **Load test** (subject V.7): [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md). The script has a step for
+  each of the **3 services** (Vote, Editor, Control Delegation; Delegation was added on 2026-11-17). The numbers
+  below are the first measure, with **2 services**; the run with the three is still to do (a command, in the
+  report). On this
   laptop (i5-13500H, 16 threads, 15 GB), as the backend runs today, **10 very busy users** (about
   **100–200 real people**) stay under 400 ms for 95% of the requests; the limits are one server process
   and the 100 connections of Postgres. With 8 server processes (measured as an experiment): 50 busy users
@@ -113,6 +116,9 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - `make fclean` (and `make re`) runs `docker system prune -af`, which deletes **all** the Docker data of
   the computer, not only this project's (C3).
 - The load test measures the REST requests only, not the WebSockets.
+- The **load run with all 3 services** is not made yet: the first measure (2026-10-28) has Vote and Editor only.
+  The script, the data and the summary already have the third step (`run_load_test.sh`, then paste the table in
+  `REPORT.md`).
 
 ## Offline mode: the questions to expect (bonus VI.4)
 
