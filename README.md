@@ -186,7 +186,9 @@ shown at once (*Waiting to sync*). A small **red strip** says *You're offline* (
 wide window; a tablet and a computer have it at the top) and stays as long as the connection is lost; when it is back the
 strip turns **green** (*Back online*) and goes away five seconds later. It is **live**: the app keeps a WebSocket
 (`ws/live/`, no login needed) open with a ping every 4 seconds, so the strip changes by itself, with nobody touching the
-app, as soon as the server stops (red) or comes back (green, in about a second).
+app, as soon as the server stops (red) or comes back (green, in about a second). A failure is only a doubt: the app asks
+`GET /api/health/` once before it says that the server is gone, so the strip does not flash. In a browser it also follows the
+network of the device: **WiFi off = red**, even if the backend runs on the same computer.
 When the server answers again the changes are sent, in order; if somebody changed the order of the same
 playlist meanwhile, the other person wins and the editor tells you. Voting and rooms need the server.
 
