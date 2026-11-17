@@ -63,6 +63,7 @@ services:
     # again; `make clean` deletes them with the database.
     environment:
       MEDIA_ROOT: /media
+      GOOGLE_CLIENT_ID: your-client-id.apps.googleusercontent.com
     volumes:
       - ./backend:/app
       - media_data:/media

@@ -175,7 +175,7 @@ PHONE_SCRIPT = ADB="$(ADB)" FLUTTER="$(FLUTTER)" AVD="$(AVD)" PHONE="$(PHONE)" P
 # Google sign-in. Write  GOOGLE_CLIENT_ID=...  in .env (best), or give it here:
 #   make mobile-run GOOGLE_CLIENT_ID=...
 # Empty = the app uses the dev token instead (and the release app says "not available").
-GOOGLE_CLIENT_ID ?= $(shell sed -n 's/^GOOGLE_CLIENT_ID=//p' .env 2>/dev/null | head -n 1 | tr -d "\"'[:space:]")
+GOOGLE_CLIENT_ID ?= $(or $(shell sed -n 's/^GOOGLE_CLIENT_ID=//p' .env 2>/dev/null | head -n 1 | tr -d "\"'[:space:]"),your-client-id.apps.googleusercontent.com)
 DART_DEFINES = $(if $(GOOGLE_CLIENT_ID),--dart-define=GOOGLE_CLIENT_ID=$(GOOGLE_CLIENT_ID))
 
 # Stops with a clear message when Flutter is not installed.
