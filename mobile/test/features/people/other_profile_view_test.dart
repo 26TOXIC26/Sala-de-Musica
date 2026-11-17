@@ -5,6 +5,8 @@ import 'package:app/data/user_profile.dart';
 import 'package:app/features/people/access_layer_card.dart';
 import 'package:app/features/people/other_profile_view.dart';
 import 'package:app/shared/widgets/app_avatar.dart';
+import 'package:app/shared/widgets/premium_badge.dart';
+import 'package:app/shared/widgets/premium_ring.dart';
 import 'package:app/shared/widgets/status_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -432,6 +434,115 @@ void main() {
       expect(last.top, greaterThan(first.top));
       expect((last.top - first.top) % 34, 0);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a Premium account (bonus VI.3)', () {
+    const premiumStranger = UserProfile(
+      person: Person(id: 'u-julian', name: 'Julian K.'),
+      publicBio: _bio,
+      genres: ['Soul', 'Jazz', 'House'],
+      premium: true,
+    );
+    const premiumFriend = UserProfile(
+      person: Person(id: 'u-julian', name: 'Julian K.'),
+      publicBio: _bio,
+      genres: ['Soul', 'Jazz', 'House'],
+      friendsOnlyBio: 'Playing bass at weekend jams.',
+      premium: true,
+    );
+
+    testWidgets(
+      'has the ring of the primary color around the picture, and the badge under the name',
+      (tester) async {
+        await _open(
+          tester,
+          premiumStranger,
+          action: const SizedBox(
+            key: Key('action'),
+            width: double.infinity,
+            height: 52,
+          ),
+        );
+
+        expect(find.byType(PremiumRing), findsOneWidget);
+        expect(find.text('Premium account'), findsOneWidget);
+        final ring = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byType(PremiumRing),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        expect(
+          (ring.decoration as BoxDecoration).color,
+          AppColors.actionPrimary,
+        );
+        // Under the name, above the big button.
+        final name = tester.getRect(find.text('Julian K.'));
+        final badge = tester.getRect(find.byType(PremiumBadge));
+        expect(badge.top, greaterThanOrEqualTo(name.bottom));
+        expect(
+          badge.bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(const Key('action'))).top,
+          ),
+        );
+        expect(badge.center.dx, closeTo(195, 0.5));
+      },
+    );
+
+    testWidgets(
+      'keeps the same place for the picture: the ring is 104, the picture 96',
+      (tester) async {
+        await _open(tester, premiumStranger, action: _bigButton);
+
+        expect(
+          tester.getRect(find.byType(PremiumRing)),
+          const Rect.fromLTWH(143, 104, 104, 104),
+        );
+        expect(
+          tester.getRect(find.byType(AppAvatar)),
+          const Rect.fromLTWH(147, 108, 96, 96),
+        );
+      },
+    );
+
+    testWidgets(
+      'a friend who is Premium has the mark and the friends-only text',
+      (tester) async {
+        await _open(tester, premiumFriend, action: _friendsPill);
+
+        expect(find.byType(PremiumRing), findsOneWidget);
+        expect(find.text('Premium account'), findsOneWidget);
+        expect(find.text('Playing bass at weekend jams.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a Free account has no ring and no badge', (tester) async {
+      await _open(tester, _stranger, action: _bigButton);
+
+      expect(find.byType(PremiumRing), findsNothing);
+      expect(find.byType(PremiumBadge), findsNothing);
+      expect(find.text('Premium account'), findsNothing);
+    });
+
+    testWidgets('the Free ring is the cyan tint it always was', (tester) async {
+      await _open(tester, _stranger, action: _bigButton);
+
+      final ring = tester.widget<DecoratedBox>(
+        find
+            .ancestor(
+              of: find.byType(AppAvatar),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(
+        (ring.decoration as BoxDecoration).color,
+        AppColors.surfaceTealTint,
+      );
     });
   });
 }

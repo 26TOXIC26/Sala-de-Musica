@@ -119,6 +119,17 @@ class AppShadows {
     ),
   ];
 
+  /// The halo around the picture of a Premium account (bonus VI.3): the same cyan as its ring, stronger
+  /// than [avatarGlow] and the same on every side, so the ring seems lit. Not in Figma: it was asked
+  /// for, so that anybody can see that the Premium offer works.
+  static List<BoxShadow> get premiumGlow => [
+    BoxShadow(
+      color: AppColors.actionPrimary.withValues(alpha: 0.55),
+      blurRadius: _radius(24),
+      spreadRadius: 1,
+    ),
+  ];
+
   /// The shadow above the bottom bar. Figma: `0 -4 20` at 40% black.
   static List<BoxShadow> get bottomBar => [
     BoxShadow(

@@ -163,6 +163,60 @@ void main() {
     );
   });
 
+  group('the Premium mark (bonus VI.3)', () {
+    test('is_premium true: the account is Premium', () {
+      final profile = UserProfile.fromAnswer(row(more: {'is_premium': true}))!;
+
+      expect(profile.premium, isTrue);
+    });
+
+    test('is_premium false: the account is Free', () {
+      final profile = UserProfile.fromAnswer(row(more: {'is_premium': false}))!;
+
+      expect(profile.premium, isFalse);
+    });
+
+    test(
+      'an older backend says nothing, and a value that is not a yes is no',
+      () {
+        expect(UserProfile.fromAnswer(row())!.premium, isFalse);
+        for (final odd in [null, 'true', 1, 'PREMIUM', const <Object?>[]]) {
+          expect(
+            UserProfile.fromAnswer(row(more: {'is_premium': odd}))!.premium,
+            isFalse,
+            reason: '$odd',
+          );
+        }
+      },
+    );
+
+    test('a friend who is Premium has the text for friends and the mark', () {
+      final profile = UserProfile.fromAnswer(
+        row(more: {'friends_only_bio': 'Come on Sundays.', 'is_premium': true}),
+      )!;
+
+      expect(profile.friendsOnlyBio, 'Come on Sundays.');
+      expect(profile.premium, isTrue);
+    });
+
+    test('is part of what makes two profiles equal', () {
+      expect(
+        UserProfile.fromAnswer(row(more: {'is_premium': true})),
+        UserProfile.fromAnswer(row(more: {'is_premium': true})),
+      );
+      expect(
+        UserProfile.fromAnswer(row(more: {'is_premium': true})),
+        isNot(UserProfile.fromAnswer(row(more: {'is_premium': false}))),
+      );
+      expect(
+        UserProfile.fromAnswer(row(more: {'is_premium': true}))!.hashCode,
+        isNot(
+          UserProfile.fromAnswer(row(more: {'is_premium': false}))!.hashCode,
+        ),
+      );
+    });
+  });
+
   test('toString names the person', () {
     expect(UserProfile.fromAnswer(row()).toString(), 'UserProfile(Bob Dylan)');
   });

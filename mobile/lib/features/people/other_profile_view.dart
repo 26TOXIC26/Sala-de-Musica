@@ -5,6 +5,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/user_profile.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/premium_badge.dart';
+import '../../shared/widgets/premium_ring.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../profile/profile_frame.dart';
@@ -17,7 +19,9 @@ import 'access_layer_card.dart';
 /// Profile (friend)" (`17:49266`), 350 wide, 24 between the parts.
 ///
 /// - The card of the person: the picture (96, in a ring of 104), the name, and the
-///   [action] (the button *Add friend* or a pill).
+///   [action] (the button *Add friend* or a pill). An account on the Premium offer
+///   ([UserProfile.premium], bonus VI.3) has the ring of the primary color and the
+///   badge *Premium account* under the name.
 /// - *Public information*: the public bio and the genres. Everybody sees it.
 /// - *Friends-only circle*: for a friend, the friends-only text. For a stranger, a
 ///   lock and *Become friends to see this.* The backend decides which of the two:
@@ -51,6 +55,7 @@ class OtherProfileView extends StatelessWidget {
     final persona = _PersonaCard(
       name: profile.person.name,
       image: picture == null ? null : NetworkImage(picture),
+      premium: profile.premium,
       action: action,
       actionMaxWidth: wide ? ProfileFrame.buttonMaxWidth : null,
     );
@@ -171,12 +176,16 @@ class _PersonaCard extends StatelessWidget {
   const _PersonaCard({
     required this.name,
     required this.image,
+    this.premium = false,
     this.action,
     this.actionMaxWidth,
   });
 
   final String name;
   final ImageProvider? image;
+
+  /// `true`: the ring of the primary color and the badge *Premium account*.
+  final bool premium;
   final Widget? action;
 
   /// The widest that the big button gets, or `null`: the whole width of the card.
@@ -197,16 +206,21 @@ class _PersonaCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceTealTint,
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: AppAvatar(size: 96, image: image),
-                ),
-              ),
+              child: premium
+                  ? PremiumRing(
+                      width: 4,
+                      child: AppAvatar(size: 96, image: image),
+                    )
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceTealTint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: AppAvatar(size: 96, image: image),
+                      ),
+                    ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -216,6 +230,10 @@ class _PersonaCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppText.title22,
             ),
+            if (premium) ...[
+              const SizedBox(height: 8),
+              const Center(child: PremiumBadge()),
+            ],
             if (action != null) ...[
               const SizedBox(height: 12),
               // A pill is as wide as its text: it stays in the middle.

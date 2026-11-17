@@ -26,7 +26,7 @@ import '../../helpers/pump_app.dart';
 // The places of the Profile page (mini phases 2.6 and 2.7). The numbers come from
 // the Figma frame "Music Room — Listener Profile" (`1:1569`), 390 wide. The page
 // of Figma has things that the app does not draw because the backend has nothing
-// for them (the handle, *Premium Member*, the numbers, Share...). The data comes
+// for them (the handle, the numbers, Share...). The data comes
 // from a fake backend (`sampleProfile`); what the page does while it loads, when
 // it fails, and with other data is in `profile_live_test.dart`.
 
@@ -273,7 +273,7 @@ void main() {
       await _openProfile(tester);
 
       for (final hidden in const [
-        'Premium Member',
+        'Premium account',
         'Followers',
         'Brooklyn Node Active',
         '@mayalin',

@@ -15,8 +15,9 @@ import '../../helpers/load_fonts.dart';
 
 // The numbers come from "Section - Profile Persona Card" of Figma (`1:1593`):
 // 350 wide, 16 inside, the picture of 96, 8, the name (30 high), then the
-// button (40 high). The Figma card also has the handle and *Premium Member*: they
-// are not drawn, so the card is 222 high (Figma: 274). Figma has a second button,
+// button (40 high). The Figma card also has the handle and *Premium Member*: the handle
+// is not drawn, and *Premium Member* is the badge *Premium account*, only for a Premium
+// user, so the card is 222 high (Figma: 274). Figma has a second button,
 // *Privacy Controls*, that opened the same page as *Edit Profile*: it is not drawn,
 // so *Edit Profile* has the whole width.
 

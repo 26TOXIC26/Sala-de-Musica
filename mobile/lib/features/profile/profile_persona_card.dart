@@ -5,17 +5,19 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/premium_badge.dart';
 import '../../shared/widgets/secondary_button.dart';
-import '../../shared/widgets/status_pill.dart';
 import 'profile_avatar.dart';
 
 /// The first card of the Profile page: the big picture, the name, and the button
 /// *Edit Profile*.
 ///
 /// Figma: "Section - Profile Persona Card" (`1:1593`), 350 wide. The Figma card
-/// also has the handle and the date of joining under the name, the *Premium
-/// Member* label, and no gap for them here: the app has no data for them, so
-/// they are not drawn and the button comes up. Figma also has a second button,
+/// also has the handle and the date of joining under the name, and no gap for
+/// them here: the app has no data for them, so they are not drawn and the button
+/// comes up. For an account on the Premium offer it has the label that Figma
+/// calls *Premium Member* as the badge *Premium account* ([PremiumBadge]) under
+/// the name, and the picture has the ring of the primary color. Figma also has a second button,
 /// *Privacy Controls*, but it opened the same page as *Edit Profile* (the 3 privacy
 /// layers are on the Edit page), so it is not drawn: one button, the whole width.
 ///
@@ -37,8 +39,9 @@ class ProfilePersonaCard extends StatelessWidget {
   /// The picture of the person, or `null` for no picture.
   final ImageProvider? image;
 
-  /// `true`: the label *Premium Member* of Figma is drawn under the name (bonus VI.3, the user is on
-  /// the Premium offer). A Free user has no label: the card is as it was.
+  /// `true`: the badge *Premium account* is drawn under the name and the picture has the ring of the
+  /// primary color (bonus VI.3, the user is on the Premium offer). A Free user has neither: the card is
+  /// as it was.
   final bool premium;
 
   /// What *Edit Profile* does. `null` makes the button pale.
@@ -85,7 +88,9 @@ class ProfilePersonaCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(child: ProfileAvatar(image: image)),
+                  Center(
+                    child: ProfileAvatar(image: image, premium: premium),
+                  ),
                   // Figma: 8 pixels of space under the picture.
                   const SizedBox(height: 8),
                   // Figma: Plus Jakarta Sans SemiBold 22 — 30, tracking -0.22.
@@ -101,7 +106,7 @@ class ProfilePersonaCard extends StatelessWidget {
                   ),
                   if (premium) ...[
                     const SizedBox(height: 6),
-                    const Center(child: _PremiumLabel()),
+                    const Center(child: PremiumBadge()),
                   ],
                   const SizedBox(height: 16),
                   if (maxWidth == null)
@@ -118,25 +123,6 @@ class ProfilePersonaCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// *Premium Member*, the label that Figma draws under the name: a small round pill with the
-/// sparkles, in the cyan of the app.
-class _PremiumLabel extends StatelessWidget {
-  const _PremiumLabel();
-
-  @override
-  Widget build(BuildContext context) {
-    return StatusPill(
-      text: 'Premium Member',
-      background: AppColors.surfaceTealTint,
-      color: AppColors.accentCyan,
-      leading: const StatusPillIcon(
-        'assets/icons/sparkles_22.svg',
-        AppColors.accentCyan,
       ),
     );
   }

@@ -368,13 +368,15 @@ List<Map<String, Object?>> sampleFriendships() => [
 
 /// One public profile as `GET users/search/` and `GET users/{id}/` answer it for a
 /// stranger (read on 2026-10-24): the name, the picture, the public bio and the
-/// genres. (A friend also gets `friends_only_bio`.)
+/// genres, and (since 2026-11-17, bonus VI.3) `is_premium`: whether the account is on the Premium
+/// offer, only a yes or no. (A friend also gets `friends_only_bio`.)
 Map<String, Object?> publicProfileRow({
   required String id,
   required String name,
   String? avatar,
   String bio = '',
   List<String> genres = const [],
+  bool premium = false,
 }) {
   return {
     'id': id,
@@ -382,6 +384,7 @@ Map<String, Object?> publicProfileRow({
     'avatar_url': avatar,
     'public_bio': bio,
     'music_preferences': genres,
+    'is_premium': premium,
   };
 }
 
