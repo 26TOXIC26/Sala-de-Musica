@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/shared/widgets/app_image.dart';
