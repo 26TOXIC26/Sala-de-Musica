@@ -75,6 +75,11 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   );
 }
 
+/// The backend breaks (a 500): a problem that is **not** the network. (`_serverIsOff` is now the
+/// offline mode, which keeps the change on the phone: see `playlist_detail_offline_test.dart`.)
+Future<ResponseBody> _serverFails(RequestOptions options) async =>
+    jsonAnswer('{"detail":"The server broke."}', 500);
+
 void main() {
   group('loading', () {
     test('nothing is asked until a page reads the playlist', () async {
@@ -344,7 +349,7 @@ void main() {
     );
 
     test('a problem of the backend is thrown and nothing changes', () async {
-      final backend = FakeAuthBackend()..addPlaylistTrackAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..addPlaylistTrackAnswer = _serverFails;
       final app = await loadedApp(backend: backend);
 
       await expectLater(
@@ -390,7 +395,7 @@ void main() {
 
     test('any other problem is thrown and the song stays', () async {
       final backend = FakeAuthBackend()
-        ..removePlaylistTrackAnswer = _serverIsOff;
+        ..removePlaylistTrackAnswer = _serverFails;
       final app = await loadedApp(backend: backend);
 
       await expectLater(
@@ -918,7 +923,7 @@ void main() {
         () async {
           final app = await loadedApp();
           app.backend.anotherUserMoves(_seed, rowC, 500.0);
-          app.backend.playlistDetailAnswer = _serverIsOff;
+          app.backend.playlistDetailAnswer = _serverFails;
 
           notifierOf(app).move(0, 1);
           await settle();
@@ -945,7 +950,7 @@ void main() {
 
     group('a problem that is not a conflict', () {
       test('the songs go back to the order of the backend, and the problem is told', () async {
-        final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+        final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
 
         notifierOf(app).move(0, 2);
@@ -990,7 +995,7 @@ void main() {
         final gate = Completer<void>();
         final backend = FakeAuthBackend()
           ..holdReorders = gate.future
-          ..reorderAnswer = _serverIsOff;
+          ..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
 
         notifierOf(app).move(0, 2);
@@ -1006,7 +1011,7 @@ void main() {
         final gate = Completer<void>();
         final backend = FakeAuthBackend()
           ..holdReorders = gate.future
-          ..reorderAnswer = _serverIsOff;
+          ..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
 
         notifierOf(app).move(0, 2);
@@ -1029,7 +1034,7 @@ void main() {
         final gate = Completer<void>();
         final backend = FakeAuthBackend()
           ..holdReorders = gate.future
-          ..reorderAnswer = _serverIsOff;
+          ..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
 
         notifierOf(app).move(0, 2);
@@ -1041,7 +1046,7 @@ void main() {
       });
 
       test('a new move takes the problem away at once', () async {
-        final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+        final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
         notifierOf(app).move(0, 2);
         await settle();
@@ -1057,7 +1062,7 @@ void main() {
       });
 
       test('adding a song takes the problem away', () async {
-        final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+        final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
         notifierOf(app).move(0, 2);
         await settle();
@@ -1109,7 +1114,7 @@ void main() {
       );
 
       test('removing a song takes the problem away', () async {
-        final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+        final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
         notifierOf(app).move(0, 2);
         await settle();
@@ -1147,7 +1152,7 @@ void main() {
           app.backend.anotherUserMoves(_seed, rowC, 500.0);
           notifierOf(app).move(0, 1);
           await settle();
-          app.backend.reorderAnswer = _serverIsOff;
+          app.backend.reorderAnswer = _serverFails;
           notifierOf(app).move(0, 1);
           await settle();
           expect(app.detail().value!.problem, isNotNull);
@@ -1242,7 +1247,7 @@ void main() {
           final gate = Completer<void>();
           final backend = FakeAuthBackend()
             ..holdReorders = gate.future
-            ..reorderAnswer = _serverIsOff;
+            ..reorderAnswer = _serverFails;
           final app = await _start(backend: backend, now: noon);
           final subscription = app.container.listen(
             playlistDetailProvider(_seed),
@@ -1416,7 +1421,7 @@ void main() {
       test(
         'a move that fails goes back to the order of the last message',
         () async {
-          final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+          final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
           final app = await loadedApp(backend: backend);
           notifierOf(app).applySynced([
             row(rowC, 'Strobe', 500),
@@ -1536,7 +1541,7 @@ void main() {
         final gate = Completer<void>();
         final backend = FakeAuthBackend()
           ..holdReorders = gate.future
-          ..reorderAnswer = _serverIsOff;
+          ..reorderAnswer = _serverFails;
         final app = await loadedApp(backend: backend);
         notifierOf(app).move(0, 2);
         notifierOf(app).applySynced([
@@ -1762,7 +1767,7 @@ void main() {
 
       test('a problem is not told: the page keeps what it has', () async {
         final app = await loadedApp();
-        app.backend.playlistDetailAnswer = _serverIsOff;
+        app.backend.playlistDetailAnswer = _serverFails;
 
         await notifierOf(app).catchUp();
 
@@ -1828,7 +1833,7 @@ void main() {
           ),
         ];
         await notifierOf(app).catchUp();
-        app.backend.reorderAnswer = _serverIsOff;
+        app.backend.reorderAnswer = _serverFails;
 
         notifierOf(app).move(0, 2);
         await settle();

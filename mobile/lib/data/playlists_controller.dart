@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_controller.dart';
+import 'offline_sync.dart';
 import 'playlist.dart';
 import 'playlists_repository.dart';
 
@@ -21,8 +24,24 @@ class PlaylistsController extends AsyncNotifier<List<Playlist>> {
     ref.watch(
       authControllerProvider.select((session) => session.value != null),
     );
+    // The phone came back to the server (bonus VI.4): the list may be a saved copy, so it is
+    // read again, without a spinner.
+    ref.listen(offlineSyncProvider.select((sync) => sync.epoch), (_, _) {
+      unawaited(refresh());
+    });
     // The address of the server can change in Settings: the repository follows.
     return ref.watch(playlistsRepositoryProvider).fetchPlaylists();
+  }
+
+  /// Reads the playlists again **without a spinner** (the phone is back online: the list on the
+  /// screen may be a saved copy). When the server cannot be reached the list stays as it is.
+  Future<void> refresh() async {
+    final build = _builds;
+    final fresh = await AsyncValue.guard(
+      ref.read(playlistsRepositoryProvider).fetchPlaylists,
+    );
+    if (!ref.mounted || build != _builds || !fresh.hasValue) return;
+    state = fresh;
   }
 
   /// A playlist was just made (the sheet *New playlist*): it goes first in the list, so

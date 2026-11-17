@@ -32,6 +32,10 @@ enum PlaylistRole {
   }
 }
 
+/// The start of the id of a row that the user added **offline** and that the server does not
+/// have yet (bonus VI.4): the row is `pending:` and the key of the waiting change.
+const String pendingRowPrefix = 'pending:';
+
 /// One song of a playlist, as the `tracks` of `GET playlists/` and `GET playlists/{id}/`
 /// give it.
 ///
@@ -76,6 +80,10 @@ class PlaylistTrack {
 
   /// When the song was added, or `null` when the answer has no time.
   final DateTime? addedAt;
+
+  /// `true` for a song added offline that waits to be sent (see [pendingRowPrefix]): it shows
+  /// in the list with the note *Waiting to sync*, and it cannot be moved until it is sent.
+  bool get isPending => id.startsWith(pendingRowPrefix);
 
   /// Converts to a [Track] for the audio player.
   Track toTrack() {

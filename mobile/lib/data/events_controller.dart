@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_controller.dart';
 import 'event_room.dart';
 import 'events_repository.dart';
+import 'offline_sync.dart';
 
 /// What the Events tab shows: the events of the user, the invitations, and the
 /// invitations that the user declined or accepted.
@@ -95,8 +98,28 @@ class EventsController extends AsyncNotifier<EventsData> {
     ref.watch(
       authControllerProvider.select((session) => session.value != null),
     );
+    // The phone came back to the server (bonus VI.4): the lists may be a saved copy, so they
+    // are read again, without a spinner.
+    ref.listen(offlineSyncProvider.select((sync) => sync.epoch), (_, _) {
+      unawaited(refresh());
+    });
     // The address of the server can change in Settings: the repository follows.
     return _load(ref.watch(eventsRepositoryProvider), const {}, const {});
+  }
+
+  /// Reads the events again **without a spinner** (the phone is back online: the lists may be
+  /// a saved copy). The invitations that were declined or accepted stay so. When the server
+  /// cannot be reached the lists stay as they are.
+  Future<void> refresh() async {
+    final build = _builds;
+    final repository = ref.read(eventsRepositoryProvider);
+    final declined = state.value?.declined ?? const <String>{};
+    final accepted = state.value?.accepted ?? const <String>{};
+    final fresh = await AsyncValue.guard(
+      () => _load(repository, declined, accepted),
+    );
+    if (!ref.mounted || build != _builds || !fresh.hasValue) return;
+    state = fresh;
   }
 
   Future<EventsData> _load(

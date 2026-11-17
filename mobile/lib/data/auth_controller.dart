@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/offline/offline_cache.dart';
 import 'auth_session.dart';
+import 'pending_queue.dart';
 import 'token_store.dart';
 
 /// How long the app waits for the saved login at the start. A storage that
@@ -65,6 +67,14 @@ class AuthController extends AsyncNotifier<AuthSession?> {
       await ref.read(tokenStoreProvider).clear();
     } catch (error) {
       debugPrint('Saved login: it could not be removed ($error).');
+    }
+    // What the phone kept for offline use (the saved playlists and events, the changes that
+    // wait to be sent) belongs to this login: the next user must never see it (bonus VI.4).
+    try {
+      await ref.read(offlineCacheProvider).clear();
+      await ref.read(pendingQueueProvider.notifier).clear();
+    } catch (error) {
+      debugPrint('Offline copy: it could not be removed ($error).');
     }
     state = const AsyncData(null);
   }
