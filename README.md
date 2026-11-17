@@ -162,6 +162,17 @@ cd mobile && swift tool/make_app_icons.swift
 It makes every size again (the files are in git, so the other computers do not need to run it).
 `mobile/test/app_icons_test.dart` checks the sizes and the files.
 
+## Offline mode (bonus VI.4)
+
+The app works without the server. It keeps a copy of the last playlists and events, so the Library and
+the Events tab still open, and a song that you add, remove or move in a playlist is kept on the phone and
+shown at once (*Waiting to sync*). A small card at the top says *Offline · 2 changes waiting to sync*.
+When the server answers again the changes are sent, in order; if somebody changed the order of the same
+playlist meanwhile, the other person wins and the editor tells you. Voting and rooms need the server.
+
+To try it: open the app, open a playlist, stop the backend (`make backend-down`), add a song, then start
+the backend again (`make backend-up`). Details and the rules of the conflicts: `plan.md`, *Offline mode*.
+
 ## Every request is logged
 
 The subject asks that every action of the app is logged on the backend with the platform, the device

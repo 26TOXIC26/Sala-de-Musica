@@ -99,7 +99,8 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 ## 3. What is not done (be ready to say it)
 
-- The bonuses (G15): their plan is in `plan.md` (7.6).
+- The bonuses: **done** are multi-platform (VI.1) and **offline mode** (VI.4); **not built** are the iBeacon (VI.2) and the paid plan (VI.3). The plan is in `plan.md` (7.6 and 9.1).
+- **Offline** works for the Library and the events (read) and for adding, removing and moving songs in a playlist. A **vote** or a **room** needs the server on purpose (the backend checks the invitation, the place and the time).
 - A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
 - **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
@@ -107,6 +108,15 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - `make fclean` (and `make re`) runs `docker system prune -af`, which deletes **all** the Docker data of
   the computer, not only this project's (C3).
 - The load test measures the REST requests only, not the WebSockets.
+
+## Offline mode: the questions to expect (bonus VI.4)
+
+- **What can the user do offline?** Read the playlists and events they saw last; add, remove and move songs. The changes are kept on the phone and shown at once (*Waiting to sync*).
+- **How do you know the phone is offline?** From the app's own calls: a call with no answer means offline, the next answered call means online. A phone can show full bars and not reach the server, so asking the network chip would be less true.
+- **What if two people change the same playlist?** The order has a **version**. A move is sent with the version the phone saw; if somebody moved first, the server says 409 and **the other person wins**: the phone's moves in that playlist are dropped, the editor reloads and says so (*Order Conflict Resolved*). Adding and removing songs do not conflict (a song twice is allowed; a song already removed is simply gone).
+- **What about old data?** A saved copy older than 7 days is not shown; every answer replaces the copy; after a sync every page reads the server again; log out erases the copy and the queue.
+- **What is lost when there is no network?** Nothing the user did: a dropped connection or a busy server keeps the change in the queue. A change is dropped only when the **server says no** (not allowed any more, playlist gone), and then the user is told.
+- **Why not votes?** A vote must be checked by the backend (invitation, place, time of the room). Counting it offline and fixing it later would show a wrong score.
 
 ## 4. How AI was used
 
