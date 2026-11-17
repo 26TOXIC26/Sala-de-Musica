@@ -66,8 +66,10 @@ picture, built with the host that the app used (`localhost`, `10.0.2.2` or the I
 Wi-Fi needs it). The database (5433), Redis (6379) and Mailhog (1025, 8025) answer only on this computer.
 
 **The demo accounts** of `make backend-seed` (only for the demo, never for a real server):
-`alice@42.fr` and `bob@42.fr` with the password `Password123!`, and the admin
-`admin@musicroom.local` with `AdminPassword123!`.
+`alice@42.fr` and `bob@42.fr`, and the admin `admin@musicroom.local`. Their passwords are **not in the
+code**: they are in your `.env` (`SEED_USER_PASSWORD` for Alice and Bob, `SEED_ADMIN_PASSWORD` for the
+admin). `make env` writes random ones, and `make backend-seed` adds them to an older `.env`. Read them
+with `grep '^SEED_' .env`. The command stops with a clear sentence if one is missing or too short.
 
 **The app:**
 

@@ -73,10 +73,24 @@ env:
 	else \
 		sed -e "s|^SECRET_KEY=.*|SECRET_KEY=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')|" \
 		    -e "s|^DB_PASSWORD=.*|DB_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')|" \
-		    .env.example > .env && echo ".env made from .env.example, with a new SECRET_KEY and DB_PASSWORD."; \
+		    -e "s|^SEED_USER_PASSWORD=.*|SEED_USER_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')|" \
+		    -e "s|^SEED_ADMIN_PASSWORD=.*|SEED_ADMIN_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')|" \
+		    .env.example > .env && echo ".env made from .env.example, with a new SECRET_KEY, DB_PASSWORD and demo passwords."; \
 	fi
 
-.PHONY: all up web ios down clean fclean re env
+# An .env made before the demo passwords were moved there: add the two missing lines (random
+# values). It never changes a line that is there.
+env-seed:
+	@test -f .env || { echo ".env is missing: run   make env"; exit 1; }
+	@for name in SEED_USER_PASSWORD SEED_ADMIN_PASSWORD; do \
+		if ! grep -q "^$$name=" .env; then \
+			[ -z "$$(tail -c1 .env)" ] || echo >> .env; \
+			echo "$$name=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')" >> .env; \
+			echo "$$name added to .env."; \
+		fi; \
+	done
+
+.PHONY: all up web ios down clean fclean re env env-seed
 
 # ----------------------------------------------------
 # The backend (Django, Postgres, Redis and Mailhog, in Docker)
@@ -107,8 +121,12 @@ backend-migrate:
 	$(COMPOSE) exec backend python manage.py migrate
 
 # The demo data (alice, bob, a live room, a playlist). Do not run it on a real server.
-backend-seed:
-	$(COMPOSE) exec backend python manage.py seed_data
+# The passwords of the demo accounts are in .env (SEED_USER_PASSWORD, SEED_ADMIN_PASSWORD): they are
+# handed to the command here, so a backend that started before they were added still has them.
+backend-seed: env-seed
+	@SEED_USER_PASSWORD="$$(grep '^SEED_USER_PASSWORD=' .env | cut -d= -f2-)" \
+	 SEED_ADMIN_PASSWORD="$$(grep '^SEED_ADMIN_PASSWORD=' .env | cut -d= -f2-)" \
+	 $(COMPOSE) exec -e SEED_USER_PASSWORD -e SEED_ADMIN_PASSWORD backend python manage.py seed_data
 
 backend-createsuperuser:
 	$(COMPOSE) exec backend python manage.py createsuperuser

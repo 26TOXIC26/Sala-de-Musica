@@ -93,13 +93,13 @@ Useful addresses (replace `localhost` with the server address on a phone):
 3. `make backend-seed` (demo users, one event, one playlist).
 4. Open `/api/docs/` and `localhost:8025` to check.
 
-Demo accounts created by `make backend-seed` (these are already in the repo, dev only):
+Demo accounts created by `make backend-seed` (dev only). **Their passwords are not in the repo**: they are in `.env` (`make env` writes random ones; an older `.env` gets them from `make backend-seed`; read them with `grep '^SEED_' .env`).
 
 | Account | Password |
 |---|---|
-| `alice@42.fr` | `Password123!` |
-| `bob@42.fr` | `Password123!` |
-| `admin@musicroom.local` | `AdminPassword123!` |
+| `alice@42.fr` | `SEED_USER_PASSWORD` of `.env` |
+| `bob@42.fr` | `SEED_USER_PASSWORD` of `.env` |
+| `admin@musicroom.local` | `SEED_ADMIN_PASSWORD` of `.env` |
 
 Alice and Bob are already friends. The seed event "42 School Rooftop Party" has no license switched on, so voting is open. To test location rules, create a new event with the location license on.
 

@@ -1,8 +1,12 @@
-from django.core.management.base import BaseCommand
+import os
+
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.base import BaseCommand, CommandError
 from apps.events.models import EventRoom, EventTrack
 from apps.playlists.models import Playlist, PlaylistTrack, PlaylistMember
 from apps.users.models import Friendship
+from core import env_checks
 
 User = get_user_model()
 
@@ -10,6 +14,14 @@ class Command(BaseCommand):
     help = 'Seeds database with realistic demo data for evaluation and testing'
 
     def handle(self, *args, **options):
+        # The passwords of the demo accounts come only from .env (the subject: no credential in
+        # git). Nothing is written when one is missing.
+        try:
+            user_password = env_checks.seed_password(os.environ, 'SEED_USER_PASSWORD')
+            admin_password = env_checks.seed_password(os.environ, 'SEED_ADMIN_PASSWORD')
+        except ImproperlyConfigured as error:
+            raise CommandError(str(error))
+
         self.stdout.write('Seeding initial database data...')
 
         # 1. Create Superuser / Admin
@@ -22,7 +34,7 @@ class Command(BaseCommand):
                 'is_email_verified': True,
             }
         )
-        admin.set_password('AdminPassword123!')
+        admin.set_password(admin_password)
         admin.save()
 
         # 2. Create Demo Users
@@ -37,7 +49,7 @@ class Command(BaseCommand):
                 'music_preferences': ['Electronic', 'Synthwave', 'French Touch']
             }
         )
-        alice.set_password('Password123!')
+        alice.set_password(user_password)
         alice.save()
 
         bob, _ = User.objects.get_or_create(
@@ -51,7 +63,7 @@ class Command(BaseCommand):
                 'music_preferences': ['Rock', 'Jazz', 'Blues']
             }
         )
-        bob.set_password('Password123!')
+        bob.set_password(user_password)
         bob.save()
 
         # 3. Create Friendship between Alice and Bob
@@ -165,9 +177,10 @@ class Command(BaseCommand):
                 }
             )
 
+        # The passwords are not printed (a log keeps what it is given): they are in .env.
         self.stdout.write(self.style.SUCCESS(
             'Database successfully seeded!\n'
-            'Admin: admin@musicroom.local / AdminPassword123!\n'
-            'Alice: alice@42.fr / Password123!\n'
-            'Bob: bob@42.fr / Password123!'
+            'Admin: admin@musicroom.local (password: SEED_ADMIN_PASSWORD in .env)\n'
+            'Alice: alice@42.fr (password: SEED_USER_PASSWORD in .env)\n'
+            'Bob: bob@42.fr (password: SEED_USER_PASSWORD in .env)'
         ))

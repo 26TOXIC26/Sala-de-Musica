@@ -17,6 +17,15 @@ NOT_SECRETS = {
 #: The shortest SECRET_KEY accepted when DEBUG is off.
 MIN_SECRET_KEY_LENGTH = 32
 
+#: The texts of .env.example for the demo passwords: they are not secrets, so they are refused.
+NOT_SEED_PASSWORDS = {
+    'change-me-to-a-demo-user-password',
+    'change-me-to-a-demo-admin-password',
+}
+
+#: The shortest password that `make backend-seed` gives to a demo account.
+MIN_SEED_PASSWORD_LENGTH = 8
+
 
 def flag(environ, name, default):
     """A True/False value: exactly `True` turns it on; missing gives [default]."""
@@ -71,4 +80,20 @@ def db_password(environ, uses_sqlite):
         raise ImproperlyConfigured(
             'DB_PASSWORD is missing: write it in .env (docker-compose.yml gives the same value '
             'to Postgres, see .env.example).')
+    return password
+
+
+def seed_password(environ, name):
+    """The password of a demo account made by `make backend-seed` (SEED_USER_PASSWORD for alice
+    and bob, SEED_ADMIN_PASSWORD for the admin): only from .env, never written in the code.
+    It must be there, at least 8 characters, and not the example text of .env.example."""
+    password = environ.get(name, '').strip()
+    if not password:
+        raise ImproperlyConfigured(
+            f'{name} is missing: write it in .env (`make env` makes one; `make backend-seed` adds '
+            'it to an older .env).')
+    if password in NOT_SEED_PASSWORDS or len(password) < MIN_SEED_PASSWORD_LENGTH:
+        raise ImproperlyConfigured(
+            f'{name} is an example text or too short: write a password of at least '
+            f'{MIN_SEED_PASSWORD_LENGTH} characters in .env.')
     return password

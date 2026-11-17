@@ -62,8 +62,13 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   (G22), Register keeps no account when the email cannot be sent (G17), and the backend packages
   have exact versions (C7).
 - **No secret in git:** every key and password is in `.env` (ignored by git); `.env.example` has none;
-  the CI makes its own key at each run. The demo passwords of `make backend-seed` are only for the demo
-  accounts.
+  the CI makes its own key at each run. The passwords of the demo accounts (`make backend-seed`) are in
+  `.env` too (`SEED_USER_PASSWORD`, `SEED_ADMIN_PASSWORD`; `make env` makes random ones) and the command
+  stops if they are missing; they are not in the code, the README or the plan. The tests of the backend use
+  throwaway passwords for users that only exist in the test database. The first versions of
+  `settings.py` and `docker-compose.yml` had default development values for `SECRET_KEY` and the database
+  password (they are in the git history, never used on a real server): both are gone from the code and
+  each computer now makes its own random ones.
 - **The profile photo** (8.1, 8.8): the backend opens the file with Pillow and keeps only a new drawing of
   it (a square of 512 pixels, no EXIF, a random name). No client can write the address of a picture (so a
   profile cannot make the phones of others load a web address), and `/media/` gives only these pictures.
@@ -145,7 +150,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 1. `make env && make backend-up && make backend-seed`, then `make mobile-run` (Chrome) — and a second window in
    **private mode**.
-2. Log in as **alice@42.fr** in one window and **bob@42.fr** in the other (`Password123!`).
+2. Log in as **alice@42.fr** in one window and **bob@42.fr** in the other (`<SEED_USER_PASSWORD>`).
 3. **Music Track Vote:** both open *42 School Rooftop Party*; Bob suggests a song (the Deezer search),
    Alice votes: the order changes in both windows at once. Stop the backend (`docker stop
    musicroom_backend`): *Reconnecting…*; start it again: the room comes back by itself.

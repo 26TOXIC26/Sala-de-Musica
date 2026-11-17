@@ -221,9 +221,9 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Achno dernah** (ma tzad ta fichier):
 - `make backend-seed`: kay3mr l-database b data dyal demo w users:
-  - `alice@42.fr` / `Password123!`
-  - `bob@42.fr` / `Password123!`
-  - `admin@musicroom.local` / `AdminPassword123!`
+  - `alice@42.fr` / `<SEED_USER_PASSWORD>`
+  - `bob@42.fr` / `<SEED_USER_PASSWORD>`
+  - `admin@musicroom.local` / `<SEED_ADMIN_PASSWORD>`
   - (**intiba**: `make backend-seed` kay3awd kay-reset had l-passwords.)
 - **Swagger** (`http://localhost:8000/api/docs/`): documentation interactive dyal l-API; tqdr t-jreb l-requests men l-browser.
 - **Mailhog** (`http://localhost:8025`): kay9bed kol l-emails li kayssifto l-backend (verify email, reset password) w kay-warrihom lik, bla ma yskhdem email 7a9i9i. Kan fih email dyal tjrba.
@@ -485,7 +485,7 @@ Kol mini phase katmchi b nfs l-tartib:
 1. `make backend-up` (kay-lanci backend + Mailhog; kay9bel chwiya d l-wa9t).
 2. `make mobile-run` → Chrome f `http://localhost:5000` → tab **Profile** → **Settings** → **Test connection** → pill **Connected** (akhdar).
 3. `docker stop musicroom_backend` → **Test connection** → **Can't reach the server**. Mor `docker start musicroom_backend` → **Test connection** → Connected men jdid.
-4. `http://localhost:8000/admin/` (`admin@musicroom.local` / `AdminPassword123!`) → **Audit logs** → l-ligne l-jdida: Platform `Web`, Device `Chrome on Linux x86_64`, Version `0.1.0`.
+4. `http://localhost:8000/admin/` (`admin@musicroom.local` / `<SEED_ADMIN_PASSWORD>`) → **Audit logs** → l-ligne l-jdida: Platform `Web`, Device `Chrome on Linux x86_64`, Version `0.1.0`.
 5. Mor ma tkmel: `docker stop musicroom_backend musicroom_mailhog` (tfi).
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i):
@@ -1151,7 +1151,7 @@ Kol mini phase katmchi b nfs l-tartib:
 
 **Kifach tchecki**
 1. `make mobile-test` (**523 tests**) w `make mobile-analyze`.
-2. `make backend-up` (backend + Mailhog) w `make mobile-run`: Home → "Open the Log in page (/login)": dkhl `alice@42.fr` / `Password123!` → **Home**. 3awd b password ghalat → banner + khat error.
+2. `make backend-up` (backend + Mailhog) w `make mobile-run`: Home → "Open the Log in page (/login)": dkhl `alice@42.fr` / `<SEED_USER_PASSWORD>` → **Home**. 3awd b password ghalat → banner + khat error.
 3. Sjjel compte jdid (Register) w **ma-t-verifih**; mor-ha Log in b nafs l-email → banner "not verified" → **Verify now** → page Verify.
 4. Tfi l-backend (`docker stop musicroom_backend`) w jrreb: "Can't reach the server…".
 
@@ -1597,7 +1597,7 @@ Kol mini phase katmchi b nfs l-tartib:
 1. **Kssra wa7da ma-tfshlch f l-lowl**: joj rows f l-card (*Platform* w *Device*) mbdlin. L-test kan ghir y9ra l-9iyam, daba kay-chouf **fin** kol row. (Joj kssrat okhra ma-kanoch s7a7: l-code ma-kan-ch kay-t-compila, 3awdthom b tari9a okhra w tfshlo.) Natija: **24 mn 24** tfshlo.
 
 **Kifach tchecki**
-1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` / `Password123!`.
+1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b `alice@42.fr` / `<SEED_USER_PASSWORD>`.
 2. Mchi l `/settings`: **This device** = Platform *Web*, Device *Chrome on ...*, App version *0.1.0*.
 3. Dghet **Log out**: katwlli f **Welcome**. Fta7 `/home`: kayrdd lik l Welcome.
 4. Bach tchouf 7alat "l-server ma-3rfch": tfi l-backend (`docker stop musicroom_backend`), dkhl, w dghet **Log out**: Welcome + snack bar. (Mor-ha: `docker start musicroom_backend`.)
@@ -1648,8 +1648,8 @@ Mn 65 kssra 3la qasd, **4 ma-tfshlouch f l-lowl**:
 **Kifach tchecki**
 1. `make backend-up` w `make mobile-run` (Chrome). Dkhl b alice. Settings → Security → **Change password**.
 2. Ktb `wrong` f Current → **Incorrect current password.** te7t l-champ.
-3. Ktb `Password123!` + password jdid (8 7orouf) mrratayn → **Update password**: l-sheet kaytsed w kayban **Password updated.**
-4. Log out, w dkhl b l-password jdid. (Ma-nsach tdir Change password mra okhra bach trje3 `Password123!`.)
+3. Ktb `<SEED_USER_PASSWORD>` + password jdid (8 7orouf) mrratayn → **Update password**: l-sheet kaytsed w kayban **Password updated.**
+4. Log out, w dkhl b l-password jdid. (Ma-nsach tdir Change password mra okhra bach trje3 `<SEED_USER_PASSWORD>`.)
 
 **Natija dyal t-jriba dyali** (Chrome 7a9i9i + backend 7a9i9i, **25 mn 25**): l-sheet m9arn m3a Figma **2.1**/255 (foug l-bouton), l-bouton active **1.0**, top bar **4.3** (nafs 1 px dyal l-titres + l-ktaba Flutter tqila). Ghalat → l-message; s7i7 → "Password updated.", l-login b9a; l-password l-9dim **401**, l-jdid dkhl; w rje3t l-password dyal alice kima kan.
 
@@ -3442,7 +3442,7 @@ L-app ma kanetch katsift jouj mrat, ya3ni hadchi kaykhess ghir Swagger wla clien
 
 L-app déjà kat sift email b l7oruf sghar, ya3ni hadchi kaykhess Swagger w clients akhrin.
 
-**Kifach tchecki**: f l-app, Log in b `ALICE@42.FR` w `Password123!` → kaydkhol (9bel kan *Wrong email or password*).
+**Kifach tchecki**: f l-app, Log in b `ALICE@42.FR` w `<SEED_USER_PASSWORD>` → kaydkhol (9bel kan *Wrong email or password*).
 
 ---
 
