@@ -129,6 +129,8 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **Does the mandatory part still work on Free?** Yes: playlists, songs, order, visibility, the viewer role and the concurrency are all Free. The demo accounts (`alice`, `bob`) are Premium, so a test of the license and of the editors has no step more. A new account is Free.
 - **What if the owner goes back to Free?** Nothing is taken away: the license, the editors and the playlists stay, and an editor keeps editing. Free only stops the owner from adding **new** editors or turning the license on again. The offer of the *owner* counts, not the one of an editor.
 - **Why no more limits (a number of playlists...)?** One clear functionality that is checked everywhere is better than many numbers that nobody can see. More can be added in `core/plans.py`.
+- **How do I see that an account is Premium?** Its profile has the badge **Premium account** under the name and its picture has a **ring of the primary color** with a soft halo (the Profile tab, the small picture at the top of every tab, and the page of that person when somebody else opens it). A Free account has neither. Try it with `alice@42.fr` (Premium): *Settings > Subscription > Switch to Free*, and the badge and the ring go; *Switch to Premium*, and they come back.
+- **Is the offer of a user public?** Only a yes or no: `is_premium` in the profile of another person (like a badge on other platforms). The name of the offer (`plan`) is only for its owner, and nothing about payment is stored or shown (there is no payment).
 
 ## Offline mode: the questions to expect (bonus VI.4)
 

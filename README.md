@@ -178,6 +178,11 @@ A new account is **Free**. The demo accounts of `make backend-seed` are **Premiu
 is behind the offer: to see the Free side, log in as one of them, open Settings > Subscription and press *Switch to
 Free*. Going back to Free takes nothing away. Details: `plan.md`, *Free and Premium*.
 
+**A Premium account is easy to see.** Its profile has the badge **Premium account** under the name, and its picture
+has a **ring of the primary color** of the app with a soft halo: on the Profile tab, in the small picture at the top
+of every tab, and on the profile of that person when somebody else opens it (the backend says only `is_premium`, a
+yes or no; the name of the offer stays private). A Free account has neither.
+
 ## Offline mode (bonus VI.4)
 
 The app works without the server. It keeps a copy of the last playlists and events, so the Library and
