@@ -43,11 +43,14 @@ class _Capture extends StatelessWidget {
 
 /// What a test needs from the app that it drew.
 class _Harness {
-  _Harness(this.tester, this.wait, this.adapter);
+  _Harness(this.tester, this.wait, this.adapter, this.sockets);
 
   final WidgetTester tester;
   final FakeWait wait;
   final FakeHttpAdapter adapter;
+
+  /// The live connections that the layer opened (the heartbeat sockets).
+  final FakeRoomSockets sockets;
 
   /// What the pages saw last of the screen.
   MediaQueryData? page;
@@ -90,8 +93,9 @@ Future<_Harness> _pump(
   addTearDown(tester.view.reset);
   final wait = FakeWait();
   final adapter = FakeHttpAdapter.down();
+  final sockets = FakeRoomSockets();
   late final _Harness harness;
-  harness = _Harness(tester, wait, adapter);
+  harness = _Harness(tester, wait, adapter, sockets);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -102,6 +106,8 @@ Future<_Harness> _pump(
         // The app asks the server every few seconds while it is offline: not in this test.
         offlineProbeIntervalProvider.overrideWithValue(const Duration(days: 1)),
         wait.override,
+        // The live connection of the layer is a fake: no test opens a real socket.
+        sockets.override,
       ],
       child: MaterialApp(
         theme: theme ?? AppTheme.dark,
@@ -201,7 +207,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text("You're offline"), findsOneWidget);
-      expect(app.wait.asked, isEmpty);
+      // No countdown of the green strip (five seconds); the live connection has its own waits.
+      expect(app.wait.asked, isNot(contains(const Duration(seconds: 5))));
     });
 
     testWidgets(
@@ -278,6 +285,117 @@ void main() {
       expect(app.stripRect, const Rect.fromLTWH(0, 0, 1200, 28));
       expect(app.pageRect.top, 28);
     });
+  });
+
+  group('it is live: a WebSocket tells the strip, no call of the REST API is needed', () {
+    testWidgets('the layer opens the heartbeat socket of the server', (
+      tester,
+    ) async {
+      final app = await _pump(tester);
+
+      expect(app.sockets.sockets, hasLength(1));
+      expect(app.sockets.last.address.path, '/ws/live/');
+      expect(app.sockets.last.address.queryParameters, isEmpty);
+    });
+
+    testWidgets(
+      'red when the socket is lost, green when it is back, five seconds, gone',
+      (tester) async {
+        final app = await _pump(tester);
+        app.sockets.last.open();
+        await tester.pumpAndSettle();
+        expect(find.byType(ConnectionStrip), findsNothing);
+
+        // The server stops (or the network goes): the socket closes, and the strip is red at once.
+        app.sockets.last.lose();
+        await tester.pumpAndSettle();
+        expect(find.text("You're offline"), findsOneWidget);
+        expect(_stripColor(tester), AppColors.statusOffline);
+
+        // The app tries again after a second; the server is back: the strip is green.
+        app.wait.finish(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(app.sockets.sockets, hasLength(2));
+        app.sockets.last.open();
+        await tester.pumpAndSettle();
+        expect(find.text('Back online'), findsOneWidget);
+        expect(_stripColor(tester), AppColors.statusOnline);
+
+        // Five seconds later it goes.
+        app.wait.finish(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(ConnectionStrip), findsNothing);
+        // Not one call of the REST API was needed.
+        expect(app.adapter.requests, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'a server that is away from the start: red at once, with no call',
+      (tester) async {
+        final app = await _pump(tester);
+
+        app.sockets.last.refuse('SocketException: Connection refused');
+        await tester.pumpAndSettle();
+
+        expect(find.text("You're offline"), findsOneWidget);
+        expect(app.adapter.requests, isEmpty);
+      },
+    );
+
+    testWidgets('a pong that does not come makes it red', (tester) async {
+      final app = await _pump(tester);
+      app.sockets.last.open();
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectionStrip), findsNothing);
+
+      // The three seconds for the pong end, and the server said nothing.
+      app.wait.finish(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text("You're offline"), findsOneWidget);
+      expect(app.sockets.sockets.first.closed, isTrue);
+    });
+
+    testWidgets(
+      'the connection rests in the background, and starts again, with a new check, when the app is back',
+      (tester) async {
+        final app = await _pump(tester);
+        app.sockets.last.open();
+        await tester.pumpAndSettle();
+        final first = app.sockets.last;
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pumpAndSettle();
+        expect(first.closed, isTrue);
+        expect(app.sockets.sockets, hasLength(1));
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+
+        expect(app.sockets.sockets, hasLength(2));
+        expect(app.sockets.last.closed, isFalse);
+      },
+    );
+
+    testWidgets(
+      'going inactive for a moment (a permission dialog) does not close it',
+      (tester) async {
+        final app = await _pump(tester);
+        app.sockets.last.open();
+        await tester.pumpAndSettle();
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pumpAndSettle();
+
+        expect(app.sockets.last.closed, isFalse);
+        expect(app.sockets.sockets, hasLength(1));
+      },
+    );
   });
 
   group('the pages', () {
@@ -391,9 +509,11 @@ void main() {
       ..physicalSize = const Size(390, 800)
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+    final sockets = FakeRoomSockets();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sockets.override,
           announceConnectionProvider.overrideWithValue(false),
           sharedPreferencesProvider.overrideWithValue(await fakePreferences()),
           clientInfoProvider.overrideWithValue(fakeClientInfo),
@@ -419,6 +539,8 @@ void main() {
       tester.getRect(find.byKey(const Key('page'))),
       const Rect.fromLTWH(0, 0, 390, 800),
     );
+    // And no live connection is made either.
+    expect(sockets.sockets, isEmpty);
   });
 }
 

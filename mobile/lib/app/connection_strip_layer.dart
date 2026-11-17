@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/offline/live_connection.dart';
 import '../core/offline/server_reachability.dart';
 import '../data/connection_strip.dart';
 import '../data/offline_sync.dart';
@@ -27,6 +28,12 @@ import '../shared/widgets/connection_strip.dart';
 /// and at either edge (only the numbers of its `MediaQuery` change), so the pages keep their state
 /// when it comes and goes, or when the window changes its size.
 ///
+/// **It is live.** While the strip is on duty, this layer keeps the live connection of the app
+/// ([liveConnectionProvider]: a WebSocket `ws/live/` with a ping every few seconds) alive, so the strip
+/// turns red when the server goes and green when it is back **without the user doing anything**. The
+/// connection rests while the app is in the background (a phone does not keep a socket for an app
+/// that is not on the screen) and starts again, with a new check, when the app comes back.
+///
 /// With `announceConnectionProvider` off (the tests) it is just the pages.
 class ConnectionStripLayer extends ConsumerStatefulWidget {
   const ConnectionStripLayer({
@@ -46,13 +53,45 @@ class ConnectionStripLayer extends ConsumerStatefulWidget {
       _ConnectionStripLayerState();
 }
 
-class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer> {
+class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
+    with WidgetsBindingObserver {
   /// What the strip said last: it keeps saying it while it slides away.
   StripContent? _last;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The app goes to the background: the live connection rests. The app comes back: it starts again
+  /// (a new connection, so the first thing that it does is to check that the server is there).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!ref.read(announceConnectionProvider)) return;
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        ref.read(liveConnectionProvider).stop();
+      case AppLifecycleState.resumed:
+        ref.invalidate(liveConnectionProvider);
+      case AppLifecycleState.inactive:
+        break;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!ref.watch(announceConnectionProvider)) return widget.child;
+    // The live connection is on while the strip is: it is what makes the strip live.
+    ref.watch(liveConnectionProvider);
     final content = ref.watch(connectionStripProvider);
     if (content != null) _last = content;
     final media = MediaQuery.of(context);

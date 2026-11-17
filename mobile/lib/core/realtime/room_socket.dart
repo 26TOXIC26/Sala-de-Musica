@@ -45,6 +45,19 @@ Uri deviceSocketAddress({
   );
 }
 
+/// The address of the heartbeat socket: `ws://host:8000/ws/live/` (see [roomSocketAddress]). It has
+/// **no token**: it carries nothing but the answer to a ping, so it works before the login too.
+Uri liveSocketAddress({required String serverAddress}) {
+  final base = Uri.parse(cleanServerAddress(serverAddress));
+  return Uri(
+    scheme: base.scheme == 'https' ? 'wss' : 'ws',
+    host: base.host,
+    port: base.hasPort ? base.port : null,
+    // The last empty part is the `/` at the end: the backend needs it.
+    pathSegments: const ['ws', 'live', ''],
+  );
+}
+
 Uri _socketAddress(
   String serverAddress,
   String kind,
