@@ -14,6 +14,7 @@ import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_member.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
+import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/responsive_layout.dart';
@@ -393,7 +394,7 @@ class _SummaryCard extends StatelessWidget {
                     // A picture that cannot be loaded shows the note, like no picture.
                     child: cover == null
                         ? _noPicture
-                        : Image(
+                        : AppImage(
                             image: cover,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>

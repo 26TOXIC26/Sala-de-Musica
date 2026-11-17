@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 
 /// The big picture card at the top of the Welcome page.
 ///
@@ -80,8 +81,8 @@ class WelcomeHero extends StatelessWidget {
                 children: [
                   // The picture fills the card and is cut at its edges, in the
                   // middle (Figma: "crop").
-                  Image.asset(
-                    'assets/images/welcome_hero.jpg',
+                  const AppImage(
+                    image: AssetImage('assets/images/welcome_hero.jpg'),
                     fit: BoxFit.cover,
                     // A picture for the mood: a screen reader skips it.
                     excludeFromSemantics: true,
@@ -242,8 +243,8 @@ class _ListenerStack extends StatelessWidget {
                 child: ClipOval(
                   child: ColoredBox(
                     color: AppColors.surfaceChip,
-                    child: Image.asset(
-                      _faces[i],
+                    child: AppImage(
+                      image: AssetImage(_faces[i]),
                       width: 24,
                       height: 24,
                       fit: BoxFit.cover,

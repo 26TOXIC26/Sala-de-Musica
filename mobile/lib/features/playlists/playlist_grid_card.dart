@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import '../events/event_cover_placeholder.dart';
 import 'playlist_badge.dart';
 
@@ -159,7 +160,7 @@ class _Cover extends StatelessWidget {
             if (cover == null)
               note
             else
-              Image(
+              AppImage(
                 image: cover!,
                 fit: BoxFit.cover,
                 // A cover that cannot be loaded is the same as no cover.

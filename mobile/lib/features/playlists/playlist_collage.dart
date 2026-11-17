@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
+import '../../shared/widgets/app_image.dart';
 import '../events/event_cover_placeholder.dart';
 
 /// The picture of a playlist: the covers of its first 4 songs in a square of 2 by 2.
@@ -86,7 +87,7 @@ class _Tile extends StatelessWidget {
       borderRadius: BorderRadius.circular(2),
       child: cover == null
           ? const EventCoverPlaceholder(noteHeight: 15)
-          : Image(
+          : AppImage(
               image: cover!,
               fit: BoxFit.cover,
               // A cover that cannot be loaded is the same as no cover.

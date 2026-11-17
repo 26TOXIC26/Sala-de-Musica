@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import '../events/event_cover_placeholder.dart';
@@ -191,7 +192,7 @@ class CrateCard extends StatelessWidget {
                           if (picture == null)
                             const EventCoverPlaceholder(noteHeight: 32)
                           else
-                            Image(
+                            AppImage(
                               image: picture,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>

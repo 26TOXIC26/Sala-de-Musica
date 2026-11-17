@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 
 /// The card *NOW STREAMING NEARBY* under the headline of the Welcome page: a
 /// small picture, a room name, what plays, and how many guests are there.
@@ -72,8 +73,8 @@ class _Thumbnail extends StatelessWidget {
                 AppColors.actionPrimary.withValues(alpha: 0.2),
                 BlendMode.overlay,
               ),
-              child: Image.asset(
-                'assets/images/teaser_thumbnail.jpg',
+              child: const AppImage(
+                image: AssetImage('assets/images/teaser_thumbnail.jpg'),
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
               ),

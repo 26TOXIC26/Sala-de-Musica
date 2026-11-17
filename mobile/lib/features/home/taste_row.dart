@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/mouse_drag_scroll.dart';
 import '../../shared/widgets/responsive_layout.dart';
@@ -197,7 +198,7 @@ class TasteCard extends StatelessWidget {
                         ExcludeSemantics(
                           child: cover == null
                               ? EventCoverPlaceholder(noteHeight: noteHeight)
-                              : Image(
+                              : AppImage(
                                   image: cover,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) =>

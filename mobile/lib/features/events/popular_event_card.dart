@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/name_line.dart';
 import 'event_cover_placeholder.dart';
 
@@ -134,7 +135,7 @@ class PopularEventCard extends StatelessWidget {
                         height: 64,
                         child: EventCoverPlaceholder(noteHeight: 21),
                       )
-                    : Image(
+                    : AppImage(
                         image: image!,
                         width: 64,
                         height: 64,

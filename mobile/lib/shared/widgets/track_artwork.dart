@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
-import 'preserve_image_colors.dart';
+import 'app_image.dart';
 
 /// The cover of a song: a square picture with round corners. A song with no cover,
 /// or a cover that cannot be loaded, shows a music note on a dark square.
@@ -34,14 +34,12 @@ class TrackArtwork extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: address == null || address.isEmpty
             ? _NoPicture(size: size)
-            : PreserveImageColors(
-                child: Image.network(
-                  address,
-                  fit: BoxFit.cover,
-                  // A cover that cannot be loaded is the same as no cover.
-                  errorBuilder: (context, error, stackTrace) =>
-                      _NoPicture(size: size),
-                ),
+            : AppImage(
+                image: NetworkImage(address),
+                fit: BoxFit.cover,
+                // A cover that cannot be loaded is the same as no cover.
+                errorBuilder: (context, error, stackTrace) =>
+                    _NoPicture(size: size),
               ),
       ),
     );

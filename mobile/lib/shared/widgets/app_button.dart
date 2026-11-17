@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
+import 'preserve_image_colors.dart';
 
 /// The two sizes of a button in the design.
 enum AppButtonSize {
@@ -135,21 +136,25 @@ class AppButtonBase extends StatelessWidget {
     return withStateVeil(background, foreground, states);
   }
 
+  /// The icon. One with no [iconColor] has its own colors (the logo of Google): it is a
+  /// picture, so it keeps them in light mode.
+  Widget _icon() {
+    final icon = SvgPicture.asset(
+      iconAsset!,
+      colorFilter: iconColor == null
+          ? null
+          : ColorFilter.mode(iconColor!, BlendMode.srcIn),
+    );
+    return iconColor == null ? PreserveImageColors(child: icon) : icon;
+  }
+
   /// The icon and the text, in a row.
   Widget _content() {
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (iconAsset != null) ...[
-          SvgPicture.asset(
-            iconAsset!,
-            colorFilter: iconColor == null
-                ? null
-                : ColorFilter.mode(iconColor!, BlendMode.srcIn),
-          ),
-          SizedBox(width: gap),
-        ],
+        if (iconAsset != null) ...[_icon(), SizedBox(width: gap)],
         // A text that is too long ends with "…" and never breaks the button.
         Flexible(
           child: Text(

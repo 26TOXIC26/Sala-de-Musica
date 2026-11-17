@@ -5,6 +5,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/preserve_image_colors.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/status_pill.dart';
 
@@ -62,7 +63,14 @@ class _Provider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SvgPicture.asset('assets/icons/google_logo.svg', width: 16, height: 16),
+        // The logo of Google has its own colors: they stay in light mode.
+        PreserveImageColors(
+          child: SvgPicture.asset(
+            'assets/icons/google_logo.svg',
+            width: 16,
+            height: 16,
+          ),
+        ),
         const SizedBox(width: 12),
         Text('Google', style: AppText.body14Medium),
       ],

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/name_line.dart';
 import '../../shared/widgets/person_avatar.dart';
 import 'event_button.dart';
@@ -261,7 +262,7 @@ class _Cover extends StatelessWidget {
         if (cover == null)
           const EventCoverPlaceholder(noteHeight: 60)
         else
-          Image(image: cover!, fit: BoxFit.cover),
+          AppImage(image: cover!, fit: BoxFit.cover),
         // Figma: from the card color at the bottom, to nothing at the top, with 60 %
         // in the middle.
         DecoratedBox(

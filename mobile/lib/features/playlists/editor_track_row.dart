@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/name_line.dart';
 import '../events/event_cover_placeholder.dart';
 
@@ -295,7 +296,7 @@ class _Cover extends StatelessWidget {
       color: AppColors.surfaceRaised,
       child: image == null
           ? note
-          : Image(
+          : AppImage(
               image: image!,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => note,

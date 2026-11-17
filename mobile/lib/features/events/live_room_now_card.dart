@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_image.dart';
 import 'event_cover_placeholder.dart';
 
 /// The big card of the live room: the song with the most votes, with its cover, a
@@ -290,7 +291,7 @@ class _Cover extends StatelessWidget {
           height: size,
           child: cover == null
               ? EventCoverPlaceholder(noteHeight: note)
-              : Image(
+              : AppImage(
                   image: cover!,
                   fit: BoxFit.cover,
                   // A cover that cannot be loaded is the same as no cover.
