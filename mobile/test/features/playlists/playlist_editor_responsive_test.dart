@@ -66,12 +66,10 @@ Future<FakeAuthBackend> _open(
   return fake;
 }
 
-Future<ResponseBody> _serverIsOff(RequestOptions options) async {
-  throw DioException.connectionError(
-    requestOptions: options,
-    reason: 'The server is off (a fake, for the test).',
-  );
-}
+/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
+/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
+Future<ResponseBody> _serverFails(RequestOptions options) async =>
+    jsonAnswer('{"detail":"The server broke."}', 500);
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
@@ -298,7 +296,7 @@ void main() {
     testWidgets('a problem shows under the buttons, in the left pane', (
       tester,
     ) async {
-      final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
       await _open(tester, const Size(1024, 768), songs: 4, backend: backend);
 
       await dragRow(tester, 'Song A', 90);
@@ -342,7 +340,7 @@ void main() {
   group('a playlist that does not load', () {
     testWidgets('on a computer (1440 x 900) the banner of a problem lines up '
         'with the two panes, as wide as the Library banner', (tester) async {
-      final backend = FakeAuthBackend()..playlistDetailAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..playlistDetailAnswer = _serverFails;
       await _open(tester, const Size(1440, 900), backend: backend);
 
       expect(tester.takeException(), isNull);
@@ -355,7 +353,7 @@ void main() {
     testWidgets('on a tablet (768 x 1024) it stays in the one column', (
       tester,
     ) async {
-      final backend = FakeAuthBackend()..playlistDetailAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..playlistDetailAnswer = _serverFails;
       await _open(tester, const Size(768, 1024), backend: backend);
 
       final side = AppLayout.sideInset(680, maxWidth: 640);

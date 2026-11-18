@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app/core/api/api_client.dart';
 import 'package:app/core/config/server_address_provider.dart';
+import 'package:app/core/offline/server_reachability.dart';
 import 'package:app/data/auth_controller.dart';
 import 'package:app/data/auth_session.dart';
 import 'package:app/data/login_status.dart';
@@ -69,6 +70,9 @@ Future<_App> _start({
       clientInfoProvider.overrideWithValue(fakeClientInfo),
       httpClientAdapterProvider.overrideWithValue(adapter),
       tokenStoreProvider.overrideWithValue(store),
+      // The strip of the connection is not what this test is about: a call that fails is not followed by
+      // the question *are you there?* (`GET health/`), so the test counts only its own calls.
+      announceConnectionProvider.overrideWithValue(false),
     ],
   );
   addTearDown(container.dispose);

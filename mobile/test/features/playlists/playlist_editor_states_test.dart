@@ -81,12 +81,10 @@ List<Map<String, Object?>> _people(int count) => [
     ),
 ];
 
-Future<ResponseBody> _serverIsOff(RequestOptions options) async {
-  throw DioException.connectionError(
-    requestOptions: options,
-    reason: 'The server is off (a fake, for the test).',
-  );
-}
+/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
+/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
+Future<ResponseBody> _serverFails(RequestOptions options) async =>
+    jsonAnswer('{"detail":"The server broke."}', 500);
 
 void main() {
   setUpAll(loadAppFonts);
@@ -150,13 +148,13 @@ void main() {
     });
 
     testWidgets(
-      'a server that is off, then back: Try again shows the playlist',
+      'a server that fails, then is back: Try again shows the playlist',
       (tester) async {
         var serverIsBack = false;
         final backend = FakeAuthBackend()
           ..playlists = [_playlist(title: 'Back again')]
           ..playlistDetailAnswer = (options) async {
-            if (!serverIsBack) return _serverIsOff(options);
+            if (!serverIsBack) return _serverFails(options);
             return jsonAnswer(jsonEncode(_playlist(title: 'Back again')), 200);
           };
         await _open(tester, backend: backend);
@@ -179,7 +177,7 @@ void main() {
     ) async {
       final backend = FakeAuthBackend()
         ..playlists = [_playlist()]
-        ..playlistMembersAnswer = _serverIsOff;
+        ..playlistMembersAnswer = _serverFails;
       await _open(tester, backend: backend);
 
       expect(find.byType(AppBanner), findsOneWidget);

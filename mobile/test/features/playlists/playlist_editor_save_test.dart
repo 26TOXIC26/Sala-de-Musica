@@ -65,12 +65,10 @@ Future<(FakeAuthBackend, ProviderContainer)> _open(
   return (fake, container);
 }
 
-Future<ResponseBody> _serverIsOff(RequestOptions options) async {
-  throw DioException.connectionError(
-    requestOptions: options,
-    reason: 'The server is off (a fake, for the test).',
-  );
-}
+/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
+/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
+Future<ResponseBody> _serverFails(RequestOptions options) async =>
+    jsonAnswer('{"detail":"The server broke."}', 500);
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
@@ -187,7 +185,7 @@ void main() {
 
   group('a problem that is not a conflict', () {
     Future<FakeAuthBackend> problem(WidgetTester tester) async {
-      final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
       await _open(tester, backend: backend);
       await dragRow(tester, 'Song A', 90);
       return backend;
@@ -265,7 +263,7 @@ void main() {
     });
 
     testWidgets('in a long list the banner scrolls into view', (tester) async {
-      final backend = FakeAuthBackend()..reorderAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..reorderAnswer = _serverFails;
       await _open(
         tester,
         songs: 12,

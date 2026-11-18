@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app/core/realtime/link_health.dart';
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,6 +98,11 @@ void main() {
     final health = container.read(linkHealthProvider);
     container.dispose();
 
-    expect(() => health.addListener(() {}), throwsFlutterError);
+    // A `ChangeNotifier` that is used after `dispose` throws a `FlutterError` (Flutter 3.47) or a
+    // `StateError` (Flutter 3.50): both say that it is disposed.
+    expect(
+      () => health.addListener(() {}),
+      throwsA(anyOf(isA<FlutterError>(), isA<StateError>())),
+    );
   });
 }

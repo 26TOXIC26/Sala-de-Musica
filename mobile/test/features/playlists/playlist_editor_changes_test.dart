@@ -113,12 +113,10 @@ String _cardLine(WidgetTester tester) => tester
     .text
     .toPlainText();
 
-Future<ResponseBody> _serverIsOff(RequestOptions options) async {
-  throw DioException.connectionError(
-    requestOptions: options,
-    reason: 'The server is off (a fake, for the test).',
-  );
-}
+/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
+/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
+Future<ResponseBody> _serverFails(RequestOptions options) async =>
+    jsonAnswer('{"detail":"The server broke."}', 500);
 
 void main() {
   setUpAll(loadAppFonts);
@@ -201,7 +199,7 @@ void main() {
 
     testWidgets('a problem of the backend is told in the sheet; the list is '
         'the same', (tester) async {
-      final backend = FakeAuthBackend()..addPlaylistTrackAnswer = _serverIsOff;
+      final backend = FakeAuthBackend()..addPlaylistTrackAnswer = _serverFails;
       await _open(tester, backend: backend);
       await _openSearch(tester);
       await _search(tester, 'get lucky');
@@ -325,7 +323,7 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       final backend = FakeAuthBackend()
-        ..removePlaylistTrackAnswer = _serverIsOff;
+        ..removePlaylistTrackAnswer = _serverFails;
       await _open(tester, backend: backend);
       await openMenu(tester, 'Strobe');
 
