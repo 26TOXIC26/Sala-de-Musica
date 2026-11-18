@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import 'live_badge.dart';
 import 'track_artwork.dart';
 
 /// The small card that shows the song that plays: the cover, the title and the
@@ -33,6 +34,7 @@ class MiniPlayer extends StatelessWidget {
     this.isPreparing = false,
     required this.onPlayPause,
     this.onTap,
+    this.live = false,
   });
 
   final String title;
@@ -57,6 +59,10 @@ class MiniPlayer extends StatelessWidget {
   /// What a tap on the card (not on the round button) does: it opens Now Playing.
   /// `null` makes the card only show.
   final VoidCallback? onTap;
+
+  /// `true`: the song is the one of a live room, which nobody can stop: the badge *LIVE* is shown instead of
+  /// the round button.
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +106,14 @@ class MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 16),
-                    _PlayPauseButton(
-                      isPlaying: isPlaying,
-                      isPreparing: isPreparing,
-                      onPressed: onPlayPause,
-                    ),
+                    if (live)
+                      const LiveBadge()
+                    else
+                      _PlayPauseButton(
+                        isPlaying: isPlaying,
+                        isPreparing: isPreparing,
+                        onPressed: onPlayPause,
+                      ),
                   ],
                 ),
               ),

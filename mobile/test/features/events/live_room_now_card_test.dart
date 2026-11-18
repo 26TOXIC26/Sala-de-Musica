@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/live_badge.dart';
+
 // The big card of the live room (mini phase 4.13). The numbers come from the Figma frame
 // `1:1355`, card `1:1398`: 350 wide, 16 inside, 16 between the blocks.
 
@@ -745,4 +747,64 @@ void main() {
       );
     },
   );
+
+  group('in a live room (2026-11-18)', () {
+    Widget live({bool isLive = true}) => LiveRoomNowCard(
+      title: 'Daylight',
+      artist: 'Harry Styles',
+      cover: _cover,
+      progress: 0.5,
+      isLive: isLive,
+      playButton: false,
+      onHeart: () {},
+    );
+
+    testWidgets('there is no play button, and the badge LIVE is where it was', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(live()));
+
+      expect(find.byType(LiveBadge), findsOneWidget);
+      expect(iconNamed('play_14.svg'), findsNothing);
+      expect(iconNamed('pause_14.svg'), findsNothing);
+      // The heart is still there, at the right end.
+      expect(iconNamed('heart_17.svg'), findsOneWidget);
+      final card = tester.getRect(find.byType(LiveRoomNowCard));
+      final heart = tester.getRect(iconNamed('heart_17.svg'));
+      final badge = tester.getRect(find.byType(LiveBadge));
+      expect(badge.left, card.left + 16);
+      expect(heart.right, lessThan(card.right - 16));
+    });
+
+    testWidgets('the card keeps its height with or without the play button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(_card()));
+      final withButton = tester.getSize(find.byType(LiveRoomNowCard)).height;
+
+      await tester.pumpWidget(cardPage(live()));
+      final inRoom = tester.getSize(find.byType(LiveRoomNowCard)).height;
+
+      expect(inRoom, withButton);
+    });
+
+    testWidgets(
+      'a room that plays nothing has neither the button nor the badge',
+      (tester) async {
+        await tester.pumpWidget(cardPage(live(isLive: false)));
+
+        expect(find.byType(LiveBadge), findsNothing);
+        expect(iconNamed('play_14.svg'), findsNothing);
+      },
+    );
+
+    testWidgets('a card that stands alone has its play button, as always', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(_card(onPlay: () {})));
+
+      expect(iconNamed('play_14.svg'), findsOneWidget);
+      expect(find.byType(LiveBadge), findsNothing);
+    });
+  });
 }

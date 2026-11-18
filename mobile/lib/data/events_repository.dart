@@ -10,6 +10,7 @@ import '../core/offline/offline_cache.dart';
 import 'event_room.dart';
 import 'new_event.dart';
 import 'queue_track.dart';
+import 'room_playback.dart';
 import 'track.dart';
 import 'vote_result.dart';
 
@@ -67,6 +68,23 @@ class EventsRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return [for (final row in body) ?QueueTrack.fromAnswer(row)];
+  }
+
+  /// What plays in the room now, on the clock of the room: `GET events/{id}/playback/` (the same
+  /// message as the `PLAYBACK` of the WebSocket). The first answer before the socket is open, and the
+  /// answer of a phone that came back.
+  Future<RoomPlayback> fetchPlayback(String id) async {
+    final Response<Object?> response;
+    try {
+      response = await _dio.get<Object?>('events/$id/playback/');
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+    final playback = RoomPlayback.fromAnswer(response.data);
+    if (playback == null) {
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return playback;
   }
 
   /// Votes for a song: `POST events/{eventId}/tracks/{rowId}/vote/`. [value] is 1 (up)

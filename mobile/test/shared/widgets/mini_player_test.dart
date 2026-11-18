@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/live_badge.dart';
+
 // The card of the mini player (Figma `1:1058`): 350 x 64, the card color, corners of
 // 12, 8 inside, 16 between the parts. The cover is 44, the text column is as wide as
 // what is left, the round button is 44. The card starts at (20, 20) here.
@@ -439,6 +441,71 @@ void main() {
         expect(data.hasAction(SemanticsAction.tap), isFalse);
         expect(card.hintOverrides?.onTapHint, isNull);
         handle.dispose();
+      },
+    );
+  });
+
+  group('the song of a live room (2026-11-18)', () {
+    Future<void> openLive(WidgetTester tester, {VoidCallback? onTap}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 350,
+                  child: MiniPlayer(
+                    title: 'Sunset Flight',
+                    artist: 'Arlo Parks',
+                    isPlaying: true,
+                    live: true,
+                    onPlayPause: () {},
+                    onTap: onTap,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets(
+      'has the badge LIVE where the round button was, and no button',
+      (tester) async {
+        await openLive(tester);
+
+        expect(find.byType(LiveBadge), findsOneWidget);
+        // The card is the only thing that can be tapped: the round button is not there.
+        expect(find.byType(InkWell), findsOneWidget);
+        // The badge is at the right end of the card, in its middle.
+        final card = tester.getRect(find.byType(MiniPlayer));
+        final badge = tester.getRect(find.byType(LiveBadge));
+        expect(card.right - badge.right, 8);
+        expect(badge.center.dy, closeTo(card.center.dy, 0.5));
+      },
+    );
+
+    testWidgets('the card still opens Now Playing', (tester) async {
+      var opened = 0;
+      await openLive(tester, onTap: () => opened++);
+
+      await tester.tap(find.text('Sunset Flight'));
+
+      expect(opened, 1);
+    });
+
+    testWidgets(
+      'a song that is not of a room has the round button, as before',
+      (tester) async {
+        await _open(tester, isPlaying: true);
+
+        expect(find.byType(LiveBadge), findsNothing);
+        // The card and the round button.
+        expect(find.byType(InkWell), findsNWidgets(2));
       },
     );
   });

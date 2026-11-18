@@ -13,6 +13,7 @@ import 'package:app/features/events/live_room_header.dart';
 import 'package:app/app/music_room_app.dart';
 import 'package:app/data/player_controller.dart';
 import 'package:app/data/track.dart';
+import 'package:app/shared/widgets/live_badge.dart';
 import 'package:app/shared/widgets/mini_player.dart';
 import 'package:app/features/events/live_room_invite_button.dart';
 import 'package:app/features/events/live_room_now_card.dart';
@@ -2176,7 +2177,7 @@ void main() {
     });
   });
 
-  group('the top song plays (4.19)', () {
+  group('the room plays by its clock: everybody hears the same song (4.19, 2026-11-18)', () {
     Map<String, Object?> song(
       String id,
       int score, {
@@ -2197,17 +2198,53 @@ void main() {
       song('b', 11),
     ];
 
+    /// The time of the server in the tests: the clock of the app is fixed ([_now]), and the server says the same
+    /// time, so the song of the clock is at the same place whenever the test looks.
+    final serverNow = _now.millisecondsSinceEpoch;
+
+    /// The room whose clock says that the song [playing] plays now, since 12 seconds. The votes say that the
+    /// song A has the most votes, so a [playing] that is not A is a song that is not the top one.
     Future<_Room> openPlaying(
       WidgetTester tester,
       FakeAudioEngine engine, {
       List<Map<String, Object?>>? queue,
+      String playing = 'a',
       Size size = const Size(390, 1400),
+      FakeRoomSockets? sockets,
     }) {
+      final rows = queue ?? two();
       return _open(
         tester,
         engine: engine,
         size: size,
-        setUp: (backend) => backend.queues[_seedId] = queue ?? two(),
+        sockets: sockets,
+        setUp: (backend) {
+          backend.queues[_seedId] = rows;
+          backend.playbacks[_seedId] = playbackRow(
+            track: rows.firstWhere((row) => row['id'] == playing),
+            serverTime: serverNow,
+            startedAt: serverNow - 12000,
+          );
+        },
+      );
+    }
+
+    /// A room whose clock says something else than a song: `UPCOMING`, `ENDED`, or `LIVE` with no song.
+    Future<_Room> openWithClock(
+      WidgetTester tester,
+      FakeAudioEngine engine,
+      String status,
+    ) {
+      return _open(
+        tester,
+        engine: engine,
+        setUp: (backend) {
+          backend.queues[_seedId] = two();
+          backend.playbacks[_seedId] = playbackRow(
+            status: status,
+            serverTime: serverNow,
+          );
+        },
       );
     }
 
@@ -2230,16 +2267,184 @@ void main() {
     String cardTitle(WidgetTester tester) =>
         tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title;
 
-    testWidgets('opening the room plays the preview of the top song', (
+    testWidgets(
+      'opening the room plays the song of the clock from its place, even when it is not the top song',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        // B has fewer votes than A, but the clock of the room says that B plays.
+        await openPlaying(tester, engine, playing: 'b');
+
+        expect(engine.loads, ['https://p.test/b.mp3']);
+        // The clock says that it started 12 seconds ago: the phone starts there, not at the beginning.
+        expect(engine.seeks, [const Duration(seconds: 12)]);
+        expect(engine.isPlaying, isTrue);
+        expect(cardTitle(tester), 'Song b');
+      },
+    );
+
+    testWidgets(
+      'the song starts at the place of the clock, read after the loading (a slow network does not make it late)',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine);
+
+        // The loading ended, and the place was read at that moment: 12 seconds.
+        expect(engine.seeks, [const Duration(seconds: 12)]);
+        expect(engine.plays, 1);
+      },
+    );
+
+    testWidgets(
+      'the big card has the badge LIVE where the play button was, and no button',
+      (tester) async {
+        await openPlaying(tester, FakeAudioEngine());
+
+        final card = find.byType(LiveRoomNowCard);
+        expect(
+          find.descendant(of: card, matching: find.byType(LiveBadge)),
+          findsOneWidget,
+        );
+        expect(iconNamed('play_14.svg'), findsNothing);
+        expect(iconNamed('pause_14.svg'), findsNothing);
+      },
+    );
+
+    testWidgets('the mini player has the badge LIVE too, and no pause button', (
+      tester,
+    ) async {
+      await openPlaying(tester, FakeAudioEngine());
+
+      expect(
+        find.descendant(
+          of: find.byType(MiniPlayer),
+          matching: find.byType(LiveBadge),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'nobody can stop it: a pause, a move, another song and a stop do nothing while the room plays',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine);
+        final player = containerOf(tester)
+            .read(playerControllerProvider.notifier);
+
+        await player.pause();
+        await player.seek(const Duration(seconds: 3));
+        await player.stop();
+        await player.toggle(
+          const Track(
+            id: 'other',
+            title: 'Other',
+            artist: 'Someone',
+            previewUrl: 'https://p.test/other.mp3',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(engine.pauses, 0);
+        expect(engine.stops, 0);
+        expect(engine.loads, ['https://p.test/a.mp3']);
+        expect(engine.seeks, [const Duration(seconds: 12)]);
+        expect(
+          containerOf(tester).read(playerControllerProvider).synced,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'the song of the clock changes by itself when the socket says the next one',
+      (tester) async {
+        final sockets = FakeRoomSockets();
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine, sockets: sockets);
+        sockets.last.open();
+        await tester.pumpAndSettle();
+        expect(cardTitle(tester), 'Song a');
+
+        // The song ended on the clock of the server, and the next one started: B, now.
+        sockets.last.receive(
+          jsonEncode(
+            playbackRow(
+              track: song('b', 11),
+              serverTime: serverNow,
+              startedAt: serverNow,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(engine.loads, ['https://p.test/a.mp3', 'https://p.test/b.mp3']);
+        expect(cardTitle(tester), 'Song b');
+        // It started now: the phone starts it from the beginning.
+        expect(engine.seeks, [const Duration(seconds: 12)]);
+      },
+    );
+
+    testWidgets(
+      'a vote does not change the song that plays: it only changes the next one',
+      (tester) async {
+        final engine = FakeAudioEngine();
+        await openPlaying(tester, engine, playing: 'b');
+        expect(cardTitle(tester), 'Song b');
+
+        // The vote for B (11) takes it to 12, and it goes first, but A is not the song of the clock.
+        await tester.tap(find.text('11'));
+        await tester.pumpAndSettle();
+
+        expect(cardTitle(tester), 'Song b');
+        expect(engine.loads, ['https://p.test/b.mp3']);
+      },
+    );
+
+    for (final status in ['UPCOMING', 'ENDED', 'LIVE']) {
+      testWidgets(
+        status == 'LIVE'
+            ? 'a room that is live and has no song to play plays nothing'
+            : 'a room that is $status plays nothing and has no mini player',
+        (tester) async {
+          final engine = FakeAudioEngine();
+          await openWithClock(tester, engine, status);
+
+          expect(engine.loads, isEmpty);
+          expect(find.byType(MiniPlayer), findsNothing);
+          expect(find.byType(LiveBadge), findsNothing);
+          // The card shows the song with the most votes, with no button to play it.
+          expect(cardTitle(tester), 'Song a');
+          expect(iconNamed('play_14.svg'), findsNothing);
+        },
+      );
+    }
+
+    testWidgets('leaving the room stops its sound and frees the player', (
       tester,
     ) async {
       final engine = FakeAudioEngine();
-      await openPlaying(tester, engine);
-
-      expect(engine.loads, ['https://p.test/a.mp3']);
+      final room = await openPlaying(tester, engine);
       expect(engine.isPlaying, isTrue);
-      expect(cardTitle(tester), 'Song a');
+
+      room.router.go(AppRoutes.home);
+      await tester.pumpAndSettle();
+
+      expect(engine.stops, greaterThan(0));
+      expect(find.byType(MiniPlayer), findsNothing);
+      final player = containerOf(tester).read(playerControllerProvider);
+      expect((player.track, player.synced), (null, false));
     });
+
+    testWidgets(
+      'a preview that cannot be loaded is not told: the user asked for nothing',
+      (tester) async {
+        final engine = FakeAudioEngine()..loadError = Exception('expired');
+        await openPlaying(tester, engine);
+
+        expect(find.byType(LiveRoomToast), findsNothing);
+        expect(find.byType(MiniPlayer), findsNothing);
+      },
+    );
 
     testWidgets(
       'the mini player is at the bottom with the song, 20 from the sides and 8 from the foot',
@@ -2255,49 +2460,6 @@ void main() {
           ),
           findsOneWidget,
         );
-      },
-    );
-
-    testWidgets(
-      'the card and the mini player both show a pause while it plays',
-      (tester) async {
-        await openPlaying(tester, FakeAudioEngine());
-
-        expect(iconNamed('pause_14.svg'), findsNWidgets(2));
-        expect(iconNamed('play_14.svg'), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'a room whose top song has no preview plays nothing and has no mini player',
-      (tester) async {
-        final engine = FakeAudioEngine();
-        await _open(tester, engine: engine);
-
-        expect(engine.loads, isEmpty);
-        expect(find.byType(MiniPlayer), findsNothing);
-        expect(iconNamed('play_14.svg'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'the round button of the card pauses the preview, and plays it again',
-      (tester) async {
-        final engine = FakeAudioEngine();
-        await openPlaying(tester, engine);
-
-        await tester.tap(roundPlay());
-        await tester.pumpAndSettle();
-
-        expect(engine.pauses, 1);
-        expect(iconNamed('play_14.svg'), findsNWidgets(2));
-        expect(iconNamed('pause_14.svg'), findsNothing);
-
-        await tester.tap(roundPlay());
-        await tester.pumpAndSettle();
-
-        expect(engine.plays, 2);
-        expect(iconNamed('pause_14.svg'), findsNWidgets(2));
       },
     );
 
@@ -2326,144 +2488,6 @@ void main() {
       expect(line.widthFactor, closeTo(0.5, 0.001));
     });
 
-    testWidgets('the card waits at 0:00 when the player holds another song', (
-      tester,
-    ) async {
-      final engine = FakeAudioEngine();
-      await openPlaying(tester, engine);
-
-      await containerOf(tester)
-          .read(playerControllerProvider.notifier)
-          .toggle(
-            const Track(
-              id: 'x',
-              title: 'Other',
-              artist: 'Somebody',
-              previewUrl: 'https://p.test/x.mp3',
-            ),
-          );
-      engine.emitPosition(const Duration(seconds: 12));
-      await tester.pumpAndSettle();
-
-      final card = find.byType(LiveRoomNowCard);
-      expect(
-        find.descendant(of: card, matching: find.byType(MiniPlayer)),
-        findsNothing,
-      );
-      expect(
-        find.descendant(of: card, matching: find.text('0:12')),
-        findsNothing,
-      );
-      final line = tester.widget<FractionallySizedBox>(
-        find.descendant(of: card, matching: find.byType(FractionallySizedBox)),
-      );
-      expect(line.widthFactor, 0);
-      expect(
-        find.descendant(of: card, matching: iconNamed('play_14.svg')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(MiniPlayer),
-          matching: find.text('Other'),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets(
-      'a song that takes the first place by a vote takes the place of the preview',
-      (tester) async {
-        final engine = FakeAudioEngine();
-        await openPlaying(tester, engine);
-        expect(cardTitle(tester), 'Song a');
-
-        // B has 11 and was added first: one vote makes it 12, level with A, and it comes first.
-        await tester.tap(find.text('11'));
-        await tester.pumpAndSettle();
-
-        expect(cardTitle(tester), 'Song b');
-        expect(engine.loads, ['https://p.test/a.mp3', 'https://p.test/b.mp3']);
-        expect(
-          find.descendant(
-            of: find.byType(MiniPlayer),
-            matching: find.text('Song b'),
-          ),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'a preview that was paused is not replaced when another song takes the first place',
-      (tester) async {
-        final engine = FakeAudioEngine();
-        await openPlaying(tester, engine);
-        await containerOf(tester)
-            .read(playerControllerProvider.notifier)
-            .pause();
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('11'));
-        await tester.pumpAndSettle();
-
-        expect(cardTitle(tester), 'Song b');
-        expect(engine.loads, ['https://p.test/a.mp3']);
-        expect(
-          find.descendant(
-            of: find.byType(MiniPlayer),
-            matching: find.text('Song a'),
-          ),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'a tap on the round button when the top song has no preview tells it under the bar',
-      (tester) async {
-        await _open(tester, engine: FakeAudioEngine());
-
-        await tester.tap(roundPlay());
-        await tester.pumpAndSettle();
-
-        expect(find.text('This song has no preview.'), findsOneWidget);
-        expect(find.byType(LiveRoomToast), findsOneWidget);
-        await tester.pump(LiveRoomPage.toastTime);
-        expect(find.byType(LiveRoomToast), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'a preview that cannot be played when the room opens is not told (the user asked for nothing)',
-      (tester) async {
-        final engine = FakeAudioEngine()..loadError = 'no network';
-        await openPlaying(tester, engine);
-
-        expect(find.byType(LiveRoomToast), findsNothing);
-        expect(find.byType(MiniPlayer), findsNothing);
-        expect(iconNamed('play_14.svg'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'a tap on the round button that cannot be played is told under the bar',
-      (tester) async {
-        final engine = FakeAudioEngine()..loadError = 'no network';
-        await openPlaying(tester, engine);
-
-        await tester.tap(roundPlay());
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text('This preview cannot be played right now.'),
-          findsOneWidget,
-        );
-        expect(find.byType(MiniPlayer), findsNothing);
-        await tester.pump(LiveRoomPage.toastTime);
-      },
-    );
-
     testWidgets('a tap on the mini player opens Now Playing', (tester) async {
       final room = await openPlaying(tester, FakeAudioEngine());
 
@@ -2472,21 +2496,6 @@ void main() {
 
       expect(_where(room.router), AppRoutes.player);
     });
-
-    testWidgets(
-      'the preview goes on when the room is left: the mini player is in the tabs',
-      (tester) async {
-        final engine = FakeAudioEngine();
-        final room = await openPlaying(tester, engine);
-
-        room.router.go(AppRoutes.events);
-        await tester.pumpAndSettle();
-
-        expect(engine.stops, 0);
-        expect(engine.isPlaying, isTrue);
-        expect(find.byType(MiniPlayer), findsOneWidget);
-      },
-    );
 
     testWidgets('the end of the page is above the mini player', (tester) async {
       await openPlaying(tester, FakeAudioEngine(), size: const Size(390, 620));
@@ -2500,50 +2509,6 @@ void main() {
       expect(last.bottom, 620 - 32 - 76);
       expect(last.bottom, lessThanOrEqualTo(mini.top - 16));
     });
-
-    testWidgets(
-      'an UPCOMING room does not play music automatically and card play is disabled',
-      (tester) async {
-        final engine = FakeAudioEngine();
-        await _open(
-          tester,
-          engine: engine,
-          setUp: (backend) {
-            backend.events = [
-              sampleEvent(
-                windowStart: DateTime(
-                  2026,
-                  10,
-                  25,
-                  21,
-                ).toUtc().toIso8601String(),
-                windowEnd: DateTime(2026, 10, 26, 2).toUtc().toIso8601String(),
-              ),
-            ];
-            backend.queues[_seedId] = [
-              sampleQueueRow(
-                id: 'a',
-                trackId: 'deezer-a',
-                title: 'Song a',
-                preview: 'https://p.test/a.mp3',
-              ),
-            ];
-          },
-        );
-
-        expect(find.text('UPCOMING'), findsOneWidget);
-        expect(engine.isPlaying, isFalse);
-        expect(engine.loads, isEmpty);
-        expect(engine.plays, 0);
-
-        // Tapping round play button on an upcoming room does nothing
-        await tester.tap(roundPlay());
-        await tester.pump();
-        expect(engine.isPlaying, isFalse);
-        expect(engine.loads, isEmpty);
-        expect(engine.plays, 0);
-      },
-    );
 
     testWidgets(
       'when not invited to vote in an invite-only room, the vote button is not clickable',

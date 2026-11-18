@@ -62,8 +62,10 @@ class NowPlayingPage extends ConsumerWidget {
         isPreparing: player.status == PlayStatus.loading,
         onClose: () => close(context),
         onProfile: () => context.go(AppRoutes.profile),
+        // The song of a live room cannot be stopped nor moved: no buttons, and the line only shows.
+        live: player.synced,
         onPlayPause: () => controller.toggle(track),
-        onSeek: controller.seek,
+        onSeek: player.synced ? null : controller.seek,
         onPrevious: hasQueue ? controller.previous : null,
         onNext: hasQueue ? controller.next : null,
         upNext: nextTrack == null

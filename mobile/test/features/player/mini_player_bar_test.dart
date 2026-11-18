@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/live_badge.dart';
+
 // The mini player bar (mini phase 3.4): it reads the one player of the app, so it shows
 // the song that plays, and its button plays and pauses that same player.
 
@@ -360,5 +362,45 @@ void main() {
       expect(bar.engine.stops, greaterThan(0));
       expect(bar.miniPlayer, findsNothing);
     });
+  });
+
+  group('the song of a live room (2026-11-18)', () {
+    testWidgets(
+      'the card has the badge LIVE instead of the button, and a tap on the card still opens Now Playing',
+      (tester) async {
+        final bar = await _open(tester);
+        bar.player.playSynced(_getLucky, from: () => Duration.zero).ignore();
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(bar.miniPlayer, findsOneWidget);
+        expect(
+          find.descendant(of: bar.miniPlayer, matching: find.byType(LiveBadge)),
+          findsOneWidget,
+        );
+        expect(bar.icon('pause_14.svg'), findsNothing);
+        expect(bar.icon('play_14.svg'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'when the room lets the player go the card goes, and a new song has its button again',
+      (tester) async {
+        final bar = await _open(tester);
+        bar.player.playSynced(_getLucky, from: () => Duration.zero).ignore();
+        await bar.settle();
+
+        await bar.player.releaseRoom();
+        await bar.settle();
+        expect(bar.miniPlayer, findsNothing);
+
+        bar.player.toggle(_getLucky).ignore();
+        await bar.settle();
+
+        expect(find.byType(LiveBadge), findsNothing);
+        expect(bar.icon('pause_14.svg'), findsOneWidget);
+      },
+    );
   });
 }

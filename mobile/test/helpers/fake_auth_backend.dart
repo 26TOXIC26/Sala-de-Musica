@@ -247,6 +247,38 @@ Map<String, Object?> samplePlaylist({
   };
 }
 
+/// What plays in a room, as `GET events/{id}/playback/` and the message `PLAYBACK` of the socket of the
+/// real backend say it (2026-11-18, the clock of the room): [track] is a row of the queue
+/// ([sampleQueueRow]) or `null`, [startedAt] and [serverTime] are in milliseconds since 1970 on the clock
+/// of the server, and a song plays 30 seconds.
+Map<String, Object?> playbackRow({
+  String status = 'LIVE',
+  Map<String, Object?>? track,
+  required int serverTime,
+  int? startedAt,
+  int lengthMs = 30000,
+  int cycle = 0,
+}) {
+  final started = track == null ? null : (startedAt ?? serverTime);
+  final ends = started == null ? null : started + lengthMs;
+  return {
+    'type': 'PLAYBACK',
+    'status': status,
+    'server_time': serverTime,
+    'window_start': null,
+    'window_end': null,
+    'track': track,
+    'started_at': started,
+    'position_ms': started == null
+        ? null
+        : (serverTime - started).clamp(0, lengthMs),
+    'length_ms': lengthMs,
+    'ends_at': ends,
+    'next_change_at': ends,
+    'cycle': cycle,
+  };
+}
+
 /// One row of the queue of an event, as `GET events/{id}/queue/` of the real backend
 /// answers it (read on 2026-10-25; the defaults are the first song of the seed room).
 Map<String, Object?> sampleQueueRow({
@@ -724,6 +756,16 @@ class FakeAuthBackend {
   /// How many times `GET events/{id}/` and `GET events/{id}/queue/` were called.
   int roomCalls = 0;
   int queueCalls = 0;
+
+  /// What `GET events/{id}/playback/` answers for each event ([playbackRow]). An event that is in [events]
+  /// and not here is a room that is live and has nothing to play yet. A test changes it.
+  Map<String, Map<String, Object?>> playbacks = {};
+
+  /// How many times `GET events/{id}/playback/` was called.
+  int playbackCalls = 0;
+
+  /// Changes how `GET events/{id}/playback/` answers (to make it fail or wait).
+  Future<ResponseBody> Function(RequestOptions options)? playbackAnswer;
 
   /// Change how `GET events/{id}/` and `GET events/{id}/queue/` answer (to make them slow
   /// or to make them fail).
@@ -1758,6 +1800,29 @@ class FakeAuthBackend {
       }
       return jsonAnswer(
         jsonEncode(isQueue ? (queues[id] ?? const []) : found.first),
+        200,
+      );
+    }
+
+    // What plays in the room now: `GET events/{id}/playback/`, the clock of the room (2026-11-18).
+    final playbackPath = RegExp(r'^events/([^/]+)/playback/$')
+        .firstMatch(options.path);
+    if (playbackPath != null && options.method == 'GET') {
+      playbackCalls++;
+      if (playbackAnswer != null) return playbackAnswer!(options);
+      if (token != 'Bearer $validAccess') return _tokenNotValid();
+      final id = playbackPath.group(1)!;
+      if (!events.any((event) => event['id'] == id)) {
+        return jsonAnswer(
+          '{"detail": "No EventRoom matches the given query."}',
+          404,
+        );
+      }
+      return jsonAnswer(
+        jsonEncode(
+          playbacks[id] ??
+              playbackRow(serverTime: DateTime.now().millisecondsSinceEpoch),
+        ),
         200,
       );
     }

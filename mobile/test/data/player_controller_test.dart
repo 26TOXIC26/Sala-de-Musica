@@ -1035,4 +1035,266 @@ void main() {
       });
     });
   });
+
+  group('a live room drives the player (2026-11-18)', () {
+    test('playSynced loads the song, starts it at the place of the clock, and the player is synced', () async {
+      final app = _start();
+
+      final ok = await app.controller.playSynced(
+        _getLucky,
+        from: () => const Duration(seconds: 7),
+      );
+      await app.settle();
+
+      expect(ok, isTrue);
+      expect(app.engine.loads, ['https://example.com/get-lucky.mp3']);
+      expect(app.engine.seeks, [const Duration(seconds: 7)]);
+      expect(app.engine.isPlaying, isTrue);
+      expect(app.player.synced, isTrue);
+      expect(app.player.status, PlayStatus.playing);
+      expect(app.player.problem, isNull);
+    });
+
+    test('a song that starts now has no seek', () async {
+      final app = _start();
+
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+
+      expect(app.engine.seeks, isEmpty);
+      expect(app.engine.plays, 1);
+    });
+
+    test('the place is read after the loading: a slow network does not make the phone late', () async {
+      final app = _start();
+      app.engine.loadGate = Completer<void>();
+      var place = const Duration(seconds: 2);
+
+      final started = app.controller.playSynced(_getLucky, from: () => place);
+      await app.settle();
+      // The loading takes 3 seconds: the clock is at 5 when the sound is there.
+      place = const Duration(seconds: 5);
+      app.engine.loadGate!.complete();
+      await started;
+
+      expect(app.engine.seeks, [const Duration(seconds: 5)]);
+    });
+
+    test('the same song again while it plays changes nothing', () async {
+      final app = _start();
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+      await app.settle();
+
+      final again = await app.controller.playSynced(
+        _getLucky,
+        from: () => const Duration(seconds: 9),
+      );
+
+      expect(again, isTrue);
+      expect(app.engine.loads, hasLength(1));
+      expect(app.engine.seeks, isEmpty);
+    });
+
+    test('another song replaces it', () async {
+      final app = _start();
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+      await app.settle();
+
+      await app.controller.playSynced(
+        _oneMoreTime,
+        from: () => const Duration(seconds: 4),
+      );
+      await app.settle();
+
+      expect(app.player.track, _oneMoreTime);
+      expect(app.player.synced, isTrue);
+      expect(app.engine.seeks, [const Duration(seconds: 4)]);
+    });
+
+    test('a queue that a playlist left is emptied: the room decides what comes next', () async {
+      final app = _start();
+      await app.controller.playQueue([_getLucky, _oneMoreTime]);
+      await app.settle();
+      expect(app.player.queue, hasLength(2));
+
+      await app.controller.playSynced(_oneMoreTime, from: () => Duration.zero);
+
+      expect(app.player.queue, isEmpty);
+    });
+
+    test('the user cannot pause, play again, move, skip, stop or start another song', () async {
+      final app = _start();
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+      await app.settle();
+
+      await app.controller.pause();
+      await app.controller.resume();
+      await app.controller.seek(const Duration(seconds: 3));
+      await app.controller.next();
+      await app.controller.previous();
+      await app.controller.stop();
+      await app.controller.toggle(_oneMoreTime);
+      await app.controller.toggle(_getLucky);
+      await app.controller.playTrack(_oneMoreTime);
+      await app.controller.playQueue([_oneMoreTime]);
+      await app.settle();
+
+      expect(app.engine.pauses, 0);
+      expect(app.engine.stops, 0);
+      expect(app.engine.seeks, isEmpty);
+      expect(app.engine.loads, ['https://example.com/get-lucky.mp3']);
+      expect(app.player.track, _getLucky);
+      expect(app.player.status, PlayStatus.playing);
+      expect(app.player.synced, isTrue);
+    });
+
+    test('releaseRoom stops the sound and frees the player: the buttons work again', () async {
+      final app = _start();
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+      await app.settle();
+
+      await app.controller.releaseRoom();
+
+      expect(app.engine.stops, 1);
+      expect(app.player.track, isNull);
+      expect(app.player.synced, isFalse);
+      await app.controller.toggle(_oneMoreTime);
+      await app.settle();
+      expect(app.player.track, _oneMoreTime);
+      expect(app.player.synced, isFalse);
+    });
+
+    test('releaseRoom does nothing when no room drives the player', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.releaseRoom();
+
+      expect(app.engine.stops, 0);
+      expect(app.player.track, _getLucky);
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test(
+      'resumeSynced plays the sound again when something else paused it',
+      () async {
+        final app = _start();
+        await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+        await app.settle();
+        await app.engine.pause();
+        await app.settle();
+        expect(app.player.status, PlayStatus.paused);
+
+        await app.controller.resumeSynced();
+        await app.settle();
+
+        expect(app.engine.plays, 2);
+        expect(app.player.status, PlayStatus.playing);
+      },
+    );
+
+    test('resumeSynced does nothing for a sound that plays, that reached its end, or when no room drives the player', () async {
+      final app = _start();
+      await app.controller.resumeSynced();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+      await app.controller.pause();
+      await app.settle();
+      await app.controller.resumeSynced();
+      expect(app.engine.plays, 1, reason: 'a song that is not of a room');
+      await app.controller.stop();
+
+      await app.controller.playSynced(_oneMoreTime, from: () => Duration.zero);
+      await app.settle();
+      await app.controller.resumeSynced();
+      expect(app.engine.plays, 2, reason: 'it plays: nothing to resume');
+      app.engine.finish();
+      await app.settle();
+      await app.controller.resumeSynced();
+      expect(app.engine.plays, 2, reason: 'it reached its end');
+    });
+
+    test('syncSeek moves the sound of the room, inside the song', () async {
+      final app = _start();
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+      await app.settle();
+
+      await app.controller.syncSeek(const Duration(seconds: 11));
+      await app.controller.syncSeek(const Duration(seconds: 90));
+      await app.controller.syncSeek(const Duration(seconds: -4));
+
+      expect(app.engine.seeks, [
+        const Duration(seconds: 11),
+        const Duration(seconds: 30),
+        Duration.zero,
+      ]);
+    });
+
+    test('syncSeek does nothing when no room drives the player', () async {
+      final app = _start();
+      await app.controller.toggle(_getLucky);
+      await app.settle();
+
+      await app.controller.syncSeek(const Duration(seconds: 11));
+
+      expect(app.engine.seeks, isEmpty);
+    });
+
+    test('a song that cannot be loaded gives no problem, and the player stays in the room with nothing loaded', () async {
+      final app = _start();
+      app.engine.loadError = Exception('the address is too old');
+
+      final ok = await app.controller.playSynced(
+        _getLucky,
+        from: () => Duration.zero,
+      );
+
+      expect(ok, isFalse);
+      expect(app.player.track, isNull);
+      expect(app.player.problem, isNull);
+      expect(app.player.synced, isTrue);
+    });
+
+    test(
+      'a song with no preview gives no sound, and the player stays in the room',
+      () async {
+        final app = _start();
+
+        final ok = await app.controller.playSynced(
+          _noPreview,
+          from: () => Duration.zero,
+        );
+
+        expect(ok, isFalse);
+        expect(app.engine.loads, isEmpty);
+        expect(app.player.synced, isTrue);
+      },
+    );
+
+    test('the log out stops even the sound of a room', () async {
+      final app = _start();
+      await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+      await app.settle();
+
+      app.container.read(_statusProvider.notifier).set(LoginStatus.signedOut);
+      await app.settle();
+
+      expect(app.engine.stops, 1);
+      expect(app.player.track, isNull);
+      expect(app.player.synced, isFalse);
+    });
+
+    test('the state tells that it is synced, and that is part of what makes two states equal', () {
+      const free = PlayerState();
+      const room = PlayerState(synced: true);
+
+      expect(free.synced, isFalse);
+      expect(room.synced, isTrue);
+      expect(room, isNot(free));
+      expect(room.hashCode, isNot(free.hashCode));
+      expect(room, const PlayerState(synced: true));
+      expect(free.copyWith(synced: true), room);
+      expect(room.copyWith(status: PlayStatus.loading).synced, isTrue);
+    });
+  });
 }

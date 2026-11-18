@@ -26,6 +26,8 @@ import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
+import 'package:app/shared/widgets/live_badge.dart';
+
 // The live Now Playing page (mini phase 3.6): it shows the song of the one player of the
 // app and its buttons are the player's buttons. The page opens from the mini player.
 
@@ -515,6 +517,42 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Start a preview from the track search.'), findsNothing);
+    });
+  });
+
+  group('the song of a live room (2026-11-18)', () {
+    testWidgets(
+      'the page has the badge LIVE instead of the buttons, and the line does not move the song',
+      (tester) async {
+        final app = await _open(tester);
+        app.player.playSynced(_getLucky, from: () => Duration.zero).ignore();
+        await app.settle();
+        await app.openPlayer();
+
+        expect(find.byType(LiveBadge), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(PlaybackControls),
+            matching: find.byType(InkWell),
+          ),
+          findsNothing,
+        );
+        final seeks = app.engine.seeks.length;
+
+        await tester.tapAt(app.onLine(100));
+        await app.settle();
+
+        expect(app.engine.seeks.length, seeks);
+      },
+    );
+
+    testWidgets('a song that is not of a room has its buttons', (tester) async {
+      final app = await _open(tester);
+      await app.play(_getLucky);
+      await app.openPlayer();
+
+      expect(find.byType(LiveBadge), findsNothing);
+      expect(app.bigButton, findsOneWidget);
     });
   });
 }

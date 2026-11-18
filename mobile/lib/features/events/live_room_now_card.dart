@@ -7,6 +7,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_image.dart';
+import '../../shared/widgets/live_badge.dart';
 import 'event_cover_placeholder.dart';
 
 /// The big card of the live room: the song with the most votes, with its cover, a
@@ -22,11 +23,15 @@ import 'event_cover_placeholder.dart';
 /// round buttons, a heart of 44 and a play button of 48, on the right.
 ///
 /// **Not drawn, because the backend has nothing for them:** the badge *ON AIR*, the
-/// button *Suggest Skip 2/5* (no skip votes), *LIVE SYNC* (nothing is synced), and the
-/// button with the three dots. **The heart does nothing yet** (nothing in the backend
-/// stores a like). **The play button plays the preview of the song** (4.19): it shows a
-/// pause while the preview plays and a small spinner while it is fetched, and the line and
-/// the two times follow the preview.
+/// button *Suggest Skip 2/5* (no skip votes), and the button with the three dots. **The
+/// heart does nothing yet** (nothing in the backend stores a like). **The play button plays
+/// the preview of the song** (4.19) in a card that stands alone: it shows a pause while the
+/// preview plays and a small spinner while it is fetched, and the line and the two times
+/// follow the preview.
+///
+/// **In a live room there is no play button** ([playButton] `false`): the room plays by its clock and
+/// nobody can stop it, so the badge *LIVE* ([isLive]) is where the button was. The line and the two times
+/// follow the sound of the room.
 ///
 /// **A wide card puts the cover beside the song** (bonus VI.1): from [sideMinWidth]
 /// (the column of a tablet) the cover and its disc are on the left and the song, the
@@ -46,6 +51,8 @@ class LiveRoomNowCard extends StatelessWidget {
     this.isPreparing = false,
     this.onHeart,
     this.onPlay,
+    this.playButton = true,
+    this.isLive = false,
     this.short = false,
   });
 
@@ -80,6 +87,12 @@ class LiveRoomNowCard extends StatelessWidget {
 
   /// The play button. `null` means that it does nothing yet.
   final VoidCallback? onPlay;
+
+  /// `false`: no play button (a live room plays by itself and nobody can stop it).
+  final bool playButton;
+
+  /// `true`: the song plays in a live room, on the clock of the room: the badge *LIVE* is shown.
+  final bool isLive;
 
   /// `true`: the low card of a low window (bonus VI.1: a phone held sideways, or a
   /// window of a computer too low for the Figma card): a smaller cover
@@ -185,6 +198,8 @@ class LiveRoomNowCard extends StatelessWidget {
       onPlay: onPlay,
       isPlaying: isPlaying,
       isPreparing: isPreparing,
+      playButton: playButton,
+      isLive: isLive,
     );
   }
 
@@ -463,12 +478,16 @@ class _Buttons extends StatelessWidget {
     required this.onPlay,
     required this.isPlaying,
     required this.isPreparing,
+    required this.playButton,
+    required this.isLive,
   });
 
   final VoidCallback? onHeart;
   final VoidCallback? onPlay;
   final bool isPlaying;
   final bool isPreparing;
+  final bool playButton;
+  final bool isLive;
 
   @override
   Widget build(BuildContext context) {
@@ -479,6 +498,8 @@ class _Buttons extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            // The badge of a live room: it is where the play button was, and it is not a button.
+            if (isLive) ...[const LiveBadge(), const Spacer()],
             _Round(
               size: 44,
               color: AppColors.surfaceCard,
@@ -494,36 +515,37 @@ class _Buttons extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            _Round(
-              size: 48,
-              color: AppColors.actionPrimary,
-              shadows: AppShadows.floating,
-              label: isPlaying ? 'Pause' : 'Play',
-              onPressed: onPlay,
-              child: isPreparing
-                  // Figma has no look for the wait: a small dark spinner where the icon
-                  // is (the mini player does the same).
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.textOnPrimary,
+            if (playButton) const SizedBox(width: 8),
+            if (playButton)
+              _Round(
+                size: 48,
+                color: AppColors.actionPrimary,
+                shadows: AppShadows.floating,
+                label: isPlaying ? 'Pause' : 'Play',
+                onPressed: onPlay,
+                child: isPreparing
+                    // Figma has no look for the wait: a small dark spinner where the icon
+                    // is (the mini player does the same).
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.textOnPrimary,
+                        ),
+                      )
+                    : SvgPicture.asset(
+                        isPlaying
+                            ? 'assets/icons/pause_14.svg'
+                            : 'assets/icons/play_14.svg',
+                        width: 14,
+                        height: 14,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.textOnPrimary,
+                          BlendMode.srcIn,
+                        ),
                       ),
-                    )
-                  : SvgPicture.asset(
-                      isPlaying
-                          ? 'assets/icons/pause_14.svg'
-                          : 'assets/icons/play_14.svg',
-                      width: 14,
-                      height: 14,
-                      colorFilter: const ColorFilter.mode(
-                        AppColors.textOnPrimary,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-            ),
+              ),
           ],
         ),
       ),

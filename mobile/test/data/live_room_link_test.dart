@@ -18,6 +18,9 @@ import '../helpers/fake_room_socket.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
+import 'package:app/data/room_playback.dart';
+import 'package:app/data/room_playback_controller.dart';
+
 // The live link of a room (mini phase 4.16): it opens the socket of the room when the room
 // is loaded, puts every `QUEUE_UPDATED` in the room, pings the server, and when the
 // connection is lost it waits (1, 2, 4, 8, 16, 30 seconds), reads the queue again and
@@ -108,6 +111,12 @@ Future<_Link> _start({FakeAuthBackend? backend}) async {
   final sockets = FakeRoomSockets();
   final wait = FakeWait();
   final time = _Time();
+  // The room of the backend is live and has no song to play yet, at the time of the tests (so the clock of
+  // the server that the phone learns from it is the time of the tests).
+  fake.playbacks.putIfAbsent(
+    _seedId,
+    () => playbackRow(serverTime: time.now.millisecondsSinceEpoch),
+  );
   final container = ProviderContainer(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(
@@ -730,6 +739,145 @@ void main() {
     test('a number under 0 is the first wait, a very big one is the last', () {
       expect(reconnectDelay(-3), _s(1));
       expect(reconnectDelay(100000), _s(30));
+    });
+  });
+
+  group('the clock of the room (2026-11-18)', () {
+    const start = 1795132800000; // 2026-11-20 00:00:00 UTC
+
+    String message({
+      String status = 'LIVE',
+      Map<String, Object?>? track,
+      int serverTime = start + 12000,
+      int startedAt = start,
+    }) => jsonEncode(
+      playbackRow(
+        status: status,
+        track: track,
+        serverTime: serverTime,
+        startedAt: startedAt,
+      ),
+    );
+
+    test(
+      'a PLAYBACK message tells what plays now: the song and since when',
+      () async {
+        final link = await _start();
+        // A page of the room watches the clock (and the sync with it): it stays alive.
+        link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
+        final socket = await link.live();
+
+        socket.receive(message(track: _row(_first, 5, title: 'The song')));
+        await link.until(
+          () =>
+              link.container.read(roomPlaybackProvider(_seedId))?.track != null,
+          'the song of the clock',
+        );
+
+        final clock = link.container.read(roomPlaybackProvider(_seedId));
+        expect(clock!.status, RoomStatus.live);
+        expect(clock.track!.title, 'The song');
+        expect(clock.startedAtMs, start);
+        expect(clock.positionMs, 12000);
+      },
+    );
+
+    test('the next PLAYBACK message replaces it', () async {
+      final link = await _start();
+      // A page of the room watches the clock (and the sync with it): it stays alive.
+      link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
+      final socket = await link.live();
+      socket.receive(message(track: _row(_first, 5, title: 'One')));
+      await pumpEventQueue();
+
+      socket.receive(
+        message(
+          track: _row(_second, 3, title: 'Two'),
+          serverTime: start + 30000,
+          startedAt: start + 30000,
+        ),
+      );
+      await pumpEventQueue();
+
+      final clock = link.container.read(roomPlaybackProvider(_seedId));
+      expect(clock!.track!.title, 'Two');
+      expect(clock.startedAtMs, start + 30000);
+    });
+
+    test('a room that did not start, or that is over, is told too', () async {
+      final link = await _start();
+      // A page of the room watches the clock (and the sync with it): it stays alive.
+      link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
+      final socket = await link.live();
+
+      socket.receive(message(status: 'ENDED', serverTime: start + 99000));
+      await pumpEventQueue();
+
+      final clock = link.container.read(roomPlaybackProvider(_seedId));
+      expect(clock!.status, RoomStatus.ended);
+      expect(clock.isPlaying, isFalse);
+    });
+
+    test(
+      'a PLAYBACK message teaches the phone the clock of the server',
+      () async {
+        final link = await _start();
+        final socket = await link.live();
+        final phone = link.time.now.millisecondsSinceEpoch;
+
+        socket.receive(message(serverTime: phone + 2500));
+        await pumpEventQueue();
+
+        expect(link.container.read(serverClockProvider).differenceMs, 2500);
+      },
+    );
+
+    test('the pong teaches it too', () async {
+      final link = await _start();
+      // A page of the room watches the clock (and the sync with it): it stays alive.
+      link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
+      final socket = await link.live();
+      final phone = link.time.now.millisecondsSinceEpoch;
+
+      socket.receive(
+        jsonEncode({'action': 'pong', 'server_time': phone + 900}),
+      );
+      await pumpEventQueue();
+
+      expect(link.container.read(serverClockProvider).differenceMs, 900);
+    });
+
+    test('a pong with no time, a PLAYBACK that is not one and an unknown message change nothing', () async {
+      final link = await _start();
+      // A page of the room watches the clock (and the sync with it): it stays alive.
+      link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
+      final socket = await link.live();
+      await pumpEventQueue();
+      final before = link.container.read(roomPlaybackProvider(_seedId));
+
+      socket.receive('{"action":"pong"}');
+      socket.receive('{"action":"pong","server_time":"later"}');
+      socket.receive('{"type":"PLAYBACK","status":"SOMETHING"}');
+      socket.receive('{"type":"PLAYBACK"}');
+      socket.receive('{"type":"SOMETHING_NEW"}');
+      socket.receive('not json');
+      await pumpEventQueue();
+
+      expect(link.container.read(roomPlaybackProvider(_seedId)), before);
+      expect(link.status, RoomLinkStatus.live);
+    });
+
+    test('a message about the queue still changes the queue', () async {
+      final link = await _start();
+      // A page of the room watches the clock (and the sync with it): it stays alive.
+      link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
+      final socket = await link.live();
+
+      socket.receive(_queueMessage([_row(_first, 9), _row(_second, 1)]));
+      await pumpEventQueue();
+
+      expect(link.ids, [_first, _second]);
+      expect(link.scores, [9, 1]);
     });
   });
 }

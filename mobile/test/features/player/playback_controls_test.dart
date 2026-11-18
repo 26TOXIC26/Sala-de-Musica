@@ -7,6 +7,7 @@ import 'package:app/features/player/playback_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/shared/widgets/live_badge.dart';
 
 // The player row of the Now Playing page (Figma `1:1972`): 350 wide, 68 high with 4 of
 // room on top; shuffle 40, previous 44, play 64, next 44, repeat 40, with 25.5 between.
@@ -355,5 +356,49 @@ void main() {
       }
       handle.dispose();
     });
+  });
+
+  group('the song of a live room (2026-11-18)', () {
+    testWidgets(
+      'has no buttons, only the badge LIVE in the middle, and the row keeps its height',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 350,
+                    child: PlaybackControls(
+                      live: true,
+                      isPlaying: true,
+                      onPlayPause: () {},
+                      onNext: () {},
+                      onPrevious: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(LiveBadge), findsOneWidget);
+        expect(find.byType(SvgPicture), findsNothing);
+        expect(find.byType(InkWell), findsNothing);
+        final row = tester.getRect(find.byType(PlaybackControls));
+        expect(row.height, 68);
+        expect(
+          tester.getCenter(find.byType(LiveBadge)).dx,
+          closeTo(row.center.dx, 0.5),
+        );
+      },
+    );
   });
 }

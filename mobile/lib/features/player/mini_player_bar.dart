@@ -48,6 +48,8 @@ class MiniPlayerBar extends ConsumerWidget {
                 progress: player.progress,
                 isPlaying: player.status == PlayStatus.playing,
                 isPreparing: player.status == PlayStatus.loading,
+                // The song of a live room cannot be paused: the badge *LIVE* is where the button was.
+                live: player.synced,
                 onPlayPause: () =>
                     ref.read(playerControllerProvider.notifier).toggle(track),
                 // The card opens Now Playing, on top of the tabs.

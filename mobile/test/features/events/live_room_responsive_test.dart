@@ -33,8 +33,8 @@ import '../../helpers/pump_app.dart';
 
 const _seedId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
-/// Twelve songs; with [previews] the top one plays when the room opens (the mini
-/// player shows).
+/// Twelve songs; with [previews] the clock of the room says that the top one plays when the room opens
+/// (the mini player shows).
 List<Map<String, Object?>> _queue({int count = 12, bool previews = false}) => [
   for (var i = 0; i < count; i++)
     sampleQueueRow(
@@ -56,7 +56,19 @@ Future<FakeAuthBackend> _open(
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
-  if (queue != null) backend.queues[_seedId] = queue;
+  if (queue != null) {
+    backend.queues[_seedId] = queue;
+    // The clock of the room says that the top song plays, since 5 seconds: the phone plays it, and the mini
+    // player shows (a room plays only what the clock says).
+    if (queue.isNotEmpty && queue.first['preview_audio_url'] != null) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      backend.playbacks[_seedId] = playbackRow(
+        track: queue.first,
+        serverTime: now,
+        startedAt: now - 5000,
+      );
+    }
+  }
   setUp?.call(backend);
   await pumpApp(
     tester,

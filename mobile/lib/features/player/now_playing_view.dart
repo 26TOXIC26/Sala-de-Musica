@@ -58,6 +58,7 @@ class NowPlayingView extends StatelessWidget {
     this.upNext,
     this.onViewQueue,
     this.onSuggest,
+    this.live = false,
   });
 
   final String title;
@@ -80,6 +81,10 @@ class NowPlayingView extends StatelessWidget {
   final VoidCallback? onProfile;
 
   final VoidCallback onPlayPause;
+
+  /// `true`: the song is the one of a live room, which nobody can stop: the player buttons are replaced by
+  /// the badge *LIVE*.
+  final bool live;
 
   /// What a tap or a drag on the progress line does, with the place that the user
   /// chose. `null` makes the line only show.
@@ -351,6 +356,7 @@ class NowPlayingView extends StatelessWidget {
       PlaybackTimeline(position: position, duration: duration, onSeek: onSeek),
       const SizedBox(height: 16),
       PlaybackControls(
+        live: live,
         isPlaying: isPlaying,
         isPreparing: isPreparing,
         onPlayPause: onPlayPause,

@@ -14,10 +14,11 @@ import '../../core/format/duration_text.dart';
 import '../../data/events_controller.dart';
 import '../../data/live_room_controller.dart';
 import '../../data/live_room_link.dart';
-import '../../data/live_room_playback.dart';
+import '../../data/live_room_sync.dart';
 import '../../data/my_profile_controller.dart';
 import '../../data/player_controller.dart';
-import '../../data/track.dart';
+import '../../data/room_playback.dart';
+import '../../data/room_playback_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/back_top_bar.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -58,13 +59,19 @@ import 'live_room_toast.dart';
 /// *Adding to:* and the name of the room. A song that is chosen goes to the queue and shows
 /// in every phone (the socket tells them); a song that is in the queue already shows as
 /// added, and one that somebody suggested a moment ago gets the warning banner *This track
-/// is already in the queue*. The heart and the play button do nothing yet: 4.19 plays the
-/// preview.
+/// is already in the queue*.
 ///
-/// **The top song plays** (4.19, decision D1: every phone plays the 30 second preview of the
-/// top song, alone): see [LiveRoomPlayback]. The round button of the big card plays and
-/// pauses it, the line and the times follow it, and the mini player is at the bottom (its
-/// card opens Now Playing). A preview that cannot be played is told under the bar.
+/// **Everybody in the room hears the same song at the same moment** (decision D1, changed on
+/// 2026-11-18): the backend keeps the clock of the room (`apps/events/playback.py`) and says
+/// which song plays, since when, and for how long (30 seconds, a preview); this phone plays
+/// that song from that second ([LiveRoomSync], on the clock of the server). The big card shows
+/// **the song that plays**, with the badge *LIVE* where the play button was: **nobody can
+/// pause, move or skip it** (the room goes on until its end, and the list starts again from
+/// the top when every song played). The next song is the one with the most votes among the
+/// songs that did not play yet. The room that did not start, or that is over, plays nothing,
+/// and the sound stops when the user leaves the room. The mini player is at the bottom (its
+/// card opens Now Playing, without buttons to pause). A preview that cannot be played is told
+/// under the bar.
 ///
 /// **The host can invite friends** (4.18): in a room that needs invitations (a private room,
 /// or one where only invited people vote) the host sees a second button, *Invite*, next to
@@ -116,8 +123,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   /// Is the message a problem (a red dot) or good news (a cyan dot)?
   bool _toastIsError = true;
   Timer? _timer;
-  String? _lastTopTrackId;
-  String? _activeTrackId;
 
   String get eventId => widget.eventId;
 
@@ -191,11 +196,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     }
   }
 
-  /// The round button of the big card: plays the preview of the top song, or pauses it.
-  void _play(Track song) {
-    ref.read(playerControllerProvider.notifier).toggle(song);
-  }
-
   /// A tap on the vote button of a song.
   Future<void> _vote(String rowId) async {
     final message = await ref
@@ -209,8 +209,10 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     final room = ref.watch(liveRoomProvider(eventId));
     final link = ref.watch(liveRoomLinkProvider(eventId));
     final myId = ref.watch(myProfileProvider.select((p) => p.value?.id));
-    // What plays in this room: the top song (decision D1). Watching it starts it.
-    ref.watch(liveRoomPlaybackProvider(eventId));
+    // What plays in this room: the clock of the room says it, and the phone follows it (the sound stops when
+    // this page is closed). Watching the sync starts it.
+    ref.watch(liveRoomSyncProvider(eventId));
+    final clock = ref.watch(roomPlaybackProvider(eventId));
     final player = ref.watch(playerControllerProvider);
     // A preview that cannot be played is told under the bar (the player only says it).
     ref.listen(playerControllerProvider.select((state) => state.problem), (
@@ -249,47 +251,10 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
               Positioned.fill(
                 child: room.when(
                   data: (state) {
-                    final topTrack = state.queue.isEmpty
-                        ? null
-                        : state.queue.first;
-                    final topTrackId = topTrack?.trackId ?? topTrack?.id;
-                    final currentPlayingId = player.track?.id;
-                    final isPlayingOrLoading =
-                        player.status == PlayStatus.playing ||
-                        player.status == PlayStatus.loading;
-                    final isTrackInQueue =
-                        currentPlayingId != null &&
-                        state.queue.any(
-                          (q) =>
-                              q.trackId == currentPlayingId ||
-                              q.id == currentPlayingId,
-                        );
-
-                    if (topTrackId != _lastTopTrackId) {
-                      _lastTopTrackId = topTrackId;
-                      if (player.status == PlayStatus.paused ||
-                          !isTrackInQueue) {
-                        _activeTrackId = topTrackId;
-                      }
-                    }
-
-                    if (isTrackInQueue &&
-                        (isPlayingOrLoading || _activeTrackId == null)) {
-                      _activeTrackId = currentPlayingId;
-                    }
-
-                    final queueTrackToPlay = state.queue
-                        .where(
-                          (q) =>
-                              q.trackId == _activeTrackId ||
-                              q.id == _activeTrackId,
-                        )
-                        .firstOrNull;
-                    final activeSong =
-                        queueTrackToPlay?.toTrack() ??
-                        (state.queue.isEmpty
-                            ? null
-                            : state.queue.first.toTrack());
+                    // The song that plays now, as the clock of the room says it: the big card shows it.
+                    final playingRow = clock?.isPlaying == true
+                        ? clock!.track!.id
+                        : null;
 
                     return _Room(
                       frame: frame,
@@ -303,9 +268,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                       onVote: _vote,
                       onSuggest: _suggest,
                       player: player,
-                      activeSong: activeSong,
-                      activeTrackId: _activeTrackId,
-                      onPlay: _play,
+                      playingRowId: playingRow,
                       onInvite:
                           myId != null &&
                               state.event.creatorId == myId &&
@@ -594,9 +557,7 @@ class _Room extends StatelessWidget {
     required this.onVote,
     required this.onSuggest,
     required this.player,
-    required this.activeSong,
-    this.activeTrackId,
-    required this.onPlay,
+    this.playingRowId,
     this.onInvite,
   });
 
@@ -608,15 +569,10 @@ class _Room extends StatelessWidget {
   /// What the player of the app does now.
   final PlayerState player;
 
-  /// The song of the big card (to play or pause), or `null` when the queue is
-  /// empty.
-  final Track? activeSong;
-
-  /// The Deezer id or row id of the track that the card displays.
-  final String? activeTrackId;
-
-  /// A tap on the round button of the big card.
-  final void Function(Track song) onPlay;
+  /// The id of the row of the song that plays now in the room (the clock of the room says it), or `null`
+  /// when nothing plays (the room did not start, it is over, or it has no song). The big card shows it;
+  /// without it the card shows the song with the most votes, and no *LIVE*.
+  final String? playingRowId;
 
   /// A tap on *Invite*. `null`: the user cannot invite, and there is no button.
   final VoidCallback? onInvite;
@@ -632,18 +588,15 @@ class _Room extends StatelessWidget {
     final top = data.top;
     final inset = MediaQuery.paddingOf(context);
 
-    final activeQueueTrack = activeTrackId == null
+    final playing = playingRowId == null
         ? null
-        : data.queue
-              .where((t) => t.trackId == activeTrackId || t.id == activeTrackId)
-              .firstOrNull;
-    final activeTrack = activeQueueTrack ?? top;
+        : data.queue.where((t) => t.id == playingRowId).firstOrNull;
+    final activeTrack = playing ?? top;
+    // The line and the times follow the sound when it is the song of the card.
     final onActive =
-        activeTrack != null &&
+        playing != null &&
         player.track != null &&
-        (player.track!.id == activeTrack.trackId ||
-            player.track!.id == activeTrack.id);
-    final isUpcoming = data.statusLabel == 'UPCOMING';
+        (player.track!.id == playing.trackId || player.track!.id == playing.id);
 
     final header = LiveRoomHeader(
       chipLabel: data.statusLabel,
@@ -659,8 +612,8 @@ class _Room extends StatelessWidget {
             title: activeTrack.title,
             artist: activeTrack.artist,
             cover: activeTrack.cover,
-            // The line, the times and the button follow the preview when it is the
-            // active track in the player; otherwise the card waits for a tap on play.
+            // The line and the times follow the sound of the room. There is no play button: nobody
+            // can stop a room, the badge *LIVE* is where it was.
             progress: onActive ? player.progress : 0,
             elapsed: onActive
                 ? durationText(player.position.inSeconds)
@@ -668,9 +621,8 @@ class _Room extends StatelessWidget {
             length: onActive ? durationText(player.duration.inSeconds) : '0:30',
             isPlaying: onActive && player.status == PlayStatus.playing,
             isPreparing: onActive && player.status == PlayStatus.loading,
-            onPlay: isUpcoming || activeSong == null
-                ? null
-                : () => onPlay(activeSong!),
+            playButton: false,
+            isLive: playing != null,
             onHeart: data.canVote ? () => onVote(activeTrack.id) : null,
             short: frame.lowCard,
           );

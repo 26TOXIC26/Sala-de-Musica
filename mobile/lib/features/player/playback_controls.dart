@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
+import '../../shared/widgets/live_badge.dart';
 
 /// The row of the player buttons of the Now Playing page: *shuffle*, *previous*, the
 /// big play / pause button, *next* and *repeat*.
@@ -25,6 +26,7 @@ class PlaybackControls extends StatelessWidget {
     this.onPrevious,
     this.onNext,
     this.onRepeat,
+    this.live = false,
   });
 
   /// `true`: the sound plays, so the big button shows *pause*.
@@ -34,6 +36,10 @@ class PlaybackControls extends StatelessWidget {
   final bool isPreparing;
 
   final VoidCallback onPlayPause;
+
+  /// `true`: the song is the one of a live room, which nobody can stop: the row has no buttons, only the
+  /// badge *LIVE* in the middle (the row keeps its height, so the page does not move).
+  final bool live;
   final VoidCallback? onShuffle;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
@@ -41,6 +47,9 @@ class PlaybackControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (live) {
+      return const SizedBox(height: 68, child: Center(child: LiveBadge()));
+    }
     final buttons = <Widget>[
       if (onShuffle != null)
         _SideButton(
