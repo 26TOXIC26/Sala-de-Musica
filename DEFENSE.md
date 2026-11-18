@@ -99,7 +99,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 
 | | Question | Status |
 |---|---|---|
-| D1 | Who plays the music in a room? | **Every phone plays the 30-second preview of the top song** (no shared "now playing" yet, gap G11). |
+| D1 | Who plays the music in a room? | **Every phone plays the same song at the same moment**, by **the clock of the room** that the backend keeps (changed on 2026-11-18, it closes gap G11): see *Live room: the questions to expect*. (Before: every phone played the top song alone.) |
 | D2 | Google only, or Google and Facebook? | **Google only** (decided 2026-10-22). A real Facebook token is refused by the backend. |
 | D3 | The third service (delegation)? | **Yes** (decided 2026-10-28): designed in 7.1 (`plan.md` 5.11) and built in Phase 7. |
 | D4 | Should the release app refuse plain `http://`? | **Open.** |
@@ -110,7 +110,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - The bonuses: **done** are multi-platform (VI.1), **Free and Premium** (VI.3) and **offline mode** (VI.4); **not built** is the iBeacon (VI.2). The plan is in `plan.md` (7.6 and 9.1).
 - **Premium** has one thing that Free has not: choosing who can edit a playlist. There is no payment (a switch, on purpose: it is a demo of two offers).
 - **Offline** works for the Library and the events (read) and for adding, removing and moving songs in a playlist. A **vote** or a **room** needs the server on purpose (the backend checks the invitation, the place and the time).
-- A **shared "now playing"** for a room (G11): each phone plays the preview of the top song by itself.
+- A room plays **30-second previews** (the only sound that Deezer lets the app play), one after the other: it is not the whole song, and the sync is a **fraction of a second** (measured: 7 ms between two phones with clocks 5 seconds apart), not a sample-exact one. A browser that has never been touched may refuse to play a sound by itself (the user enters the room with a tap, which is enough in Chrome).
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
 - **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
   client ID.
@@ -120,6 +120,19 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - The **load run with all 3 services** is not made yet: the first measure (2026-10-28) has Vote and Editor only.
   The script, the data and the summary already have the third step (`run_load_test.sh`, then paste the table in
   `REPORT.md`).
+
+## Live room: the questions to expect (everybody hears the same song at the same moment)
+
+- **What does the user see?** The big card of the room shows the song that plays now, with the badge **LIVE** where the play button was. Nobody can pause, move or skip it (no button, and the player ignores it): the room goes on until its end. The room that did not start, or that is over, plays nothing. The sound stops when the user leaves the room.
+- **Who decides which song plays, and when?** The **backend** (`apps/events/playback.py`), not the phones. The room plays from the start of its time window to its end (a room with no window plays all the time). Songs play one after the other, **30 seconds each** (a preview), with no gap. The next song is **the one with the most votes among the songs that did not play yet in this turn of the list** (the oldest first for the same score), counted when the song starts. A song suggested while the room plays is in the turn at once.
+- **What if the songs end before the room does?** The **list starts again from the top** (a new turn): the room never goes quiet before its end. A room with no song waits, and starts the moment the first one is suggested.
+- **How is everybody on the same second?** Every answer carries the **time of the server**. A phone does not trust its own clock: it measures the difference to the server clock from every message (the answer of the clock, the pong of the socket), keeps the last 8 and uses the biggest, which is the one of the quickest message (a slow message loses time on the road), and it plays the song from `now (server) - started_at`. **Measured on the real backend with three phones whose clocks were +3 s, -2 s and +10 minutes:** the two first started the same song at the same place 7 ms apart (24.273 s and 24.266 s), the clock difference was found with an error of 30 ms, and all three phones changed to the next song within 1 ms.
+- **What if a phone loads the song slowly?** The place is read **after** the song is loaded (not when it was asked), so a phone that waited 3 seconds for the sound starts 3 seconds further and is on time. A phone that drifts by more than 0.7 second (a sound that waited to fetch data) is moved back to the clock (at most once in 4 seconds); a sound that something else paused (the browser, another app) is played again.
+- **How does the clock work, with no process of its own?** The state is **computed when somebody asks** from the last moment that was saved (`playback_track`, `playback_started_at`, `playback_cycle` of the room; `last_played_cycle` of each song), and saved again; the row of the room is locked meanwhile (`select_for_update`), so two calls at the same moment cannot play two different songs. If nobody asked for an hour the clock goes through it at once (whole turns of the list are skipped with a division). Each WebSocket connection of a room waits until its song ends and asks the clock, so every listener gets the next song at the same moment; a **suggestion** that starts a room that waited tells everybody by the channel layer.
+- **And if the socket is lost, or the message does not come?** The phone asks `GET events/{id}/playback/` when the song ended and a second and a half went by with no message, and when it comes back from the background. A phone that slept and gets an old answer plays nothing: it asks what plays now.
+- **What does a vote do?** It changes the **next** song, never the one that plays. A song that played in this turn waits for the next turn, even if it gets all the votes.
+- **Why 30 seconds?** The preview of Deezer is the only sound that the app can play (the subject says that the SDK must not do the work, and it gives no more). A song with no preview and no Deezer id is skipped.
+- **Is it in the API docs?** Yes: `GET /api/events/{id}/playback/` (the type `PlaybackAnswer`), and the message `PLAYBACK` of the socket carries the same fields.
 
 ## Free and Premium: the questions to expect (bonus VI.3)
 

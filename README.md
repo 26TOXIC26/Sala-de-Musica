@@ -7,6 +7,9 @@ subject are built:
 
 - **Music Track Vote:** a live room where everybody suggests songs and votes; the most voted song
   plays next. Rooms can be public or invite-only, and can have a place and a time window.
+  **Everybody in a room hears the same song at the same moment:** the backend keeps the clock of the
+  room (it starts when the room starts, goes on until its end, and starts the list again when every song
+  played), and nobody can pause or skip it.
 - **Music Playlist Editor:** a playlist that several friends edit at the same time, in real time,
   with owners, editors and viewers.
 - **Music Control Delegation:** each copy of the app where you are logged in is a device. You give
