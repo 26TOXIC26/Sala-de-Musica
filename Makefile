@@ -59,8 +59,8 @@ down: mobile-down backend-down
 # Stop everything and delete the data of the backend (the database is lost).
 clean: mobile-down backend-clean
 
-# Same as clean, plus: `docker system prune -af` and the build files of the app.
-# (The prune deletes ALL the unused Docker data of the computer, see plan.md gap C3.)
+# Same as clean, plus the image of the backend that this project built, and the build files of the app.
+# Only this project: the other Docker data of the computer is never touched (plan.md gap C3).
 fclean: clean backend-fclean mobile-clean
 
 re: fclean all
@@ -109,9 +109,12 @@ backend-down:
 backend-clean:
 	$(COMPOSE) down -v
 
-# Same as backend-clean, plus `docker system prune -af` (all the unused Docker data).
-backend-fclean: backend-clean
-	$(DOCKER) system prune -af
+# Same as backend-clean, plus the image of the backend that this project built (`--rmi local`: not the
+# images of Postgres, Redis and Mailhog, which other projects may use). It touches nothing else of
+# Docker: until 2026-11-18 it ran `docker system prune -af`, which deleted the unused Docker data of the
+# WHOLE computer (gap C3), a bad surprise on the computer of an evaluator.
+backend-fclean:
+	$(COMPOSE) down -v --rmi local --remove-orphans
 
 # Delete the backend and its data, then build and start it again.
 backend-re: backend-fclean backend-up
@@ -157,7 +160,9 @@ DEVICE ?= chrome
 # address) for one address AND one port, and a random port would lose them at every run.
 # If 5001 is busy:  make mobile-run WEB_PORT=5002
 WEB_PORT ?= 5001
-# The name of the virtual Android phone (made in mini phase 0.10).
+# The name of the virtual Android phone (made in mini phase 0.10). A computer that has no phone with
+# this name starts its first virtual Android phone instead (mobile/tool/phone.sh), and one with no
+# phone at all says how to make one.
 AVD ?= musicroom_pixel
 # `adb` talks to the virtual phone. The first virtual phone is always called emulator-5554.
 ADB ?= $(shell which adb 2>/dev/null || echo $(HOME)/Android/Sdk/platform-tools/adb)

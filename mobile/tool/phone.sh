@@ -39,6 +39,36 @@ phone_on() {
   [ "$("$ADB" -s "$PHONE" get-state 2>/dev/null)" = device ]
 }
 
+# The virtual Android phones that Flutter knows on this computer, one id per line.
+android_phones() {
+  ( cd mobile && "$FLUTTER" emulators 2>/dev/null ) |
+    awk -F'•' 'NF >= 4 {
+      platform = $NF; gsub(/[[:space:]]/, "", platform)
+      id = $1; gsub(/^[[:space:]]+|[[:space:]]+$/, "", id)
+      if (platform == "android" && id != "") print id
+    }'
+}
+
+# Chooses the phone to start: $AVD when this computer has it, or else the first virtual Android
+# phone that Flutter knows (the phone of another computer has another name: `make up` must not stop
+# there). With no phone at all it says how to make one, and gives 1.
+pick_phone() {
+  phones=$(android_phones)
+  if printf '%s\n' "$phones" | grep -qx "$AVD"; then
+    return 0
+  fi
+  first=$(printf '%s\n' "$phones" | sed -n '1p')
+  if [ -n "$first" ]; then
+    echo "There is no phone $AVD on this computer: starting $first instead (choose one with  make up AVD=<name>)."
+    AVD=$first
+    return 0
+  fi
+  echo "No virtual Android phone was found on this computer."
+  echo "  Make one in Android Studio (Device Manager), or:  cd mobile && flutter emulators --create --name $AVD"
+  echo "  The app also runs in a browser, with no phone:  make web"
+  return 1
+}
+
 # The emulator program of this phone is still alive. A phone that crashed stays alive for
 # some seconds more: the system writes a dump of about 1 GB.
 emulator_alive() {
@@ -67,6 +97,7 @@ start_phone() {
     return 1
   fi
 
+  pick_phone || return 1
   if [ -n "$1" ]; then
     echo "Starting the phone $AVD from zero (no saved state) ..."
   else
