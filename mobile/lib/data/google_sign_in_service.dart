@@ -4,16 +4,14 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'social_sign_in_cancelled.dart';
 
-const String _cliGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
-
 /// The OAuth client ID of our app at Google (a **web** client, made in Google
 /// Cloud: see `plan.md` 5.1). It comes from `--dart-define=GOOGLE_CLIENT_ID=...`,
-/// or falls back to our project client ID on web so anyone cloning can sign in.
-const String googleClientId = _cliGoogleClientId != ''
-    ? _cliGoogleClientId
-    : (kIsWeb
-        ? 'your-client-id.apps.googleusercontent.com'
-        : '');
+/// and `make mobile-run` reads it from `.env` for you. It is **never written in the
+/// code**: a key lives only in `.env`, which git does not keep (the subject, V.8).
+///
+/// Empty means that the real Google sign-in is off: the app uses the dev token,
+/// and the release app says "not available".
+const String googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
 
 /// What the app needs from the Google sign-in. The real one is
 /// [PluginGoogleSignInService] (it uses the plugin `google_sign_in`). A test
