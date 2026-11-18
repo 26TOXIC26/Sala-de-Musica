@@ -104,7 +104,9 @@ connection* and *Save*.
 
 **Google sign-in (optional):** write `GOOGLE_CLIENT_ID=...` in `.env` (an OAuth *web* client of Google
 Cloud). Without it the app shows the Google button with a development token, which the backend accepts
-only when `DEBUG=True`.
+only when `DEBUG=True`. **The profile picture of somebody who signs in with Google is the picture of the Google
+account** (the same as in Gmail), read again at every sign in; a photo that the user uploads in the app wins
+over it.
 
 **One command for everything:** `make up` (also plain `make`) starts the backend, opens the virtual
 Android phone and runs the app in it; `make down` closes the phone and stops the backend (the data

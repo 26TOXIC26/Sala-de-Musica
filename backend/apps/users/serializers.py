@@ -30,7 +30,7 @@ class MyProfileSerializer(serializers.ModelSerializer):
             'music_preferences', 'date_joined', 'plan'
         ]
         # `avatar_url` cannot be written (mini phase 8.8): a picture is only an upload (`PUT users/me/avatar/`) or the
-        # picture of Google at the first sign-in. Before, any user could write any web address, and the phone of
+        # picture of Google at each sign in with Google. Before, any user could write any web address, and the phone of
         # every person who saw them then loaded it: its owner learned their address (IP), and it could even be an
         # address of their home network (a router page). A client that sends it gets a 200 and nothing changes,
         # like for `email`.

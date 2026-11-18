@@ -16,7 +16,7 @@ from .serializers import (
 )
 from .services import (
     send_verification_email, send_password_reset_email, make_verification_wait,
-    verify_google_token, verify_facebook_token, end_every_login
+    verify_google_token, verify_facebook_token, end_every_login, adopt_social_picture, usable_picture
 )
 from core.api_docs import ErrorAnswer, MessageAnswer, TokensAnswer
 
@@ -326,11 +326,14 @@ class SocialAuthView(views.APIView):
 
         social_acc = SocialAccount.objects.filter(provider=provider, provider_user_id=provider_user_id).first()
 
+        picture = profile.get('picture')
+
         # Case A: Authenticated user is linking a social account to their existing profile
         if request.user and request.user.is_authenticated:
             if social_acc:
                 if social_acc.user != request.user:
                     return Response({'error': 'This social account is already linked to another profile.'}, status=status.HTTP_400_BAD_REQUEST)
+                adopt_social_picture(request.user, picture)
                 return Response({
                     'message': f'{provider.capitalize()} account is already linked to your profile.',
                     'user': UserSummarySerializer(request.user, context={'request': request}).data
@@ -341,6 +344,9 @@ class SocialAuthView(views.APIView):
                 provider=provider,
                 provider_user_id=provider_user_id
             )
+            # The picture of the account that was just linked is the picture of the profile (if the user has no
+            # photo of their own).
+            adopt_social_picture(request.user, picture)
             return Response({
                 'message': f'{provider.capitalize()} account linked successfully.',
                 'user': UserSummarySerializer(request.user, context={'request': request}).data
@@ -359,7 +365,7 @@ class SocialAuthView(views.APIView):
                 user = User.objects.create_user(
                     email=email,
                     display_name=profile.get('name', 'User'),
-                    avatar_url=profile.get('picture'),
+                    avatar_url=usable_picture(profile.get('picture')),
                     is_email_verified=True
                 )
             # Link the social account
@@ -368,6 +374,10 @@ class SocialAuthView(views.APIView):
                 provider=provider,
                 provider_user_id=provider_user_id
             )
+
+        # Every sign in with Google: the profile picture is the one of the Google account (unless the user
+        # uploaded their own), so it is the same picture as in Gmail, and a new one in Google comes here too.
+        adopt_social_picture(user, picture)
 
         tokens = get_tokens_for_user(user)
         return Response({

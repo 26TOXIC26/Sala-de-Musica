@@ -121,6 +121,13 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   The script, the data and the summary already have the third step (`run_load_test.sh`, then paste the table in
   `REPORT.md`).
 
+## Google sign-in and the profile picture: the questions to expect
+
+- **What picture does somebody get who signs in with Google?** The one of their Google account (the same as in Gmail), at **every** sign in (`adopt_social_picture`, `apps/authentication/services.py`): a new account, an account that was made with an email and signs in with Google for the first time, an account that signed in before, and the account that was just linked from Settings. A new picture in Google is the new picture here at the next sign in.
+- **And if the user chose a photo in the app?** An **upload always wins**: it is what the user chose, and a sign in with Google does not replace it. When the user removes the photo, the picture of Google comes back at the next sign in with Google.
+- **Is it sharp?** Google gives its pictures at 96 pixels (`...=s96-c`); the backend asks for 256 (`...=s256-c`), so the big picture of the profile is sharp on a screen of high density.
+- **Is it safe?** Only a web address (`https://` or `http://`) of at most 1000 characters is kept (never `javascript:` or `data:`); the column was 200 long, and an address of Google that was longer answered 500 (now 1000). A Google account with no picture changes nothing: it never takes away the picture of the user.
+
 ## Live room: the questions to expect (everybody hears the same song at the same moment)
 
 - **What does the user see?** The big card of the room shows the song that plays now, with the badge **LIVE** where the play button was. Nobody can pause, move or skip it (no button, and the player ignores it): the room goes on until its end. The room that did not start, or that is over, plays nothing. The sound stops when the user leaves the room.
