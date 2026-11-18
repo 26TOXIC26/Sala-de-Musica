@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../data/track.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
-import '../../shared/widgets/app_top_bar.dart';
+import '../profile/my_profile_button.dart';
 import 'track_search_host.dart';
 
 /// The frame of the track search: the sheet *Add a track* (Figma: the Bottom sheet
@@ -30,7 +30,7 @@ class TrackSearchSheet extends StatelessWidget {
       title: 'Add a track',
       // Figma: the sheet is 744 high at least (the screen minus 100).
       minHeight: 744,
-      trailing: TopBarProfileButton(onPressed: onProfile),
+      trailing: MyProfileButton(onPressed: onProfile),
       // Figma: 12 above the first part, 20 at the sides and 32 under.
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       child: child,

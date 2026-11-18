@@ -10,9 +10,9 @@ import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/premium_banner.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_text_field.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../auth/form_input.dart';
+import '../profile/my_profile_button.dart';
 import 'playlist_permissions_card.dart';
 
 /// Opens the sheet *Playlist settings* over the editor and waits until the user closes it.
@@ -188,7 +188,7 @@ class _PlaylistSettingsSheetState extends State<PlaylistSettingsSheet> {
         title: 'Playlist settings',
         // Figma: the sheet is 744 high at least.
         minHeight: 744,
-        trailing: TopBarProfileButton(onPressed: _openProfile),
+        trailing: MyProfileButton(onPressed: _openProfile),
         // Figma: the content starts 20 under the 6 of the top bar.
         contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         child: Column(

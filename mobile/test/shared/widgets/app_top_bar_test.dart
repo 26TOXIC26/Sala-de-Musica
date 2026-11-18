@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
+import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
+import 'package:app/shared/widgets/premium_ring.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -414,6 +418,121 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       expect(_colorOf(tester, _profileCircle()), isNot(normal));
       await finger.up();
+    });
+  });
+
+  group('the profile button with the picture of the user (2026-11-18)', () {
+    final pixel = MemoryImage(
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+        '60e6kgAAAABJRU5ErkJggg==',
+      ),
+    );
+
+    Widget withPicture({bool premium = false, VoidCallback? onPressed}) =>
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(
+              onPressed: onPressed ?? () {},
+              image: pixel,
+              premium: premium,
+            ),
+          ),
+        );
+
+    /// The veil over the picture: a round box, clear at rest.
+    Finder veil() => find.descendant(
+      of: find.byType(TopBarProfileButton),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).shape == BoxShape.circle &&
+            (widget.decoration as BoxDecoration).color != null,
+      ),
+    );
+
+    testWidgets('the picture takes the place of the cyan circle: 32 wide, '
+        'at the same place', (tester) async {
+      await tester.pumpWidget(withPicture());
+
+      expect(find.byType(AppAvatar), findsOneWidget);
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(32, 32));
+      // The place of the circle: the right place of 44 starts 20 from the edge (326 to 370), the
+      // circle is in its middle.
+      expect(tester.getCenter(find.byType(AppAvatar)), const Offset(348, 32));
+      expect(tester.getSize(find.byTooltip('Profile')), const Size(44, 44));
+      // No cyan circle behind it.
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color ==
+                  AppColors.accentCyan,
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('without a picture it is still the cyan circle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page(
+          _bar(
+            onBack: () {},
+            trailing: TopBarProfileButton(onPressed: () {}),
+          ),
+        ),
+      );
+
+      expect(find.byType(AppAvatar), findsNothing);
+      expect(_profileCircle(), findsOneWidget);
+    });
+
+    testWidgets('a tap on the picture calls onPressed, and the button is '
+        'called Profile', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(withPicture(onPressed: () => taps++));
+
+      expect(find.byTooltip('Profile'), findsOneWidget);
+      await tester.tap(find.byType(AppAvatar));
+      expect(taps, 1);
+    });
+
+    testWidgets('a Premium account has the ring of the primary color inside '
+        'the same 32', (tester) async {
+      await tester.pumpWidget(withPicture(premium: true));
+
+      expect(tester.widget<AppAvatar>(find.byType(AppAvatar)).premium, isTrue);
+      expect(find.byType(PremiumRing), findsOneWidget);
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(32, 32));
+    });
+
+    testWidgets('a Free account has no ring', (tester) async {
+      await tester.pumpWidget(withPicture());
+
+      expect(find.byType(PremiumRing), findsNothing);
+    });
+
+    testWidgets('a finger on the picture puts the same veil over it, and it '
+        'goes away', (tester) async {
+      await tester.pumpWidget(withPicture());
+      Color veilColor() =>
+          (tester.widget<DecoratedBox>(veil()).decoration as BoxDecoration)
+              .color!;
+      expect(veilColor().a, 0);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(AppAvatar)),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(veilColor().a, greaterThan(0));
+      await finger.up();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(veilColor().a, 0);
     });
   });
 

@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_audio_engine.dart';
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
@@ -47,48 +48,51 @@ Future<void> _open(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.dark,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(padding: inset),
-        child: child!,
-      ),
-      home: Scaffold(
-        body: NowPlayingView(
-          title: 'Sunset Flight',
-          artist: 'Arlo Parks & Ezra',
-          position: const Duration(seconds: 12),
-          duration: const Duration(seconds: 30),
-          isPlaying: true,
-          onClose: _nothing,
-          onProfile: _nothing,
-          onPlayPause: _nothing,
-          onSeek: (_) {},
-          room: full
-              ? const NowPlayingRoom(
-                  name: 'Sunday Rooftop Session',
-                  status: 'Live Sync',
-                  listeners: 8,
-                  faces: ['AP', 'EZ', 'ML'],
-                  moreFaces: 5,
-                )
-              : null,
-          onVote: full ? _nothing : null,
-          onShuffle: full ? _nothing : null,
-          onPrevious: full ? _nothing : null,
-          onNext: full ? _nothing : null,
-          onRepeat: full ? _nothing : null,
-          onSave: full ? _nothing : null,
-          upNext: full
-              ? const NowPlayingNext(
-                  title: 'Borderline',
-                  artist: 'Kadhja Bonet',
-                  votes: 24,
-                  queueSize: 14,
-                )
-              : null,
-          onViewQueue: full ? _nothing : null,
-          onSuggest: full ? _nothing : null,
+    ProviderScope(
+      overrides: noProfile,
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(padding: inset),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: NowPlayingView(
+            title: 'Sunset Flight',
+            artist: 'Arlo Parks & Ezra',
+            position: const Duration(seconds: 12),
+            duration: const Duration(seconds: 30),
+            isPlaying: true,
+            onClose: _nothing,
+            onProfile: _nothing,
+            onPlayPause: _nothing,
+            onSeek: (_) {},
+            room: full
+                ? const NowPlayingRoom(
+                    name: 'Sunday Rooftop Session',
+                    status: 'Live Sync',
+                    listeners: 8,
+                    faces: ['AP', 'EZ', 'ML'],
+                    moreFaces: 5,
+                  )
+                : null,
+            onVote: full ? _nothing : null,
+            onShuffle: full ? _nothing : null,
+            onPrevious: full ? _nothing : null,
+            onNext: full ? _nothing : null,
+            onRepeat: full ? _nothing : null,
+            onSave: full ? _nothing : null,
+            upNext: full
+                ? const NowPlayingNext(
+                    title: 'Borderline',
+                    artist: 'Kadhja Bonet',
+                    votes: 24,
+                    queueSize: 14,
+                  )
+                : null,
+            onViewQueue: full ? _nothing : null,
+            onSuggest: full ? _nothing : null,
+          ),
         ),
       ),
     ),

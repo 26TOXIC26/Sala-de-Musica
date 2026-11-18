@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/profile_link.dart';
 import '../events/event_cover_placeholder.dart';
@@ -39,6 +40,8 @@ class EditorHeaderCard extends StatelessWidget {
     this.durationText,
     this.cover,
     this.initials = const [],
+    this.pictures = const [],
+    this.premiums = const [],
     this.moreCount = 0,
     required this.membersText,
     this.onSettings,
@@ -70,6 +73,14 @@ class EditorHeaderCard extends StatelessWidget {
 
   /// The first letters of the names of the collaborators that have a face (4 in Figma).
   final List<String> initials;
+
+  /// The pictures of the same collaborators, in the same order as [initials] (a list that is shorter, or a
+  /// `null`, leaves the letter): a collaborator who has a picture shows it in place of the letter.
+  final List<ImageProvider?> pictures;
+
+  /// `true` for each collaborator on the Premium offer, in the same order as [initials]: the ring of the
+  /// primary color around the picture.
+  final List<bool> premiums;
 
   /// How many more collaborators there are (*+2*). 0 draws no bubble.
   final int moreCount;
@@ -414,6 +425,8 @@ class _Details extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: _FaceStack(
                       initials: card.initials,
+                      pictures: card.pictures,
+                      premiums: card.premiums,
                       moreCount: card.moreCount,
                     ),
                   ),
@@ -492,9 +505,16 @@ class _RoundButton extends StatelessWidget {
 /// them and the last bubble counts everybody who is hidden (*+4*); with room for no bubble it
 /// draws nothing.
 class _FaceStack extends StatelessWidget {
-  const _FaceStack({required this.initials, required this.moreCount});
+  const _FaceStack({
+    required this.initials,
+    this.pictures = const [],
+    this.premiums = const [],
+    required this.moreCount,
+  });
 
   final List<String> initials;
+  final List<ImageProvider?> pictures;
+  final List<bool> premiums;
   final int moreCount;
 
   /// The background and the letter color of each face, in order (then it starts again).
@@ -534,6 +554,8 @@ class _FaceStack extends StatelessWidget {
                   left: 16.0 * i,
                   child: _Face(
                     text: initials[i],
+                    picture: i < pictures.length ? pictures[i] : null,
+                    premium: i < premiums.length && premiums[i],
                     background: _tones[i % _tones.length].$1,
                     foreground: _tones[i % _tones.length].$2,
                     shadows: AppShadows.collaboratorFace,
@@ -560,18 +582,37 @@ class _FaceStack extends StatelessWidget {
 class _Face extends StatelessWidget {
   const _Face({
     required this.text,
+    this.picture,
+    this.premium = false,
     required this.background,
     required this.foreground,
     required this.shadows,
   });
 
   final String text;
+
+  /// The picture of the person, or `null`: the letter on [background].
+  final ImageProvider? picture;
+  final bool premium;
   final Color background;
   final Color foreground;
   final List<BoxShadow> shadows;
 
   @override
   Widget build(BuildContext context) {
+    final photo = picture;
+    if (photo != null) {
+      // The same bubble (24 and the same shadow) with the picture of the person (the ring of a Premium
+      // account inside it).
+      return SizedBox(
+        width: 24,
+        height: 24,
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: shadows),
+          child: AppAvatar(size: 24, image: photo, premium: premium),
+        ),
+      );
+    }
     return SizedBox(
       width: 24,
       height: 24,

@@ -11,9 +11,9 @@ import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_member.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_segmented_control.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/premium_banner.dart';
 import '../events/invite_friends_view.dart';
+import '../profile/my_profile_button.dart';
 
 /// Opens the sheet *Invite friends* over the Members page of a playlist and waits until the
 /// user closes it. Gives the number of friends that were added, or `null` when the sheet was
@@ -168,7 +168,7 @@ class _PlaylistInviteHostState extends ConsumerState<PlaylistInviteHost> {
         title: 'Invite friends',
         // Figma: the sheet is 744 high at least.
         minHeight: 744,
-        trailing: TopBarProfileButton(
+        trailing: MyProfileButton(
           onPressed: () => context.go(AppRoutes.profile),
         ),
         // Figma: 12 above the first part, 20 at the sides; the button has its own space.

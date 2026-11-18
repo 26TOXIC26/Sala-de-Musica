@@ -8,7 +8,7 @@ import '../../data/events_repository.dart';
 import '../../data/friends_controller.dart';
 import '../../data/person.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
-import '../../shared/widgets/app_top_bar.dart';
+import '../profile/my_profile_button.dart';
 import 'invite_friends_view.dart';
 
 /// Opens the sheet *Invite friends* over the live room and waits until the user closes it.
@@ -137,9 +137,7 @@ class _InviteFriendsHostState extends ConsumerState<InviteFriendsHost> {
       title: 'Invite friends',
       // Figma: the sheet is 744 high at least.
       minHeight: 744,
-      trailing: TopBarProfileButton(
-        onPressed: () => context.go(AppRoutes.profile),
-      ),
+      trailing: MyProfileButton(onPressed: () => context.go(AppRoutes.profile)),
       // Figma: 12 above the first part, 20 at the sides; the button has its own space.
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       footer: InviteFriendsFooter(

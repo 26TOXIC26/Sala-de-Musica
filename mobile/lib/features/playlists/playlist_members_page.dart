@@ -21,6 +21,7 @@ import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/status_pill.dart';
 import '../events/event_cover_placeholder.dart';
+import '../profile/my_profile_button.dart';
 import 'member_row.dart';
 import 'playlist_invite_sheet.dart';
 import 'playlist_text.dart';
@@ -156,7 +157,7 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
                 AppTopBar(
                   title: 'Collaborators',
                   onBack: _back,
-                  trailing: TopBarProfileButton(
+                  trailing: MyProfileButton(
                     onPressed: () => context.go(AppRoutes.profile),
                   ),
                   contentMaxWidth: layout.maxWidth,

@@ -12,6 +12,7 @@ import '../../data/people_repository.dart';
 import '../../data/person.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../profile/my_profile_button.dart';
 import 'find_people_view.dart';
 import 'friends_layout.dart';
 import 'friends_view.dart';
@@ -79,7 +80,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
                 AppTopBar(
                   title: 'Friends',
                   onBack: () => context.go(AppRoutes.profile),
-                  trailing: TopBarProfileButton(
+                  trailing: MyProfileButton(
                     onPressed: () => context.go(AppRoutes.profile),
                   ),
                   contentMaxWidth: wide ? FriendsLayout.maxWidth : null,

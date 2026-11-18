@@ -8,7 +8,9 @@ import 'package:app/shared/widgets/mouse_drag_scroll.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
 // The bars at the top of the pages on a wide window (bonus VI.1): with the width of
@@ -19,9 +21,12 @@ Future<void> _show(WidgetTester tester, Widget bar, double width) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.dark,
-      home: Scaffold(body: Column(children: [bar])),
+    ProviderScope(
+      overrides: noProfile,
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(body: Column(children: [bar])),
+      ),
     ),
   );
 }

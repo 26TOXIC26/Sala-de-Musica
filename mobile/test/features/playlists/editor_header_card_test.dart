@@ -6,6 +6,8 @@ import 'package:app/app/theme/app_shadows.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/features/events/event_cover_placeholder.dart';
 import 'package:app/features/playlists/editor_header_card.dart';
+import 'package:app/shared/widgets/app_avatar.dart';
+import 'package:app/shared/widgets/premium_ring.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +33,8 @@ Widget _card({
   String? duration = '1 hr 54 min',
   ImageProvider? cover,
   List<String> initials = const ['M', 'S', 'J', 'D'],
+  List<ImageProvider?> pictures = const [],
+  List<bool> premiums = const [],
   int more = 2,
   String members = '5 Members',
   VoidCallback? onSettings,
@@ -48,6 +52,8 @@ Widget _card({
         durationText: duration,
         cover: cover ?? _pixel,
         initials: initials,
+        pictures: pictures,
+        premiums: premiums,
         moreCount: more,
         membersText: members,
         onSettings: onSettings,
@@ -528,6 +534,63 @@ void main() {
 
       expect(find.text('M'), findsOneWidget);
       expect(find.textContaining('+'), findsNothing);
+    });
+  });
+
+  group('a collaborator with a picture (2026-11-18)', () {
+    testWidgets(
+      'shows the picture in place of the letter, 24 wide, in the same place',
+      (tester) async {
+        await tester.pumpWidget(
+          _card(
+            initials: const ['M', 'S', 'J'],
+            pictures: [_pixel, null, _pixel],
+            more: 0,
+          ),
+        );
+
+        final pictures = find.byType(AppAvatar);
+        expect(pictures, findsNWidgets(2));
+        // M and J have a picture: their letters are gone; S keeps its letter.
+        expect(find.text('M'), findsNothing);
+        expect(find.text('J'), findsNothing);
+        expect(find.text('S'), findsOneWidget);
+        // The places of Figma: 128, 144 (the letter S) and 160, 16 apart, at y 90.
+        final first = tester.getRect(pictures.first);
+        final last = tester.getRect(pictures.last);
+        expect(first, const Rect.fromLTWH(128, 90, 24, 24));
+        expect(last, const Rect.fromLTWH(160, 90, 24, 24));
+        expect(tester.getRect(_face('S')).left, 144);
+      },
+    );
+
+    testWidgets('a Premium collaborator has the ring of the primary color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _card(
+          initials: const ['M', 'S'],
+          pictures: [_pixel, _pixel],
+          premiums: const [true, false],
+          more: 0,
+        ),
+      );
+
+      final avatars = tester.widgetList<AppAvatar>(find.byType(AppAvatar));
+      expect([for (final avatar in avatars) avatar.premium], [true, false]);
+      expect(find.byType(PremiumRing), findsOneWidget);
+    });
+
+    testWidgets('a list of pictures that is shorter leaves the other letters', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _card(initials: const ['M', 'S', 'J'], pictures: [_pixel], more: 0),
+      );
+
+      expect(find.byType(AppAvatar), findsOneWidget);
+      expect(find.text('S'), findsOneWidget);
+      expect(find.text('J'), findsOneWidget);
     });
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../shared/widgets/app_avatar.dart';
 import 'event_cover_placeholder.dart';
 import 'review_card.dart';
 
@@ -27,6 +28,8 @@ class ReviewHeroCard extends StatelessWidget {
     required this.eyebrow,
     required this.title,
     required this.hostName,
+    this.hostPicture,
+    this.hostPremium = false,
     this.description = '',
   });
 
@@ -44,6 +47,13 @@ class ReviewHeroCard extends StatelessWidget {
 
   /// The name of the person who hosts it: the user.
   final String hostName;
+
+  /// The picture of the host (the picture of the user: a photo that they chose, or the one of their Google
+  /// account), or `null`: a face with the first letters of the name.
+  final ImageProvider? hostPicture;
+
+  /// `true` when the host is on the Premium offer: the ring of the primary color around the picture.
+  final bool hostPremium;
 
   /// What the user wrote about the room. Nothing is drawn when it is empty.
   final String description;
@@ -75,7 +85,11 @@ class ReviewHeroCard extends StatelessWidget {
               children: [
                 _Heading(eyebrow: eyebrow, title: title),
                 const SizedBox(height: 8),
-                _Host(name: hostName),
+                _Host(
+                  name: hostName,
+                  picture: hostPicture,
+                  premium: hostPremium,
+                ),
                 if (description.trim().isNotEmpty) ...[
                   const SizedBox(height: 8),
                   _Quote(text: description.trim()),
@@ -277,12 +291,14 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// The host line: a face with the first letters of the name and a green check, then
-/// *Hosted by Name*.
+/// The host line: the picture of the host, or a face with the first letters of the name, and a green check,
+/// then *Hosted by Name*.
 class _Host extends StatelessWidget {
-  const _Host({required this.name});
+  const _Host({required this.name, this.picture, this.premium = false});
 
   final String name;
+  final ImageProvider? picture;
+  final bool premium;
 
   @override
   Widget build(BuildContext context) {
@@ -291,7 +307,11 @@ class _Host extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          _Face(initials: named ? ReviewHeroCard.initialsOf(name) : ''),
+          _Face(
+            initials: named ? ReviewHeroCard.initialsOf(name) : '',
+            picture: picture,
+            premium: premium,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(
@@ -316,11 +336,14 @@ class _Host extends StatelessWidget {
   }
 }
 
-/// A round face of 28 in cyan with letters, and the green check of 12 on its corner.
+/// A round face of 28 and the green check of 12 on its corner: the picture of the host when there is one,
+/// else a cyan circle with letters.
 class _Face extends StatelessWidget {
-  const _Face({required this.initials});
+  const _Face({required this.initials, this.picture, this.premium = false});
 
   final String initials;
+  final ImageProvider? picture;
+  final bool premium;
 
   @override
   Widget build(BuildContext context) {
@@ -330,35 +353,45 @@ class _Face extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.actionPrimary,
-              shape: BoxShape.circle,
-              boxShadow: AppShadows.subtle,
-            ),
-            child: Center(
-              child: initials.isEmpty
-                  ? SvgPicture.asset(
-                      'assets/icons/user_round.svg',
-                      width: 14,
-                      height: 14,
-                      colorFilter: const ColorFilter.mode(
-                        AppColors.textOnPrimary,
-                        BlendMode.srcIn,
+          if (picture != null)
+            // The picture of the host (28, the ring of a Premium account inside it), with the same shadow.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.subtle,
+              ),
+              child: AppAvatar(size: 28, image: picture, premium: premium),
+            )
+          else
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.actionPrimary,
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.subtle,
+              ),
+              child: Center(
+                child: initials.isEmpty
+                    ? SvgPicture.asset(
+                        'assets/icons/user_round.svg',
+                        width: 14,
+                        height: 14,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.textOnPrimary,
+                          BlendMode.srcIn,
+                        ),
+                      )
+                    : Text(
+                        initials,
+                        maxLines: 1,
+                        // Inter Bold 12 in Figma; the app has no Bold file, so SemiBold.
+                        style: AppText.body12SemiBold.copyWith(
+                          color: AppColors.textOnPrimary,
+                          height: 16 / 12,
+                          letterSpacing: 0.24,
+                        ),
                       ),
-                    )
-                  : Text(
-                      initials,
-                      maxLines: 1,
-                      // Inter Bold 12 in Figma; the app has no Bold file, so SemiBold.
-                      style: AppText.body12SemiBold.copyWith(
-                        color: AppColors.textOnPrimary,
-                        height: 16 / 12,
-                        letterSpacing: 0.24,
-                      ),
-                    ),
+              ),
             ),
-          ),
           Positioned(
             right: -2,
             bottom: -2,

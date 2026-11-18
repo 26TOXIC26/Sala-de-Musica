@@ -4,7 +4,9 @@ import 'package:app/shared/widgets/app_bottom_sheet.dart';
 import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
 // The sheet *Add a track* (Figma `17:49452`): 390 x 744 at the bottom of an 844 high
@@ -22,21 +24,24 @@ Future<void> _open(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.dark,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => Center(
-            child: TextButton(
-              onPressed: () => showAppBottomSheet<void>(
-                context: context,
-                topGap: 100,
-                builder: (context) => TrackSearchSheet(
-                  onProfile: onProfile ?? () {},
-                  child: SizedBox(key: _childKey, height: childHeight),
+    ProviderScope(
+      overrides: noProfile,
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => showAppBottomSheet<void>(
+                  context: context,
+                  topGap: 100,
+                  builder: (context) => TrackSearchSheet(
+                    onProfile: onProfile ?? () {},
+                    child: SizedBox(key: _childKey, height: childHeight),
+                  ),
                 ),
+                child: const Text('Open'),
               ),
-              child: const Text('Open'),
             ),
           ),
         ),

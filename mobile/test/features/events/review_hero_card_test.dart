@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
 import 'package:app/app/theme/app_text.dart';
 import 'package:app/features/events/event_cover_placeholder.dart';
 import 'package:app/features/events/review_hero_card.dart';
+import 'package:app/shared/widgets/app_avatar.dart';
+import 'package:app/shared/widgets/premium_ring.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,12 +17,21 @@ import '../../helpers/load_fonts.dart';
 // frame "Music Room — Create Room Review" (`1:286`), card `1:305`, 350 wide: a cover of
 // 176, then 16 around the content and 8 between its blocks.
 
+final _pixel = MemoryImage(
+  base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+    '60e6kgAAAABJRU5ErkJggg==',
+  ),
+);
+
 Widget _card({
   String badge = 'Public Room',
   String? perimeter,
   String eyebrow = 'Sunday Session',
   String title = 'Midnight Grooves',
   String hostName = 'Maya Lin',
+  ImageProvider? hostPicture,
+  bool hostPremium = false,
   String description = 'Downtempo soul and dusty breaks.',
 }) {
   return ReviewHeroCard(
@@ -27,6 +40,8 @@ Widget _card({
     eyebrow: eyebrow,
     title: title,
     hostName: hostName,
+    hostPicture: hostPicture,
+    hostPremium: hostPremium,
     description: description,
   );
 }
@@ -317,6 +332,47 @@ void main() {
         expect(find.text('ML'), findsNothing);
       },
     );
+
+    testWidgets(
+      'the picture of the host (the user) shows in the face, in place of the '
+      'letters, with the green check on its corner',
+      (tester) async {
+        await tester.pumpWidget(cardPage(_card(hostPicture: _pixel)));
+
+        final picture = find.byType(AppAvatar);
+        expect(picture, findsOneWidget);
+        expect(tester.getSize(picture), const Size(28, 28));
+        // The same place as the face with letters: 16 from the left.
+        expect(tester.getRect(picture).left, 16);
+        expect(find.text('ML'), findsNothing);
+        expect(iconNamed('check_7.svg'), findsOneWidget);
+        expect(
+          find.text('Hosted by Maya Lin (You)', findRichText: true),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('a Premium host has the ring of the primary color on the '
+        'picture, inside the same 28', (tester) async {
+      await tester.pumpWidget(
+        cardPage(_card(hostPicture: _pixel, hostPremium: true)),
+      );
+
+      expect(tester.widget<AppAvatar>(find.byType(AppAvatar)).premium, isTrue);
+      expect(find.byType(PremiumRing), findsOneWidget);
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(28, 28));
+    });
+
+    testWidgets('a host with no picture keeps the letters, with no ring', (
+      tester,
+    ) async {
+      await tester.pumpWidget(cardPage(_card(hostPremium: true)));
+
+      expect(find.byType(AppAvatar), findsNothing);
+      expect(find.byType(PremiumRing), findsNothing);
+      expect(find.text('ML'), findsOneWidget);
+    });
 
     testWidgets('there is no chip Master Host', (tester) async {
       await tester.pumpWidget(cardPage(_card()));

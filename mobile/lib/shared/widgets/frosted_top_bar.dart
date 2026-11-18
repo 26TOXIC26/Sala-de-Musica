@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
+import '../../features/profile/my_profile_button.dart';
 import 'app_top_bar.dart';
 
 /// The top bar of a page that scrolls **under** it: the page color at 85% over a
@@ -62,7 +63,7 @@ class FrostedTopBar extends StatelessWidget {
                 onBack: onClose,
                 trailing: onProfile == null
                     ? null
-                    : TopBarProfileButton(onPressed: onProfile!),
+                    : MyProfileButton(onPressed: onProfile!),
                 contentMaxWidth: contentMaxWidth,
               ),
             ),

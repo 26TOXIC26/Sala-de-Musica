@@ -13,6 +13,7 @@ import '../../data/people_repository.dart';
 import '../../data/user_profile.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../profile/my_profile_button.dart';
 import '../profile/profile_frame.dart';
 import 'other_profile_view.dart';
 import 'person_action.dart';
@@ -87,7 +88,7 @@ class _OtherProfilePageState extends ConsumerState<OtherProfilePage> {
                 AppTopBar(
                   title: 'Listener profile',
                   onBack: () => _back(context),
-                  trailing: TopBarProfileButton(
+                  trailing: MyProfileButton(
                     onPressed: () => context.go(AppRoutes.profile),
                   ),
                   contentMaxWidth: wide ? ProfileFrame.maxWidth : null,

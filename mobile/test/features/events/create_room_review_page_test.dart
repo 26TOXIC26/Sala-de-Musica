@@ -16,6 +16,7 @@ import 'package:app/features/events/review_hero_card.dart';
 import 'package:app/features/events/review_step_header.dart';
 import 'package:app/features/events/review_window_card.dart';
 import 'package:app/features/events/voting_rule.dart';
+import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:app/shared/widgets/frosted_top_bar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -158,6 +159,72 @@ void main() {
         expect(tester.getRect(find.byType(FrostedTopBar)).top, 0);
       },
     );
+
+    group('the picture of the user (the Google account, 2026-11-18)', () {
+      const google = 'https://lh3.googleusercontent.com/a/me=s256-c';
+
+      void withPicture(FakeAuthBackend backend) {
+        backend.profile = {...sampleProfile(), 'avatar_url': google};
+      }
+
+      testWidgets(
+        'the host face of the card shows it, in place of the letters',
+        (tester) async {
+          await _open(tester, setUpBackend: withPicture);
+
+          final picture = find.descendant(
+            of: find.byType(ReviewHeroCard),
+            matching: find.byType(AppAvatar),
+          );
+          expect(picture, findsOneWidget);
+          expect(
+            ((tester.widget<AppAvatar>(picture).image)! as NetworkImage).url,
+            google,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(ReviewHeroCard),
+              matching: find.text('ML'),
+            ),
+            findsNothing,
+          );
+        },
+      );
+
+      testWidgets('the profile button of the top bar shows it too', (
+        tester,
+      ) async {
+        await _open(tester, setUpBackend: withPicture);
+
+        final picture = find.descendant(
+          of: find.byType(FrostedTopBar),
+          matching: find.byType(AppAvatar),
+        );
+        expect(picture, findsOneWidget);
+        expect(tester.getSize(picture), const Size(32, 32));
+      });
+
+      testWidgets('a user with no picture keeps the letters in the face', (
+        tester,
+      ) async {
+        await _open(tester);
+
+        expect(
+          find.descendant(
+            of: find.byType(ReviewHeroCard),
+            matching: find.byType(AppAvatar),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(ReviewHeroCard),
+            matching: find.text('ML'),
+          ),
+          findsOneWidget,
+        );
+      });
+    });
 
     testWidgets(
       'the bar at the bottom is 390 wide, 120 high with two lines of text, '

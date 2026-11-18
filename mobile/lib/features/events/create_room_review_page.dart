@@ -8,6 +8,8 @@ import '../../core/api/api_exception.dart';
 import '../../core/clock/clock.dart';
 import '../../core/format/event_time_text.dart';
 import '../../data/my_profile_controller.dart';
+import '../../data/plan.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/frosted_top_bar.dart';
 import 'create_room_draft.dart';
 import 'create_room_draft_provider.dart';
@@ -146,7 +148,8 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
 
     final inset = MediaQuery.paddingOf(context);
     final now = ref.watch(clockProvider)();
-    final hostName = ref.watch(myProfileProvider).value?.displayName ?? '';
+    final profile = ref.watch(myProfileProvider).value;
+    final hostName = profile?.displayName ?? '';
     final isGeo = draft.effectiveRule == VotingRule.locationAndTime;
 
     const header = ReviewStepHeader(
@@ -160,6 +163,9 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
       eyebrow: '${weekdayText(draft.start)} Session',
       title: draft.title.trim(),
       hostName: hostName,
+      // The host is the user: the picture they chose, or the one of their Google account.
+      hostPicture: avatarImage(profile?.avatarUrl),
+      hostPremium: profile?.plan == Plan.premium,
       description: draft.description,
     );
     final governance = ReviewGovernanceCard(

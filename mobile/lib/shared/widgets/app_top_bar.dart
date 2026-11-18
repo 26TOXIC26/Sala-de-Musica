@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_layout.dart';
 import '../../app/theme/app_text.dart';
+import 'app_avatar.dart';
 import 'app_button.dart';
 
 /// The top of a page: a back button on the left, the small text `MUSIC ROOM`
@@ -132,16 +133,36 @@ class AppTopBar extends StatelessWidget {
   }
 }
 
-/// The round profile button (a cyan circle with a person) for the right of the
-/// [AppTopBar].
+/// The round profile button for the right of the [AppTopBar].
 ///
 /// Figma: "Profile button" inside the Top bar. The circle is 32 pixels wide, and
 /// the part that reacts to a tap is the 44 x 44 pixels around it.
+///
+/// Without a picture it is the cyan circle with a person of the design. **With an [image]** (the
+/// picture of the signed in user: a page gives it through `MyProfileButton`, so the picture that
+/// the user chose, or the one of their Google account, shows in every top bar) the picture fills
+/// the same circle, and a [premium] account (bonus VI.3) has the ring of the primary color inside it
+/// ([AppAvatar]), like everywhere else. A picture that cannot be loaded shows the person on a dark
+/// disc ([AppAvatar]).
 class TopBarProfileButton extends StatelessWidget {
-  const TopBarProfileButton({super.key, required this.onPressed});
+  const TopBarProfileButton({
+    super.key,
+    required this.onPressed,
+    this.image,
+    this.premium = false,
+  });
+
+  /// The width and the height of the circle.
+  static const double size = 32;
 
   /// What happens on a tap.
   final VoidCallback onPressed;
+
+  /// The picture of the user, for example `NetworkImage(url)`. `null`: the cyan circle with a person.
+  final ImageProvider? image;
+
+  /// `true` for an account on the Premium offer: the ring of the primary color around the picture.
+  final bool premium;
 
   @override
   Widget build(BuildContext context) {
@@ -149,10 +170,37 @@ class TopBarProfileButton extends StatelessWidget {
       tooltip: 'Profile',
       onPressed: onPressed,
       builder: (states) {
+        final picture = image;
+        if (picture != null) {
+          return Center(
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Stack(
+                children: [
+                  AppAvatar(size: size, image: picture, premium: premium),
+                  // The same veil as the cyan circle (pressed, focused, hovered), over the picture.
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: withStateVeil(
+                          AppColors.surfaceTransparent,
+                          AppColors.textOnPrimary,
+                          states,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         return Center(
           child: Container(
-            width: 32,
-            height: 32,
+            width: size,
+            height: size,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,

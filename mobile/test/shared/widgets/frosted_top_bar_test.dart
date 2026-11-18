@@ -6,20 +6,26 @@ import 'package:app/app/theme/app_text.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/shared/widgets/frosted_top_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
 // The top bar that a page scrolls under (Now Playing and Create Room). The numbers come
 // from the header of Figma `1:2080` and `1:1342`: 390 x 64.
 
 Widget _page(Widget bar) {
-  return MaterialApp(
-    theme: AppTheme.dark,
-    home: Scaffold(
-      body: Stack(
-        children: [Positioned(top: 0, left: 0, right: 0, child: bar)],
+  return ProviderScope(
+    // The button *Profile* shows the picture of the user: it reads the profile.
+    overrides: noProfile,
+    child: MaterialApp(
+      theme: AppTheme.dark,
+      home: Scaffold(
+        body: Stack(
+          children: [Positioned(top: 0, left: 0, right: 0, child: bar)],
+        ),
       ),
     ),
   );

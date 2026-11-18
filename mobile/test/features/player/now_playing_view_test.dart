@@ -15,7 +15,9 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
 // The Now Playing page (the Figma frame `1:1906`, 390 wide). The numbers are the
@@ -62,35 +64,38 @@ Future<void> _open(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.dark,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(padding: inset),
-        child: child!,
-      ),
-      home: Scaffold(
-        body: NowPlayingView(
-          title: title,
-          artist: artist,
-          artworkUrl: artworkUrl,
-          position: const Duration(minutes: 1, seconds: 42),
-          duration: const Duration(minutes: 3, seconds: 35),
-          isPlaying: isPlaying,
-          isPreparing: isPreparing,
-          onClose: onClose,
-          onProfile: onProfile,
-          onPlayPause: onPlayPause,
-          onSeek: onSeek,
-          room: full ? _room : null,
-          onVote: full ? (onVote ?? _nothing) : onVote,
-          onShuffle: full ? _nothing : null,
-          onPrevious: full ? _nothing : null,
-          onNext: full ? _nothing : null,
-          onRepeat: full ? _nothing : null,
-          onSave: full ? (onSave ?? _nothing) : onSave,
-          upNext: full ? _next : null,
-          onViewQueue: full ? (onViewQueue ?? _nothing) : onViewQueue,
-          onSuggest: full ? (onSuggest ?? _nothing) : onSuggest,
+    ProviderScope(
+      overrides: noProfile,
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(padding: inset),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: NowPlayingView(
+            title: title,
+            artist: artist,
+            artworkUrl: artworkUrl,
+            position: const Duration(minutes: 1, seconds: 42),
+            duration: const Duration(minutes: 3, seconds: 35),
+            isPlaying: isPlaying,
+            isPreparing: isPreparing,
+            onClose: onClose,
+            onProfile: onProfile,
+            onPlayPause: onPlayPause,
+            onSeek: onSeek,
+            room: full ? _room : null,
+            onVote: full ? (onVote ?? _nothing) : onVote,
+            onShuffle: full ? _nothing : null,
+            onPrevious: full ? _nothing : null,
+            onNext: full ? _nothing : null,
+            onRepeat: full ? _nothing : null,
+            onSave: full ? (onSave ?? _nothing) : onSave,
+            upNext: full ? _next : null,
+            onViewQueue: full ? (onViewQueue ?? _nothing) : onViewQueue,
+            onSuggest: full ? (onSuggest ?? _nothing) : onSuggest,
+          ),
         ),
       ),
     ),

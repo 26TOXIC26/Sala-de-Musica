@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/fake_auth_backend.dart';
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
@@ -71,6 +72,8 @@ Future<FakeAuthBackend> _open(
         httpClientAdapterProvider.overrideWithValue(backend.adapter),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(fakeLogin)),
         audioEngineProvider.overrideWithValue(FakeAudioEngine()),
+        // The test is about the search: the button *Profile* of the sheet reads a profile that never comes.
+        profileNeverComes,
       ],
       child: MaterialApp.router(theme: AppTheme.dark, routerConfig: router),
     ),

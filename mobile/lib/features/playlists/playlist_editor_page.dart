@@ -17,6 +17,7 @@ import '../../data/playlist.dart';
 import '../../core/realtime/socket_link.dart';
 import '../../data/playlist_detail_controller.dart';
 import '../../data/playlist_link.dart';
+import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_header.dart';
 import '../profile/my_avatar.dart';
@@ -368,6 +369,11 @@ class PlaylistEditorPage extends ConsumerWidget {
             : null,
         cover: playlistCover(playlist),
         initials: [for (final member in members.take(4)) member.initial],
+        // The pictures of the same people: a collaborator who has one shows it in place of the letter.
+        pictures: [
+          for (final member in members.take(4)) avatarImage(member.avatarUrl),
+        ],
+        premiums: [for (final member in members.take(4)) member.premium],
         moreCount: members.length > 4 ? members.length - 4 : 0,
         membersText: membersButtonText(members.length),
         onMembers: () => _openMembers(context, playlist),

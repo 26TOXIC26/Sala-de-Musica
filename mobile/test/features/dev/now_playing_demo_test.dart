@@ -8,7 +8,9 @@ import 'package:app/shared/widgets/app_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
 // The Now Playing page of the style guide: the whole page with the numbers of the Figma
@@ -19,7 +21,10 @@ Future<void> _openFromStyleGuide(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    ProviderScope(
+      overrides: noProfile,
+      child: MaterialApp(theme: AppTheme.dark, home: const StyleGuidePage()),
+    ),
   );
   await tester.ensureVisible(find.text('Now Playing page'));
   await tester.pump();

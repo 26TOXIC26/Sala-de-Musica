@@ -9,9 +9,9 @@ import '../../data/change_password.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_text_field.dart';
-import '../../shared/widgets/app_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../auth/form_input.dart';
+import '../profile/my_profile_button.dart';
 
 /// Opens the Change password sheet over the page. It gives back `true` when the
 /// password was changed, and `null` when the user closed the sheet.
@@ -185,7 +185,7 @@ class _ChangePasswordSheetState extends ConsumerState<ChangePasswordSheet> {
         title: 'Change password',
         // Figma: the sheet is 644 high at least.
         minHeight: 644,
-        trailing: TopBarProfileButton(onPressed: _openProfile),
+        trailing: MyProfileButton(onPressed: _openProfile),
         // Figma: 20 pixels between the fields, 28 above the button.
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

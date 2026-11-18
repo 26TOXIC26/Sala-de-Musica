@@ -19,6 +19,7 @@ import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/status_pill.dart';
+import '../profile/my_profile_button.dart';
 import 'change_password_sheet.dart';
 import 'device_card.dart';
 import 'linked_accounts_card.dart';
@@ -359,9 +360,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       title: 'Settings',
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.profile),
-      trailing: TopBarProfileButton(
-        onPressed: () => context.go(AppRoutes.profile),
-      ),
+      trailing: MyProfileButton(onPressed: () => context.go(AppRoutes.profile)),
       contentMaxWidth: contentMaxWidth,
     );
   }
