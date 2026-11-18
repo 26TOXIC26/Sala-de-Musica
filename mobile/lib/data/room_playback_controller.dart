@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/api/api_exception.dart';
 import 'auth_controller.dart';
 import 'events_repository.dart';
 import 'room_playback.dart';
@@ -50,8 +51,9 @@ class RoomPlaybackController extends Notifier<RoomPlayback?> {
   }
 
   /// Asks the backend what plays now (the socket tells it by itself when it works; this is for the first
-  /// moment, a phone that came back, and a message that never came). A problem is not told: the socket tries
-  /// again by itself, and whoever needs the answer asks again.
+  /// moment, a phone that came back, and a message that never came). A problem is put in
+  /// [roomClockProblemProvider] (the page tells it once): the room cannot play without its clock, and a
+  /// silent room would look broken for no reason. The next try is in the hands of the sync of the room.
   Future<void> refresh() async {
     final number = ++_asks;
     try {
@@ -59,12 +61,59 @@ class RoomPlaybackController extends Notifier<RoomPlayback?> {
           .read(eventsRepositoryProvider)
           .fetchPlayback(eventId);
       if (!ref.mounted || number != _asks) return;
+      ref.read(roomClockProblemProvider(eventId).notifier).tell(null);
       apply(playback);
-    } catch (_) {
-      // The next try is in the hands of the sync of the room.
+    } catch (error) {
+      if (!ref.mounted || number != _asks) return;
+      ref
+          .read(roomClockProblemProvider(eventId).notifier)
+          .tell(roomClockProblemSentence(error));
     }
   }
 }
+
+/// The sentence for a problem with the clock of a room, or `null` when it is not worth telling: a phone
+/// with no network is told by the red strip of the app, and a slow answer is only slow.
+String? roomClockProblemSentence(Object error) {
+  switch (ApiException.from(error).kind) {
+    case ApiErrorKind.notFound:
+      // The room exists (the page loaded it), so the call itself is not there: an older backend.
+      return 'This server does not have the room clock yet (it is an older version: update the backend), '
+          'so the room cannot play.';
+    case ApiErrorKind.server:
+    case ApiErrorKind.unknown:
+      return 'The server could not tell what plays in this room. The app will try again.';
+    case ApiErrorKind.noNetwork:
+    case ApiErrorKind.timeout:
+    case ApiErrorKind.unauthorized:
+    case ApiErrorKind.forbidden:
+    case ApiErrorKind.invalid:
+    case ApiErrorKind.conflict:
+    case ApiErrorKind.tooManyRequests:
+    case ApiErrorKind.emailNotVerified:
+      return null;
+  }
+}
+
+/// What is wrong with the clock of the room of the event with this id (a sentence for the user), or `null`
+/// when nothing is. The page watches it and tells it once.
+class RoomClockProblem extends Notifier<String?> {
+  RoomClockProblem(this.eventId);
+
+  final String eventId;
+
+  @override
+  String? build() => null;
+
+  /// The last call to the clock ended with this problem (`null`: it worked).
+  void tell(String? problem) {
+    if (!ref.mounted || state == problem) return;
+    state = problem;
+  }
+}
+
+final roomClockProblemProvider = NotifierProvider.autoDispose
+    .family<RoomClockProblem, String?, String>(RoomClockProblem.new);
 
 /// The clock of the room of the event with this id. It lives as long as the page that watches it.
 final roomPlaybackProvider = NotifierProvider.autoDispose

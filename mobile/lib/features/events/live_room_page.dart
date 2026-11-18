@@ -17,7 +17,6 @@ import '../../data/live_room_link.dart';
 import '../../data/live_room_sync.dart';
 import '../../data/my_profile_controller.dart';
 import '../../data/player_controller.dart';
-import '../../data/room_playback.dart';
 import '../../data/room_playback_controller.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/back_top_bar.dart';
@@ -213,6 +212,10 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     // this page is closed). Watching the sync starts it.
     ref.watch(liveRoomSyncProvider(eventId));
     final clock = ref.watch(roomPlaybackProvider(eventId));
+    // A room that cannot get its clock plays nothing: say why, once (a silent room looks broken).
+    ref.listen(roomClockProblemProvider(eventId), (previous, problem) {
+      if (problem != null && previous == null && mounted) _showToast(problem);
+    });
     final player = ref.watch(playerControllerProvider);
     // A preview that cannot be played is told under the bar (the player only says it).
     ref.listen(playerControllerProvider.select((state) => state.problem), (

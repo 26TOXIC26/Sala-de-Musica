@@ -50,11 +50,17 @@ class _Sync {
   LiveRoomSync get sync =>
       container.read(liveRoomSyncProvider(_eventId).notifier);
 
+  late ProviderSubscription<String?> _problemSubscription;
   late ProviderSubscription<Object?> _clockSubscription;
   late ProviderSubscription<void> _syncSubscription;
 
   /// A page of the room: it watches the clock and the sync.
   void open() {
+    // (The page listens to the problem first: a provider with no listener is gone at once.)
+    _problemSubscription = container.listen(
+      roomClockProblemProvider(_eventId),
+      (_, _) {},
+    );
     _clockSubscription = container.listen(
       roomPlaybackProvider(_eventId),
       (_, _) {},
@@ -69,7 +75,11 @@ class _Sync {
   void leave() {
     _syncSubscription.close();
     _clockSubscription.close();
+    _problemSubscription.close();
   }
+
+  /// What the page would tell about the clock of the room now (`null`: nothing).
+  String? get problem => container.read(roomClockProblemProvider(_eventId));
 
   /// What the server says now, as a message of the socket: the song [id] plays, since [ago] before the time
   /// of the test.
@@ -97,11 +107,11 @@ class _Sync {
   }
 }
 
-Future<_Sync> _start({bool openNow = true}) async {
+Future<_Sync> _start({bool openNow = true, FakeAuthBackend? given}) async {
   final time = _Time();
   final engine = FakeAudioEngine();
   // The room of the backend is live and has no song to play yet, at the time of the test.
-  final backend = FakeAuthBackend()
+  final backend = given ?? FakeAuthBackend()
     ..playbacks[_eventId] = playbackRow(serverTime: time.ms);
   final world = await startOfflineWorld(
     now: () => time.now,
@@ -557,5 +567,121 @@ void main() {
         expect(app.engine.isPlaying, isTrue);
       },
     );
+  });
+
+  group('when the clock never spoke', () {
+    Future<_Sync> brokenClock() => _start(
+      given: FakeAuthBackend()
+        ..playbackAnswer = (options) async =>
+            jsonAnswer('{"detail":"boom"}', 500),
+    );
+
+    test(
+      'the first call failed: nothing is known, and the phone says why',
+      () async {
+        final app = await brokenClock();
+
+        expect(app.clock, isNull);
+        expect(app.backend.playbackCalls, 1);
+        expect(app.problem, contains('could not tell what plays'));
+      },
+    );
+
+    test('it asks again after 3 seconds, then 6, 12, 24 and every 30 seconds at most', () async {
+      final app = await brokenClock();
+      final asked = <int>[];
+      var calls = app.backend.playbackCalls;
+
+      for (var second = 1; second <= 120; second++) {
+        app.time.pass(const Duration(seconds: 1));
+        app.sync.watchOver();
+        await app.settle();
+        if (app.backend.playbackCalls > calls) {
+          asked.add(second);
+          calls = app.backend.playbackCalls;
+        }
+      }
+
+      // 3 s after the start, then 6 s later, 12, 24, 30, 30...
+      expect(asked.take(5).toList(), [3, 9, 21, 45, 75]);
+      expect(asked.length, 6);
+    });
+
+    test(
+      'when the backend is well again the phone gets the song and plays it',
+      () async {
+        final app = await brokenClock();
+        app.backend.playbackAnswer = null;
+        app.backend.playbacks[_eventId] = playbackRow(
+          track: _song('a'),
+          serverTime: app.time.ms + 4000,
+          startedAt: app.time.ms,
+        );
+
+        app.time.pass(const Duration(seconds: 4));
+        app.sync.watchOver();
+        await app.settle();
+
+        expect(app.clock!.track!.title, 'Song a');
+        expect(app.engine.loads, ['https://p.test/a.mp3']);
+        expect(app.problem, isNull);
+      },
+    );
+
+    test('an older backend that does not know the call (404) says that the room cannot play', () async {
+      final app = await _start(
+        given: FakeAuthBackend()
+          ..playbackAnswer = (options) async =>
+              jsonAnswer('{"detail":"Not found."}', 404),
+      );
+
+      expect(
+        app.problem,
+        allOf(contains('room clock'), contains('update the backend')),
+      );
+      expect(app.engine.loads, isEmpty);
+    });
+
+    test(
+      'a phone with no network is not told anything: the red strip says it',
+      () async {
+        final app = await _start(
+          given: FakeAuthBackend()
+            ..playbackAnswer = (options) async =>
+                throw DioException.connectionError(
+                  requestOptions: options,
+                  reason: 'no network',
+                ),
+        );
+
+        expect(app.problem, isNull);
+      },
+    );
+
+    test('the sentence of the problem is made for every kind of problem', () {
+      expect(
+        roomClockProblemSentence(
+          DioException(
+            requestOptions: RequestOptions(path: 'x'),
+            response: Response(
+              requestOptions: RequestOptions(path: 'x'),
+              statusCode: 404,
+            ),
+            type: DioExceptionType.badResponse,
+          ),
+        ),
+        contains('older version'),
+      );
+      expect(roomClockProblemSentence(StateError('?')), isNotNull);
+      expect(
+        roomClockProblemSentence(
+          DioException.connectionTimeout(
+            timeout: const Duration(seconds: 5),
+            requestOptions: RequestOptions(path: 'x'),
+          ),
+        ),
+        isNull,
+      );
+    });
   });
 }

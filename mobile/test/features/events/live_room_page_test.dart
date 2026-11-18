@@ -2255,15 +2255,6 @@ void main() {
       );
     }
 
-    /// The round play button of the big card (the last button of the card; the heart is
-    /// the first).
-    Finder roundPlay() => find
-        .descendant(
-          of: find.byType(LiveRoomNowCard),
-          matching: find.byType(InkWell),
-        )
-        .last;
-
     String cardTitle(WidgetTester tester) =>
         tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title;
 
@@ -2445,6 +2436,82 @@ void main() {
         expect(find.byType(MiniPlayer), findsNothing);
       },
     );
+
+    group('when the clock of the room cannot be read', () {
+      Future<void> openWith(
+        WidgetTester tester,
+        FakeAudioEngine engine,
+        Future<ResponseBody> Function(RequestOptions options) answer,
+      ) async {
+        await _open(
+          tester,
+          engine: engine,
+          setUp: (backend) {
+            backend.queues[_seedId] = two();
+            backend.playbackAnswer = answer;
+          },
+        );
+      }
+
+      testWidgets(
+        'a backend that does not know the call (404) is told once: an older backend cannot play the room',
+        (tester) async {
+          final engine = FakeAudioEngine();
+          await openWith(
+            tester,
+            engine,
+            (options) async => jsonAnswer('{"detail":"Not found."}', 404),
+          );
+
+          expect(find.byType(LiveRoomToast), findsOneWidget);
+          expect(find.textContaining('room clock'), findsOneWidget);
+          expect(find.textContaining('update the backend'), findsOneWidget);
+          expect(engine.loads, isEmpty);
+
+          await tester.pump(LiveRoomPage.toastTime);
+          expect(find.byType(LiveRoomToast), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'a backend that fails (500) says that it could not tell what plays, and that the app tries again',
+        (tester) async {
+          final engine = FakeAudioEngine();
+          await openWith(
+            tester,
+            engine,
+            (options) async => jsonAnswer('{"detail":"boom"}', 500),
+          );
+
+          expect(find.byType(LiveRoomToast), findsOneWidget);
+          expect(
+            find.textContaining('could not tell what plays'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('try again'), findsOneWidget);
+          expect(engine.loads, isEmpty);
+          await tester.pump(LiveRoomPage.toastTime);
+        },
+      );
+
+      testWidgets(
+        'a phone with no network is told nothing about the clock: the red strip of the app says it',
+        (tester) async {
+          final engine = FakeAudioEngine();
+          await openWith(
+            tester,
+            engine,
+            (options) async => throw DioException.connectionError(
+              requestOptions: options,
+              reason: 'no network',
+            ),
+          );
+
+          expect(find.byType(LiveRoomToast), findsNothing);
+          expect(engine.loads, isEmpty);
+        },
+      );
+    });
 
     testWidgets(
       'the mini player is at the bottom with the song, 20 from the sides and 8 from the foot',

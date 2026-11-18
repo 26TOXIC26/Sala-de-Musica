@@ -133,6 +133,10 @@ make mobile-test      # the tests of the app
 make mobile-analyze   # flutter analyze
 ```
 
+The backend in Docker **does not reload by itself**: after you change or pull backend code, run
+`make backend-up` (or `docker restart musicroom_backend`, which also applies the new migrations). An old
+backend answers 404 to the new calls (for example the clock of a room, so a live room plays nothing).
+
 **CI:** every push to `main` and every pull request runs the backend tests (with Postgres and Redis),
 `dart format`, `flutter analyze` and `flutter test` on GitHub (`.github/workflows/ci.yml`, the tab
 *Actions*).
