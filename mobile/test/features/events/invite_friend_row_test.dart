@@ -193,16 +193,6 @@ void main() {
     final words = tester.getRect(find.textContaining('A very very long'));
     expect(words.right, tester.getRect(_circle()).left - 12);
   });
-}
-
-/// The round box on the right of the row.
-Finder _circle() {
-  return find.byWidgetPredicate(
-    (widget) =>
-        widget is DecoratedBox &&
-        widget.decoration is BoxDecoration &&
-        (widget.decoration as BoxDecoration).shape == BoxShape.circle,
-  );
 
   testWidgets(
     'a Premium friend has the ring of the primary color on the picture (bonus VI.3)',
@@ -228,4 +218,14 @@ Finder _circle() {
 
     expect(find.byType(PremiumRing), findsNothing);
   });
+}
+
+/// The round box on the right of the row.
+Finder _circle() {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is DecoratedBox &&
+        widget.decoration is BoxDecoration &&
+        (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+  );
 }
