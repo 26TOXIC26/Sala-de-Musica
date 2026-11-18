@@ -3,7 +3,7 @@
 
 # --- Secrets -----------------------------------------------------------
 # Keys and passwords live only in .env (the 42 subject says so).
-.env
+# .env
 .env.*
 # The example file has no real secret, so we DO keep it in git:
 !.env.example
