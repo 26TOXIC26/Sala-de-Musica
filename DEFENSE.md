@@ -186,8 +186,10 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 1. `make env && make backend-up && make backend-seed`, then `make mobile-run` (Chrome) — and a second window in
    **private mode**.
 2. Log in as **alice@42.fr** in one window and **bob@42.fr** in the other (`<SEED_USER_PASSWORD>`).
-3. **Music Track Vote:** both open *42 School Rooftop Party*; Bob suggests a song (the Deezer search),
-   Alice votes: the order changes in both windows at once. Stop the backend (`docker stop
+3. **Music Track Vote:** both open *42 School Rooftop Party*: **both windows play the same song at the
+   same second** (the badge *LIVE*, no pause button; the room has no time window, so it plays all the time);
+   Bob suggests a song (the Deezer search), Alice votes: the order changes in both windows at once, and the
+   song with the most votes plays next, in both, when the 30 seconds of the song end. Stop the backend (`docker stop
    musicroom_backend`): *Reconnecting…*; start it again: the room comes back by itself.
 4. **Music Playlist Editor:** both open *Late Night Coding Radio* (Bob is the owner, Alice an editor);
    one moves a song: the other sees it move. Change the role of Alice to viewer in *Collaborators*.
