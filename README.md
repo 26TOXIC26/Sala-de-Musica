@@ -179,9 +179,12 @@ is behind the offer: to see the Free side, log in as one of them, open Settings 
 Free*. Going back to Free takes nothing away. Details: `plan.md`, *Free and Premium*.
 
 **A Premium account is easy to see.** Its profile has the badge **Premium account** under the name, and its picture
-has a **ring of the primary color** of the app with a soft halo: on the Profile tab, in the small picture at the top
-of every tab, and on the profile of that person when somebody else opens it (the backend says only `is_premium`, a
-yes or no; the name of the offer stays private). A Free account has neither.
+has a **ring of the primary color** of the app: big with a soft halo on the Profile tab, on the Edit Profile page and
+on the profile of that person when somebody else opens it, and a thin ring on **every small picture of that person**
+in the app (the small picture at the top of every tab, the friends and their requests, the notifications, the members
+of a playlist, the host of a room and of an invitation, the people of the devices and the lists to choose friends). The
+backend says only `is_premium`, a yes or no, next to every picture (the name of the offer stays private). A Free
+account has no ring and no badge.
 
 ## Offline mode (bonus VI.4)
 
