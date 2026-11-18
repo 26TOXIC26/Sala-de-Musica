@@ -10,6 +10,9 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.authentication.test_api_docs import MEMORY_CACHE, schema
+from apps.devices.models import Device, DeviceDelegation
+from apps.events.models import EventInvite, EventRoom
+from apps.playlists.models import Playlist, PlaylistMember
 from apps.users.models import Friendship
 from core import plans
 
@@ -195,6 +198,101 @@ class PremiumMarkTests(TestCase):
         # check of the friendship, and the line of the audit log.
         with self.assertNumQueries(3):
             client_of(self.viewer).get(f'/api/users/{self.paid.id}/')
+
+
+class PremiumMarkEverywhereTests(TestCase):
+    """
+    The mark is sent wherever a person comes with their name and picture, so the app can draw the ring
+    around the picture in every list: the friends, the members and the creator of a playlist, the host of a
+    room, and the people of the devices. Only a yes or no, and always there (`false` for a Free account).
+    """
+
+    def setUp(self):
+        self.paid = make('paid@42.fr', plan=plans.PREMIUM)
+        self.free = make('free@42.fr')
+        self.paid_client = client_of(self.paid)
+        self.free_client = client_of(self.free)
+
+    def test_the_friendships_have_the_mark_of_both_sides(self):
+        Friendship.objects.create(sender=self.paid, receiver=self.free, status='ACCEPTED')
+
+        for client in (self.paid_client, self.free_client):
+            row = client.get('/api/users/friendships/').data[0]
+            self.assertIs(row['sender_is_premium'], True)
+            self.assertIs(row['receiver_is_premium'], False)
+
+    def test_a_friend_request_that_was_just_made_has_the_marks(self):
+        res = self.paid_client.post('/api/users/friendships/', {'receiver': str(self.free.id)}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertIs(res.data['sender_is_premium'], True)
+        self.assertIs(res.data['receiver_is_premium'], False)
+
+    def test_the_members_of_a_playlist_have_the_mark(self):
+        playlist = Playlist.objects.create(title='Mix', creator=self.paid)
+        PlaylistMember.objects.create(playlist=playlist, user=self.free, role='EDITOR')
+
+        rows = {r['user_name']: r for r in self.free_client.get(f'/api/playlists/{playlist.id}/members/').data}
+
+        self.assertIs(rows['Paid']['user_is_premium'], True)
+        self.assertIs(rows['Free']['user_is_premium'], False)
+
+    def test_the_creator_of_a_playlist_has_the_mark(self):
+        playlist = Playlist.objects.create(title='Mix', creator=self.paid)
+        Playlist.objects.create(title='Mine', creator=self.free)
+
+        rows = {r['title']: r for r in self.free_client.get('/api/playlists/').data}
+        detail = self.free_client.get(f'/api/playlists/{playlist.id}/').data
+
+        self.assertIs(rows['Mix']['creator_is_premium'], True)
+        self.assertIs(rows['Mine']['creator_is_premium'], False)
+        self.assertIs(detail['creator_is_premium'], True)
+
+    def test_the_host_of_a_room_and_of_an_invitation_has_the_mark(self):
+        EventRoom.objects.create(title='Rooftop', creator=self.paid)
+        private = EventRoom.objects.create(title='Secret', creator=self.paid, is_public=False)
+        EventInvite.objects.create(event=private, user=self.free)
+
+        listed = self.free_client.get('/api/events/').data
+        invited = self.free_client.get('/api/events/invitations/').data
+
+        self.assertTrue(listed)
+        self.assertTrue(all(row['creator_is_premium'] is True for row in listed))
+        self.assertIs(invited[0]['creator_is_premium'], True)
+
+    def test_the_people_of_the_devices_have_the_mark(self):
+        Friendship.objects.create(sender=self.paid, receiver=self.free, status='ACCEPTED')
+        device = Device.objects.create(owner=self.paid, client_id='paid-phone', name='Pixel')
+        DeviceDelegation.objects.create(device=device, user=self.free, scope=DeviceDelegation.FULL)
+
+        shared = self.free_client.get('/api/devices/shared-with-me/').data[0]
+        mine = self.paid_client.get('/api/devices/').data[0]
+
+        self.assertIs(shared['owner']['is_premium'], True)
+        self.assertIs(mine['delegations'][0]['user']['is_premium'], False)
+
+    def test_it_follows_the_offer_everywhere(self):
+        playlist = Playlist.objects.create(title='Mix', creator=self.free)
+        self.assertIs(self.paid_client.get(f'/api/playlists/{playlist.id}/').data['creator_is_premium'], False)
+
+        client_of(self.free).post(URL, {'plan': 'PREMIUM'}, format='json')
+
+        self.assertIs(self.paid_client.get(f'/api/playlists/{playlist.id}/').data['creator_is_premium'], True)
+
+    def test_it_is_a_boolean_in_every_serializer_of_the_docs(self):
+        docs = schema()['components']['schemas']
+
+        for name, field in (
+            ('Friendship', 'sender_is_premium'),
+            ('Friendship', 'receiver_is_premium'),
+            ('PlaylistMember', 'user_is_premium'),
+            ('Playlist', 'creator_is_premium'),
+            ('EventRoom', 'creator_is_premium'),
+            ('Person', 'is_premium'),
+        ):
+            mark = docs[name]['properties'][field]
+            self.assertEqual(mark['type'], 'boolean', f'{name}.{field}')
+            self.assertTrue(mark['readOnly'], f'{name}.{field}')
 
 
 class ApiDocsTests(TestCase):

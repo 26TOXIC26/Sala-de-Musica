@@ -412,7 +412,7 @@ class PlaylistMembersTests(TestCase):
     def test_a_row_has_the_fields_of_a_member(self):
         res = self.client_of(self.owner).get(self.members_url())
 
-        self.assertEqual(set(res.data[0].keys()), {'id', 'user', 'user_name', 'user_avatar', 'role', 'joined_at'})
+        self.assertEqual(set(res.data[0].keys()), {'id', 'user', 'user_name', 'user_avatar', 'user_is_premium', 'role', 'joined_at'})
         self.assertEqual(str(res.data[0]['user']), str(self.owner.id))
 
     def test_a_member_with_a_picture_shows_it_and_one_without_shows_null(self):

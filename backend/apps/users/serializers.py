@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from core import plans
 from .avatars import AvatarAddressField, avatar_address, prepare_avatar
 from .models import Friendship
+from .premium_mark import PremiumMarkField
 
 User = get_user_model()
 
@@ -63,29 +64,19 @@ class AvatarUploadSerializer(serializers.Serializer):
     def validate_avatar(self, upload):
         return prepare_avatar(upload)
 
-class PremiumMarkMixin(serializers.Serializer):
-    """
-    The public mark of a Premium account (bonus VI.3): `is_premium`, only a yes or no. The app draws the
-    badge *Premium account* and the ring of the primary color around the picture. The name of the offer
-    (`plan`) is still only for its owner (`MyProfileSerializer`): nothing about payment or limits is public.
-    """
-    is_premium = serializers.SerializerMethodField(help_text='`true` when the user is on the Premium offer.')
-
-    def get_is_premium(self, user) -> bool:
-        return plans.is_premium(user)
-
-
-class PublicProfileSerializer(PremiumMarkMixin, serializers.ModelSerializer):
+class PublicProfileSerializer(serializers.ModelSerializer):
     """Profile visible to strangers (only public bio & music tastes, and whether the account is Premium)."""
     avatar_url = AvatarAddressField()
+    is_premium = PremiumMarkField()
 
     class Meta:
         model = User
         fields = ['id', 'display_name', 'avatar_url', 'public_bio', 'music_preferences', 'is_premium']
 
-class FriendProfileSerializer(PremiumMarkMixin, serializers.ModelSerializer):
+class FriendProfileSerializer(serializers.ModelSerializer):
     """Profile visible to accepted friends (public + friends-only bio)."""
     avatar_url = AvatarAddressField()
+    is_premium = PremiumMarkField()
 
     class Meta:
         model = User
@@ -97,14 +88,16 @@ class FriendProfileSerializer(PremiumMarkMixin, serializers.ModelSerializer):
 class FriendshipSerializer(serializers.ModelSerializer):
     sender_name = serializers.CharField(source='sender.display_name', read_only=True)
     sender_avatar = AvatarAddressField(source='sender')
+    sender_is_premium = PremiumMarkField(source='sender')
     receiver_name = serializers.CharField(source='receiver.display_name', read_only=True)
     receiver_avatar = AvatarAddressField(source='receiver')
+    receiver_is_premium = PremiumMarkField(source='receiver')
 
     class Meta:
         model = Friendship
         fields = [
-            'id', 'sender', 'sender_name', 'sender_avatar',
-            'receiver', 'receiver_name', 'receiver_avatar',
+            'id', 'sender', 'sender_name', 'sender_avatar', 'sender_is_premium',
+            'receiver', 'receiver_name', 'receiver_avatar', 'receiver_is_premium',
             'status', 'created_at'
         ]
         read_only_fields = ['sender', 'created_at']

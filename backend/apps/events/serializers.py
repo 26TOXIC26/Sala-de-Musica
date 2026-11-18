@@ -7,6 +7,7 @@ from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from apps.users.avatars import AvatarAddressField
+from apps.users.premium_mark import PremiumMarkField
 from .models import EventRoom, EventTrack, TrackVote, EventInvite
 
 class EventTrackSerializer(serializers.ModelSerializer):
@@ -70,6 +71,7 @@ class EventTrackSerializer(serializers.ModelSerializer):
 class EventRoomSerializer(serializers.ModelSerializer):
     creator_name = serializers.CharField(source='creator.display_name', read_only=True)
     creator_avatar = AvatarAddressField(source='creator')
+    creator_is_premium = PremiumMarkField(source='creator')
     tracks_count = serializers.IntegerField(source='tracks.count', read_only=True)
     is_invited = serializers.SerializerMethodField()
     is_accepted = serializers.SerializerMethodField()
@@ -78,7 +80,7 @@ class EventRoomSerializer(serializers.ModelSerializer):
     class Meta:
         model = EventRoom
         fields = [
-            'id', 'title', 'description', 'creator', 'creator_name', 'creator_avatar',
+            'id', 'title', 'description', 'creator', 'creator_name', 'creator_avatar', 'creator_is_premium',
             'is_public', 'requires_invite_license', 'requires_geo_time_license',
             'geo_latitude', 'geo_longitude', 'geo_radius_meters',
             'time_window_start', 'time_window_end', 'tracks_count',

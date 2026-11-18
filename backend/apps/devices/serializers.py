@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from apps.users.avatars import AvatarAddressField
+from apps.users.premium_mark import PremiumMarkField
 from .models import Device, DeviceDelegation
 
 User = get_user_model()
@@ -40,10 +41,11 @@ class NowPlayingSerializer(serializers.Serializer):
 
 class PersonSerializer(serializers.ModelSerializer):
     avatar_url = AvatarAddressField()
+    is_premium = PremiumMarkField()
 
     class Meta:
         model = User
-        fields = ['id', 'display_name', 'avatar_url']
+        fields = ['id', 'display_name', 'avatar_url', 'is_premium']
 
 
 class DelegationSerializer(serializers.ModelSerializer):
