@@ -1,9 +1,6 @@
 import 'package:app/data/vote_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// What the backend says after a vote (mini phase 4.15): `{track_id, new_score,
-// my_vote}`, as `POST events/{id}/tracks/{rowId}/vote/` answers (read on 2026-10-25).
-
 void main() {
   test('reads the answer of the real backend', () {
     final result = VoteResult.fromAnswer({

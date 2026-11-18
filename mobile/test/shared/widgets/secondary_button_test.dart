@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers come from the Figma component "Secondary button"
-// (`17:50782`). The 4 states are tested in `app_button_test.dart`.
-
 Widget _page(Widget button) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -35,7 +32,6 @@ TextStyle _textStyle(WidgetTester tester, String label) {
   return tester.widget<Text>(find.text(label)).style!;
 }
 
-/// Checks the size, the colors and the text of one kind of button.
 void _expectLook(
   WidgetTester tester, {
   required String label,
@@ -57,7 +53,6 @@ void _expectLook(
   } else {
     expect(side.color, border);
     expect(side.width, 1);
-    // Inside the edge, like the "inside" line of Figma.
     expect(side.strokeAlign, BorderSide.strokeAlignInside);
   }
 
@@ -77,7 +72,6 @@ void main() {
       _page(SecondaryButton(label: 'Reject', onPressed: () {})),
     );
 
-    // Small: as wide as the text plus 12 on each side.
     final textWidth = tester.getSize(find.text('Reject')).width;
     _expectLook(
       tester,
@@ -110,7 +104,6 @@ void main() {
       label: 'Follow',
       size: Size(textWidth + 24, 32),
       radius: 999,
-      // See-through, so the page shows inside the line.
       background: AppColors.surfaceTransparent,
       textColor: AppColors.actionPrimary,
       fontSize: 12,
@@ -144,7 +137,6 @@ void main() {
       weight: FontWeight.w600,
       border: AppColors.textError,
     );
-    // The icon has the color of the text.
     expect(
       tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
       const ColorFilter.mode(AppColors.textError, BlendMode.srcIn),
@@ -165,7 +157,6 @@ void main() {
     _expectLook(
       tester,
       label: 'Change server address',
-      // Figma: this one is 50 high, the other big buttons are 52.
       size: const Size(350, 50),
       radius: 14,
       background: AppColors.surfaceCard,
@@ -199,12 +190,10 @@ void main() {
         fontSize: 14,
         weight: FontWeight.w600,
       );
-      // Figma: Body/14/Semi Bold — 20.
       expect(
         _textStyle(tester, 'Edit Profile').height,
         closeTo(20 / 14, 0.001),
       );
-      // The light shadow of the Profile buttons (`0 1 2` at 5%).
       final shadowBox = tester.widget<DecoratedBox>(
         find.byWidgetPredicate(
           (widget) =>

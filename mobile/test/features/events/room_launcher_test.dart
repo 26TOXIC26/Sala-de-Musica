@@ -19,10 +19,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// What happens when the user launches a room (mini phase 4.12): the room is sent with
-// `POST events/`; when it is made the form is cleared and the Events lists load again;
-// when the backend says no nothing changes.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 final _start = DateTime(2026, 10, 25, 21);

@@ -11,12 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The parts of the Library that change on a wide page (bonus VI.1): the grid with more
-// columns, the tabs that line up with the content, the short button of the card that asks
-// for a playlist, the bigger collage of the big card. Their defaults are the Figma phone
-// (see the tests of each part).
-
-/// Draws [child] [width] wide at the top left of a window wide enough.
 Widget _page(Widget child, {double width = 800}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -66,11 +60,9 @@ void main() {
         ),
       );
 
-      // (800 - 3 x 16) / 4 = 188.
       expect(_rect(tester, '0'), const Rect.fromLTWH(0, 0, 188, 100));
       expect(_rect(tester, '1'), const Rect.fromLTWH(204, 0, 188, 101));
       expect(_rect(tester, '3'), const Rect.fromLTWH(612, 0, 188, 103));
-      // The second row starts 16 under the highest card of the first one.
       expect(_rect(tester, '4'), const Rect.fromLTWH(0, 119, 188, 104));
       expect(_rect(tester, '5'), const Rect.fromLTWH(204, 119, 188, 105));
     });
@@ -99,7 +91,6 @@ void main() {
         'highest card', (tester) async {
       await tester.pumpWidget(grid(equalHeight: true));
 
-      // (800 - 2 x 16) / 3 = 256 for each slot of 3.
       expect(_rect(tester, '0').width, 256);
       expect(_rect(tester, '3').width, 256);
       expect(_rect(tester, '3').top, 140 + 16);
@@ -264,7 +255,6 @@ void main() {
       expect(card.width, 700);
       expect(button.width, 320);
       expect(button.center.dx, card.center.dx);
-      // The rest of the card is the one of Figma: 236 high.
       expect(card.height, 236);
     });
 

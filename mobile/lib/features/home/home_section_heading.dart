@@ -5,15 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_tappable.dart';
 
-/// The heading of a part of the Home page: an optional icon, the title, an optional line
-/// under it, and something on the right (a cyan link or an icon).
-///
-/// Figma: *Community Queue In Play* (`1:841`, an icon of 12 and 8 before the title, the
-/// link *Live Room*), *Curated Active Events* (`1:897`, a line under the title and the link
-/// *Explore all*) and *Based on Your Taste* (`1:982`, a line and an icon of 22). The title is
-/// Plus Jakarta Sans Semi Bold 18 (a line of 24, tracking -0.09), the line under it Inter
-/// Regular 12 (a line of 18, tracking 0.12, soft); the right part is in the middle of the
-/// height.
 class HomeSectionHeading extends StatelessWidget {
   const HomeSectionHeading({
     super.key,
@@ -25,13 +16,10 @@ class HomeSectionHeading extends StatelessWidget {
 
   final String title;
 
-  /// The line under the title. `null`: no line.
   final String? subtitle;
 
-  /// A small cyan icon before the title (12 x 12.98). `null`: no icon.
   final String? iconAsset;
 
-  /// What is on the right ([HomeLink], an icon). `null`: nothing.
   final Widget? trailing;
 
   @override
@@ -85,11 +73,6 @@ class HomeSectionHeading extends StatelessWidget {
   }
 }
 
-/// A cyan link on the right of a heading: *Live Room* (Inter Semi Bold 12) or *Explore
-/// all* with a small chevron (Inter Medium 12). A line of 16, tracking 0.24.
-///
-/// On a computer the mouse shows the hand over it, and the Tab key reaches it
-/// ([AppTappable]).
 class HomeLink extends StatelessWidget {
   const HomeLink({
     super.key,
@@ -99,15 +82,12 @@ class HomeLink extends StatelessWidget {
     this.onTap,
   });
 
-  /// The corners of the focus ring that the keyboard draws around the link.
   static const _focusRadius = BorderRadius.all(Radius.circular(4));
 
   final String label;
 
-  /// A chevron of 4.32 x 7 right after the words (*Explore all*).
   final bool chevron;
 
-  /// Semi Bold (*Live Room*) instead of Medium (*Explore all*).
   final bool strong;
 
   final VoidCallback? onTap;

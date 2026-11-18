@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The box of the two switches (mini phase 5.7): Figma `17:53530`, 350 wide: 16 inside, 20
-// between the parts, a line of 1 between the two rows.
-
 Widget _card({
   bool isPublic = true,
   bool onlyInvited = false,
@@ -58,7 +55,6 @@ void main() {
       final first = tester.getRect(find.text('Public playlist'));
       final second = tester.getRect(find.text('Only invited people can edit'));
       expect(first.topLeft, const Offset(16, 16));
-      // The first row is 44 high: 16 + 44 + 20 + 1 + 20 = 101.
       expect(second.topLeft, const Offset(16, 101));
       final switches = find.byType(AppSwitch);
       expect(

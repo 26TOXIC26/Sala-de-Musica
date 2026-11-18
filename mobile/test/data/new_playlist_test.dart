@@ -1,8 +1,6 @@
 import 'package:app/data/new_playlist.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The body of `POST playlists/` (mini phase 5.7).
-
 void main() {
   test('a playlist with everything: the names of the backend', () {
     const playlist = NewPlaylist(

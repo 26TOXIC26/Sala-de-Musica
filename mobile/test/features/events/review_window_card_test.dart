@@ -8,14 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card *Broadcast Window* of the review page (mini phase 4.11). The numbers come
-// from the Figma frame "Music Room — Create Room Review" (`1:286`), card `1:418`, 350
-// wide, 16 around the content and 8 between its blocks.
-
-/// Sunday 25 October 2026, 8:30 PM.
 final _now = DateTime(2026, 10, 25, 20, 30);
 
-/// A close on the same day (11:30 PM): the period fits on one line.
 final _sameDay = DateTime(2026, 10, 25, 23, 30);
 
 Widget _card({DateTime? start, DateTime? end}) {
@@ -36,24 +30,26 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('the first line', () {
-    testWidgets('the tile is 32 x 32 at (16, 19): the chip color, corners of 8, with '
-        'a clock of 15 in cyan', (tester) async {
-      await tester.pumpWidget(cardPage(_card()));
+    testWidgets(
+      'the tile is 32 x 32 at (16, 19): the chip color, corners of 8, with '
+      'a clock of 15 in cyan',
+      (tester) async {
+        await tester.pumpWidget(cardPage(_card()));
 
-      final icon = iconNamed('schedule_17.svg');
-      expectSize(tester, icon, 15, 15);
-      final tile = _boxAround(tester, icon);
-      // The line is 38 high (the two texts); the tile is in its middle, 3 down.
-      expect(tile, const Rect.fromLTWH(16, 19, 32, 32));
-      expect(tester.getCenter(icon), tile.center);
-      expect(
-        iconColor(tester, 'schedule_17.svg'),
-        const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
-      );
-      final decoration = decorationAround(tester, icon);
-      expect(decoration.color, AppColors.surfaceChip);
-      expect(decoration.borderRadius, BorderRadius.circular(8));
-    });
+        final icon = iconNamed('schedule_17.svg');
+        expectSize(tester, icon, 15, 15);
+        final tile = _boxAround(tester, icon);
+        expect(tile, const Rect.fromLTWH(16, 19, 32, 32));
+        expect(tester.getCenter(icon), tile.center);
+        expect(
+          iconColor(tester, 'schedule_17.svg'),
+          const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
+        );
+        final decoration = decorationAround(tester, icon);
+        expect(decoration.color, AppColors.surfaceChip);
+        expect(decoration.borderRadius, BorderRadius.circular(8));
+      },
+    );
 
     testWidgets(
       'the title is 8 after the tile: Inter SemiBold 14, a line of 20, '
@@ -86,7 +82,6 @@ void main() {
         final rect = tester.getRect(find.text('5 Hours Live'));
         expect(rect.right, 350 - 16);
         expect(rect.height, 16);
-        // The row is 38 high: the length is in the middle (11 from the top of the row).
         expect(rect.top, closeTo(16 + 11, 0.5));
         final style = styleOf(tester, '5 Hours Live');
         expect(style.fontWeight, FontWeight.w600);
@@ -140,7 +135,6 @@ void main() {
         expect(box.top, 62);
         expect(box.left, 16);
         expect(box.width, 318);
-        // 8 + 16 + 2 + 24 + 8 for a period on one line.
         expect(box.height, 58);
         final decoration = decorationAround(
           tester,
@@ -288,7 +282,7 @@ void main() {
     },
   );
 
-  group('more checks from the break run (4.11)', () {
+  group('more checks from the break run', () {
     testWidgets('the card has the shadow of the header of the player', (
       tester,
     ) async {

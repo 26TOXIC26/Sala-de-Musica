@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
-/// What we expect for one text style: the numbers that Figma shows.
 class _Expected {
   const _Expected(
     this.font,
@@ -17,28 +16,17 @@ class _Expected {
 
   final String font;
 
-  /// 400 is Regular, 500 is Medium, 600 is SemiBold.
   final int weight;
 
-  /// The font size in pixels.
   final double size;
 
-  /// The line height in pixels.
   final double line;
 
-  /// The space between letters in pixels.
   final double tracking;
 
   final bool italic;
 }
 
-/// A snapshot of the Figma text styles, read from Figma on 2026-10-19.
-///
-/// Figma has 22 text styles. These are the ones that `AppText` copies exactly.
-/// The other 11 are the same font, size and weight with another line height
-/// (plan.md part 4.3).
-///
-/// If the designer changes a text style in Figma, change it here AND in `AppText`.
 const _figma = <String, _Expected>{
   'Title/28/SemiBold — 36 tracking -0.5': _Expected(
     'Plus Jakarta Sans',
@@ -85,17 +73,14 @@ const _figma = <String, _Expected>{
 };
 
 void main() {
-  // Reading the files of the app (`rootBundle`) needs the test engine ready.
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('AppText has exactly the text styles of the Figma snapshot', () {
     final figmaNames = AppText.all.map((s) => s.figmaName).toList();
     final dartNames = AppText.all.map((s) => s.dartName).toList();
 
-    // No name twice...
     expect(figmaNames.toSet().length, figmaNames.length);
     expect(dartNames.toSet().length, dartNames.length);
-    // ...and the same names as in Figma: none missing, none extra.
     expect(figmaNames.toSet(), _figma.keys.toSet());
   });
 
@@ -113,7 +98,6 @@ void main() {
         reason: '$name: italic',
       );
       expect(style.fontSize, expected.size, reason: '$name: font size');
-      // Flutter keeps "times the font size". Figma uses pixels: multiply.
       expect(
         style.height! * style.fontSize!,
         closeTo(expected.line, 0.001),
@@ -130,12 +114,10 @@ void main() {
   test(
     'the 3 raw styles of the Now Playing and Events frames have their numbers',
     () {
-      // Not Figma text styles (the frame has raw values), so they are not in `all`.
       final inAll = AppText.all.map((entry) => entry.style).toList();
       for (final (style, size, line, weight) in [
         (AppText.body16, 16.0, 24.0, FontWeight.w400),
         (AppText.body10, 10.0, 22.0, FontWeight.w400),
-        // The pills of the Events cards (mini phase 4.5).
         (AppText.body11Medium, 11.0, 14.0, FontWeight.w500),
       ]) {
         expect(inAll, isNot(contains(style)));
@@ -150,7 +132,7 @@ void main() {
     },
   );
 
-  test('the raw style of the button Launch Room has its numbers (4.11)', () {
+  test('the raw style of the button Launch Room has its numbers', () {
     final style = AppText.title16;
 
     expect(AppText.all.map((entry) => entry.style), isNot(contains(style)));
@@ -167,7 +149,6 @@ void main() {
     for (final entry in AppText.all) {
       final style = entry.style;
 
-      // With `inherit: true`, Material would mix in its own letter spacing.
       expect(style.inherit, isFalse, reason: entry.dartName);
       expect(style.textBaseline, isNotNull, reason: entry.dartName);
       expect(style.color, AppColors.textPrimary, reason: entry.dartName);
@@ -216,8 +197,6 @@ void main() {
       for (final path in files) {
         final data = await rootBundle.load(path);
 
-        // A real font file is big, and it starts with the 4 bytes 00 01 00 00
-        // (that is how a TrueType font starts).
         expect(data.lengthInBytes, greaterThan(100000), reason: path);
         expect(data.getUint32(0), 0x00010000, reason: path);
       }
@@ -226,8 +205,6 @@ void main() {
     test(
       'pubspec.yaml registers the two font names that AppText uses',
       () async {
-        // Flutter writes the registered fonts in `FontManifest.json`.
-        // If a name in `AppText` has a typo, the app would silently use another font.
         final manifest = await rootBundle.loadString('FontManifest.json');
 
         expect(manifest, contains('"family":"${AppText.titleFont}"'));

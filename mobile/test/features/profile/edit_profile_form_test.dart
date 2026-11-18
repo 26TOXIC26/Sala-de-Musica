@@ -19,12 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The look of the Edit profile page (mini phase 2.9). The numbers come from the
-// Figma frame "Music Room — Edit profile" (`17:48887`), 390 wide. The profile
-// below has the texts and the 3 genres of that frame, so the page has the heights
-// of Figma (the cards are 536, 262 and 262 high). What the buttons do (2.10) is
-// in `edit_profile_save_test.dart`.
-
 const _bio =
     'Sound designer & selector based in Brooklyn. Curating late night vinyl & '
     'democratic listening sessions.';
@@ -48,8 +42,6 @@ MyProfile _profile({
   );
 }
 
-/// Opens the form in a tall window (so that everything is on the screen). A save
-/// is a call that finishes at once (the look does not need more).
 Future<void> _open(
   WidgetTester tester, {
   MyProfile? profile,
@@ -75,8 +67,6 @@ Future<void> _open(
 
 Finder get _fields => find.byType(AppTextField);
 
-/// The small cameras: one in the field Profile photo, and one on the ring when the photo can
-/// be changed.
 Finder get _cameras => find.byWidgetPredicate((widget) {
   if (widget is! SvgPicture) return false;
   final loader = widget.bytesLoader;
@@ -160,7 +150,6 @@ void main() {
         await _open(tester);
 
         expect(find.bySemanticsLabel('Change profile photo'), findsNothing);
-        // The only camera is the small one in the field Profile photo.
         expect(_cameras, findsOneWidget);
         expect(
           tester
@@ -201,9 +190,6 @@ void main() {
         );
 
         expect(_cameras, findsNWidgets(2));
-        // The ring is at (143, 88) and is 104 wide: its lower right corner is (247, 192). The
-        // round of 36 goes 4 out of it (215..251, 160..196), and the camera of 16 is in its
-        // middle.
         expect(
           tester.getRect(_cameras.first),
           const Rect.fromLTWH(225, 170, 16, 16),
@@ -256,8 +242,6 @@ void main() {
       (tester) async {
         await _open(tester);
 
-        // 64 + 24 + 104 + 24 = 216. The photo is a field of 72 like the others (it took
-        // the place of the field Avatar link), but it is a button.
         expect(
           tester.getRect(find.byType(PhotoField)),
           const Rect.fromLTWH(20, 216, 350, 72),
@@ -318,7 +302,6 @@ void main() {
       (tester) async {
         await _open(tester);
 
-        // 396 + 96 + 24 = 516.
         final label = tester.getRect(find.text('PRIVACY ARCHITECTURE'));
         expect(label.topLeft, const Offset(20, 516));
         expect(label.height, 18);
@@ -351,7 +334,6 @@ void main() {
 
       final cards = find.byType(EditLayerCard);
       expect(cards, findsNWidgets(3));
-      // 516 + 44 + 24 = 584.
       expect(
         tester.getRect(cards.at(0)),
         const Rect.fromLTWH(20, 584, 350, 536),
@@ -461,7 +443,6 @@ void main() {
         AppColors.surfaceWarningTint,
         AppColors.textWarning,
       ));
-      // The small icon in each pill: the same color as the words.
       final icons = {for (final p in heading) p.text: p.leading};
       for (final (text, asset, color) in [
         ('Everyone', 'assets/icons/globe_12.svg', AppColors.statusSuccess),
@@ -493,7 +474,6 @@ void main() {
         'heading, with the text of the user', (tester) async {
       await _open(tester);
 
-      // 584 + 16 + 62 + 16 = 678.
       expect(_field(tester, 2), const Rect.fromLTWH(36, 678, 318, 118));
       expect(find.text('Public bio'), findsOneWidget);
       expect(_textOf(tester, 2), _bio);
@@ -509,7 +489,6 @@ void main() {
       final count = _bio.characters.length;
       final counter = find.text('$count / 300');
       expect(counter, findsOneWidget);
-      // 678 + 118 + 16 = 812.
       expect(tester.getRect(counter).topLeft, const Offset(36, 812));
       expect(tester.getRect(counter).height, 18);
       final style = tester.widget<Text>(counter).style!;
@@ -530,7 +509,6 @@ void main() {
     ) async {
       await _open(tester, profile: _profile(publicBio: 'é😀é'));
 
-      // "é", the emoji, and "e" with a mark: 3 characters.
       expect(find.text('3 / 300'), findsOneWidget);
     });
 
@@ -551,7 +529,6 @@ void main() {
         'with an x (8 apart, 26 high), 16 under it', (tester) async {
       await _open(tester);
 
-      // 812 + 18 + 16 = 846; the chips start 18 + 16 under it.
       expect(
         tester.getRect(find.text('Music taste')).topLeft,
         const Offset(36, 846),
@@ -567,7 +544,6 @@ void main() {
       expect(soul.height, 26);
       expect(neo.left, closeTo(soul.right + 8, 0.01));
       expect(neo.top, soul.top);
-      // The third one does not fit on the line: next line, 8 under.
       expect(pop.topLeft, Offset(36, 880 + 26 + 8));
     });
 
@@ -596,7 +572,6 @@ void main() {
         'as wide as the card inside (318)', (tester) async {
       await _open(tester);
 
-      // The chips end at 880 + 60 = 940.
       expect(
         tester.getRect(find.byType(DashedButton)),
         const Rect.fromLTWH(36, 956, 318, 38),
@@ -608,7 +583,6 @@ void main() {
         'of the user are not suggested)', (tester) async {
       await _open(tester);
 
-      // 956 + 38 + 16 = 1010; the chips start 18 + 16 under it.
       expect(
         tester.getRect(find.text('Suggestions')).topLeft,
         const Offset(36, 1010),
@@ -631,7 +605,6 @@ void main() {
       expect(house.topLeft, const Offset(36, 1044));
       final jazz = tester.getRect(find.widgetWithText(StatusPill, 'Jazz'));
       expect(jazz.left, closeTo(house.right + 8, 0.01));
-      // The card ends 16 under the second line: 1044 + 60 + 16 = 1120.
       expect(tester.getRect(find.byType(EditLayerCard).first).bottom, 1120);
       final suggestion = tester.widget<StatusPill>(
         find.widgetWithText(StatusPill, 'House'),
@@ -645,7 +618,6 @@ void main() {
       await _open(tester, profile: _profile(genres: ['jazz', 'HIP-HOP']));
 
       expect(find.widgetWithText(StatusPill, 'House'), findsOneWidget);
-      // "jazz" is a chip with an x, and "Jazz" is not a suggestion.
       expect(find.text('Jazz'), findsNothing);
       expect(find.text('jazz'), findsOneWidget);
       expect(find.text('Hip-Hop'), findsNothing);
@@ -660,7 +632,6 @@ void main() {
       expect(find.text('Music taste'), findsOneWidget);
       expect(find.byType(DashedButton), findsOneWidget);
       expect(find.widgetWithText(StatusPill, 'House'), findsOneWidget);
-      // The card is shorter: no row of chips and no gap for it.
       expect(
         tester.getRect(find.byType(EditLayerCard).first).height,
         lessThan(536),
@@ -668,7 +639,7 @@ void main() {
     });
 
     testWidgets('a user who has 20 genres has no Suggestions (the backend '
-        'refuses more, gap G20)', (tester) async {
+        'refuses more)', (tester) async {
       await _open(
         tester,
         profile: _profile(genres: [for (var n = 0; n < 20; n++) 'Genre $n']),
@@ -719,7 +690,6 @@ void main() {
       (tester) async {
         await _open(tester);
 
-        // 1144 + 16 + 62 + 16 = 1238.
         expect(_field(tester, 3), const Rect.fromLTWH(36, 1238, 318, 118));
         expect(find.text('Friends-only bio'), findsOneWidget);
         expect(
@@ -729,11 +699,9 @@ void main() {
         final friendsNote = tester.getRect(
           find.text('Only your accepted friends can read this.'),
         );
-        // 1238 + 118 + 16 = 1372.
         expect(friendsNote.topLeft, const Offset(36, 1372));
         expect(friendsNote.height, 18);
 
-        // 1430 + 16 + 62 + 16 = 1524.
         expect(_field(tester, 4), const Rect.fromLTWH(36, 1524, 318, 118));
         expect(find.text('Private notes'), findsOneWidget);
         expect(
@@ -767,7 +735,6 @@ void main() {
         'one)', (tester) async {
       await _open(tester);
 
-      // All 3 are text areas: 3 lines at least, and 6 at most.
       for (final index in [2, 3, 4]) {
         final area = tester.widget<AppTextField>(_fields.at(index));
         expect(area.minLines, 3, reason: 'field $index');
@@ -844,7 +811,6 @@ void main() {
             .onPressed,
         isNotNull,
       );
-      // Not pale (a pale button is a button that is off, 40%).
       expect(
         tester.widget<DashedButton>(find.byType(DashedButton)).onPressed,
         isNotNull,

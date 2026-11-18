@@ -30,11 +30,6 @@ import '../../helpers/fake_room_socket.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The devices page (mini phases 7.3 and 7.4), in the whole app: this device registers
-// itself, the devices of the user come from the backend (a small backend in memory),
-// and the friends get and lose the control. The places come from the Figma frame
-// "Delegated Music Control & Devices" (`1:2360`, 390 x 878).
-
 final _now = DateTime.utc(2026, 10, 28, 12);
 
 const _song = {
@@ -45,8 +40,6 @@ const _song = {
   'duration_sec': 243,
 };
 
-/// The devices of Figma, as the backend gives them (this device is added by the
-/// registration, at the end).
 List<Map<String, Object?>> _figmaDevices() => [
   deviceRow(
     id: 'd-sonos',
@@ -110,7 +103,6 @@ Finder _inCard(String name, Finder what) => find.descendant(
   matching: what,
 );
 
-/// A player socket of this device that the test opens and loses by hand.
 class _HandLink extends DeviceLink {
   @override
   RoomLinkStatus build() => RoomLinkStatus.connecting;
@@ -172,7 +164,6 @@ void main() {
     );
     expect(_card(tester, 'Kitchen HomePod').line, 'Last seen 3d ago');
     expect(_card(tester, 'Pixel 8').line, 'Not connected yet');
-    // The friend of the first device, with what they may do.
     final row = tester.widget<DelegateRow>(find.byType(DelegateRow));
     expect(row.name, 'Bob Dylan');
     expect(row.scopeText, 'Full playback + song choice');
@@ -215,11 +206,9 @@ void main() {
     for (final name in ['Living Room Sonos Arc', 'Kitchen HomePod']) {
       expect(_card(tester, name).footnote, isNull, reason: name);
     }
-    // Only a device in standby that is not this one has the round button.
     expect(_card(tester, 'Kitchen HomePod').onRemove, isNotNull);
     expect(_card(tester, 'Maya’s Studio Monitors').onRemove, isNull);
     expect(find.byType(RemoveDeviceButton), findsOneWidget);
-    // Every device can be given.
     expect(find.byType(DelegateControlButton), findsNWidgets(4));
   });
 
@@ -244,8 +233,6 @@ void main() {
         tester.getRect(cards.at(i - 1)).bottom + 16,
       );
     }
-    // Under the devices of the user: the devices of the friends (none here), then the
-    // note.
     expect(
       tester.getRect(find.byType(DevicesHeading).last).top,
       tester.getRect(cards.last).bottom + 24,
@@ -261,7 +248,6 @@ void main() {
   ) async {
     final answer = Completer<ResponseBody>();
     final backend = _backend()..devicesAnswer = (options) => answer.future;
-    // The spinner turns all the time: no waiting until nothing moves.
     await _open(tester, backend: backend, settle: false);
 
     expect(find.bySemanticsLabel('Loading your devices'), findsOneWidget);
@@ -270,7 +256,6 @@ void main() {
       tester.widget<DevicesHeading>(find.byType(DevicesHeading).first).count,
       isNull,
     );
-    // Rescan waits too.
     expect(
       tester.widget<RescanButton>(find.byType(RescanButton)).onPressed,
       isNull,
@@ -343,7 +328,6 @@ void main() {
 
     expect(backend.deviceChanges, ['DELETE devices/d-sonos/delegate/u-bob/']);
     expect(find.byType(DelegateRow), findsNothing);
-    // With nobody else, it is a device of its owner only now.
     expect(_card(tester, 'Living Room Sonos Arc').look, DeviceCardLook.host);
   });
 
@@ -389,7 +373,6 @@ void main() {
       tester.widget<RevokeButton>(find.byType(RevokeButton)).onPressed,
       isNotNull,
     );
-    // The banner is above the devices, 16 under the heading.
     final banner = tester.getRect(find.byType(AppBanner));
     expect(banner.top, 240);
     expect(
@@ -453,7 +436,6 @@ void main() {
     );
     final link = container.read(deviceLinkProvider.notifier) as _HandLink;
     expect(backend.devicesCalls, 1);
-    // A first try that fails is not a new connection.
     link.set(RoomLinkStatus.reconnecting);
     await tester.pumpAndSettle();
     expect(backend.devicesCalls, 1);
@@ -507,7 +489,7 @@ void main() {
     expect(_path(router), AppRoutes.profile);
   });
 
-  group('Shared with me (7.5)', () {
+  group('Shared with me', () {
     FakeAuthBackend withShared() => _backend()
       ..sharedDevices = [
         sharedDeviceRow(
@@ -550,7 +532,6 @@ void main() {
       expect(heading.rescan, isFalse);
       final bob = sharedCard(tester, 'Bob phone');
       expect(bob.look, DeviceCardLook.shared);
-      // The line is the state, and the owner (a link to their profile) comes first.
       expect(bob.owner!.name, 'Bob Dylan');
       expect(bob.line, 'Playing Midnight City');
       expect(find.text('Bob Dylan · Playing Midnight City'), findsOneWidget);
@@ -558,7 +539,6 @@ void main() {
       expect(dina.look, DeviceCardLook.standby);
       expect(dina.owner!.name, 'dina Lopez');
       expect(dina.line, 'Last seen 3d ago');
-      // The devices of the friends come after the devices of the user, 24 under them.
       final mine = tester.getRect(find.byType(DeviceCard).at(3));
       final sharedHeading = tester.getRect(find.byType(DevicesHeading).last);
       expect(sharedHeading.top, mine.bottom + 24);
@@ -566,8 +546,6 @@ void main() {
         tester.getRect(find.byType(DeviceCard).at(4)).top,
         sharedHeading.bottom + 16,
       );
-      // The buttons of the scope: Pause (it plays) and Choose a song for Bob (FULL);
-      // only Choose a song for Dina (SONGS), pale while her laptop is not connected.
       expect(button('Bob phone', 'Pause'), findsOneWidget);
       expect(button('Bob phone', 'Choose a song'), findsOneWidget);
       expect(button('Dina laptop', 'Play'), findsNothing);
@@ -680,7 +658,6 @@ void main() {
         await _open(tester, backend: backend, height: 2200);
 
         await tester.tap(button('Bob phone', 'Pause'));
-        // The call goes through the interceptors before it reaches the server.
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 10));
         }

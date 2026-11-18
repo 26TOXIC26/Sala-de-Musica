@@ -13,10 +13,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/premium_ring.dart';
 
-// The card of a person in the tab Find people (mini phase 2.15). The numbers come from
-// the Figma frame "Music Room — Find people" (`17:49097`): the card is 350 wide and
-// starts at (20, 20) here.
-
 const _bob = UserProfile(
   person: Person(id: 'u-bob', name: 'Bob Dylan'),
   publicBio: 'Rock, Indie and Jazz enthusiast',
@@ -122,7 +118,6 @@ void main() {
 
       final name = tester.getRect(find.text('Bob Dylan'));
       final bio = tester.getRect(find.text('Rock, Indie and Jazz enthusiast'));
-      // (The two lines are 42 high in the middle of the avatar of 44.)
       expect(name.top, 37);
       expect(name.height, 22);
       expect(bio.top, 61);
@@ -183,7 +178,6 @@ void main() {
 
       expect(find.text('Gus Hill'), findsOneWidget);
       expect(tester.getSize(find.byType(PersonCard)).height, 120);
-      // The name alone is in the middle of the avatar (36 + (44 - 22) / 2).
       expect(tester.getRect(find.text('Gus Hill')).top, 47);
     });
 
@@ -201,7 +195,6 @@ void main() {
         find.ancestor(of: find.text('Jazz'), matching: find.byType(StatusPill)),
       );
       expect(first.left, 36);
-      // (The line is 32 high because of the button; the chip is in its middle.)
       expect(first.top, 95);
       expect(first.height, 26);
       expect(second.left, closeTo(first.right + 5, 0.01));
@@ -273,7 +266,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(PersonCard)).height, 114);
-      // The pill stays at the right edge; the genres give way (they are cut).
       final pill = find.ancestor(
         of: find.text('Request sent'),
         matching: find.byType(StatusPill),
@@ -416,7 +408,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      // The picture is still 44 in the card.
       expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
     },
   );

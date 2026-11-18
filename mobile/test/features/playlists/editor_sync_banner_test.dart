@@ -8,9 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The bar *Real-time sync active* (mini phase 5.8): Figma `1:57`, 350 x 40: 8 inside, a
-// box of 24 with a green pulse, 8, the words, and *Live* with a cyan dot on the right.
-
 Widget _banner({String? text}) {
   return cardPage(
     Align(
@@ -126,7 +123,6 @@ void main() {
       expect(tester.widget<Text>(words).overflow, TextOverflow.ellipsis);
       expect(tester.getSize(words).height, 18);
       expect(tester.getRect(find.text('Live')).right, 342);
-      // 8 between the words and the dot of Live.
       final dot = tester.getRect(
         find.byWidgetPredicate(
           (widget) =>
@@ -154,7 +150,7 @@ void main() {
     });
   });
 
-  group('the state of the live link (mini phase 5.13)', () {
+  group('the state of the live link', () {
     Widget bannerFor(RoomLinkStatus status) => cardPage(
       Align(
         alignment: Alignment.topLeft,

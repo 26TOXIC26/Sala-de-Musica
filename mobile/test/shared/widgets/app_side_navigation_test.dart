@@ -10,9 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The tabs on the side of a wide window (bonus VI.1): a rail (medium window) or the
-// wide side bar with the name of the app (expanded and large windows).
-
 Future<void> _show(
   WidgetTester tester, {
   bool extended = false,
@@ -47,7 +44,6 @@ Finder get _bar => find.byType(AppSideNavigation);
 Color? _labelColor(WidgetTester tester, String label) =>
     tester.widget<Text>(find.text(label)).style?.color;
 
-/// The box of the tab with the word [label] (its color, and the line over it).
 AnimatedContainer _tab(WidgetTester tester, String label) =>
     tester.widget<AnimatedContainer>(
       find
@@ -163,7 +159,6 @@ void main() {
           width: 120,
         ),
       );
-      // A tile of 40.
       expect(tester.getSize(logo), const Size(40, 40));
       expect(
         tester.getRect(logo).right,
@@ -224,7 +219,6 @@ void main() {
       }
       expect(_tint(tester, 'Playlists'), AppColors.surfaceTealTint);
       expect(_tint(tester, 'Home'), AppColors.surfaceTransparent);
-      // The thin teal line is only round the open tab.
       expect(
         _line(tester, 'Playlists'),
         AppColors.actionPrimary.withValues(alpha: 0.28),

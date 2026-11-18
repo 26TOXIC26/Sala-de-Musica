@@ -1,6 +1,5 @@
 import '../../data/playlist.dart';
 
-/// The tabs of the Library, in the order of Figma.
 enum LibraryTab {
   yours('Your Playlists'),
   shared('Shared With You'),
@@ -9,26 +8,9 @@ enum LibraryTab {
 
   const LibraryTab(this.label);
 
-  /// The words on the tab.
   final String label;
 }
 
-/// How the Library sorts the playlists of the user into its sections (plan 5.8, table of
-/// the Library). It is plain Dart with no widgets, so a test can try every case.
-///
-/// - **mine** are the playlists that the user made (`my_role` is OWNER);
-/// - **shared** are the ones that somebody else made and the user is a member of (EDITOR or
-///   VIEWER);
-/// - the **library** is both: the user's own crates (a public playlist that the user only
-///   sees is not in it);
-/// - **recent** is the library, the most recently edited first (`updated_at`);
-/// - **public** is every public playlist that the user can see;
-/// - the **featured** playlist is the most recently edited one that the user can edit (the
-///   big card *Recently Edited*).
-///
-/// Every list is sorted by `updated_at`, the newest first; playlists with the same time
-/// (or no time) come in the order of their title, then their id, so the order never
-/// changes between two loads.
 class LibraryView {
   factory LibraryView(List<Playlist> all) {
     List<Playlist> sorted(Iterable<Playlist> list) => [...list]..sort(_newest);
@@ -56,18 +38,12 @@ class LibraryView {
   final List<Playlist> public;
   final Playlist? featured;
 
-  /// The most recently edited first: the same list as [library].
   List<Playlist> get recent => library;
 
-  /// The playlists of the user that the big card does not show already (the first tab shows
-  /// the featured playlist once, in the card).
   List<Playlist> get mineWithoutFeatured => _without(mine);
 
-  /// Same for the playlists that others shared.
   List<Playlist> get sharedWithoutFeatured => _without(shared);
 
-  /// How many playlists are in the library, and how many of them have other people in
-  /// them: *14 curated lists · 4 collaborative*.
   int get libraryCount => library.length;
   int get collaborativeCount =>
       library.where((playlist) => playlist.isCollaborative).length;

@@ -6,19 +6,6 @@ import '../../app/theme/app_text.dart';
 import '../../shared/widgets/status_pill.dart';
 import 'profile_layer_card.dart';
 
-/// The *Private Vault* card of the Profile page: what only the person can see
-/// (the third of the 3 layers of the subject).
-///
-/// Figma: "Section - LEVEL 3: Private Information & Connected Devices"
-/// (`1:1735`), 350 wide: a title with a light cyan icon and the pill *Private ·
-/// Only you*. Under it Figma has the list of the connected sound systems (no data
-/// in the backend yet) and a row with the security email. The app puts the
-/// private notes (`private_notes`) in the dark box instead of the devices, and
-/// keeps the row of the email. Its small line says what the card really holds
-/// (*Private notes & account security*; Figma: *Hardware routes & authenticated
-/// credentials*). Since 7.3 the link *Manage Delegated Control* (Figma `1:1775`, the
-/// end of the devices box) opens the devices page; Figma adds *& Master Handoff*,
-/// which the app does not have.
 class PrivateVaultCard extends StatelessWidget {
   const PrivateVaultCard({
     super.key,
@@ -27,13 +14,10 @@ class PrivateVaultCard extends StatelessWidget {
     this.onManageDevices,
   });
 
-  /// The notes that nobody else can read.
   final String notes;
 
-  /// The email of the person with the middle hidden, like `m***@studio.cc`.
   final String maskedEmail;
 
-  /// What the link *Manage Delegated Control* does. `null` means: no link.
   final VoidCallback? onManageDevices;
 
   @override
@@ -50,7 +34,6 @@ class PrivateVaultCard extends StatelessWidget {
       pill: const LayerPill(
         label: 'Private · Only you',
         iconAsset: 'assets/icons/lock_small.svg',
-        // The light cyan of the design, with the dark text of the buttons.
         background: AppColors.statusWarning,
         foreground: AppColors.textOnPrimary,
         shadow: true,
@@ -65,10 +48,6 @@ class PrivateVaultCard extends StatelessWidget {
   }
 }
 
-/// The row *Account Security Email*: a small icon, the name of the row, the
-/// email with its middle hidden, and a green pill that says the email is
-/// verified (Figma has a button *Verify* there, for an email that is not
-/// verified: a user who is logged in always has a verified email).
 class _SecurityEmailRow extends StatelessWidget {
   const _SecurityEmailRow(this.maskedEmail);
 
@@ -97,7 +76,6 @@ class _SecurityEmailRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Figma: Inter Medium 12 — 16, tracking 0.24, soft color.
                   Text(
                     'Account Security Email',
                     maxLines: 1,
@@ -108,7 +86,6 @@ class _SecurityEmailRow extends StatelessWidget {
                       color: AppColors.textSoft,
                     ),
                   ),
-                  // Figma: Inter Semi Bold 14 — 16, tracking 0.28.
                   Text(
                     maskedEmail,
                     maxLines: 1,
@@ -130,11 +107,6 @@ class _SecurityEmailRow extends StatelessWidget {
   }
 }
 
-/// The link *Manage Delegated Control*: it opens the devices page.
-///
-/// Figma: `1:1775`, 20 high: 4 above, the words in cyan (Inter Medium 12, a line of 16,
-/// tracking 0.24) on the left and a small arrow (9.3) on the right. The whole row is the
-/// button.
 class ManageDevicesLink extends StatelessWidget {
   const ManageDevicesLink({super.key, required this.onPressed});
 

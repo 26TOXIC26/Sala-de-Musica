@@ -4,9 +4,6 @@ import 'package:app/core/clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The clock of the app (mini phase 4.6): the real time, unless a test gives another.
-// Since 4.16 the same file also has the wait: a real wait, unless a test gives another.
-
 void main() {
   test('is the real time by default', () {
     final container = ProviderContainer();
@@ -43,7 +40,7 @@ void main() {
     expect(second.isAfter(first), isTrue);
   });
 
-  group('the wait (4.16)', () {
+  group('the wait', () {
     test('really waits for the time that it is asked', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);

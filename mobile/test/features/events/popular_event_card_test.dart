@@ -9,12 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The cards of *Popular Tonight* (mini phase 4.5). The numbers come from the Figma
-// frame "Music Room — Events Discovery" (`1:502`), cards `1:647` and `1:684`: 350
-// wide, 16 inside, a photo of 64, a pill, the name, the host, and a line of 34 with
-// 8 inside. The cards of Figma have one more row (RSVP, faces, *Request Invite*) that
-// the API cannot fill, so ours are 146 high.
-
 const _image = AssetImage('assets/images/event_popular_1.jpg');
 
 PopularEventCard _public({String? startsIn = 'Starts in 40m'}) {
@@ -36,7 +30,6 @@ const _inviteOnly = PopularEventCard(
   info: PopularEventInfo.theme("'70s Japanese City Pop"),
 );
 
-/// The pill around the word [word].
 Finder _pill(String word) {
   return find.ancestor(
     of: find.text(word),
@@ -288,7 +281,6 @@ void main() {
       expect(rect.left - tester.getRect(icon).right, closeTo(8, 0.01));
       expect(rect.top, 104);
       expect(rect.height, 18);
-      // The Text widget wraps the span of the card in one of its own.
       final outer = tester.widget<RichText>(text).text as TextSpan;
       final span = outer.children!.single as TextSpan;
       expect(span.style!.color, AppColors.textSoft);

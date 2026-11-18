@@ -3,10 +3,6 @@ import 'package:app/features/events/room_time_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The two dialogs that ask for a day and an hour (mini phase 4.10): the calendar, then
-// the clock. They are the ones of Flutter; the test drives them with their buttons.
-
-/// A page with a button that asks, and keeps the answer.
 class _Harness extends StatefulWidget {
   const _Harness({required this.initial, required this.firstDay});
 

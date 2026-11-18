@@ -4,8 +4,6 @@ from django.db import connection
 from django.db.utils import OperationalError
 
 class Command(BaseCommand):
-    """Django command that causes execution to wait until the database is available"""
-
     def handle(self, *args, **options):
         self.stdout.write('Waiting for database...')
         db_conn = None

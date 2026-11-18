@@ -21,13 +21,11 @@ void main() {
     expect(find.byType(ThemeToggleButton), findsOneWidget);
     expect(container.read(themeControllerProvider), ThemeMode.dark);
 
-    // Tap to switch to light mode
     await tester.tap(find.byType(ThemeToggleButton));
     await tester.pumpAndSettle();
 
     expect(container.read(themeControllerProvider), ThemeMode.light);
 
-    // Tap again to switch back to dark mode
     await tester.tap(find.byType(ThemeToggleButton));
     await tester.pumpAndSettle();
 

@@ -16,10 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The parts of the lists of the Home page (mini phase 6.2), 350 wide like in the Figma frame
-// `1:779`: the headings (`1:841`, `1:897`, `1:982`), the card *Community Queue In Play*
-// (`1:849`), the event cards (`1:908`, `1:943`) and the row *Based on Your Taste* (`1:990`).
-
 Widget _underParent(Widget child) => cardPage(
   SizedBox(
     width: 350,
@@ -246,7 +242,6 @@ void main() {
         expect(styleOf(tester, 'Explore all').fontWeight, FontWeight.w500);
         final chevron = iconNamed('chevron_right_7.svg');
         expectSize(tester, chevron, 4.31667, 7);
-        // 4 of space between the words and the chevron.
         expect(
           tester.getRect(chevron).left,
           closeTo(tester.getRect(find.text('Explore all')).right + 4, 0.01),
@@ -357,7 +352,6 @@ void main() {
           4,
         );
         expect(styleOf(tester, '#1').color, AppColors.textPrimary);
-        // The shadow of the cover has its corners.
         expect(
           decorationAround(tester, find.byType(TrackArtwork)).borderRadius,
           BorderRadius.circular(8),
@@ -380,7 +374,6 @@ void main() {
         expect(title.height, 20);
         expect(artist.top, title.bottom);
         expect(artist.height, 18);
-        // In the middle of the cover.
         expect((title.top + artist.bottom) / 2, closeTo(40 + 28, 0.01));
         expect(styleOf(tester, 'Borderline').letterSpacing, 0.14);
         expect(styleOf(tester, 'Borderline').fontWeight, FontWeight.w600);
@@ -401,7 +394,6 @@ void main() {
             .first;
         final rect = tester.getRect(capsule);
         expect(rect.right, 350 - 16);
-        // 12 at the sides of the wider of the thumb and the score.
         final scoreWidth = tester.getSize(find.text('28')).width;
         expect(rect.width, 24 + (scoreWidth > 17.5 ? scoreWidth : 17.5));
         expect(rect.height, closeTo(8 + 16.6667 + 2 + 16 + 8, 0.01));
@@ -460,7 +452,6 @@ void main() {
         expect(rects.map((r) => r.width), [4, 4, 4, 4]);
         expect(rects.map((r) => r.left), [16, 24, 32, 40]);
         for (final r in rects) {
-          // In the middle of a row of 12, 12 under the second row, 16 above the bottom.
           expect(r.center.dy, closeTo(136 - 16 - 6, 0.01));
         }
         expect(bars.map((b) => ((b.decoration as BoxDecoration).color!).a), [
@@ -714,7 +705,6 @@ void main() {
         expect(box.color, AppColors.surfaceRaised);
         expect(box.borderRadius, BorderRadius.circular(4));
         expect(tester.getRect(find.text('PUBLIC')).left, 118);
-        // As wide as its words (not the whole column).
         expect(
           tester.getRect(pill).width,
           closeTo(tester.getSize(find.text('PUBLIC')).width + 12, 0.01),
@@ -808,7 +798,6 @@ void main() {
           tester.widget<SvgPicture>(note).colorFilter,
           const ColorFilter.mode(AppColors.accentCyan, BlendMode.srcIn),
         );
-        // The note at 120 (8 inside the pill), 6 wide, then 6 of space.
         expect(
           tester.getRect(find.text('Melancholy Hill · Gorillaz')).left,
           120 + 6 + 6,
@@ -923,7 +912,6 @@ void main() {
           ),
           findsOneWidget,
         );
-        // The words inside the button are not a second node.
         expect(find.bySemanticsLabel('Tune In'), findsNothing);
         expect(
           tester.getSemantics(
@@ -1066,7 +1054,6 @@ void main() {
           AppColors.backgroundPage.withValues(alpha: 0.9),
         );
         expect(fade.colors.last.a, 0);
-        // The fade covers the whole picture.
         final fadeBox = find.descendant(
           of: card('Warm Neo-Soul'),
           matching: find.byWidgetPredicate(
@@ -1094,7 +1081,6 @@ void main() {
         final rect = tester.getRect(pill);
         expect(rect.left, 30);
         expect(rect.height, 21);
-        // In the middle of the line of the play round (32 high, 10 from the bottom).
         expect(rect.center.dy, closeTo(160 - 10 - 16, 0.01));
         final box =
             tester.widget<DecoratedBox>(pill).decoration as BoxDecoration;
@@ -1126,7 +1112,6 @@ void main() {
               tester.getRect(card('Deep House Haven')).left,
           10 + 8,
         );
-        // The pill is as high on the card as on a card with the play round.
         expect(
           tester.getRect(find.text('1 Track')).top,
           tester.getRect(find.text('18 Tracks')).top,
@@ -1161,7 +1146,6 @@ void main() {
         final box = decorationAround(tester, play);
         expect(box.color, AppColors.actionPrimary);
         expect(box.shape, BoxShape.circle);
-        // A ring of the page color, so the round stands out on any cover.
         expect(
           box.border,
           Border.all(
@@ -1227,7 +1211,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         expect(scale(), 1.04);
         expect(styleOf(tester, 'Warm Neo-Soul').color, AppColors.actionPrimary);
-        // The card next to it is not touched.
         expect(
           styleOf(tester, 'Deep House Haven').color,
           AppColors.textPrimary,
@@ -1272,7 +1255,6 @@ void main() {
 
         await tester.tap(find.text('Warm Neo-Soul'));
         await tester.tap(find.text('Cleo Sol, Joy Oladokun'));
-        // The 8 between the picture (160 high) and the name.
         await tester.tapAt(top + const Offset(40, 160 + 4));
 
         expect(taps, 3);
@@ -1293,9 +1275,7 @@ void main() {
         expect(node.rect.size, const Size(160, 214));
         expect(find.bySemanticsLabel('Warm Neo-Soul'), findsNothing);
         expect(find.bySemanticsLabel('Cleo Sol, Joy Oladokun'), findsNothing);
-        // Under the card only its play button: no second node to tap, no picture.
         expect(node.childrenCount, 1);
-        // The card is a button, not an image (the picture says nothing).
         expect(node, isSemantics(isButton: true, isImage: false));
         final children = <SemanticsNode>[];
         node.visitChildren((child) {
@@ -1304,7 +1284,6 @@ void main() {
         });
         expect(children.single.label, 'Play Warm Neo-Soul');
         expect(children.single.childrenCount, 0);
-        // A card with nothing to play has nothing under it.
         expect(
           tester
               .getSemantics(

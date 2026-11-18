@@ -13,10 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The first card of the review page (mini phase 4.11). The numbers come from the Figma
-// frame "Music Room — Create Room Review" (`1:286`), card `1:305`, 350 wide: a cover of
-// 176, then 16 around the content and 8 between its blocks.
-
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -253,7 +249,6 @@ void main() {
       (tester) async {
         await tester.pumpWidget(cardPage(_card(description: '')));
 
-        // The heading is 48 high (16, 2, 30): the line starts at 192 + 48 + 8 = 248.
         final face = tester.getRect(find.text('ML'));
         expect(face.center.dx, closeTo(16 + 14, 0.5));
         expect(face.center.dy, closeTo(248 + 4 + 14, 0.5));
@@ -296,7 +291,6 @@ void main() {
           find.ancestor(of: check, matching: find.byType(SizedBox)).first,
         );
         expect(dot.size, const Size(12, 12));
-        // The face is 28 wide at x 16 and y 252: the check is 2 beyond its corner.
         expect(dot.right, 16 + 28 + 2);
         expect(dot.bottom, 252 + 28 + 2);
         expect(face.center.dx, closeTo(30, 0.5));
@@ -310,7 +304,6 @@ void main() {
 
       final text = find.text('Hosted by Maya Lin (You)', findRichText: true);
       expect(text, findsOneWidget);
-      // 16 + 28 + 8 from the left.
       expect(tester.getRect(text).left, 52);
       final root = tester.widget<RichText>(text).text as TextSpan;
       expect(root.style!.fontSize, 14);
@@ -342,7 +335,6 @@ void main() {
         final picture = find.byType(AppAvatar);
         expect(picture, findsOneWidget);
         expect(tester.getSize(picture), const Size(28, 28));
-        // The same place as the face with letters: 16 from the left.
         expect(tester.getRect(picture).left, 16);
         expect(find.text('ML'), findsNothing);
         expect(iconNamed('check_7.svg'), findsOneWidget);
@@ -403,7 +395,6 @@ void main() {
         final box = tester.getRect(
           find.ancestor(of: text, matching: find.byType(DecoratedBox)).first,
         );
-        // The line of the host ends at 248 + 36; then 8.
         expect(box.top, 248 + 36 + 8);
         expect(box.left, 16);
         expect(box.width, 318);
@@ -466,7 +457,6 @@ void main() {
         await tester.pumpWidget(cardPage(_card(description: '   ')));
 
         expect(iconNamed('quote_13.svg'), findsNothing);
-        // 176 + 16 + 48 + 8 + 36 + 16.
         expect(tester.getSize(find.byType(ReviewHeroCard)).height, 300);
       },
     );
@@ -503,7 +493,7 @@ void main() {
     expect(shadow.color, expected.color);
   });
 
-  group('more checks from the break run (4.11)', () {
+  group('more checks from the break run', () {
     testWidgets('the fade covers the whole cover', (tester) async {
       await tester.pumpWidget(cardPage(_card()));
 

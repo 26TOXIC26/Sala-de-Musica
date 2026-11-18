@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card *Voting & Democratic Governance* of the review page (mini phase 4.11). The
-// numbers come from the Figma frame "Music Room — Create Room Review" (`1:286`), card
-// `1:345`, 350 wide, 16 around the content and 16 between its blocks.
-
 Widget _card({
   VotingRule rule = VotingRule.everyone,
   bool isPublic = true,
@@ -25,7 +21,6 @@ Widget _card({
   );
 }
 
-/// The nearest box with a color around [of].
 Rect _boxAround(WidgetTester tester, Finder of) {
   return tester.getRect(
     find.ancestor(of: of, matching: find.byType(DecoratedBox)).first,
@@ -163,7 +158,6 @@ void main() {
 
         final title = tester.getRect(find.text('Queue curation protocol'));
         final box = _boxAround(tester, find.text('Voting Rule'));
-        // The title line is as high as its two texts (20 + 18), more than the tile.
         expect(box.top, title.bottom + 16);
         final label = tester.getRect(find.text('Voting Rule'));
         final value = tester.getRect(find.text('Everyone'));
@@ -206,7 +200,6 @@ void main() {
         const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
       );
       final value = tester.getRect(find.text('Everyone'));
-      // The icon has a place of 13.33 wide, then 4.
       expect(value.left, 16 + 8 + 13.3333 + 4);
     });
 
@@ -398,7 +391,7 @@ void main() {
     expect(AppText.bodyFont, isNotEmpty);
   });
 
-  group('more checks from the break run (4.11)', () {
+  group('more checks from the break run', () {
     testWidgets('the card has the shadow of the header of the player', (
       tester,
     ) async {
@@ -456,7 +449,6 @@ void main() {
             .first,
       );
       final title = tester.getRect(find.text('Voting & Democratic Governance'));
-      // The title takes two lines here, so its box is as wide as the room it has.
       expect(title.height, 40);
       expect(pill.left - title.right, 8);
     });
@@ -478,7 +470,6 @@ void main() {
     testWidgets('the text of the dark box starts at its left side', (
       tester,
     ) async {
-      // A text of one line, so that its place does not depend on its width.
       await tester.pumpWidget(cardPage(_card(rule: VotingRule.invitedOnly)));
 
       final text = tester.getRect(

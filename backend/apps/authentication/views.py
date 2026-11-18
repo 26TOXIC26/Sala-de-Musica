@@ -21,11 +21,8 @@ from .services import (
 )
 from core.api_docs import ErrorAnswer, MessageAnswer, TokensAnswer
 
-# When the mail server cannot be reached (it is off, or it does not answer in EMAIL_TIMEOUT
-# seconds), sending raises an OSError (the errors of smtplib are OSErrors too): gap G17.
 MAIL_DOWN = 'The email could not be sent. Try again in a moment.'
 
-# The answers that the views below write by hand, for the API docs (Swagger) only.
 LOGIN_ANSWER = inline_serializer('LoginAnswer', {
     'tokens': TokensAnswer(),
     'user': UserSummarySerializer(),
@@ -36,8 +33,6 @@ VERIFIED_ANSWER = inline_serializer('VerifiedAnswer', {
     'user': UserSummarySerializer(),
 })
 
-# What `verification-status/` answers (gap G27): `verified: false` while the link is not opened, and
-# the login when it is.
 VERIFICATION_STATUS_ANSWER = inline_serializer('VerificationStatusAnswer', {
     'verified': serializers.BooleanField(),
     'message': serializers.CharField(required=False),
@@ -64,7 +59,6 @@ class RegisterView(views.APIView):
             201: inline_serializer('RegisterAnswer', {
                 'message': serializers.CharField(),
                 'user': UserSummarySerializer(),
-                # The secret of the app that waits for the link of the email (gap G27).
                 'wait_token': serializers.CharField(),
             }),
             503: ErrorAnswer,
@@ -74,8 +68,6 @@ class RegisterView(views.APIView):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
             try:
-                # The account and its email go together (gap G17): when the email cannot be sent,
-                # the account is not kept, so the next try is not told that it already exists.
                 with transaction.atomic():
                     user = serializer.save()
                     send_verification_email(user)
@@ -94,10 +86,6 @@ class VerifyEmailView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
     def _use_token(self, token_str):
-        """
-        Checks the token of an email and verifies its user. Gives `(user, None)`, or `(None, the
-        sentence that says what is wrong)`. The token works once.
-        """
         if not token_str:
             return None, 'Token is required.'
         try:
@@ -115,8 +103,6 @@ class VerifyEmailView(views.APIView):
 
     @extend_schema(request=VerifyEmailSerializer, responses={200: VERIFIED_ANSWER, 400: ErrorAnswer})
     def post(self, request):
-        # For a client that has the token (Swagger, curl): the email is verified and the answer is a
-        # login. The app does not use it: it waits for the link (`verification-status/`).
         user, problem = self._use_token(request.data.get('token'))
         if problem:
             return Response({'error': problem}, status=status.HTTP_400_BAD_REQUEST)
@@ -129,13 +115,9 @@ class VerifyEmailView(views.APIView):
     @extend_schema(
         parameters=[OpenApiParameter('token', str, OpenApiParameter.QUERY, required=True,
                                      description='The token of the email.')],
-        # A web page (gap G27). It never holds a login: a browser has no use for one, and a program
-        # that opens every link of an email (a scanner) must not get one.
         responses={(200, 'text/html'): OpenApiTypes.STR, (400, 'text/html'): OpenApiTypes.STR},
     )
     def get(self, request):
-        # The link of the email: the user opens it in a browser. It verifies the email, and the app that
-        # waits (`verification-status/`) goes on by itself.
         user, problem = self._use_token(request.query_params.get('token'))
         return render(
             request, 'authentication/email_link.html',
@@ -145,14 +127,7 @@ class VerifyEmailView(views.APIView):
 
 @extend_schema(tags=['Authentication'])
 class VerificationStatusView(views.APIView):
-    """
-    The app that waits on its Verify email page asks if the user opened the link of the email (gap
-    G27). It sends the `wait_token` that Register (or Log in) gave to it. While the email is not
-    verified the answer is `{verified: false}`. When it is, the answer is the login, **once**: the
-    secret is used up.
-    """
     permission_classes = [permissions.AllowAny]
-    # The app asks every few seconds; the limit only stops somebody who hammers the call.
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'verification_status'
 
@@ -165,7 +140,6 @@ class VerificationStatusView(views.APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        # One transaction, and the row locked: two calls at the same time cannot both get the login.
         with transaction.atomic():
             wait = (VerificationWait.objects.select_for_update(of=('self',))
                     .select_related('user')
@@ -202,7 +176,6 @@ class LoginView(views.APIView):
             403: inline_serializer('NotVerifiedAnswer', {
                 'error': serializers.CharField(),
                 'needs_verification': serializers.BooleanField(),
-                # Only here, after the right password: the app waits for the link with it (gap G27).
                 'wait_token': serializers.CharField(),
             }),
         },
@@ -226,7 +199,6 @@ class LoginView(views.APIView):
             return Response({
                 'error': 'Email is not verified. Please check your inbox (Mailhog).',
                 'needs_verification': True,
-                # The password is right, so this app may wait for the link (gap G27).
                 'wait_token': make_verification_wait(user),
             }, status=status.HTTP_403_FORBIDDEN)
 
@@ -254,7 +226,6 @@ class ForgotPasswordView(views.APIView):
                         send_password_reset_email(user)
                 except OSError:
                     return Response({'error': MAIL_DOWN}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-            # Always return 200 to prevent user enumeration
             return Response({'message': 'If that email exists, a password reset link has been sent.'})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -280,7 +251,6 @@ class ResetPasswordView(views.APIView):
             user.set_password(new_password)
             user.save(update_fields=['password'])
             token_obj.delete()
-            # A new password ends every login of the user (gap G19).
             end_every_login(user)
 
             return Response({'message': 'Password has been successfully reset.'}, status=status.HTTP_200_OK)
@@ -289,16 +259,10 @@ class ResetPasswordView(views.APIView):
 
 @extend_schema(tags=['Authentication'])
 class SocialAuthView(views.APIView):
-    """
-    Authenticate or register user via Google ID Token or Facebook Access Token.
-    Links social account if email already exists.
-    """
     permission_classes = [permissions.AllowAny]
 
     @extend_schema(
         request=SocialAuthSerializer,
-        # Signed out: `tokens` and `user` (a login). Signed in: `message` and `user` (the
-        # social account is now linked to this profile).
         responses={200: inline_serializer('SocialAnswer', {
             'tokens': TokensAnswer(required=False),
             'message': serializers.CharField(required=False),
@@ -329,7 +293,6 @@ class SocialAuthView(views.APIView):
 
         picture = profile.get('picture')
 
-        # Case A: Authenticated user is linking a social account to their existing profile
         if request.user and request.user.is_authenticated:
             if social_acc:
                 if social_acc.user != request.user:
@@ -347,15 +310,12 @@ class SocialAuthView(views.APIView):
                 provider_user_id=provider_user_id,
                 email=email or '',
             )
-            # The picture of the account that was just linked is the picture of the profile (if the user has no
-            # photo of their own).
             adopt_social_picture(request.user, picture)
             return Response({
                 'message': f'{provider.capitalize()} account linked successfully.',
                 'user': UserSummarySerializer(request.user, context={'request': request}).data
             }, status=status.HTTP_200_OK)
 
-        # Case B: Unauthenticated user logging in or registering via social provider
         if social_acc:
             user = social_acc.user
             keep_social_email(social_acc, email)
@@ -365,14 +325,12 @@ class SocialAuthView(views.APIView):
 
             user = User.objects.find_by_email(email)
             if not user:
-                # Create brand new user verified by social provider
                 user = User.objects.create_user(
                     email=email,
                     display_name=profile.get('name', 'User'),
                     avatar_url=usable_picture(profile.get('picture')),
                     is_email_verified=True
                 )
-            # Link the social account
             SocialAccount.objects.create(
                 user=user,
                 provider=provider,
@@ -380,8 +338,6 @@ class SocialAuthView(views.APIView):
                 email=email or '',
             )
 
-        # Every sign in with Google: the profile picture is the one of the Google account (unless the user
-        # uploaded their own), so it is the same picture as in Gmail, and a new one in Google comes here too.
         adopt_social_picture(user, picture)
 
         tokens = get_tokens_for_user(user)
@@ -392,10 +348,6 @@ class SocialAuthView(views.APIView):
 
 @extend_schema(tags=['Authentication'])
 class LogoutView(views.APIView):
-    """
-    Logout user by blacklisting their refresh token.
-    Prevents token from being used to generate new access tokens.
-    """
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(request=LogoutSerializer, responses={200: MessageAnswer})
@@ -414,9 +366,6 @@ class LogoutView(views.APIView):
 
 @extend_schema(tags=['Authentication'])
 class ResendVerificationView(views.APIView):
-    """
-    Resend verification email to unverified user.
-    """
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'resend_verification'
@@ -431,7 +380,6 @@ class ResendVerificationView(views.APIView):
         user = User.objects.find_by_email(email)
         if user and not user.is_email_verified:
             try:
-                # The old link is kept when the new email cannot be sent.
                 with transaction.atomic():
                     EmailVerificationToken.objects.filter(user=user).delete()
                     send_verification_email(user)
@@ -444,17 +392,12 @@ class ResendVerificationView(views.APIView):
 
 @extend_schema(tags=['Authentication'])
 class ChangePasswordView(views.APIView):
-    """
-    Change password for an authenticated user.
-    """
     permission_classes = [permissions.IsAuthenticated]
-    # Somebody with a login could try current passwords without end (gap G19).
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'change_password'
 
     @extend_schema(
         request=ChangePasswordSerializer,
-        # The new login of this phone: the change ended every other one.
         responses={200: inline_serializer('PasswordChangedAnswer', {
             'message': serializers.CharField(),
             'tokens': TokensAnswer(),
@@ -474,8 +417,6 @@ class ChangePasswordView(views.APIView):
 
         request.user.set_password(new_password)
         request.user.save(update_fields=['password'])
-        # Every login of the user ends (gap G19): a stolen login, or a lost phone, stops here.
-        # This phone gets a new login (made after, so it is not ended).
         end_every_login(request.user)
         return Response({
             'message': 'Password has been successfully updated.',
@@ -485,12 +426,8 @@ class ChangePasswordView(views.APIView):
 
 @extend_schema(tags=['Authentication'])
 class AuthMeView(views.APIView):
-    """
-    Returns current authenticated user details.
-    """
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(responses={200: UserSummarySerializer})
     def get(self, request):
         return Response(UserSummarySerializer(request.user, context={'request': request}).data, status=status.HTTP_200_OK)
-

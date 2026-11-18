@@ -1,8 +1,3 @@
-/// A new event room, ready to send with `POST events/` (the Create Room flow).
-///
-/// It holds what the backend wants, with the names of the backend. The form keeps its
-/// own draft (`CreateRoomDraft`); this class is what the draft becomes when the user
-/// presses *Launch*.
 class NewEvent {
   const NewEvent({
     required this.title,
@@ -20,27 +15,19 @@ class NewEvent {
   final String title;
   final String description;
 
-  /// `true`: anybody can find the event. `false`: only the host and the invited.
   final bool isPublic;
 
-  /// The two licenses: they are separate flags, so the backend accepts both.
   final bool requiresInviteLicense;
   final bool requiresGeoTimeLicense;
 
-  /// The venue, or `null` for an event with no place.
   final double? latitude;
   final double? longitude;
 
-  /// How far from the venue a person may vote, in meters. `null` leaves the default
-  /// of the backend (200).
   final double? radiusMeters;
 
-  /// The time window of the event.
   final DateTime start;
   final DateTime end;
 
-  /// The body of `POST events/`. The times are sent in UTC (the backend keeps UTC);
-  /// the venue is sent only when there is a whole point (both numbers).
   Map<String, Object?> toJson() {
     final hasPlace = latitude != null && longitude != null;
     return {

@@ -10,15 +10,8 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The devices page on every size of window (bonus VI.1): a phone keeps Figma; a wide
-// window has a content column in the middle (at most 1240) with the cards of each list
-// in columns, and the arrow and the picture of the top bar at its edges; a phone held
-// sideways keeps clear of its notches.
-
 final _now = DateTime.utc(2026, 10, 28, 12);
 
-/// 3 devices of the user (this device is added by the registration: 4 cards) and one
-/// device of a friend.
 FakeAuthBackend _backend({bool friendsDevices = true}) {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -63,12 +56,10 @@ Future<void> _open(
   );
 }
 
-/// The cards of the devices of the user (not the ones of the friends).
 Finder get _myCards => find.byWidgetPredicate(
   (widget) => widget is DeviceCard && widget.owner == null,
 );
 
-/// The lefts of the cards found by [cards], each one once, from left to right.
 List<double> _columns(WidgetTester tester, Finder cards) {
   return {
     for (final element in cards.evaluate())
@@ -103,13 +94,10 @@ void main() {
           closeTo(side + column * (card + AppLayout.columnGap), 0.01),
       ]);
       expect(tester.getSize(_myCards.first).width, closeTo(card, 0.01));
-      // Rescan stands at the right edge of the content.
       expect(
         tester.getRect(find.text('Rescan')).right,
         closeTo(side + width, 0.01),
       );
-      // The picture of the top bar too; the arrow 8 before the content (Figma: 12
-      // instead of 20).
       expect(
         tester.getRect(find.byType(MyAvatar)).right,
         closeTo(side + width, 0.01),
@@ -139,7 +127,6 @@ void main() {
       expect(card.top - nearest, 16);
       stacked++;
     }
-    // 4 cards in 2 columns: two of them are under another card.
     expect(stacked, 2);
     expect(tester.takeException(), isNull);
   });
@@ -169,7 +156,6 @@ void main() {
     tester.view.padding = const FakeViewPadding(left: 47, right: 47);
     addTearDown(tester.view.resetPadding);
     await _open(tester, const Size(844, 390));
-    // The room between the notches is 750: a tablet, with its side room of 32.
     const safe = 844 - 2 * 47.0;
     final padding = AppLayout.pagePadding(WindowSize.forWidth(safe));
 

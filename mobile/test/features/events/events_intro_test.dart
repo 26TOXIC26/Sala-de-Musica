@@ -10,18 +10,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The title block of the Events tab (mini phase 4.4). The numbers come from the
-// Figma frame "Music Room — Events Discovery" (`1:502`), block `1:506`: 350 x 66, the
-// title of 30, the sentence of 2 lines of 18, and a round-cornered button of 40 on
-// the right.
-
 Widget _page(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
     home: Scaffold(
       body: Align(
         alignment: Alignment.topLeft,
-        // The width of the phone (390), with 20 at each side like on the page.
         child: SizedBox(
           width: 390,
           child: Padding(
@@ -49,7 +43,6 @@ void main() {
         tester.getRect(find.byType(EventsIntro)),
         const Rect.fromLTWH(20, 0, 350, 66),
       );
-      // The title is 30 high; the sentence starts under it, 2 lines of 18.
       final title = tester.getRect(find.text('Discover Events'));
       expect(title.left, 20);
       expect(title.top, 0);
@@ -82,7 +75,6 @@ void main() {
             .top;
       }
 
-      // A box starts a little under the top of its line.
       expect(lineOf('shared'), lessThan(18));
       expect(lineOf('queues'), greaterThanOrEqualTo(18));
     });
@@ -126,7 +118,6 @@ void main() {
         (box.decoration as BoxDecoration).borderRadius,
         BorderRadius.circular(12),
       );
-      // The wave of a tap has the same corners.
       expect(
         tester.widget<InkWell>(button).borderRadius,
         BorderRadius.circular(12),

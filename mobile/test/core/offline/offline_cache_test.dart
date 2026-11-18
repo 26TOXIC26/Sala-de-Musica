@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/pump_app.dart';
 
-// The saved copy of the backend (bonus VI.4, *Offline Mode*).
-
 void main() {
   final saved = DateTime(2026, 11, 17, 10);
 

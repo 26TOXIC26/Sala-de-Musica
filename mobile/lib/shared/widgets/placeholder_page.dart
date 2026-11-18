@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// A page with only a title and a short note.
-///
-/// We use it for the tabs that are not built yet. Each real page replaces it
-/// in its own mini phase.
 class PlaceholderPage extends StatelessWidget {
   const PlaceholderPage({
     super.key,
@@ -15,13 +11,10 @@ class PlaceholderPage extends StatelessWidget {
     this.extra,
   });
 
-  /// The big title in the middle.
   final String title;
 
-  /// A short line under the title: what will come here.
   final String note;
 
-  /// Something more under the note (optional).
   final Widget? extra;
 
   @override
@@ -40,7 +33,6 @@ class PlaceholderPage extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: AppText.body14.copyWith(color: AppColors.textSoft),
               ),
-              // `...[ ]` puts several widgets in the list, only if the `if` is true.
               if (extra != null) ...[const SizedBox(height: 24), extra!],
             ],
           ),

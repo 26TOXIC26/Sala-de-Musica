@@ -15,23 +15,6 @@ import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/secondary_button.dart';
 import '../../shared/widgets/status_pill.dart';
 
-/// The *Subscription* card of the Settings page (bonus VI.3, *Free subscription vs. Paid
-/// subscription*): the two offers, which one the user is on, and the button that switches to the
-/// other one.
-///
-/// - **Free:** listen, vote, make playlists, share a playlist as a viewer.
-/// - **Premium:** all of that, and **choose who can edit** a playlist (editors, and *Only invited
-///   people can edit*).
-///
-/// The switch is `POST users/me/plan/` ([MyProfileController.switchPlan]); there is **no payment**
-/// (the card says so), so both offers can be tried, and going back to Free takes nothing away. The
-/// backend checks the rule, not the app.
-///
-/// The card knows the offer from the profile of the user. It draws **nothing** until the backend
-/// has said which offer the user is on (the profile is loading, the server cannot be reached, or an
-/// older backend sends no plan), and nothing for a user who is signed out (Settings is open to them,
-/// and the card does not ask for a profile that they do not have): a card that cannot tell the offer
-/// would only be in the way.
 class SubscriptionCard extends ConsumerStatefulWidget {
   const SubscriptionCard({super.key});
 
@@ -44,7 +27,6 @@ class _SubscriptionCardState extends ConsumerState<SubscriptionCard> {
   String? _problem;
 
   Future<void> _switch(Plan plan) async {
-    // A second tap while we wait must not send it twice.
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -53,7 +35,6 @@ class _SubscriptionCardState extends ConsumerState<SubscriptionCard> {
     try {
       await ref.read(myProfileProvider.notifier).switchPlan(plan);
     } catch (error) {
-      // (A card that is gone cannot use `setState`: nothing to do.)
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -66,8 +47,6 @@ class _SubscriptionCardState extends ConsumerState<SubscriptionCard> {
 
   @override
   Widget build(BuildContext context) {
-    // Settings is open to a user who is signed out: there is no offer to show (and no profile to ask
-    // for) then.
     final signedIn = ref.watch(
       authControllerProvider.select((session) => session.value != null),
     );
@@ -77,8 +56,6 @@ class _SubscriptionCardState extends ConsumerState<SubscriptionCard> {
     );
     if (plan == null) return const SizedBox.shrink();
     final premium = plan == Plan.premium;
-    // The card and the 16 pixels under it (the space between the cards of the page): both go
-    // together when the card is not drawn.
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: AppCard(
@@ -134,7 +111,6 @@ class _SubscriptionCardState extends ConsumerState<SubscriptionCard> {
   }
 }
 
-/// One offer: its name, what it gives, and the pill *Current* when the user is on it.
 class _Offer extends StatelessWidget {
   const _Offer({
     required this.plan,

@@ -6,16 +6,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// A part of a page that acts as a button (bonus VI.1): a tap on a phone; on a
-// computer also the hand cursor, the Tab key, Enter and Space, and a focus ring.
-
 Future<void> _show(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: Column(
           children: [
-            // Something before it, so the first Tab has somewhere to go.
             TextButton(onPressed: () {}, child: const Text('Before')),
             child,
           ],
@@ -55,7 +51,6 @@ void main() {
     var taps = 0;
     await _show(tester, _card(onTap: () => taps++));
 
-    // The text is at the top left of the 200 x 80 box: tap its bottom right.
     final box = tester.getRect(find.byType(AppTappable));
     await tester.tapAt(box.bottomRight - const Offset(4, 4));
 
@@ -97,7 +92,6 @@ void main() {
     await tester.pump();
     expect(taps, 2);
 
-    // A touch puts the app back in touch mode: no ring any more.
     await tester.tap(find.text('Before'));
     await tester.pump();
     expect(_ring(tester)?.border, isNull);

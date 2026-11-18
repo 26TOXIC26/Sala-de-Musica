@@ -27,15 +27,8 @@ import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Events tab does with the events of the backend (mini phase 4.6): it loads
-// them, shows the three sections, filters them with the chips and the search box, and
-// reads the position only when the user turns *Nearby* on. The places of the parts are
-// in `events_page_test.dart`; the rules are in `events_sections_test.dart`.
-
-/// The time of the tests (the time of the phone, no zone).
 final _now = DateTime(2026, 10, 25, 20, 0);
 
-/// The seed venue, and a point 111 meters to the north of it.
 const _venue = GeoPoint(48.8966, 2.3184);
 const _closeBy = GeoPoint(48.8976, 2.3184);
 
@@ -70,7 +63,6 @@ Future<void> _open(
   );
 }
 
-/// The word on a chip of the row (the cards have words like *Public* too).
 Finder _chip(String label) {
   return find.descendant(
     of: find.byType(EventFilterBar),
@@ -86,13 +78,11 @@ Color _chipColor(WidgetTester tester, String label) {
       .color!;
 }
 
-/// Scrolls the row of chips to its end, so that *Invite-only* can be tapped.
 Future<void> _scrollChips(WidgetTester tester) async {
   await tester.drag(find.byType(EventFilterBar), const Offset(-300, 0));
   await tester.pumpAndSettle();
 }
 
-/// The titles of the sections, in order.
 List<String> _sectionTitles(WidgetTester tester) {
   return [
     for (final header in tester.widgetList<EventsSectionHeader>(
@@ -102,7 +92,6 @@ List<String> _sectionTitles(WidgetTester tester) {
   ];
 }
 
-/// The texts of the popular cards that show a title.
 bool _popular(String title) => find
     .descendant(of: find.byType(PopularEventCard), matching: find.text(title))
     .evaluate()
@@ -172,7 +161,6 @@ void main() {
       expect(find.byType(AppBanner), findsOneWidget);
       expect(find.byType(EventsSectionHeader), findsNothing);
       expect(find.text('Try again'), findsOneWidget);
-      // The top of the page is still there.
       expect(find.byType(EventFilterBar), findsOneWidget);
 
       serverIsBack = true;
@@ -204,7 +192,6 @@ void main() {
         find.descendant(of: card, matching: find.text('Alice Wonder')),
         findsOneWidget,
       );
-      // No time window: always open.
       expect(
         find.descendant(of: card, matching: find.text('Live now')),
         findsOneWidget,
@@ -314,7 +301,6 @@ void main() {
 
       expect(find.byType(EmptyState), findsOneWidget);
       expect(find.text('No events found'), findsOneWidget);
-      // Live now is on at the start, so the words talk about the filter.
       expect(
         find.text('Try another word, or turn a filter off.'),
         findsOneWidget,
@@ -400,7 +386,6 @@ void main() {
 
       expect(find.byType(InvitationCard), findsNothing);
       expect(_sectionTitles(tester), ['Popular Tonight']);
-      // The event does not come back in Popular Tonight.
       expect(_popular('Midnight Grooves'), isFalse);
       expect(backend.log.where((line) => line.startsWith('POST')), isEmpty);
     });
@@ -439,7 +424,6 @@ void main() {
         ];
       await _open(tester, backend);
 
-      // Live now is on and the event starts next week: it is still there.
       expect(find.byType(InvitationCard), findsOneWidget);
       expect(find.text('Nov 2 at 8:00 PM'), findsOneWidget);
 
@@ -654,7 +638,6 @@ void main() {
       expect(card.hostName, 'Alice Wonder');
       expect(card.distance, '111 m');
       expect(find.text('Live now · 111 m away'), findsOneWidget);
-      // The live event is not in Popular Tonight too.
       expect(find.byType(PopularEventCard), findsNothing);
     });
 
@@ -691,7 +674,6 @@ void main() {
       expect(find.text('Radar active'), findsNothing);
       expect(_popular('42 School Rooftop Party'), isTrue);
 
-      // Turning it on again reads the position again.
       await tester.tap(_chip('Nearby'));
       await tester.pumpAndSettle();
       expect(location.calls, 2);
@@ -700,9 +682,7 @@ void main() {
     testWidgets('an event that is far is not shown when Nearby is on', (
       tester,
     ) async {
-      final location = FakeLocationService(
-        const GeoPoint(48.9266, 2.3184), // about 3.3 km from the venue
-      );
+      final location = FakeLocationService(const GeoPoint(48.9266, 2.3184));
       await _open(tester, _backend(), location: location);
 
       await tester.tap(_chip('Nearby'));
@@ -749,7 +729,6 @@ void main() {
       );
       expect(_chipColor(tester, 'Nearby'), AppColors.surfaceCard);
       expect(find.byType(LiveNearYouCard), findsNothing);
-      // The list is still there.
       expect(_popular('42 School Rooftop Party'), isTrue);
     });
 
@@ -821,7 +800,6 @@ void main() {
       await tester.tap(_chip('Nearby'));
       await tester.pump();
 
-      // The page goes away (the user logs out, for example).
       await tester.pumpWidget(const SizedBox());
       answer.complete(_closeBy);
       await tester.pump();
@@ -860,16 +838,13 @@ void main() {
       await _open(tester, backend, location: FakeLocationService(_closeBy));
       await tester.tap(_chip('Nearby'));
       await tester.pumpAndSettle();
-      // The seed event is the Live Near You card now; add one more for Popular.
       expect(_sectionTitles(tester), ['Live Near You', 'Your Invitations']);
 
       final headers = find.byType(EventsSectionHeader);
-      // 64 + 182 + 24 (the banner of a problem is not there).
       expect(
         tester.getRect(headers.at(0)),
         const Rect.fromLTWH(20, 270, 350, 24),
       );
-      // The card has no photo and no track: 160 + 16 + 52 + 16 + 4 + 48 + 16.
       expect(
         tester.getRect(find.byType(LiveNearYouCard)),
         const Rect.fromLTWH(20, 302, 350, 312),
@@ -940,7 +915,6 @@ void main() {
 
       final chips = tester.getRect(find.byType(EventFilterBar));
       final spinner = tester.getRect(find.byType(CircularProgressIndicator));
-      // The spinner is 36 high in the middle of a box that starts 32 down.
       expect(spinner.center.dx, 195);
       expect(spinner.top, chips.bottom + 24 + 32);
       expect(

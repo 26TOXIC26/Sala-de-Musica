@@ -10,11 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The parts of mini phase 6.4 on the Profile page, drawn alone: the row of numbers of the
-// public card, the crates (Figma `1:1569`, the bottom) and the title of a part.
-
-/// Draws [child] [width] wide at the top left, under a parent that has words (a part must
-/// stay a node of its own for a screen reader).
 Widget _page(Widget child, {double width = 350}) => cardPage(
   Semantics(
     label: 'The page',
@@ -78,7 +73,6 @@ void main() {
           expect(label.center.dx, closeTo(left + 49, 0.01), reason: name);
           expect(value.top, 8, reason: number);
           expect(value.height, 16, reason: number);
-          // 2 under the number.
           expect(label.top, 8 + 16 + 2, reason: name);
           expect(label.height, 16, reason: name);
         }
@@ -179,7 +173,6 @@ void main() {
           find.descendant(of: clip, matching: find.byType(ColoredBox)).first,
         );
         expect(back.color, AppColors.surfaceRaised);
-        // No cover: the music note fills the picture.
         expect(
           tester.getRect(find.byType(EventCoverPlaceholder)),
           const Rect.fromLTWH(8, 8, 155, 155),
@@ -211,7 +204,6 @@ void main() {
           iconColor(tester, 'bars_8.svg'),
           const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
         );
-        // 4 after the bars, 8 after the words.
         expect(tester.getRect(words).left, rect.left + 8 + 8 + 4);
         expect(tester.getRect(words).right, rect.right - 8);
         final style = styleOf(tester, '24 Tracks');
@@ -270,7 +262,6 @@ void main() {
         expect(line.left, 8);
         expect(line.top, name.bottom);
         expect(line.height, 18);
-        // 8 under the line.
         expect(line.bottom, 219 - 8);
         final nameStyle = styleOf(tester, 'Late Night Synthesis');
         expect(
@@ -353,7 +344,6 @@ void main() {
         );
         expect(find.bySemanticsLabel('24 Tracks'), findsNothing);
         expect(find.bySemanticsLabel('Late Night Synthesis'), findsNothing);
-        // Nothing under it: no second node to tap, no picture, no words said twice.
         expect(
           tester
               .getSemantics(
@@ -433,7 +423,6 @@ void main() {
           iconColor(tester, 'chevron_right_7.svg'),
           const ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn),
         );
-        // As wide as its words and its chevron (it does not take the free room).
         expect(
           tester.getSize(find.byType(ViewAllLink)).width,
           closeTo(words.width + 2 + 4.31667, 0.001),
@@ -457,7 +446,6 @@ void main() {
 
         await tester.tap(find.text('View all (3)'));
         await tester.tap(iconNamed('chevron_right_7.svg'));
-        // Between the words and the chevron.
         final words = tester.getRect(find.text('View all (3)'));
         await tester.tapAt(Offset(words.right + 1, words.center.dy));
         expect(taps, 3);
@@ -498,7 +486,6 @@ void main() {
         );
         final link = tester.getRect(find.byType(ViewAllLink));
         expect(link.right, 350);
-        // In the middle of the 40 of the label and the title.
         expect(link.top, 4 + 12);
         expect(styleOf(tester, 'CRATE COLLECTION').color, AppColors.accentCyan);
         final style = styleOf(tester, 'Curated Vinyl Crates');

@@ -3,29 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// The 3 looks of a [SmallPillButton].
-enum SmallPillKind {
-  /// Cyan, with dark text (*Accept*).
-  primary,
+enum SmallPillKind { primary, chip, outline }
 
-  /// The dark chip color, with light text (*Reject*).
-  chip,
-
-  /// No fill, a line of 1 pixel and the text in cyan (*Add friend*).
-  outline,
-}
-
-/// A small round button, 32 high, as wide as its text (*Accept*, *Reject*, *Add
-/// friend*).
-///
-/// Figma: the buttons of the request rows and of the people rows. 12 pixels at
-/// each side of the text (Inter, 12, with a line of 20), fully round.
-///
-/// ```dart
-/// SmallPillButton(label: 'Accept', kind: SmallPillKind.primary, onPressed: accept)
-/// ```
-///
-/// `onPressed: null` makes it pale (40%), like the other buttons of the app.
 class SmallPillButton extends StatelessWidget {
   const SmallPillButton({
     super.key,
@@ -37,7 +16,6 @@ class SmallPillButton extends StatelessWidget {
   final String label;
   final SmallPillKind kind;
 
-  /// What happens on a tap. `null` means: the button is disabled.
   final VoidCallback? onPressed;
 
   @override
@@ -54,7 +32,6 @@ class SmallPillButton extends StatelessWidget {
         FontWeight.w500,
       ),
       SmallPillKind.outline => (
-        // No fill (the cyan with no opacity: the theme rules keep colors in AppColors).
         AppColors.accentCyan.withValues(alpha: 0),
         AppColors.accentCyan,
         FontWeight.w600,
@@ -84,7 +61,6 @@ class SmallPillButton extends StatelessWidget {
                   child: Text(
                     label,
                     maxLines: 1,
-                    // Figma: Inter 12 with a line of 20.
                     style: AppText.body12Medium.copyWith(
                       height: 20 / 12,
                       fontWeight: weight,

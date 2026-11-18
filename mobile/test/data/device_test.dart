@@ -3,9 +3,6 @@ import 'package:app/data/person.dart';
 import 'package:app/data/track.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The devices of the user as the backend answers them (mini phase 7.4; the shapes are
-// the ones of backend/apps/devices/serializers.py).
-
 const _track = {
   'track_id': '3135556',
   'title': 'Harder, Better, Faster, Stronger',
@@ -247,7 +244,7 @@ void main() {
     });
   });
 
-  group('SharedDevice (7.5)', () {
+  group('SharedDevice', () {
     Map<String, Object?> row({
       Object? id = 'd-9',
       Object? scope = 'SONGS',

@@ -15,9 +15,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The top bar with a back arrow (mini phase 4.13, shared since 7.3 with the devices page). The numbers come from the Figma frame
-// "Live Room Session & Live Voting" (`1:1355`), header `1:1558`, 390 x 64.
-
 class _FakeProfile extends MyProfileController {
   @override
   Future<MyProfile> build() async => const MyProfile(

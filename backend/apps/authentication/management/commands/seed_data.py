@@ -14,8 +14,6 @@ class Command(BaseCommand):
     help = 'Seeds database with realistic demo data for evaluation and testing'
 
     def handle(self, *args, **options):
-        # The passwords of the demo accounts come only from .env (the subject: no credential in
-        # git). Nothing is written when one is missing.
         try:
             user_password = env_checks.seed_password(os.environ, 'SEED_USER_PASSWORD')
             admin_password = env_checks.seed_password(os.environ, 'SEED_ADMIN_PASSWORD')
@@ -24,7 +22,6 @@ class Command(BaseCommand):
 
         self.stdout.write('Seeding initial database data...')
 
-        # 1. Create Superuser / Admin
         admin, _ = User.objects.get_or_create(
             email='admin@musicroom.local',
             defaults={
@@ -35,12 +32,9 @@ class Command(BaseCommand):
             }
         )
         admin.set_password(admin_password)
-        # The demo accounts are Premium (bonus VI.3), so nothing of the mandatory part is behind the offer.
-        # A new account that registers is Free; Settings > Subscription switches (in both directions).
         admin.plan = 'PREMIUM'
         admin.save()
 
-        # 2. Create Demo Users
         alice, _ = User.objects.get_or_create(
             email='alice@42.fr',
             defaults={
@@ -71,14 +65,12 @@ class Command(BaseCommand):
         bob.plan = 'PREMIUM'
         bob.save()
 
-        # 3. Create Friendship between Alice and Bob
         Friendship.objects.get_or_create(
             sender=alice,
             receiver=bob,
             defaults={'status': 'ACCEPTED'}
         )
 
-        # 4. Create Service 1: Demo Event Room (Live Music Voting)
         event, _ = EventRoom.objects.get_or_create(
             title='42 School Rooftop Party',
             defaults={
@@ -87,13 +79,12 @@ class Command(BaseCommand):
                 'is_public': True,
                 'requires_invite_license': False,
                 'requires_geo_time_license': False,
-                'geo_latitude': 48.8966,  # 42 Paris latitude
-                'geo_longitude': 2.3184,  # 42 Paris longitude
+                'geo_latitude': 48.8966,
+                'geo_longitude': 2.3184,
                 'geo_radius_meters': 300.0,
             }
         )
 
-        # Add initial tracks to the event
         sample_tracks = [
             {
                 'track_id': '3135556',
@@ -139,7 +130,6 @@ class Command(BaseCommand):
                 }
             )
 
-        # 5. Create Service 2: Demo Collaborative Playlist
         playlist, _ = Playlist.objects.get_or_create(
             title='Late Night Coding Radio',
             defaults={
@@ -162,7 +152,6 @@ class Command(BaseCommand):
             defaults={'role': 'EDITOR'}
         )
 
-        # Add tracks with fractional indexing
         playlist_tracks = [
             {'track_id': '101', 'title': 'Resonance', 'artist': 'HOME', 'position': 1000.0},
             {'track_id': '102', 'title': 'Midnight City', 'artist': 'M83', 'position': 2000.0},
@@ -182,7 +171,6 @@ class Command(BaseCommand):
                 }
             )
 
-        # The passwords are not printed (a log keeps what it is given): they are in .env.
         self.stdout.write(self.style.SUCCESS(
             'Database successfully seeded!\n'
             'Admin: admin@musicroom.local (password: SEED_ADMIN_PASSWORD in .env)\n'

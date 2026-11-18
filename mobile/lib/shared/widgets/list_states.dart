@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// A cyan spinner while a list comes, with 16 above and under it. A screen reader says
-/// [label] (*Loading the rooms*).
-///
-/// Figma has no look for a list that waits: this is the one of the app (Home, Profile).
 class ListSpinner extends StatelessWidget {
   const ListSpinner(this.label, {super.key});
 
@@ -26,10 +22,6 @@ class ListSpinner extends StatelessWidget {
   }
 }
 
-/// A short sentence when a list is empty (*No public playlists yet.*): the chip color,
-/// corners of 12, 16 inside, the words soft in the middle.
-///
-/// Figma has no look for an empty list: this is the one of the app (Home, Profile).
 class EmptyNote extends StatelessWidget {
   const EmptyNote(this.text, {super.key});
 

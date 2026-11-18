@@ -6,27 +6,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import 'playlist_collage.dart';
 
-/// The big card of the playlist that was edited last (Figma: the *Active Sync Card*,
-/// `1:2133`, 350 x 228).
-///
-/// The chip color, corners of 12, 16 inside and 16 between its parts, the shadow of a
-/// floating card. **Top:** the collage (80) and, 16 after it, the title (Plus Jakarta Sans
-/// SemiBold 18, a line of 24, tracking -0.09) with the open padlock at the right end,
-/// 2 under it the line *Collaborative crate · 5 members* (Inter Regular 12, a line of 18,
-/// soft), and 6 under that the numbers *28 tracks · 1 hr 42 min* (Inter Semi Bold 14, a
-/// line of 16, tracking 0.28; the dot is muted). **Middle:** a bar of 36 (the text field
-/// color, corners of 8) with, on the right, a small cloud with a check and *Edited 2m ago*
-/// (Inter Medium 12, a line of 16, tracking 0.24, in the success color). **Foot:** 4 under
-/// the bar, two buttons of 44 (corners of 8, 8 apart): *Edit Tracks* (the card color, a
-/// cyan list with a pencil) and *Play Crate* (cyan, a dark play, a cyan glow).
-///
-/// **Not drawn, because the backend has nothing for them:** the badge *Live Session*, and
-/// the faces of the people who are in the playlist now with *+2 tuning* (the bar of Figma
-/// has them on the left). The words *Synced 2m ago* of Figma say *Edited 2m ago* here:
-/// that is what the backend knows (`updated_at`).
-///
-/// A wide page gives a bigger [collageSize]: the card is wider there, and the card that
-/// stands beside it is a little higher than 228.
 class RecentlyEditedCard extends StatelessWidget {
   const RecentlyEditedCard({
     super.key,
@@ -42,33 +21,23 @@ class RecentlyEditedCard extends StatelessWidget {
     this.collageSize = phoneCollageSize,
   });
 
-  /// The covers of the first songs (see [PlaylistCollage]).
   final List<ImageProvider?> covers;
 
-  /// The width and the height of the collage on a phone (Figma).
   static const double phoneCollageSize = 80;
 
-  /// The width and the height of the collage.
   final double collageSize;
 
   final String title;
 
-  /// `true`: the open padlock shows at the right of the title (people can edit with the
-  /// owner).
   final bool isOpen;
 
-  /// The line under the title.
   final String subtitle;
 
-  /// For example *28 tracks*, and *1 hr 42 min*. Without [durationText] (the songs have no
-  /// length) there is no dot and no second number.
   final String tracksText;
   final String? durationText;
 
-  /// What the bar says, for example *Edited 2m ago*. `null` hides the bar.
   final String? editedText;
 
-  /// What the two buttons do. `null` means that it does nothing yet.
   final VoidCallback? onEdit;
   final VoidCallback? onPlay;
 
@@ -138,7 +107,6 @@ class RecentlyEditedCard extends StatelessWidget {
   }
 }
 
-/// The title, the line under it and the numbers, at the right of the collage (66 high).
 class _Metadata extends StatelessWidget {
   const _Metadata({required this.card});
 
@@ -161,7 +129,6 @@ class _Metadata extends StatelessWidget {
                 card.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                // Plus Jakarta Sans Semi Bold 18, a line of 24, tracking -0.09.
                 style: AppText.title18.copyWith(
                   height: 24 / 18,
                   letterSpacing: -0.09,
@@ -188,7 +155,6 @@ class _Metadata extends StatelessWidget {
             card.subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            // Inter Regular 12, a line of 18, soft.
             style: AppText.body12.copyWith(
               color: AppColors.textSoft,
               letterSpacing: 0.12,
@@ -225,7 +191,6 @@ class _Metadata extends StatelessWidget {
   }
 }
 
-/// The bar under the collage: 36 high, with the sync words at the right.
 class _EditedBar extends StatelessWidget {
   const _EditedBar({required this.text});
 
@@ -241,7 +206,6 @@ class _EditedBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Padding(
-          // Figma: 8 at the sides, 4 above and 8 under; the content is 24 high.
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
           child: Align(
             alignment: Alignment.centerRight,
@@ -261,7 +225,6 @@ class _EditedBar extends StatelessWidget {
                 Text(
                   text,
                   maxLines: 1,
-                  // Inter Medium 12, a line of 16, tracking 0.24.
                   style: AppText.body12Medium.copyWith(
                     color: AppColors.statusSuccess,
                     height: 16 / 12,
@@ -306,8 +269,6 @@ class _CardButton extends StatelessWidget {
       button: true,
       enabled: true,
       label: label,
-      // The button inside is hidden from the screen reader (one node, one name), so the
-      // tap goes on this node.
       onTap: onPressed,
       child: ExcludeSemantics(
         child: DecoratedBox(
@@ -336,7 +297,6 @@ class _CardButton extends StatelessWidget {
                     Text(
                       label,
                       maxLines: 1,
-                      // Inter Semi Bold 14, a line of 20, tracking 0.14.
                       style: AppText.body14SemiBold.copyWith(
                         color: textColor,
                         height: 20 / 14,

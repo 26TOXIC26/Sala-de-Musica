@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/link_router.dart';
 import '../../helpers/load_fonts.dart';
 
-// The link to a profile (mini phase 8.4): a tap on a name or a picture opens the Profile tab for
-// the user and the page `/profile/<id>` for anybody else.
-
 void main() {
   setUpAll(loadAppFonts);
 

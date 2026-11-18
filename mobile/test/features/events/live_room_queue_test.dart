@@ -10,9 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The queue of the live room (mini phase 4.13). The numbers come from the Figma frame
-// `1:1355`: the heading `1:1475` and the rows `1:1483` and `1:1510`, 350 wide.
-
 const _track = LiveRoomTrack(
   title: 'Borderline',
   artist: 'Tame Impala',
@@ -99,7 +96,6 @@ void main() {
 
         final rect = tester.getRect(find.text('Top voted plays next'));
         expect(rect.right, 350);
-        // The whole sentence shows (Figma: 121 wide), not cut with three dots.
         expect(rect.width, closeTo(121, 2));
         expect(rect.height, 18);
         expect(rect.top, 6);
@@ -354,7 +350,6 @@ void main() {
         final score = tester.getRect(find.text('24'));
         expect(score.left - thumb.right, 6);
         expect(button.right - score.right, 12);
-        // Figma: 63 wide for 24.
         expect(button.width, closeTo(63, 1));
       },
     );
@@ -474,7 +469,7 @@ void main() {
     );
   });
 
-  group('more checks from the break run (4.13)', () {
+  group('more checks from the break run', () {
     testWidgets('the texts stop 8 before the vote button', (tester) async {
       await tester.pumpWidget(cardPage(_row(rank: 2)));
 

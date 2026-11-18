@@ -12,30 +12,17 @@ import 'player_controller.dart';
 import 'this_device.dart';
 import 'track.dart';
 
-/// The player socket of this device (plan.md 5.11, mini phase 7.5): while the user is
-/// logged in, this device is *online* for its owner and for the friends who got it. It
-/// obeys their commands (`play`, `pause`, `play_track`) with the player of the app, and
-/// it tells what it plays at every change of the song or of play and pause.
-///
-/// The app keeps it running from its start (`MusicRoomApp`). It waits for the
-/// registration of this device ([thisDeviceProvider]); when the device is removed (from
-/// another device of the user), the socket says `REMOVED`: the device registers again
-/// and the link starts with the new id. It does not show *Reconnecting…*: nobody looks
-/// at it (the pages that the user looks at have their own links).
 class DeviceLink extends Notifier<RoomLinkStatus> {
   SocketLink? _link;
 
-  /// What was sent last, so the same state is not sent twice.
   String? _lastState;
 
   @override
   RoomLinkStatus build() {
     _lastState = null;
-    // Nobody is logged in: no device, no socket (and no call to the backend).
     if (ref.watch(loginStatusProvider) != LoginStatus.signedIn) {
       return RoomLinkStatus.connecting;
     }
-    // Only the id: registering again with the same id keeps the same socket.
     final deviceId = ref.watch(
       thisDeviceProvider.select((device) => device.value?.id),
     );
@@ -49,7 +36,6 @@ class DeviceLink extends Notifier<RoomLinkStatus> {
         player: true,
       ),
       token: () => ref.read(authControllerProvider).value?.accessToken,
-      // Nothing to read again: the player sends its state when the link is live.
       catchUp: () async {},
       onMessage: _handle,
       onStatus: (status) {
@@ -83,7 +69,6 @@ class DeviceLink extends Notifier<RoomLinkStatus> {
       case 'COMMAND':
         _obey(message['action'], message['track']);
       case 'REMOVED':
-        // This device was removed from the list: it registers again (a new id).
         ref.invalidate(thisDeviceProvider);
     }
   }
@@ -119,7 +104,6 @@ class DeviceLink extends Notifier<RoomLinkStatus> {
   }
 }
 
-/// What a device says that it plays: the song (with its preview) and whether it plays.
 Map<String, Object?> nowPlayingBody(PlayerState player) {
   final track = player.track;
   return {
@@ -132,7 +116,6 @@ Map<String, Object?> nowPlayingBody(PlayerState player) {
   };
 }
 
-/// The player socket of this device.
 final deviceLinkProvider = NotifierProvider<DeviceLink, RoomLinkStatus>(
   DeviceLink.new,
 );

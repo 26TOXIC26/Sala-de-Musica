@@ -32,7 +32,6 @@ void main() {
   });
 
   test('the tokens never appear when a session is written as text', () {
-    // A session can end up in a log or in an error message by mistake.
     final text = '$session';
 
     expect(text, isNot(contains('access-1')));

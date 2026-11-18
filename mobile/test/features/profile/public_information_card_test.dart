@@ -10,10 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from "Section - LEVEL 1: Public Information" of Figma
-// (`1:1630`): 350 wide, 16 inside, 8 between the parts: the title row (38), the
-// bio box, the numbers (not drawn: the app has no data for them) and the genres.
-
 const _bio =
     '“Sound designer & selector based in Brooklyn. Curating late night vinyl '
     '& democratic listening sessions.”';
@@ -36,7 +32,6 @@ Widget _page({String bio = _bio, List<String> genres = _genres}) {
 
 Finder get _card => find.byType(PublicInformationCard);
 
-/// The rect of [finder] inside the card (the card is at 0, 0 of the page).
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
 Finder get _bioBox => find.byWidgetPredicate(
@@ -54,7 +49,6 @@ void main() {
         'numbers that is not drawn: 50 and 8 of space)', (tester) async {
       await tester.pumpWidget(_page());
 
-      // 16 + row 38 + 8 + bio 83.75 + 8 + genres 80 + 16.
       expect(tester.getSize(_card).width, 350);
       expect(tester.getSize(_card).height, closeTo(249.75, 0.01));
     });
@@ -122,7 +116,6 @@ void main() {
       final decoration = square.decoration as BoxDecoration;
       expect(decoration.color, AppColors.surfaceRaised);
       expect(decoration.borderRadius, BorderRadius.circular(8));
-      // The globe itself is cyan.
       final globe = tester.widget<SvgPicture>(
         find.byWidgetPredicate(
           (widget) =>
@@ -193,7 +186,6 @@ void main() {
       expect(pill.right, 334);
       expect(pill.width, closeTo(72, 1.5));
       expect(pill.center.dy, 16 + 19, reason: 'the middle of the row of 38');
-      // 10 at the sides, an eye of 11 and 4 before the text.
       expect(label.right, closeTo(pill.right - 10, 0.01));
       final decoration =
           tester
@@ -253,7 +245,6 @@ void main() {
       await tester.pumpWidget(_page());
 
       final box = tester.getRect(_bioBox);
-      // 16 + row 38 + 8 = 62.
       expect(box.left, 16);
       expect(box.top, 62);
       expect(box.width, 318);
@@ -273,7 +264,6 @@ void main() {
       final text = tester.getRect(find.text(_bio));
       expect(text.left, box.left + 8);
       expect(text.top, closeTo(box.top + 6.75, 0.01));
-      // 3 lines of 23, then 8 under them: 6.75 + 69 + 8 = 83.75, like Figma.
       expect(text.height, closeTo(69, 0.01));
       expect(box.bottom - text.bottom, closeTo(8, 0.01));
       expect(box.height, closeTo(83.75, 0.01));

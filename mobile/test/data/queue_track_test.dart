@@ -3,9 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
 
-// One song of the queue of an event (mini phase 4.14): the answer of `GET
-// events/{id}/queue/` of the real backend (read on 2026-10-25).
-
 void main() {
   group('fromAnswer', () {
     test('reads a row of the real backend', () {
@@ -157,7 +154,7 @@ void main() {
     });
   });
 
-  group('more checks from the break run (4.14)', () {
+  group('more checks from the break run', () {
     test('a song made by hand has a score of 0, no vote and no length', () {
       const track = QueueTrack(id: 'a', trackId: 'd', title: 't', artist: 'x');
 
@@ -182,7 +179,7 @@ void main() {
     });
   });
 
-  group('the time that a song was added (4.15)', () {
+  group('the time that a song was added', () {
     test('is read from added_at', () {
       final track = QueueTrack.fromAnswer(
         sampleQueueRow(addedAt: '2026-10-18T17:33:58.529696Z'),
@@ -210,7 +207,7 @@ void main() {
     });
   });
 
-  group('toTrack (4.19)', () {
+  group('toTrack', () {
     test('gives the song for the player: the Deezer id, the texts, the cover, the length and the preview', () {
       final row = QueueTrack.fromAnswer(
         sampleQueueRow(

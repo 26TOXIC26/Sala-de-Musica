@@ -20,16 +20,9 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The sheet *Invite friends* of a playlist (mini phase 5.16), with the frame of Figma "Music Room
-// — Invite friends (playlist)" (`17:49856`), 390 wide and 978 high: the sheet starts 100 from the
-// top and is 878 high; in it the choice *Editor* | *Viewer* (y 204), the sentence (272), the
-// search box (336), five friends (404, 488, 572, 656, 740; 72 high) and, at the bottom, the line
-// and the button *Add collaborators* (870).
-
 const _id = 'p-invite';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
-/// The friends of Figma (their names in the order of the list: the app sorts by name).
 const _friends = [
   ('u-devon', 'Devon Vance'),
   ('u-elena', 'Elena Rostova'),
@@ -111,7 +104,6 @@ Future<void> _openSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The button of the sheet (the page behind has the button *Invite a friend*).
 Finder get _button => find.descendant(
   of: find.byType(PlaylistInviteHost),
   matching: find.byType(PrimaryButton),
@@ -158,7 +150,7 @@ Rect _sheet(WidgetTester tester) => tester.getRect(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the look (Figma 17:49856)', () {
+  group('the look', () {
     testWidgets('the sheet opens from Invite a friend, 100 from the top', (
       tester,
     ) async {
@@ -275,7 +267,6 @@ void main() {
         await tester.drag(find.text('Devon Vance'), const Offset(0, -1000));
         await tester.pumpAndSettle();
 
-        // The footer starts 8 above its line (Figma: the sticky action).
         final footerTop =
             tester.getRect(find.text('Select the friends to add.')).top - 8;
         expect(tester.getRect(_row('Sara Chen')).bottom, footerTop - 20);
@@ -677,7 +668,6 @@ void main() {
         backend.inviteMemberAnswer = (options) async {
           calls++;
           if (calls > 1) return _serverIsOff(options);
-          // Sara is in the playlist now.
           backend.playlistMembers = {
             _id: [
               ...backend.playlistMembers[_id]!,
@@ -701,7 +691,6 @@ void main() {
 
         expect(find.byType(PlaylistInviteHost), findsOneWidget);
         expect(find.byType(AppBanner), findsOneWidget);
-        // Sara is in the playlist now: she is not in the list, and only Marcus is chosen.
         expect(_row('Sara Chen'), findsNothing);
         expect(_row('Marcus'), findsOneWidget);
         expect(find.text('1 selected'), findsOneWidget);

@@ -57,8 +57,6 @@ class EventTrackSerializer(serializers.ModelSerializer):
 
     @extend_schema_field({'type': 'string', 'nullable': True})
     def get_added_by_name(self, track):
-        """The name of the person who suggested the song, or null when their account is gone (gap G10).
-        The places that list tracks use `select_related('added_by')`, so this is no query per track."""
         return track.added_by.display_name if track.added_by_id else None
 
     def get_my_vote(self, obj) -> int:
@@ -115,13 +113,6 @@ class EventRoomSerializer(serializers.ModelSerializer):
         return False
 
 class PlaybackAnswerSerializer(serializers.Serializer):
-    """
-    What plays in a room, on the clock of the server (see `apps/events/playback.py`). The same message
-    comes by `GET events/{event_id}/playback/` and by the WebSocket of the room (`type` is `PLAYBACK`).
-    All the times are in milliseconds since 1970, on the clock of the **server**: a phone plays the song
-    from `position_ms` and takes `server_time` as the moment of the answer, so the small difference between
-    its clock and the one of the server does not matter.
-    """
     type = serializers.CharField(help_text='Always `PLAYBACK`.')
     status = serializers.ChoiceField(
         choices=['LIVE', 'UPCOMING', 'ENDED'],
@@ -142,8 +133,6 @@ class PlaybackAnswerSerializer(serializers.Serializer):
 
 
 class SuggestTrackSerializer(serializers.Serializer):
-    # The limits are the ones of the columns of `EventTrack`: a longer text must be a 400
-    # with a sentence, not a 500 from the database.
     track_id = serializers.CharField(max_length=100)
     title = serializers.CharField(max_length=255)
     artist = serializers.CharField(max_length=255)

@@ -3,13 +3,10 @@ services:
     image: postgres:16-alpine
     container_name: musicroom_postgres
     restart: unless-stopped
-    # The name, the user and the password come from .env (no password in git: gap C6, 6.8).
     environment:
       POSTGRES_DB: ${DB_NAME:-musicroom_db}
       POSTGRES_USER: ${DB_USER:-musicroom_user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Write DB_PASSWORD in .env (see .env.example)}
-    # Only this computer can reach it (gap C8): the backend uses the network of Docker, and a tool of this
-    # computer can use localhost:5433. Before, it was open to the whole Wi-Fi with the password of the git history.
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
@@ -24,7 +21,6 @@ services:
     image: redis:7-alpine
     container_name: musicroom_redis
     restart: unless-stopped
-    # Only this computer (gap C8): Redis has no password, and it carries the live messages of the app.
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
@@ -40,9 +36,8 @@ services:
     container_name: musicroom_mailhog
     restart: unless-stopped
     ports:
-      # Only this computer (gap C8): the emails hold the links that verify an account and reset a password.
-      - "127.0.0.1:1025:1025" # SMTP port
-      - "127.0.0.1:8025:8025" # Web interface (open http://localhost:8025 to view sent verification emails)
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   backend:
     build:
@@ -59,8 +54,6 @@ services:
       - .env
     ports:
       - "8000:8000"
-    # The pictures that the users upload live in a volume, so they stay when the backend is built
-    # again; `make clean` deletes them with the database.
     environment:
       MEDIA_ROOT: /media
     volumes:

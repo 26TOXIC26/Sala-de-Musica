@@ -10,10 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_google_sign_in_service.dart';
 import '../../helpers/load_fonts.dart';
 
-// The Google button of the web (mini phase 1.20). The tests are not the web, so
-// the button that Google draws is a stand-in (`renderedGoogleButtonKey`).
-
-/// Our own button: what is shown until Google is ready.
 const _fallback = SocialButton(
   provider: SocialProvider.google,
   onPressed: null,
@@ -104,14 +100,12 @@ void main() {
       await tester.pump();
       final before = tester.widget(_button);
 
-      // The page is built again (the Register page does it at every key).
       await tester.pumpWidget(_page(_web(google)));
       await tester.pump();
 
       expect(identical(tester.widget(_button), before), isTrue);
     });
 
-    // Bonus VI.1: Google draws its button at most 400 wide.
     testWidgets('a room wider than 400 (a wide window): the button stays 400 '
         'wide, in the middle, still 48 high', (tester) async {
       final google = FakeGoogleSignInService();

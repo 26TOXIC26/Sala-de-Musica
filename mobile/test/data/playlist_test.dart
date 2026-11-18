@@ -3,9 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
 
-// A playlist and its songs, as `GET playlists/` gives them (mini phase 5.6). The rows are
-// the ones of the real backend (`samplePlaylist` is the seed playlist).
-
 void main() {
   group('Playlist.fromAnswer', () {
     test('reads the seed playlist of the real backend', () {
@@ -183,7 +180,7 @@ void main() {
     });
   });
 
-  group('the photo of the creator (mini phase 8.5)', () {
+  group('the photo of the creator', () {
     test('is the address of creator_avatar', () {
       final playlist = Playlist.fromAnswer(
         samplePlaylist(creatorAvatar: 'https://example.com/bob.png'),

@@ -4,8 +4,6 @@ import 'package:app/shared/widgets/pressable_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The round button of the top of a page: 36, the chip color, a thin line, a soft answer.
-
 Widget _app({VoidCallback? onTap}) => MaterialApp(
   home: Scaffold(
     body: Align(

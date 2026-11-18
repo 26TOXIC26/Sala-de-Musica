@@ -16,11 +16,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Edit profile page on every size of window (bonus VI.1): a phone keeps Figma; a
-// tablet has one form column of 560 in the middle; a big window has the photo and the
-// fields about the person on the left (340) and the layers on the right (560); a phone
-// held sideways keeps one column and puts the bar Save changes at the end of the list.
-
 FakeAuthBackend _backend() => FakeAuthBackend()
   ..validAccess = fakeLogin.accessToken
   ..validRefresh = fakeLogin.refreshToken;
@@ -47,13 +42,11 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
 
 Finder get _bigButton => find.widgetWithText(PrimaryButton, 'Save changes');
 
-/// The bar of Save changes when it is stuck at the bottom (its color).
 Finder get _bar =>
     find.ancestor(of: _bigButton, matching: find.byType(ColoredBox)).first;
 
 Finder get _list => find.byType(SingleChildScrollView);
 
-/// The ring of the photo: 4 around the picture.
 Rect _ring(WidgetTester tester) =>
     tester.getRect(find.byType(AppAvatar)).inflate(4);
 
@@ -73,7 +66,6 @@ void main() {
     final card = tester.getRect(find.byType(EditLayerCard).first);
     expect((card.left, card.width), (left, AppLayout.formMaxWidth));
     expect(card.top, greaterThan(photo.bottom));
-    // The ring is in the middle of the column, over the fields.
     expect(_ring(tester).center.dx, 768 / 2);
     expect(_ring(tester).bottom, lessThan(photo.top));
 
@@ -82,7 +74,6 @@ void main() {
     expect(button.right, left + AppLayout.formMaxWidth);
     expect(button.bottom, 1024 - 24);
     expect(tester.getRect(_bar).width, 768);
-    // The back button of the top bar stands at the edge of the column.
     expect(tester.getRect(find.byTooltip('Back')).left, left);
     expect(tester.takeException(), isNull);
   });
@@ -101,7 +92,6 @@ void main() {
       final card = tester.getRect(find.byType(EditLayerCard).first);
       final end = left + ProfileFrame.personaWidth + AppLayout.columnGap;
       expect((card.left, card.width), (end, AppLayout.formMaxWidth));
-      // Both columns start 24 under the top bar.
       expect(_ring(tester).top, 64 + 24);
       expect(tester.getTopLeft(find.text('PRIVACY ARCHITECTURE')).dy, 64 + 24);
 
@@ -127,7 +117,6 @@ void main() {
       expect((photo.left, photo.width), (left, AppLayout.formMaxWidth));
       expect(find.descendant(of: _list, matching: _bigButton), findsOneWidget);
       expect(tester.getRect(_bigButton).top, greaterThan(390));
-      // The Save of the top bar is always there.
       expect(find.byType(TopBarTextAction), findsOneWidget);
 
       await tester.drag(_list, const Offset(0, -5000));

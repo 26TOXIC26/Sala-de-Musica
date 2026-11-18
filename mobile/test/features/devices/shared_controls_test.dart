@@ -13,9 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The controls of a device that a friend gave to the user (mini phase 7.5), at the
-// bottom of its card.
-
 SharedControls _controls({
   DeviceScope scope = DeviceScope.full,
   bool playing = false,
@@ -48,8 +45,6 @@ void main() {
     expect(_button('Play'), findsOneWidget);
     expect(_button('Pause'), findsNothing);
     expect(_button('Choose a song'), findsOneWidget);
-    // In a row of 28 (the buttons), 4 under the top; the words on the left, the
-    // buttons at the right end, 8 apart.
     final song = tester.getRect(_button('Choose a song'));
     final play = tester.getRect(_button('Play'));
     expect(song.right, closeTo(350, 0.01));

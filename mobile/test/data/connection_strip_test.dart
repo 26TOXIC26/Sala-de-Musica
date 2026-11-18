@@ -14,9 +14,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_room_socket.dart';
 import '../helpers/offline_world.dart';
 
-// What the strip at the top of the app says (bonus VI.4, *Offline Mode*): red *You're offline* as long
-// as the connection is lost, then green *Back online* for five seconds, and then nothing.
-
 const _five = Duration(seconds: 5);
 
 const _song = Track(id: '9', title: 'Blinding Lights', artist: 'The Weeknd');
@@ -29,8 +26,6 @@ PendingChange _change(String id) => PendingChange.add(
   createdAt: DateTime(2026, 11, 17),
 );
 
-/// A world where the user is in the app, with the strip provider already alive (it must be there
-/// before the connection is lost, to see it come back).
 Future<(OfflineWorld, FakeWait)> _start({
   DateTime Function()? now,
   FakeAuthBackend? backend,
@@ -54,15 +49,12 @@ Future<void> _settle() async {
   }
 }
 
-/// Five seconds go by: every countdown of the green strip ends (the first one, made when the
-/// connection came back, is old when changes were sent: the sending made a new one).
 void _fiveSecondsPass(FakeWait wait) {
   while (wait.waiting(_five) > 0) {
     wait.finish(_five);
   }
 }
 
-/// The server cannot be reached any more, and the app finds out with its next call.
 Future<void> _loseTheConnection(OfflineWorld world) async {
   world.network.down = true;
   await world.container
@@ -72,7 +64,6 @@ Future<void> _loseTheConnection(OfflineWorld world) async {
   await _settle();
 }
 
-/// The server answers again, and the app finds out with its next call.
 Future<void> _getTheConnectionBack(OfflineWorld world) async {
   world.network.down = false;
   await world.container.read(dioProvider).get<Object?>('playlists/');
@@ -139,7 +130,6 @@ void main() {
         final (world, wait) = await _start();
 
         await _loseTheConnection(world);
-        // Time passes, and the app is still offline (a failed call, again).
         await _loseTheConnection(world);
         await _settle();
 
@@ -164,7 +154,6 @@ void main() {
         );
         expect(wait.asked, [_five]);
 
-        // Four seconds and a half later it is still there; at five it goes.
         await _settle();
         expect(_strip(world), isNotNull);
         wait.finish(_five);
@@ -182,7 +171,6 @@ void main() {
       await _loseTheConnection(world);
       expect(_strip(world)!.offline, isTrue);
 
-      // The countdown of the green strip ends now: it must not hide the red one.
       wait.finish(_five);
       await _settle();
       expect(_strip(world)!.offline, isTrue);
@@ -196,7 +184,6 @@ void main() {
       await _getTheConnectionBack(world);
       expect(wait.asked, [_five, _five]);
 
-      // The first countdown ends: it is not the current one, so the strip stays.
       wait.finish(_five);
       await _settle();
       expect(_strip(world), isNotNull);
@@ -214,7 +201,6 @@ void main() {
           .read(pendingQueueProvider.notifier)
           .add(_change('a'));
       await _loseTheConnection(world);
-      // The server answers again, but it is slow to take the song.
       final gate = Completer<void>();
       backend.addPlaylistTrackAnswer = (options) async {
         await gate.future;
@@ -232,7 +218,6 @@ void main() {
       await _settle();
 
       expect(_strip(world)!.message, 'Back online · sending 1 change…');
-      // Five seconds go by while it is sending: the strip stays.
       wait.finish(_five);
       await _settle();
       expect(_strip(world)!.message, 'Back online · sending 1 change…');
@@ -241,7 +226,6 @@ void main() {
       await _settle();
 
       expect(_strip(world)!.message, 'Back online · 1 change synced');
-      // The sending is over: five more seconds to read it, then nothing.
       expect(wait.asked, hasLength(2));
       wait.finish(_five);
       await _settle();
@@ -268,7 +252,6 @@ void main() {
           '1 change could not be applied',
         );
 
-        // The strip goes; the card stays until the user closes it.
         _fiveSecondsPass(wait);
         await _settle();
         expect(_strip(world), isNull);
@@ -277,7 +260,6 @@ void main() {
     );
 
     test('an old report is not news at the next return', () async {
-      // A clock that moves, so a report of the first return is older than the second return.
       var tick = 0;
       DateTime clock() =>
           DateTime(2026, 11, 17, 8).add(Duration(seconds: tick++));
@@ -292,7 +274,6 @@ void main() {
       await _settle();
       expect(_strip(world), isNull);
 
-      // Offline again, nothing to send this time.
       await _loseTheConnection(world);
       await _getTheConnectionBack(world);
 
@@ -311,7 +292,6 @@ void main() {
       await _loseTheConnection(world);
       expect(_strip(world)!.offline, isTrue);
 
-      // Nothing to lose (no change, no saved copy): the strip alone makes it ask.
       world.network.down = false;
       final giveUp = DateTime.now().add(const Duration(seconds: 3));
       while (_strip(world)?.offline != false &&
@@ -334,7 +314,6 @@ void main() {
       world.network.down = false;
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      // The server was there, but nobody asked: the app is still offline.
       expect(world.network.reached, reached);
       expect(world.container.read(serverReachabilityProvider).offline, isTrue);
     });

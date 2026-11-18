@@ -9,11 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The block *Music taste* of the Edit profile page (Figma: "Music taste", "Add
-// genre" and "Genre suggestions" in the frame `17:48919`): the label, the genres
-// as chips with an "x", the dashed button, and the suggestions. The parts are 16
-// apart, the chips 8. The chips only react when a callback is given.
-
 Widget _page({
   List<String> genres = const ['Soul', 'Jazz'],
   List<String> suggestions = const ['House', 'Techno'],
@@ -52,19 +47,15 @@ void main() {
         'chips: 16 apart', (tester) async {
       await tester.pumpWidget(_page());
 
-      // The label is 18 high.
       final label = tester.getRect(find.text('Music taste'));
       expect(label.topLeft, Offset.zero);
       expect(label.height, 18);
-      // 18 + 16 = 34: the chips (26 high).
       expect(tester.getRect(_chip('Soul')).topLeft, const Offset(0, 34));
       expect(tester.getRect(_chip('Soul')).height, 26);
-      // 34 + 26 + 16 = 76: the dashed button (38 high, all the width).
       expect(
         tester.getRect(find.byType(DashedButton)),
         const Rect.fromLTWH(0, 76, 318, 38),
       );
-      // 76 + 38 + 16 = 130, and 130 + 18 + 16 = 164.
       expect(
         tester.getRect(find.text('Suggestions')).topLeft,
         const Offset(0, 130),

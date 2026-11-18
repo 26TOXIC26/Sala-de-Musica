@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The heading of a block of the Create Room form (mini phase 4.7): Figma `1:1113` and
-// `1:1185`.
-
 Widget _heading({String title = 'Room Identity'}) {
   return RoomSectionHeading(
     iconAsset: 'assets/icons/waveform_17.svg',
@@ -97,7 +94,6 @@ void main() {
       expect(style.height, closeTo(16 / 12, 0.001));
       expect(style.letterSpacing, 0.24);
       expect(style.color, AppColors.actionPrimary);
-      // The title stays on the left, as wide as its text.
       final title = tester.getRect(find.text('Democratic Voting Rules'));
       expect(title.left, closeTo(23, 0.001));
       expect(title.right, lessThan(word.left));
@@ -112,7 +108,6 @@ void main() {
     expect(find.text('Core Architecture'), findsNothing);
     final title = tester.getRect(find.text('Room Identity'));
     expect(title.left, closeTo(23, 0.001));
-    // As wide as its own text, not as wide as the line.
     expect(title.width, lessThan(200));
   });
 

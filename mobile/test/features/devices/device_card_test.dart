@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The cards of the devices page (mini phase 7.3). The numbers come from the Figma frame
-// "Delegated Music Control & Devices" (`1:2360`): the three cards are 350 wide, and a
-// test reads the places inside the card (the card is at the top left).
-
 DeviceCard _shared({VoidCallback? onRevoke, List<Widget>? delegates}) {
   return DeviceCard(
     look: DeviceCardLook.shared,
@@ -49,7 +45,6 @@ DeviceCard _standby({VoidCallback? onRemove}) {
   );
 }
 
-/// The box of the card itself (its color, corners and shadow).
 BoxDecoration _cardBox(WidgetTester tester) {
   final box = tester.widget<DecoratedBox>(
     find
@@ -62,7 +57,6 @@ BoxDecoration _cardBox(WidgetTester tester) {
   return box.decoration as BoxDecoration;
 }
 
-/// The square of the icon: the box around the picture [asset].
 Rect _square(WidgetTester tester, String asset) {
   return tester.getRect(
     find
@@ -71,7 +65,6 @@ Rect _square(WidgetTester tester, String asset) {
   );
 }
 
-/// [finder] is at [rect], to a hundredth of a pixel.
 void _rect(WidgetTester tester, Finder finder, Rect rect) {
   final actual = tester.getRect(finder);
   expect(actual.left, closeTo(rect.left, 0.01), reason: 'left');
@@ -80,7 +73,6 @@ void _rect(WidgetTester tester, Finder finder, Rect rect) {
   expect(actual.height, closeTo(rect.height, 0.01), reason: 'height');
 }
 
-/// [finder] starts at ([x], [y]), to a hundredth of a pixel.
 void _at(WidgetTester tester, Finder finder, double x, double y) {
   final topLeft = tester.getTopLeft(finder);
   expect(topLeft.dx, closeTo(x, 0.01), reason: 'x');
@@ -90,7 +82,7 @@ void _at(WidgetTester tester, Finder finder, double x, double y) {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('a shared device (Figma 1:2384)', () {
+  group('a shared device', () {
     testWidgets('is 166 high with one friend, in the chip color', (
       tester,
     ) async {
@@ -131,8 +123,6 @@ void main() {
         iconNamed('speaker_box_20.svg'),
         const Rect.fromLTWH(33, 30, 14, 20),
       );
-      // The green dot: 14 at the top right, 4 out of the square, with a ring of 2 in
-      // the color of the card, and a dark dot of 6 in its middle.
       final dot = find.byWidgetPredicate(
         (widget) =>
             widget is Container &&
@@ -317,7 +307,7 @@ void main() {
     });
   });
 
-  group('a device of its owner only (Figma 1:2418)', () {
+  group('a device of its owner only', () {
     testWidgets('is 156 high, in the card color', (tester) async {
       await tester.pumpWidget(cardPage(_host()));
 
@@ -403,7 +393,6 @@ void main() {
       expect(rect.right, closeTo(334, 0.01));
       expect(rect.top, closeTo(104, 0.01));
       expect(rect.height, closeTo(36, 0.01));
-      // One line of 18, in the middle of the row of 36 (Figma: two lines of 18).
       _at(tester, find.text('This device'), 30.11, 113);
       final dot = find.byWidgetPredicate(
         (widget) =>
@@ -471,7 +460,7 @@ void main() {
     });
   });
 
-  group('a device in standby (Figma 1:2451)', () {
+  group('a device in standby', () {
     testWidgets('is 98 high, dim, with no shadow', (tester) async {
       await tester.pumpWidget(cardPage(_standby(onRemove: () {})));
 
@@ -511,8 +500,6 @@ void main() {
         const Rect.fromLTWH(30, 39, 20, 20),
       );
       _at(tester, find.text('Kitchen HomePod'), 80, 16);
-      // The name and the pill do not fit side by side (like Figma): the pill goes 4
-      // under the name.
       _at(tester, find.text('Standby'), 88, 46);
       final pill = decorationAround(tester, find.text('Standby'));
       expect(pill.color, AppColors.surfaceChip);

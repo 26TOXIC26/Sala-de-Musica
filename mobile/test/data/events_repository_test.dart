@@ -12,8 +12,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/pump_app.dart';
 
-// The calls about events (mini phase 4.6).
-
 EventsRepository _repositoryWith(FakeHttpAdapter adapter) {
   final dio = createDio(
     serverAddress: 'http://localhost:8000',
@@ -139,7 +137,7 @@ void main() {
     }
   });
 
-  group('createEvent (4.12)', () {
+  group('createEvent', () {
     NewEvent event({double? radius, double? latitude, double? longitude}) {
       return NewEvent(
         title: 'Midnight Grooves',
@@ -249,7 +247,7 @@ void main() {
     });
   });
 
-  group('fetchEvent and fetchQueue (4.14)', () {
+  group('fetchEvent and fetchQueue', () {
     test('fetchEvent asks GET events/{id}/ and gives the event', () async {
       final adapter = FakeHttpAdapter(
         (options) async =>
@@ -360,7 +358,7 @@ void main() {
     });
   });
 
-  group('vote (4.15)', () {
+  group('vote', () {
     test('asks POST events/{id}/tracks/{row}/vote/ with the value 1', () async {
       final adapter = FakeHttpAdapter(
         (options) async => jsonAnswer(
@@ -459,7 +457,7 @@ void main() {
     });
   });
 
-  group('suggestTrack (4.17)', () {
+  group('suggestTrack', () {
     const song = Track(
       id: '3135556',
       title: 'Harder, Better, Faster, Stronger',
@@ -594,7 +592,7 @@ void main() {
     });
   });
 
-  group('invite (4.18)', () {
+  group('invite', () {
     test('asks POST events/{id}/invite/ with the user_id', () async {
       final adapter = FakeHttpAdapter(
         (options) async => jsonAnswer(

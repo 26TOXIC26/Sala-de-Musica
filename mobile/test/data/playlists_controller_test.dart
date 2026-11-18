@@ -17,10 +17,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The playlists of the user (mini phase 5.6): they load when the Playlists tab asks for
-// them, they stay in memory, *Try again* loads them again, and a new login starts again
-// from nothing.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 class _App {
@@ -161,7 +157,6 @@ void main() {
         final reloading = app.container
             .read(playlistsProvider.notifier)
             .reload();
-        // While it works the state is `loading` (the page shows the spinner).
         expect(app.playlists.isLoading, isTrue);
         await reloading;
 
@@ -217,7 +212,6 @@ void main() {
         await reloading;
         await pumpEventQueue();
 
-        // The test fails by itself if an error came out of nowhere.
         expect(app.playlists.isLoading, isFalse);
       },
     );
@@ -371,7 +365,6 @@ void main() {
       await app.loaded();
       expect(app.playlists.value?.single.title, 'Call number 1');
 
-      // The first user taps Try again; the answer is slow.
       final reloading = app.container.read(playlistsProvider.notifier).reload();
       await pumpEventQueue();
       await app.container.read(authControllerProvider.notifier).signOut();
@@ -389,7 +382,6 @@ void main() {
           );
       await pumpEventQueue();
       await app.loaded();
-      // (The sign out loaded once with no login, so the new user is call number 4.)
       final second = app.playlists.value?.single.title;
       expect(second, startsWith('Call number'));
 
@@ -409,7 +401,7 @@ void main() {
         'private playlists of the first user are never shown to the second '
         'one)', () async {
       final app = await _start();
-      app.container.listen(playlistsProvider, (_, _) {}); // keep it alive
+      app.container.listen(playlistsProvider, (_, _) {});
       await app.loaded();
       expect(app.playlists.value?.single.title, 'Late Night Coding Radio');
 
@@ -448,7 +440,6 @@ void main() {
         };
       final app = await _start(backend: backend);
       app.container.listen(playlistsProvider, (_, _) {});
-      // The first user is still waiting when the second one logs in.
       await app.container.read(authControllerProvider.notifier).signOut();
       await pumpEventQueue();
       await app.container.read(authControllerProvider.notifier).signIn(bob);

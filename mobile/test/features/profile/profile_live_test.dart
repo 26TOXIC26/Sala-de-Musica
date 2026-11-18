@@ -27,12 +27,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Profile page does with the backend (mini phase 2.8): it loads the
-// profile (`GET users/me/`), shows a spinner while it waits, shows an error with
-// *Try again* when it fails, and shows what the user really has. The places of
-// everything are in `profile_page_test.dart`.
-
-// What the real backend answers for alice (read on 2026-10-23).
 Map<String, Object?> _alice() => {
   'id': '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
   'email': 'alice@42.fr',
@@ -45,14 +39,12 @@ Map<String, Object?> _alice() => {
   'date_joined': '2026-10-18T17:33:58.397506Z',
 };
 
-/// A fake backend that knows the login of the tests.
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
 }
 
-/// Opens the Profile tab (a window that shows the whole page).
 Future<void> _open(
   WidgetTester tester,
   FakeAuthBackend backend, {
@@ -70,7 +62,6 @@ Future<void> _open(
   );
 }
 
-/// The server is off: the call to the profile cannot be made.
 Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   throw DioException.connectionError(
     requestOptions: options,
@@ -102,7 +93,6 @@ void main() {
       for (final genre in ['Electronic', 'Synthwave', 'French Touch']) {
         expect(find.widgetWithText(GenreChip, genre), findsOneWidget);
       }
-      // The sample of Figma is gone.
       expect(find.text('Maya Lin'), findsNothing);
       expect(find.text('Soul'), findsNothing);
     });
@@ -166,14 +156,12 @@ void main() {
     testWidgets('a picture that cannot be loaded shows the person (no crash)', (
       tester,
     ) async {
-      // In the tests every picture from the network fails (the status is 400).
       final backend = _backend()
         ..profile = {..._alice(), 'avatar_url': 'https://example.com/me.png'};
       await _open(tester, backend);
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(tester.takeException(), isNull);
-      // The big picture shows the person icon.
       expect(
         find.descendant(
           of: find.byType(ProfileAvatar),
@@ -216,7 +204,6 @@ void main() {
         );
       }
       expect(find.byType(GenreChip), findsNothing);
-      // The page is still all there.
       expect(find.byType(PublicInformationCard), findsOneWidget);
       expect(find.byType(FriendsOnlyCard), findsOneWidget);
       expect(find.byType(PrivateVaultCard), findsOneWidget);
@@ -299,7 +286,6 @@ void main() {
       final backend = _backend()..profileAnswer = _serverIsOff;
       await _open(tester, backend);
 
-      // Riverpod 3 would try again after 200 ms, 400 ms, 800 ms...
       await tester.pump(const Duration(seconds: 10));
 
       expect(backend.profileCalls, 1);
@@ -347,7 +333,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // It waits: the spinner, and no banner any more.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(AppBanner), findsNothing);
 
@@ -388,8 +373,6 @@ void main() {
       await _open(tester, backend);
       expect(find.byType(ProfilePage), findsOneWidget);
 
-      // The backend forgets the tokens: the next call is refused, and so is the
-      // renewal. (Loading the profile again is what makes the call.)
       backend
         ..validAccess = 'other-access'
         ..validRefresh = 'other-refresh';
@@ -397,8 +380,6 @@ void main() {
         tester.element(find.byType(MusicRoomApp)),
         listen: false,
       );
-      // The fake backend takes a moment to refuse the renewal (a timer), so the
-      // clock of the test must move.
       unawaited(container.read(myProfileProvider.notifier).reload());
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();

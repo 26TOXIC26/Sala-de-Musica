@@ -7,8 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The pill "Adding to: ..." of the track search (Figma `17:49452`): 350 x 34.
-
 Future<void> _open(WidgetTester tester, String name, {double width = 350}) {
   return tester.pumpWidget(
     MaterialApp(

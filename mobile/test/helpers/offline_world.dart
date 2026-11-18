@@ -17,8 +17,6 @@ import 'fake_auth_backend.dart';
 import 'memory_token_store.dart';
 import 'pump_app.dart';
 
-/// The fake backend behind a switch (bonus VI.4, *Offline Mode*): while [down] is `true`
-/// nothing answers (no network), and while it is `false` the fake backend answers.
 class SwitchableNetwork implements HttpClientAdapter {
   SwitchableNetwork(this.inner);
 
@@ -26,12 +24,8 @@ class SwitchableNetwork implements HttpClientAdapter {
 
   bool down = false;
 
-  /// How many calls reached the fake backend (a call that found the network down does not
-  /// count).
   int reached = 0;
 
-  /// After this many calls reached the backend, the network goes down (to cut a
-  /// synchronisation in the middle). `null`: never.
   int? goesDownAfter;
 
   @override
@@ -57,16 +51,13 @@ class SwitchableNetwork implements HttpClientAdapter {
   void close({bool force = false}) => inner.close(force: force);
 }
 
-/// A login that the fake backend accepts.
 const offlineLogin = AuthSession(
   accessToken: 'access-1',
   refreshToken: 'refresh-1',
 );
 
-/// The id of the seed playlist of the fake backend.
 const seedPlaylistId = 'bc1cc07a-3f31-418b-8019-ea0094138a6c';
 
-/// Everything a test of the offline mode needs: a container, the fake backend, the switch.
 class OfflineWorld {
   OfflineWorld(this.container, this.backend, this.network, this.preferences);
 
@@ -79,14 +70,6 @@ class OfflineWorld {
   OfflineSyncState get syncState => container.read(offlineSyncProvider);
 }
 
-/// Starts the app's providers for a test, signed in as Alice, with the network up.
-///
-/// - [preferences]: give the preferences of an earlier [startOfflineWorld] to pretend the app
-///   was closed and opened again (the saved copy and the waiting changes are in them).
-/// - [now]: the time of the app (a fixed one, or a function the test moves).
-/// - [probeEvery]: how often the app asks *are you there?* while offline. The default is an
-///   hour, so no timer fires in a test that does not look at it.
-/// - [overrides]: more providers to replace (the fake wait of the green strip, for example).
 Future<OfflineWorld> startOfflineWorld({
   SharedPreferences? preferences,
   FakeAuthBackend? backend,

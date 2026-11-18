@@ -8,9 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The progress line of the Now Playing page (Figma `1:2001`): 350 x 42, a line of 4 at
-// 10 from the top, a handle of 12, the times at 24. The widget starts at (20, 20).
-
 Future<void> _open(
   WidgetTester tester, {
   required Duration position,
@@ -43,13 +40,11 @@ Future<void> _open(
   );
 }
 
-/// The cyan part of the line.
 Finder get _played => find.descendant(
   of: find.byType(FractionallySizedBox),
   matching: find.byType(ColoredBox),
 );
 
-/// The round handle.
 Finder get _handle => find.byWidgetPredicate(
   (widget) =>
       widget is DecoratedBox &&
@@ -60,11 +55,10 @@ Finder get _handle => find.byWidgetPredicate(
 void main() {
   setUpAll(loadAppFonts);
 
-  // Figma: 1:42 of 3:35 (47.4%; Figma draws the line at 47%, 164.5 of 350).
   const figmaPosition = Duration(minutes: 1, seconds: 42);
   const figmaLength = Duration(minutes: 3, seconds: 35);
 
-  group('the look (Figma 1:2001)', () {
+  group('the look', () {
     testWidgets('the block is 350 x 42', (tester) async {
       await _open(tester, position: figmaPosition, duration: figmaLength);
 
@@ -116,8 +110,6 @@ void main() {
 
       final rect = tester.getRect(_handle);
       expect(rect.size, const Size(12, 12));
-      // Figma: y 2 to 14 in the block of 16 (which is 4 down); the middle is at the end
-      // of the played part.
       expect(rect.center.dx - 20, closeTo(350 * 102 / 215, 0.01));
       expect(rect.top, 26);
       final decoration =
@@ -245,16 +237,14 @@ void main() {
       find.bySemanticsLabel('Playback position'),
     );
     expect(node.value, '0:12 of 0:30');
-    // The two times and the line are not read one by one.
     expect(find.bySemanticsLabel('0:12'), findsNothing);
     expect(find.bySemanticsLabel('0:30'), findsNothing);
     handle.dispose();
   });
 
-  group('seeking (3.6)', () {
+  group('seeking', () {
     const length = Duration(seconds: 30);
 
-    /// The middle of the line (it is at y 32: 20 + 4 + 8).
     Offset onLine(double dx) => Offset(20 + dx, 32);
 
     testWidgets('a tap on the middle of the line goes to the middle of the '
@@ -321,13 +311,11 @@ void main() {
       );
 
       final finger = await tester.startGesture(onLine(70));
-      // Two moves: the first one starts the drag, the next ones update it.
       await finger.moveTo(onLine(100));
       await finger.moveTo(onLine(150));
       await finger.moveTo(onLine(210));
       await tester.pump();
 
-      // 210 of 350 is 0.6, which is 18 seconds.
       expect(tester.getRect(_handle).center.dx, closeTo(20 + 210, 0.5));
       expect(tester.getSize(_played).width, closeTo(210, 0.5));
       expect(find.text('0:18'), findsOneWidget);
@@ -338,7 +326,6 @@ void main() {
       await tester.pump();
 
       expect(places, [const Duration(seconds: 18)]);
-      // The line is the player's again: it says 0:03 until the player says better.
       expect(find.text('0:03'), findsOneWidget);
       expect(tester.getSize(_played).width, closeTo(35, 0.5));
     });
@@ -384,7 +371,6 @@ void main() {
       await tester.pump();
 
       expect(places, [const Duration(seconds: 18)]);
-      // The line is the player's again.
       expect(find.text('0:03'), findsOneWidget);
     });
 

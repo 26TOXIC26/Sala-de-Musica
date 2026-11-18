@@ -19,10 +19,6 @@ import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The mini player in the shell of the 4 tabs (mini phase 3.4): it is above the tab
-// bar on every tab while a preview is loaded, it stays when the tab changes, and the
-// pages outside of the tabs (Settings...) have no bar, so no mini player.
-
 const _getLucky = Track(
   id: '1',
   title: 'Get Lucky',
@@ -42,7 +38,6 @@ class _App {
     listen: false,
   );
 
-  /// Starts a preview, as the track search does, and waits until the card is in.
   Future<void> startSong() async {
     container
         .read(playerControllerProvider.notifier)
@@ -71,7 +66,6 @@ class _App {
 
   double get barHeight => tester.getSize(find.byType(AppBottomBar)).height;
 
-  /// The room that the page of the open tab keeps free at its bottom.
   double bottomRoom(Type page) =>
       MediaQuery.paddingOf(tester.element(find.byType(page))).bottom;
 }
@@ -117,13 +111,11 @@ void main() {
     );
     expect(find.text('Get Lucky'), findsOneWidget);
     expect(find.text('Daft Punk'), findsOneWidget);
-    // 4, the card of 64, 4, the tabs of 64.
     expect(app.barHeight, 136);
     final bar = tester.getRect(find.byType(AppBottomBar));
     final card = tester.getRect(app.card);
     expect(card.top, bar.top + 4);
     expect(card.bottom + 4, bar.bottom - 64);
-    // The card is 350 wide, 20 from the edges.
     expect(card.left, 20);
     expect(card.width, 350);
   });
@@ -158,7 +150,6 @@ void main() {
       expect(find.text('Get Lucky'), findsOneWidget, reason: label);
       expect(app.barHeight, 136, reason: label);
 
-      // The preview goes on while the user looks at the tab.
       seconds += 6;
       app.engine.emitPosition(Duration(seconds: seconds));
       await app.settle();
@@ -172,7 +163,6 @@ void main() {
         reason: label,
       );
     }
-    // One player, one load: the tabs did not start the song again.
     expect(app.engine.loads, hasLength(1));
   });
 
@@ -183,7 +173,6 @@ void main() {
     await app.startSong();
     await app.openTab('Playlists');
 
-    // The card is an InkWell too (it opens Now Playing); the round button is the last.
     await tester.tap(
       find
           .descendant(
@@ -199,7 +188,6 @@ void main() {
       app.container.read(playerControllerProvider).status,
       PlayStatus.paused,
     );
-    // The card stays (the song is still loaded).
     expect(app.card, findsOneWidget);
   });
 
@@ -243,7 +231,7 @@ void main() {
     );
   });
 
-  group('a tap on the card opens Now Playing (3.6)', () {
+  group('a tap on the card opens Now Playing', () {
     testWidgets(
       'on any tab: the page of the same song; the arrow comes back to '
       'that tab with the card',
@@ -271,7 +259,6 @@ void main() {
           expect(find.byType(page), findsOneWidget, reason: label);
           expect(app.card, findsOneWidget, reason: label);
         }
-        // The song was never started again.
         expect(app.engine.loads, hasLength(1));
       },
     );

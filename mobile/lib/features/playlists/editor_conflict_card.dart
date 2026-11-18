@@ -5,21 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 
-/// The card that tells the user that somebody else moved a song at the same moment, and that
-/// the list was loaded again with the order of the other person (*Order Conflict Resolved*).
-///
-/// Figma: *Collaborative Conflict Resolution Card* (`1:188`), 350 wide: the card color,
-/// corners of 12, 16 inside and 8 between the parts, the shadow of the floating buttons. On the
-/// left a round icon of 32 (the error color of the surface, with two arrows that meet in cyan);
-/// next to it the title (Plus Jakarta Sans SemiBold 18, a line of 24, tracking -0.09) with the
-/// time at the right end (Inter Medium 12, a line of 16, tracking 0.24, soft), and under them
-/// 2 lower the text (Inter 12, a line of 18, tracking 0.12, soft). Under that the buttons, at
-/// the right, 4 lower: 28 high, corners of 8, 8 at the sides (Inter Medium 12, a line of 16).
-///
-/// **Figma has the words** *Devon and Julian rearranged tracks simultaneously. Auto-merged by
-/// timestamp hierarchy.* and a second button *View History*. The backend knows neither who
-/// moved nor a history, so the app says what it knows (see the plan, 5.9) and draws only
-/// *Acknowledge*.
 class EditorConflictCard extends StatelessWidget {
   const EditorConflictCard({
     super.key,
@@ -27,13 +12,10 @@ class EditorConflictCard extends StatelessWidget {
     required this.onAcknowledge,
   });
 
-  /// When it happened, for example *Just now* or *2m ago*.
   final String timeText;
 
-  /// What *Acknowledge* does. `null` means that it does nothing.
   final VoidCallback? onAcknowledge;
 
-  /// The words of the card.
   static const String title = 'Order Conflict Resolved';
   static const String message =
       'Someone changed the order at the same time. We loaded the latest order.';
@@ -54,13 +36,11 @@ class EditorConflictCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          // As high as its parts, also in a parent that has a fixed height.
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Figma: the circle is 32, 2 below the top of its box of 34.
                 const Padding(padding: EdgeInsets.only(top: 2), child: _Icon()),
                 const SizedBox(width: 8),
                 Expanded(
@@ -113,7 +93,6 @@ class EditorConflictCard extends StatelessWidget {
   }
 }
 
-/// The round icon: 32, the error color of the surface, the two arrows (9 x 12.75) in the middle.
 class _Icon extends StatelessWidget {
   const _Icon();
 
@@ -142,7 +121,6 @@ class _Icon extends StatelessWidget {
   }
 }
 
-/// *Acknowledge*: cyan, 28 high, corners of 8, 8 at the sides.
 class _AcknowledgeButton extends StatelessWidget {
   const _AcknowledgeButton({required this.onPressed});
 

@@ -17,11 +17,6 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Register page talks to the backend (mini phase 1.7): the loading look,
-// the way to the Verify page, and the problems. The checks on the phone are in
-// `register_checks_test.dart`.
-
-// What the real backend answers.
 const _created = '''
 {
   "message": "Registration successful. A verification email has been sent.",
@@ -30,7 +25,6 @@ const _created = '''
 }
 ''';
 
-// The same answer since gap G27 (2026-10-29): it also gives the secret of this phone.
 const _createdWithSecret = '''
 {
   "message": "Registration successful. A verification email has been sent.",
@@ -40,18 +34,14 @@ const _createdWithSecret = '''
 }
 ''';
 
-// The 3 boxes, in the order of the page.
 Finder get _name => find.byType(TextField).at(0);
 Finder get _email => find.byType(TextField).at(1);
 Finder get _password => find.byType(TextField).at(2);
 
-/// The address that the app shows now, for example `/verify-email?email=...`.
 String _address(GoRouter router) {
   return router.routeInformationProvider.value.uri.toString();
 }
 
-/// Opens the Register page in a window of [size] (390 x 844 is the Figma
-/// frame), with a fake network.
 Future<GoRouter> _openRegister(
   WidgetTester tester,
   FakeHttpAdapter adapter, {
@@ -64,7 +54,6 @@ Future<GoRouter> _openRegister(
   return pumpApp(tester, location: AppRoutes.register, adapter: adapter);
 }
 
-/// Types 3 good values. The spaces are on purpose: they must be cut off.
 Future<void> _fillAllFine(WidgetTester tester) async {
   await tester.enterText(_name, '  Maya  ');
   await tester.enterText(_email, ' maya@studio.cc ');
@@ -72,15 +61,12 @@ Future<void> _fillAllFine(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Taps the big button and lets the frames pass, but not forever: a spinner
-/// never stops, so `pumpAndSettle` would wait for ever.
 Future<void> _tapCreate(WidgetTester tester) async {
   await tester.tap(find.byType(PrimaryButton));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-/// A fake network that waits until the test says "answer now".
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _slowBackend({
   int status = 201,
   String body = _created,
@@ -99,10 +85,6 @@ Future<void> _tapCreate(WidgetTester tester) async {
   return (adapter: adapter, answerNow: answerNow);
 }
 
-/// A fake network for a first try that goes wrong and a second try that waits
-/// until the test says "answer now", and then works (201).
-///
-/// [firstTry] is what the first request gets: an answer, or an error.
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _failThenCreate(
   Future<ResponseBody> Function(RequestOptions options) firstTry,
 ) {
@@ -157,10 +139,9 @@ void main() {
       await _openRegister(tester, adapter);
       await tester.enterText(_name, 'Maya');
       await tester.enterText(_email, 'maya@studio.cc');
-      await tester.enterText(_password, '1234567'); // 7 characters
+      await tester.enterText(_password, '1234567');
       await tester.pumpAndSettle();
 
-      // The pale button does not react.
       await tester.tap(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
 
@@ -191,7 +172,6 @@ void main() {
       await tester.enterText(_password, 'secret1234');
       await tester.pumpAndSettle();
 
-      // The email is empty.
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
@@ -209,7 +189,6 @@ void main() {
 
       await _tapCreate(tester);
 
-      // The spinner is inside the big button.
       expect(
         find.descendant(
           of: find.byType(PrimaryButton),
@@ -217,12 +196,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      // The 3 boxes cannot be used.
       for (final box in [_name, _email, _password]) {
         expect(tester.widget<TextField>(box).enabled, isFalse);
       }
 
-      // Let the backend answer, so the test can end.
       backend.answerNow.complete();
       await tester.pumpAndSettle();
     });
@@ -233,7 +210,6 @@ void main() {
       await _fillAllFine(tester);
 
       await _tapCreate(tester);
-      // The spinner is on the button now, and it ignores the tap.
       await tester.tap(find.byType(PrimaryButton));
       await tester.pump(const Duration(milliseconds: 50));
 
@@ -247,15 +223,12 @@ void main() {
     testWidgets('two taps before the page is drawn again send the form once', (
       tester,
     ) async {
-      // A fast double tap can bring the second tap before Flutter draws the
-      // next frame. The button is not on "loading" yet, but the page already
-      // knows that it is waiting.
       final backend = _slowBackend();
       await _openRegister(tester, backend.adapter);
       await _fillAllFine(tester);
 
       await tester.tap(find.byType(PrimaryButton));
-      await tester.tap(find.byType(PrimaryButton)); // no frame in between
+      await tester.tap(find.byType(PrimaryButton));
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(backend.adapter.requests, hasLength(1));
@@ -273,7 +246,6 @@ void main() {
       await _fillAllFine(tester);
       await _tapCreate(tester);
 
-      // The user goes away (the system "back"). Then the answer comes.
       await tester.tap(find.byTooltip('Back'));
       await tester.pump(const Duration(milliseconds: 50));
       backend.answerNow.complete();
@@ -300,7 +272,6 @@ void main() {
 
       expect(find.byType(VerifyEmailPage), findsOneWidget);
       expect(find.byType(RegisterPage), findsNothing);
-      // The email of the backend, written in the address (`@` is `%40`).
       expect(_address(router), '/verify-email?email=Maya%40studio.cc');
       expect(
         find.textContaining('Maya@studio.cc', findRichText: true),
@@ -317,12 +288,10 @@ void main() {
         await _fillAllFine(tester);
 
         await _tapCreate(tester);
-        // The page waits and its spinner never stops: no `pumpAndSettle`.
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.byType(VerifyEmailPage), findsOneWidget);
         expect(find.text('Waiting for you to open the link…'), findsOneWidget);
-        // The secret is in memory for the Verify page, and not in the address.
         final container = ProviderScope.containerOf(
           tester.element(find.byType(MusicRoomApp)),
           listen: false,
@@ -367,18 +336,15 @@ void main() {
       await _tapCreate(tester);
       await tester.pumpAndSettle();
 
-      // We stay on the page. The message starts with a capital letter.
       expect(find.byType(RegisterPage), findsOneWidget);
       expect(_address(router), AppRoutes.register);
       expect(find.text('User with this email already exists.'), findsOneWidget);
-      // Under the email box (the 2nd), and nowhere else.
       final message = tester.getRect(
         find.text('User with this email already exists.'),
       );
       expect(message.top, greaterThan(tester.getRect(_email).bottom));
       expect(message.bottom, lessThan(tester.getRect(_password).top));
       expect(find.byType(AppBanner), findsNothing);
-      // The page works again.
       expect(tester.widget<TextField>(_email).enabled, isTrue);
       expect(_bigButton(tester).onPressed, isNotNull);
       expect(
@@ -408,7 +374,6 @@ void main() {
       );
       expect(find.text('Enter a valid email address.'), findsOneWidget);
       expect(find.text('This password is too common.'), findsOneWidget);
-      // The password message takes the place of "At least 8 characters".
       expect(find.text('At least 8 characters'), findsNothing);
     });
 
@@ -431,8 +396,6 @@ void main() {
         AppBannerKind.error,
       );
       expect(find.text('Something is not right.'), findsOneWidget);
-      // Figma (Log in): the banner is under the title, 24 pixels from it and
-      // from the first field.
       final banner = tester.getRect(find.byType(AppBanner));
       final title = tester.getRect(
         find.text('Join the room', findRichText: true),
@@ -467,7 +430,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      // No message under a field: the problem is not about a value.
       expect(find.text('At least 8 characters'), findsOneWidget);
       expect(_bigButton(tester).onPressed, isNotNull);
     });
@@ -487,7 +449,6 @@ void main() {
       expect(find.text('Too many tries. Wait a minute.'), findsOneWidget);
       expect(find.textContaining('throttled'), findsNothing);
       expect(find.text('At least 8 characters'), findsOneWidget);
-      // The user can try again.
       expect(_bigButton(tester).onPressed, isNotNull);
       expect(_bigButton(tester).isLoading, isFalse);
     });
@@ -538,7 +499,6 @@ void main() {
     testWidgets('the next try forgets the old banner at once, and can work', (
       tester,
     ) async {
-      // 1st try: nobody answers. 2nd try: it waits, and then it works.
       final backend = _failThenCreate(
         (options) async => throw DioException.connectionError(
           requestOptions: options,
@@ -552,8 +512,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AppBanner), findsOneWidget);
 
-      // Same values, second try. While we wait, the old banner is gone (and
-      // not only when the answer comes).
       await _tapCreate(tester);
       expect(find.byType(AppBanner), findsNothing);
 
@@ -582,7 +540,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('User with this email already exists.'), findsOneWidget);
 
-      // The same values again: the message goes when the new try starts.
       await _tapCreate(tester);
       expect(find.text('User with this email already exists.'), findsNothing);
 
@@ -598,7 +555,6 @@ void main() {
         size: const Size(360, 640),
       );
       await _fillAllFine(tester);
-      // The user is at the bottom of the page when they press the big button.
       await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
       final scroll = tester.state<ScrollableState>(
@@ -610,7 +566,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(scroll.position.pixels, 0);
-      // The banner is on the screen, under the top bar (64 pixels).
       expect(find.byType(AppBanner), findsOneWidget);
       final banner = tester.getRect(find.byType(AppBanner));
       expect(banner.top, greaterThanOrEqualTo(64));

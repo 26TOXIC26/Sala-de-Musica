@@ -12,26 +12,9 @@ import '../../shared/widgets/responsive_layout.dart';
 import 'now_playing_view.dart';
 import 'up_next_card.dart';
 
-/// The Now Playing page (`/player`): the song that the one player of the app holds,
-/// full screen. The mini player opens it.
-///
-/// It reads [playerControllerProvider], so it shows the same song, the same place and
-/// the same state as the mini player and the track search, and its buttons are the
-/// same player's buttons:
-///
-/// - the big button plays, pauses, plays again (from the start after the end) or, while
-///   the preview is fetched, cancels;
-/// - a tap or a drag on the progress line moves inside the preview;
-/// - the arrow closes the page, and the profile button opens the Profile tab.
-///
-/// A song has no room, queue or playlist here yet, so only these parts are drawn (the
-/// others come in Phase 4 and 5). With no song (the page was opened by its address, or
-/// the preview was stopped or could not be played) the page says so.
 class NowPlayingPage extends ConsumerWidget {
   const NowPlayingPage({super.key});
 
-  /// Closes the page: back to where it came from, or Home when there is no such page
-  /// (the page was opened by its address).
   static void close(BuildContext context) {
     if (context.canPop()) {
       context.pop();
@@ -62,7 +45,6 @@ class NowPlayingPage extends ConsumerWidget {
         isPreparing: player.status == PlayStatus.loading,
         onClose: () => close(context),
         onProfile: () => context.go(AppRoutes.profile),
-        // The song of a live room cannot be stopped nor moved: no buttons, and the line only shows.
         live: player.synced,
         onPlayPause: () => controller.toggle(track),
         onSeek: player.synced ? null : controller.seek,
@@ -82,13 +64,9 @@ class NowPlayingPage extends ConsumerWidget {
   }
 }
 
-/// What the page shows when no song is loaded: the header with the arrow, and a
-/// sentence. On a wide window the sentence keeps the width of a form (bonus VI.1), and
-/// the arrow stands at the edge of that column.
 class _NothingPlaying extends StatelessWidget {
   const _NothingPlaying({required this.problem});
 
-  /// The sentence of the last problem of a preview, or `null`.
   final String? problem;
 
   @override

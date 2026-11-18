@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
 
-// One row of `GET users/friendships/`, seen from the user who is logged in.
-
 Map<String, Object?> _row({
   String sender = 'me',
   String receiver = 'bob',
@@ -84,7 +82,6 @@ void main() {
       isNull,
     );
     expect(Friendship.fromAnswer(_row(), myId: ''), isNull);
-    // Even when the row has no sender either (an empty id is no user).
     expect(Friendship.fromAnswer(_row(sender: ''), myId: ''), isNull);
   });
 
@@ -154,7 +151,6 @@ void main() {
       isNot(Friendship.fromAnswer(_row(status: 'PENDING'), myId: 'me')),
     );
     expect(a.toString(), 'Friendship(Bob Dylan, accepted)');
-    // The same person and status, but the other one sent it: not the same row.
     const person = Person(id: 'bob', name: 'Bob');
     expect(
       const Friendship(

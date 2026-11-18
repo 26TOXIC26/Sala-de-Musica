@@ -3,10 +3,6 @@ import 'package:app/features/events/create_room_draft.dart';
 import 'package:app/features/events/voting_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The values of the Create Room form and the rules about them (mini phase 4.10, plan
-// 5.4): a title is needed, the event closes after it starts, and the rule *Location +
-// Time Restricted* needs a place.
-
 final _start = DateTime(2026, 10, 25, 21);
 final _end = DateTime(2026, 10, 26, 2);
 const _place = GeoPoint(48.8966, 2.3184);
@@ -278,7 +274,7 @@ void main() {
     });
   });
 
-  group('toNewEvent (4.12)', () {
+  group('toNewEvent', () {
     test('the texts are trimmed', () {
       final event = CreateRoomDraft(
         title: '  Midnight Grooves  ',

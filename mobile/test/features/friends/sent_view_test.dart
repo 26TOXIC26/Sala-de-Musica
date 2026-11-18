@@ -11,8 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The tab Sent (mini phase 2.13): the look of the tab Requests, without buttons.
-
 final _now = DateTime.utc(2026, 10, 23, 12);
 
 Friendship _sent(String id, String name, {DateTime? createdAt}) {
@@ -114,7 +112,7 @@ void main() {
     );
 
     expect(find.text('Sent 3h ago'), findsOneWidget);
-    expect(find.text('Sent'), findsNWidgets(2)); // the tab and the line of Finn
+    expect(find.text('Sent'), findsNWidgets(2));
   });
 
   testWidgets('nobody waits: a short line and no card', (tester) async {

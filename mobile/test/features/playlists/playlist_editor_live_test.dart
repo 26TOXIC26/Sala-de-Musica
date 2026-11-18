@@ -19,9 +19,6 @@ import '../../helpers/fake_room_socket.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The editor with its live link (mini phase 5.13): the bar says what the link does, and what
-// the backend sends by the socket shows at once. The socket and the waiting are fakes.
-
 const _id = 'p-live';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -96,7 +93,6 @@ Future<_Page> _open(
   return _Page(fake, sockets, wait);
 }
 
-/// Lets the link do what it does after a message or an answer.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(milliseconds: 50));
@@ -144,7 +140,6 @@ void main() {
 
       page.sockets.last.lose();
       await _settle(tester);
-      // The bar of the editor says it, and the pill of the app too (6.5).
       expect(
         find.descendant(
           of: find.byType(EditorSyncBanner),
@@ -253,7 +248,6 @@ void main() {
       page.sockets.last.open();
       await _settle(tester);
 
-      // The Playlists tab of the bottom bar goes back to the Library.
       await tester.tap(find.text('Playlists').last);
       await tester.pumpAndSettle();
 
@@ -356,7 +350,6 @@ void main() {
       final page = await _open(tester);
       page.sockets.last.open();
       await _settle(tester);
-      // Somebody added Song D: the backend has it, and the socket tells this phone.
       page.backend.playlists = [_playlist(songs: 4)];
       page.sockets.last.receive(
         _synced([
@@ -391,12 +384,9 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 100));
       await gesture.up();
-      // (The row that was held lands in its place: the call is held, the screen settles.)
       await tester.pumpAndSettle();
-      // Song A is one place down (this phone's own move, not saved yet).
       expect(rowTitles(tester), ['Song B', 'Song A', 'Song C']);
 
-      // A list that somebody else made after this phone's move (so it has the version 2).
       page.sockets.last.receive(
         _synced([
           _row('row-c', 'Song C', 500),
@@ -431,7 +421,6 @@ void main() {
         page.sockets.last.open();
         await _settle(tester);
         final gesture = await hold(tester, 'Song B');
-        // Out (past the slop of the finger, so the drag starts) and back to its own place.
         for (var i = 0; i < 4; i++) {
           await gesture.moveBy(const Offset(0, 10));
           await tester.pump(const Duration(milliseconds: 30));
@@ -557,7 +546,6 @@ void main() {
     PlayerState player(WidgetTester tester) =>
         container(tester).read(playerControllerProvider);
 
-    /// The editor is open and live, and the user plays [title] (a tap on its row).
     Future<_Page> playing(WidgetTester tester, String title) async {
       final engine = FakeAudioEngine();
       final page = await _open(
@@ -590,7 +578,6 @@ void main() {
 
         expect(rowTitles(tester), ['Song A', 'Song C', 'Song B']);
         expect(player(tester).nextTrack?.title, 'Song C');
-        // What plays is not cut.
         expect(player(tester).track?.title, 'Song A');
         expect(player(tester).status, PlayStatus.playing);
       },
@@ -616,7 +603,6 @@ void main() {
       (tester) async {
         final page = await playing(tester, 'Song A');
 
-        // The Playlists tab of the bottom bar goes back to the Library.
         await tester.tap(find.text('Playlists').last);
         await tester.pumpAndSettle();
         expect(find.byType(EditorSyncBanner), findsNothing);
@@ -631,7 +617,6 @@ void main() {
         expect(player(tester).previousTrack?.title, 'Song B');
         expect(player(tester).nextTrack?.title, 'Song C');
 
-        // The music stops: nothing needs the playlist any more, and its link closes.
         await container(tester).read(playerControllerProvider.notifier).stop();
         await _settle(tester);
         expect(page.sockets.last.closed, isTrue);

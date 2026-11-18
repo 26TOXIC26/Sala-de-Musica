@@ -78,7 +78,6 @@ void main() {
         'https://music.example.com',
         'http://localhost',
         'HTTP://Localhost:8000',
-        // A `/` at the end is cleaned, so it is not a problem.
         'http://192.168.1.20:8000/',
         '  http://localhost:8000  ',
       ];
@@ -123,7 +122,6 @@ void main() {
 
     test('a text that cannot be an address is a problem', () {
       const notValid = 'This is not a valid address.';
-      // A space inside, and a port that is not a number.
       expect(serverAddressError('http://my host:8000'), notValid);
       expect(serverAddressError('http://exa mple.com'), notValid);
       expect(serverAddressError('http://localhost:abc'), notValid);
@@ -134,7 +132,6 @@ void main() {
       expect(serverAddressError('http://localhost:99999999'), portProblem);
       expect(serverAddressError('http://localhost:65536'), portProblem);
       expect(serverAddressError('http://localhost:0'), portProblem);
-      // The two ends are fine.
       expect(serverAddressError('http://localhost:1'), isNull);
       expect(serverAddressError('http://localhost:65535'), isNull);
     });

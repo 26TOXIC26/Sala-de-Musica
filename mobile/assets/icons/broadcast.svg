@@ -1,7 +1,0 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="broadcast">
-<path id="Outer arcs" d="M43.314 20.000 C49.562 26.628 49.562 37.372 43.314 44.000 M20.686 44.000 C14.438 37.372 14.438 26.628 20.686 20.000" stroke="#5FA8B3" stroke-width="2" stroke-linecap="round"/>
-<path id="Inner arcs" d="M37.654 25.000 C39.156 26.870 40.000 29.385 40.000 32.000 C40.000 34.631 39.156 37.146 37.654 39.000 M26.346 39.000 C24.844 37.130 24.000 34.615 24.000 32.000 C24.000 29.369 24.844 26.854 26.346 25.000" stroke="#5FA8B3" stroke-width="2" stroke-linecap="round"/>
-<circle id="Center" cx="32" cy="32" r="2" fill="#5FA8B3"/>
-</g>
-</svg>

@@ -13,11 +13,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Members page of a playlist on every size of window (bonus VI.1). It is outside of the
-// tabs (no side bar). A phone keeps the Figma frame (see `playlist_members_page_test.dart`);
-// a tablet keeps the same column, 600 wide in the middle; a big window puts the playlist on
-// the left and the people on the right, in one scroll view.
-
 const _id = 'p-members-wide';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -92,7 +87,6 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
-/// The summary card at the top: the nearest box with a color around the title.
 Finder get _summary => find
     .ancestor(
       of: find.text('Late Night Synthesis'),
@@ -105,7 +99,6 @@ Finder _rowOf(String name) => find.ancestor(
   matching: find.byType(MemberRow),
 );
 
-/// The back button of the top bar.
 Finder get _back => find.descendant(
   of: find.byType(AppTopBar),
   matching: iconNamed('chevron_left.svg'),
@@ -130,7 +123,6 @@ void main() {
     final row = _rect(tester, _rowOf('Sara Chen'));
     expect(row.left, side);
     expect(row.width, 600);
-    // The back button stands at the edge of the column (its 44 x 44 place).
     expect(_rect(tester, _back).center.dx, side + 22);
   });
 
@@ -191,7 +183,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    // The page went up as one: the card and the people together.
     expect(_rect(tester, _summary).top, lessThan(card.top));
     expect(_rect(tester, _rowOf('Elena Rostova')).bottom, lessThan(390));
   });
@@ -238,7 +229,6 @@ void main() {
     expect(banner.left, invite.left);
     expect(banner.width, invite.width);
     expect(banner.top, invite.bottom + 24);
-    // The people did not move.
     expect(
       _rect(tester, find.text('5 MEMBERS')).top,
       _rect(tester, _summary).top,

@@ -6,7 +6,6 @@ import '../../app/theme/app_colors.dart';
 import '../../data/theme_controller.dart';
 import 'header_round_button.dart';
 
-/// The round button ([HeaderRoundButton], 36 pixels) that toggles between Dark and Light mode.
 class ThemeToggleButton extends ConsumerWidget {
   const ThemeToggleButton({super.key});
 

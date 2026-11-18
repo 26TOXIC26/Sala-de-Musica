@@ -8,9 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/offline_world.dart';
 
-// The editor of a playlist offline (bonus VI.4, *Offline Mode*): a song that is added, taken
-// out or moved is kept on the phone and shown at once; the server gets it later.
-
 const _song = Track(
   id: '900',
   title: 'Blinding Lights',
@@ -18,7 +15,6 @@ const _song = Track(
   durationSec: 200,
 );
 
-// The three songs of the seed playlist, in order.
 const _resonance = '44367cf3-231f-426b-b85d-ef740149aec4';
 const _midnight = '31d85db2-0639-4edc-863b-329f623c1a43';
 const _strobe = '3eddcd93-8c37-495a-8bce-9064163d27d6';
@@ -33,10 +29,8 @@ List<String> _titles(OfflineWorld world) => [
   for (final track in _detail(world).playlist.tracks) track.title,
 ];
 
-/// Opens the editor online (so the phone saves a copy), then the network goes down.
 Future<OfflineWorld> _openThenGoOffline({OfflineWorld? world}) async {
   final w = world ?? await startOfflineWorld();
-  // A listener keeps the (auto dispose) editor alive, like a page does.
   w.container.listen(playlistDetailProvider(seedPlaylistId), (_, _) {});
   await w.container.read(playlistDetailProvider(seedPlaylistId).future);
   await pumpEventQueue();
@@ -61,7 +55,6 @@ void main() {
     expect(row.id, startsWith(pendingRowPrefix));
     expect(row.trackId, '900');
     expect(row.position, greaterThan(3000));
-    // The earlier songs are the server's.
     expect(_detail(world).playlist.tracks.first.isPending, isFalse);
 
     final queue = world.container.read(pendingQueueProvider);
@@ -79,7 +72,6 @@ void main() {
       final world = await startOfflineWorld();
       world.container.listen(playlistDetailProvider(seedPlaylistId), (_, _) {});
       await world.container.read(playlistDetailProvider(seedPlaylistId).future);
-      // The playlist has the license and the user may not edit it: the server says 403.
       world.backend.playlists = [
         samplePlaylist(requiresLicense: true, myRole: 'VIEWER'),
       ];
@@ -135,7 +127,6 @@ void main() {
     expect(queue.single.nextPosition, isNull);
     expect(queue.single.expectedVersion, 1);
     expect(world.backend.reorders, isEmpty);
-    // It is not told as a problem: the move is not lost.
     expect(_detail(world).problem, isNull);
   });
 
@@ -145,13 +136,11 @@ void main() {
       final world = await _openThenGoOffline();
       await _notifier(world).addTrack(_song);
 
-      // The new song is the fourth: drag it to the top.
       _notifier(world).move(3, 0);
       await pumpEventQueue();
 
       expect(_titles(world).last, 'Blinding Lights');
       expect(_detail(world).problem, contains('waiting to be sent'));
-      // Only the add is in the queue.
       expect(world.container.read(pendingQueueProvider).map((c) => c.kind), [
         PendingKind.addTrack,
       ]);
@@ -178,13 +167,11 @@ void main() {
     await pumpEventQueue();
     expect(_titles(first), ['Midnight City', 'Resonance', 'Blinding Lights']);
 
-    // The app is closed and opened again, and the server is still out of reach.
     final second = await startOfflineWorld(preferences: first.preferences);
     second.network.down = true;
     second.container.listen(playlistDetailProvider(seedPlaylistId), (_, _) {});
     await second.container.read(playlistDetailProvider(seedPlaylistId).future);
 
-    // It comes from the saved copy, with the three changes on top.
     expect(_titles(second), ['Midnight City', 'Resonance', 'Blinding Lights']);
     expect(_detail(second).playlist.tracks.last.isPending, isTrue);
   });

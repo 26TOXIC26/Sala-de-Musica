@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// *LIVE*: a small pill with a cyan dot, for the song of a live room (everybody in the room hears it at the same
-/// moment, and nobody can stop it). It only tells; it is not a button. It takes the place of the play button
-/// where the room plays: the big card of the room, the mini player and the Now Playing page.
 class LiveBadge extends StatelessWidget {
   const LiveBadge({super.key});
 

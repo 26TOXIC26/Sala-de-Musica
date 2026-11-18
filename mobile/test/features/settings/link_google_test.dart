@@ -19,11 +19,6 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The link of a Google account in Settings (subject V.1: *once the user has an account on your platform, the
-// application must allow them to link their network account*). The backend links it with the same
-// `POST auth/social/` as the log in, sent with the login, and `auth/me/` says what is linked.
-
-/// A source of tokens whose window of Google is closed by the user.
 class _ClosedWindow implements SocialTokenSource {
   @override
   Future<String?> tokenFor(String provider) async =>
@@ -82,11 +77,9 @@ void main() {
       final backend = _backend();
       await _open(tester, backend);
 
-      // (The check of the saved login at the start asks `auth/me/` too.)
       expect(backend.meCalls, greaterThanOrEqualTo(1));
       expect(_linked(tester), isFalse);
       expect(_linkButton(tester).onPressed, isNotNull);
-      // (The page has other pills: the one of the connection.)
       expect(find.text('Linked'), findsNothing);
     });
 
@@ -130,8 +123,6 @@ void main() {
         final gate = Completer<void>();
         var mes = 0;
         final slow = FakeHttpAdapter((options) async {
-          // The first `auth/me/` is the check of the saved login at the start; the second one is the
-          // card.
           if (options.path == 'auth/me/' && ++mes == 2) await gate.future;
           return backend.adapter.fetch(options, null, null);
         });
@@ -182,7 +173,6 @@ void main() {
         expect(backend.linkBodies, [
           {'provider': 'google', 'token': 'dev-google-token:maya@studio.cc'},
         ]);
-        // Sent with the login: a link, not a log in.
         expect(
           backend.log.where((line) => line.startsWith('POST auth/social/')),
           ['POST auth/social/ Bearer ${fakeLogin.accessToken}'],
@@ -236,7 +226,6 @@ void main() {
         expect(google.signInCalls, 0);
         expect(backend.linkBodies.single['token'], 'google-id-token-web');
         expect(_linked(tester), isTrue);
-        // Linked: the button of Google is gone, and so is its listener.
         expect(find.byKey(renderedGoogleButtonKey), findsNothing);
         expect(google.hasListener, isFalse);
       },
@@ -260,7 +249,7 @@ void main() {
 
         expect(
           _snack(tester),
-          'This Google account is already linked to another Music Room account.',
+          'This Google account is already linked to another Sala de Musica account.',
         );
         expect(_linked(tester), isFalse);
         expect(_linkButton(tester).onPressed, isNotNull);

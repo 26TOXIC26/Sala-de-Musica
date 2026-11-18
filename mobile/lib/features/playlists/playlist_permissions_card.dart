@@ -3,12 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../shared/widgets/switch_row.dart';
 
-/// The box of the two switches of a playlist: *Public playlist* and *Only invited people
-/// can edit* (the fields `is_public` and `requires_license`).
-///
-/// Figma: *Playlist permissions* (`17:53530`): the text field color, corners of 12, 16
-/// inside and 20 between the parts, with a line of 1 (the raised color) between the two
-/// rows.
 class PlaylistPermissionsCard extends StatelessWidget {
   const PlaylistPermissionsCard({
     super.key,
@@ -21,8 +15,6 @@ class PlaylistPermissionsCard extends StatelessWidget {
   final bool isPublic;
   final bool onlyInvitedCanEdit;
 
-  /// Called with the new value when the user changes a switch. `null` makes the switch do
-  /// nothing (the sheet does that while it sends the playlist).
   final ValueChanged<bool>? onPublicChanged;
   final ValueChanged<bool>? onOnlyInvitedChanged;
 

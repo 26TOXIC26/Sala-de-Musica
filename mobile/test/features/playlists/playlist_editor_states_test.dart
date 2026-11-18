@@ -18,10 +18,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The editor with the cases that Figma does not draw (mini phase 5.9): loading, a problem and
-// *Try again*, a playlist that is not there, a playlist with no song, the roles, the people,
-// songs with missing words, and the pictures.
-
 const _id = 'p-states';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -81,8 +77,6 @@ List<Map<String, Object?>> _people(int count) => [
     ),
 ];
 
-/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
-/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
 Future<ResponseBody> _serverFails(RequestOptions options) async =>
     jsonAnswer('{"detail":"The server broke."}', 500);
 
@@ -111,7 +105,6 @@ void main() {
         expect(find.byType(EditorHeaderCard), findsNothing);
         expect(find.byType(EditorCommandBar), findsNothing);
         expect(find.text('Playlists'), findsWidgets);
-        // The spinner sits 48 under the top of the page body.
         expect(
           tester.getRect(find.byType(CircularProgressIndicator)).top,
           tester.getRect(find.byType(CustomScrollView)).top + 48,
@@ -491,7 +484,6 @@ void main() {
             .widgetList<Image>(find.byType(Image))
             .map((i) => i.image)
             .toList();
-        // The header card, then the second row (the first has no cover).
         expect(images, [
           const NetworkImage('https://img.test/b.jpg'),
           const NetworkImage('https://img.test/b.jpg'),

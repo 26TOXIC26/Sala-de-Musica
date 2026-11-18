@@ -8,11 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The sheet *Profile photo* and the field *Profile photo* of the Edit profile page (mini phase
-// 8.3). Figma has neither: the sheet is the one of the other pages with rows that look like the
-// fields of the form. What the page does with them is in `edit_profile_photo_test.dart`.
-
-/// Opens the sheet over a page with one button, and keeps what the sheet gives back.
 class _Opener extends StatefulWidget {
   const _Opener({required this.hasPhoto, required this.canTakePhoto});
 
@@ -67,7 +62,6 @@ Future<void> _openSheet(
   await tester.pumpAndSettle();
 }
 
-/// The color filter of the icon of a row of the sheet (an SVG file of `assets/icons`).
 ColorFilter? _iconFilter(WidgetTester tester, String file) {
   return tester.widgetList<SvgPicture>(find.byType(SvgPicture)).firstWhere((
     svg,
@@ -122,7 +116,6 @@ void main() {
         tester.widget<Text>(find.text('Take a photo')).style!.color,
         isNot(AppColors.textError),
       );
-      // The icons follow: the trash is in the error color, the others in the soft one.
       const error = ColorFilter.mode(AppColors.textError, BlendMode.srcIn);
       const soft = ColorFilter.mode(AppColors.textSoft, BlendMode.srcIn);
       expect(_iconFilter(tester, 'trash_20.svg'), error);
@@ -241,7 +234,6 @@ void main() {
 
       expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 0.4);
       await tester.tap(find.text('Add a photo'));
-      // (Nothing to check: the tap does not throw.)
     });
 
     testWidgets('a screen reader hears the label and the status as a button', (

@@ -1,8 +1,6 @@
 import 'package:app/data/my_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The answer of the real backend to `GET users/me/` for alice (read on
-// 2026-10-23): a text that was never written is `null`.
 const _alice = {
   'id': '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
   'email': 'alice@42.fr',

@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The first block of the Create Room form (mini phase 4.7). The numbers come from the
-// Figma frame "Music Room — Create Room" (`1:1098`), block `1:1111`; the block of the
-// covers (`1:1130`, 192 high) is not drawn, so the description follows the title.
-
 Future<(TextEditingController, TextEditingController)> _open(
   WidgetTester tester, {
   VoidCallback? onChanged,
@@ -90,7 +86,6 @@ void main() {
     final pencil = iconNamed('pencil_14.svg');
     expect(pencil, findsOneWidget);
     expect(350 - tester.getRect(pencil).right, 14);
-    // 15 from the top of the box.
     expect(tester.getRect(pencil).top, 40 + 16 + 6 + 15);
   });
 
@@ -100,7 +95,6 @@ void main() {
 
     final label = tester.getRect(find.text('Atmosphere & Queue Etiquette'));
     expect(label.left, 2);
-    // 40 + 70 + 16.
     expect(label.top, 126);
     expect(label.height, 16);
     final field = tester.getRect(find.byType(AppTextField).last);
@@ -171,7 +165,6 @@ void main() {
       await tester.pump();
 
       expect(description.text.split('\n'), hasLength(12));
-      // 6 lines of 22 and 14 above and under.
       expect(
         tester.getRect(find.byType(AppTextField).last).height,
         16 + 6 + 6 * 22 + 28,
@@ -198,7 +191,7 @@ void main() {
     handle.dispose();
   });
 
-  group('the problem of the title (4.10)', () {
+  group('the problem of the title', () {
     testWidgets('no problem: no message under the title', (tester) async {
       await _open(tester);
 

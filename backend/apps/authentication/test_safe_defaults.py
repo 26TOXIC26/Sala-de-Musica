@@ -1,8 +1,3 @@
-"""
-Safe defaults (mini phase 6.8, gaps G7 and C6): the keys and passwords come only from .env,
-DEBUG is off by default, the dev login tokens work only in DEBUG, and a real Google token must
-be made for our own client ID.
-"""
 from unittest import mock
 
 import requests
@@ -188,8 +183,6 @@ class FacebookTokenTests(SimpleTestCase):
 
 @override_settings(CACHES=MEMORY_CACHE, DEBUG=False, GOOGLE_CLIENT_IDS=[])
 class SocialLoginWithoutDebugTests(TestCase):
-    """The API refuses the dev token when DEBUG is off (the plan: 'the dev token is refused')."""
-
     def setUp(self):
         self.client = APIClient()
 
@@ -217,6 +210,4 @@ class SocialLoginWithoutDebugTests(TestCase):
 
 class OldWebPlayerTests(TestCase):
     def test_the_old_web_player_page_is_gone(self):
-        # Gap C2: `backend/player.html`, a test page of the first version that nothing used (it had the
-        # demo password of Alice inside), was served at /player/. The page and its address are gone.
         self.assertEqual(APIClient().get('/player/').status_code, 404)

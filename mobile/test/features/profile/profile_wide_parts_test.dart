@@ -10,11 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The parts of the Profile pages for a wide window (bonus VI.1): the row of crates that
-// holds as many crates as fit, Edit Profile kept as wide as on a phone, and the
-// keyboard of a computer on the crates and on the genres of Edit profile.
-
-/// Draws [child] [width] wide at the top left of a window of 1400 x 900.
 Future<void> _show(
   WidgetTester tester,
   Widget child, {
@@ -122,7 +117,6 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    // Jazz, + Add genre, then the suggestion House.
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);

@@ -28,9 +28,6 @@ import '../../helpers/pump_app.dart';
 
 import 'package:app/shared/widgets/live_badge.dart';
 
-// The live Now Playing page (mini phase 3.6): it shows the song of the one player of the
-// app and its buttons are the player's buttons. The page opens from the mini player.
-
 const _getLucky = Track(
   id: '1',
   title: 'Get Lucky',
@@ -80,7 +77,6 @@ class _App {
 
   Finder get timeline => find.byType(PlaybackTimeline);
 
-  /// A point on the progress line, [dx] pixels from its left edge.
   Offset onLine(double dx) {
     final rect = tester.getRect(timeline);
     return Offset(rect.left + dx, rect.top + 12);
@@ -187,7 +183,6 @@ void main() {
 
       await app.openPlayer();
 
-      // (A page opened with a push does not change the address of the router.)
       expect(find.byType(NowPlayingPage), findsOneWidget);
       expect(find.byType(AppBottomBar), findsNothing);
       expect(find.byType(MiniPlayer), findsNothing);
@@ -235,7 +230,6 @@ void main() {
         expect(find.bySemanticsLabel('Next song'), findsOneWidget);
         expect(find.byType(UpNextCard), findsOneWidget);
 
-        // The live room starts its top song (the votes decide the order).
         app.player.ensurePlaying(_oneMoreTime).ignore();
         await app.settle();
 
@@ -419,7 +413,6 @@ void main() {
       await tester.tap(app.bigButton);
       await app.settle();
 
-      // The tap on play does not go back to 0.
       expect(app.engine.seeks, [const Duration(seconds: 9)]);
       expect(app.engine.plays, 2);
     });
@@ -439,7 +432,6 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
       expect(app.address, AppRoutes.home);
       expect(find.byType(MiniPlayer), findsOneWidget);
-      // The song goes on.
       expect(app.engine.isPlaying, isTrue);
     });
 
@@ -520,7 +512,7 @@ void main() {
     });
   });
 
-  group('the song of a live room (2026-11-18)', () {
+  group('the song of a live room', () {
     testWidgets(
       'the page has the badge LIVE instead of the buttons, and the line does not move the song',
       (tester) async {
@@ -558,8 +550,6 @@ void main() {
 }
 
 extension on _App {
-  /// Opens the page without waiting for the animations to end (a spinner never
-  /// ends).
   Future<void> openPlayerWithoutSettle() async {
     unawaited(router.push(AppRoutes.player));
     await tester.pump();

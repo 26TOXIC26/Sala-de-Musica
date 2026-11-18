@@ -12,12 +12,6 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Reset password page (mini phase 1.16, the look). The numbers come from the
-// frame "Music Room — Reset password" of Figma (`17:48821`): 390 x 844, the
-// content starts under the top bar (64 pixels) and 48 pixels of space, with 28
-// pixels under the title and 20 pixels between the fields. What the page does is
-// tested in `reset_password_live_test.dart`.
-
 Finder get _title => find.text('A fresh start', findRichText: true);
 Finder get _fields => find.byType(AppTextField);
 
@@ -25,7 +19,6 @@ AppTextField _field(WidgetTester tester, int index) {
   return tester.widget<AppTextField>(_fields.at(index));
 }
 
-/// Opens the page in a window of 390 x 844.
 Future<GoRouter> _openReset(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -34,7 +27,6 @@ Future<GoRouter> _openReset(WidgetTester tester) async {
   return pumpApp(tester, location: AppRoutes.resetPassword);
 }
 
-/// Checks the box of a widget. A number that is `null` is not checked.
 void _expectBox(
   String name,
   Rect box, {
@@ -83,8 +75,6 @@ void main() {
       width: 350,
       height: 72,
     );
-    // The password field is higher: the helper "At least 8 characters" is under
-    // the box.
     _expectBox(
       'new password field',
       tester.getRect(_fields.at(1)),
@@ -114,7 +104,6 @@ void main() {
   testWidgets('the page has only a title, no text under it', (tester) async {
     await _openReset(tester);
 
-    // Figma: the "Introduction" frame is only 36 pixels high.
     expect(tester.getRect(_title).height, closeTo(36, 0.01));
     expect(
       tester.getRect(_fields.at(0)).top - tester.getRect(_title).bottom,
@@ -149,7 +138,6 @@ void main() {
     final code = _field(tester, 0);
     expect(code.label, 'Reset code');
     expect(code.hintText, 'Enter your code');
-    // The small cyan action inside the box.
     expect(code.actionLabel, 'Paste');
     expect(find.text('Paste'), findsOneWidget);
     expect(code.isPassword, isFalse);
@@ -183,8 +171,6 @@ void main() {
 
     final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
     expect(button.label, 'Reset password');
-    // Figma draws only the active button. A button that works with empty fields
-    // would be a lie, so it is pale until the 3 values are fine.
     expect(button.onPressed, isNull);
   });
 

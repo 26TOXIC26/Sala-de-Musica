@@ -11,22 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Welcome page on every screen (bonus VI.1):
-// - a phone keeps the Figma frame (`welcome_page_test.dart`);
-// - a tablet held upright shows that frame in a column of 400 in the middle;
-// - a wide window, or one too low for that frame (a phone held sideways, a
-//   small window of a computer), puts the picture on the left, as high as the
-//   window, and the rest in a column of 400 on the right, in the middle of its
-//   height. Only the column scrolls, but its scroll view covers the window.
-
 Future<void> _open(WidgetTester tester, Size window) async {
   await pumpApp(tester, location: AppRoutes.welcome, window: window);
 }
 
 Rect _hero(WidgetTester tester) => tester.getRect(find.byType(WelcomeHero));
 
-/// The column of everything but the picture (the headline, the teaser card,
-/// the buttons...).
 Rect _column(WidgetTester tester) {
   return tester.getRect(
     find
@@ -38,7 +28,6 @@ Rect _column(WidgetTester tester) {
   );
 }
 
-/// The 3 faces of the pill at the top right of the picture.
 Finder get _faces => find.byWidgetPredicate(
   (widget) =>
       widget is Image &&
@@ -46,7 +35,6 @@ Finder get _faces => find.byWidgetPredicate(
       (widget.image as AssetImage).assetName.contains('listener_'),
 );
 
-/// The buttons of the column are as wide as the column.
 void _expectButtonsFill(WidgetTester tester, Rect column) {
   for (final button in [
     find.byType(PrimaryButton),
@@ -63,8 +51,6 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('side by side', () {
-    // The window, the space around the two columns, and where the row of the
-    // two columns is (at most 1240 x 880, in the middle).
     final cases = {
       const Size(1024, 768): const Rect.fromLTWH(40, 40, 944, 688),
       const Size(1440, 900): const Rect.fromLTWH(100, 48, 1240, 804),
@@ -81,20 +67,14 @@ void main() {
         expect(hero.left, row.left);
         expect(hero.top, row.top);
         expect(hero.height, row.height);
-        // 48 between the picture and the column, which ends the row.
         final column = _column(tester);
         expect(column.width, AppLayout.accountMaxWidth);
         expect(column.left, hero.right + 48);
         expect(column.right, row.right);
-        // The column is in the middle of the height of the row.
         expect(column.height, lessThan(row.height));
         expect(column.center.dy, closeTo(row.center.dy, 0.01));
         _expectButtonsFill(tester, column);
-        // A wide picture has room for the 2 pills at its top.
         expect(_faces, findsNWidgets(3));
-        // The scroll view of the column covers the whole window (the
-        // picture too), so the wheel works everywhere and the scroll bar is
-        // at the edge of the window.
         expect(
           tester.getRect(find.byType(SingleChildScrollView)),
           Offset.zero & window,
@@ -103,9 +83,6 @@ void main() {
       });
     }
 
-    // A tablet or a small window of a computer, too low for the picture above
-    // Create account: side by side, with the small gaps of a phone held
-    // sideways.
     for (final window in const [
       Size(800, 600),
       Size(700, 540),
@@ -140,7 +117,6 @@ void main() {
 
       final column = _column(tester);
       expect(column.width, AppLayout.accountMaxWidth);
-      // Higher than the window: it starts at the margin (48).
       expect(column.top, AppLayout.pagePadding(WindowSize.large));
       await tester.drag(
         find.byType(SingleChildScrollView),
@@ -148,8 +124,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // After a small scroll the column runs past the margin, to the top of
-      // the window: nothing cuts it 48 pixels before the edge.
       expect(_column(tester).top, lessThan(0));
       expect(
         tester.getRect(find.byType(SingleChildScrollView)),
@@ -167,7 +141,6 @@ void main() {
       final column = _column(tester);
       expect(column.width, AppLayout.accountMaxWidth);
       expect(column.left, hero.right + AppLayout.columnGap);
-      // Higher than the window: it starts at the top, and scrolls.
       expect(column.top, 16);
       _expectButtonsFill(tester, column);
 
@@ -191,8 +164,6 @@ void main() {
     ) async {
       await _open(tester, const Size(667, 375));
 
-      // The picture: the pill of the place and 16 on each side. The column
-      // takes the rest.
       final hero = _hero(tester);
       expect(hero.width, 16 + 216 + 16);
       expect(hero.width, lessThan(WelcomeHero.facesMinWidth));
@@ -212,7 +183,6 @@ void main() {
       final column = _column(tester);
       expect(column.width, 667 - 32 - 24 - hero.width);
       expect(column.left, hero.right + AppLayout.columnGap);
-      // The text keeps its 2 lines, so Create account fits above the bottom.
       expect(
         tester.getSize(find.textContaining('Democratic listening')).height,
         46,
@@ -240,7 +210,6 @@ void main() {
         findsNothing,
       );
       expect(_faces, findsNothing);
-      // The logo stays.
       expect(find.text('Session Hub v2.4'), findsOneWidget);
       expect(
         tester.getSize(find.textContaining('Democratic listening')).height,
@@ -263,7 +232,6 @@ void main() {
     expect(hero.left, left);
     expect(hero.width, AppLayout.accountMaxWidth);
     expect(hero.height, WelcomeHero.phoneHeight);
-    // The rest under the picture, 24 pixels from it, as wide.
     final column = _column(tester);
     expect(column.left, left);
     expect(column.width, AppLayout.accountMaxWidth);
@@ -272,7 +240,6 @@ void main() {
       greaterThan(hero.bottom),
     );
     _expectButtonsFill(tester, column);
-    // One scroll view, as wide as the window.
     expect(tester.getRect(find.byType(SingleChildScrollView)).width, 768);
     expect(tester.takeException(), isNull);
   });
@@ -349,7 +316,6 @@ void main() {
         find.textContaining('Brooklyn Sound Node', findRichText: true),
         findsNothing,
       );
-      // The logo stays.
       expect(find.text('Session Hub v2.4'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

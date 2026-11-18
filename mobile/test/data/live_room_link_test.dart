@@ -21,11 +21,6 @@ import '../helpers/pump_app.dart';
 import 'package:app/data/room_playback.dart';
 import 'package:app/data/room_playback_controller.dart';
 
-// The live link of a room (mini phase 4.16): it opens the socket of the room when the room
-// is loaded, puts every `QUEUE_UPDATED` in the room, pings the server, and when the
-// connection is lost it waits (1, 2, 4, 8, 16, 30 seconds), reads the queue again and
-// connects again. The socket and the waiting are fakes that the test controls.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _seedId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 const _first = 'ce69a2ce-b929-47f5-9fcd-471153bee40a';
@@ -36,11 +31,9 @@ const _ping = '{"action":"ping"}';
 
 Duration _s(int seconds) => Duration(seconds: seconds);
 
-/// What the server sends when the queue changes.
 String _queueMessage(List<Map<String, Object?>> rows) =>
     jsonEncode({'type': 'QUEUE_UPDATED', 'queue': rows});
 
-/// The same row as the socket sends it: nobody has a vote in it.
 Map<String, Object?> _row(String id, int score, {String title = 'Song'}) =>
     sampleQueueRow(id: id, title: title, score: score);
 
@@ -57,7 +50,6 @@ class _Link {
   final FakeWait wait;
   final _Time time;
 
-  /// Every change of the status, in order.
   final List<RoomLinkStatus> statuses = [];
 
   late ProviderSubscription<RoomLinkStatus> subscription;
@@ -69,7 +61,6 @@ class _Link {
   List<int> get scores => room.value!.queue.map((t) => t.score).toList();
   List<int> get mine => room.value!.queue.map((t) => t.myVote).toList();
 
-  /// Starts the link, like a page that watches it.
   void watch() {
     subscription = container.listen(
       liveRoomLinkProvider(_seedId),
@@ -77,7 +68,6 @@ class _Link {
     );
   }
 
-  /// Waits (in real time, a little) until [ok] is true.
   Future<void> until(bool Function() ok, [String? what]) async {
     final giveUp = DateTime.now().add(const Duration(seconds: 3));
     while (!ok() && DateTime.now().isBefore(giveUp)) {
@@ -87,14 +77,12 @@ class _Link {
     expect(ok(), isTrue, reason: what);
   }
 
-  /// Starts the link and waits for the first connection to be asked.
   Future<FakeRoomSocket> connecting() async {
     watch();
     await until(() => sockets.sockets.isNotEmpty, 'the first connection');
     return sockets.last;
   }
 
-  /// Starts the link and opens the first connection: the link is live.
   Future<FakeRoomSocket> live() async {
     final socket = await connecting();
     socket.open();
@@ -111,8 +99,6 @@ Future<_Link> _start({FakeAuthBackend? backend}) async {
   final sockets = FakeRoomSockets();
   final wait = FakeWait();
   final time = _Time();
-  // The room of the backend is live and has no song to play yet, at the time of the tests (so the clock of
-  // the server that the phone learns from it is the time of the tests).
   fake.playbacks.putIfAbsent(
     _seedId,
     () => playbackRow(serverTime: time.now.millisecondsSinceEpoch),
@@ -459,7 +445,6 @@ void main() {
       fresh.open();
       await link.until(() => link.status == RoomLinkStatus.live);
 
-      // The first connection asked for its 20 seconds; they end now.
       expect(link.wait.waiting(_s(20)), 2);
       link.wait.finish(_s(20));
       await pumpEventQueue();
@@ -656,7 +641,6 @@ void main() {
       expect(link.status, RoomLinkStatus.connecting);
       expect(link.wait.waiting(_s(2)), 0);
 
-      // *Try again* works: the link starts again.
       link.backend.queueAnswer = null;
       await link.controller.reload();
       await link.until(() => link.sockets.sockets.length == 2);
@@ -742,8 +726,8 @@ void main() {
     });
   });
 
-  group('the clock of the room (2026-11-18)', () {
-    const start = 1795132800000; // 2026-11-20 00:00:00 UTC
+  group('the clock of the room', () {
+    const start = 1795132800000;
 
     String message({
       String status = 'LIVE',
@@ -763,7 +747,6 @@ void main() {
       'a PLAYBACK message tells what plays now: the song and since when',
       () async {
         final link = await _start();
-        // A page of the room watches the clock (and the sync with it): it stays alive.
         link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
         final socket = await link.live();
 
@@ -784,7 +767,6 @@ void main() {
 
     test('the next PLAYBACK message replaces it', () async {
       final link = await _start();
-      // A page of the room watches the clock (and the sync with it): it stays alive.
       link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
       final socket = await link.live();
       socket.receive(message(track: _row(_first, 5, title: 'One')));
@@ -806,7 +788,6 @@ void main() {
 
     test('a room that did not start, or that is over, is told too', () async {
       final link = await _start();
-      // A page of the room watches the clock (and the sync with it): it stays alive.
       link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
       final socket = await link.live();
 
@@ -834,7 +815,6 @@ void main() {
 
     test('the pong teaches it too', () async {
       final link = await _start();
-      // A page of the room watches the clock (and the sync with it): it stays alive.
       link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
       final socket = await link.live();
       final phone = link.time.now.millisecondsSinceEpoch;
@@ -849,7 +829,6 @@ void main() {
 
     test('a pong with no time, a PLAYBACK that is not one and an unknown message change nothing', () async {
       final link = await _start();
-      // A page of the room watches the clock (and the sync with it): it stays alive.
       link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
       final socket = await link.live();
       await pumpEventQueue();
@@ -869,7 +848,6 @@ void main() {
 
     test('a message about the queue still changes the queue', () async {
       final link = await _start();
-      // A page of the room watches the clock (and the sync with it): it stays alive.
       link.container.listen(roomPlaybackProvider(_seedId), (_, _) {});
       final socket = await link.live();
 

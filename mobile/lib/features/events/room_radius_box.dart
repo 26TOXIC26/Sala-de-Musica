@@ -4,23 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// The box of the rule *Location + Time Restricted*: the radius in which a person can
-/// vote (a bar that the user drags), the window of time, and a note.
-///
-/// Figma: `1:1301`, the page color, corners of 12, 12 inside. From the top: a line of
-/// 16 (a green radar of 15, 8, *Voting radius* in Inter Medium 12 with a tracking of
-/// 0.24, and the number on the right in Inter SemiBold 14, a line of 16, tracking 0.28,
-/// green), then 10 and the bar (8 high: the text-field color, filled in green), then 10,
-/// 4 and the line *Active Window* (Inter Regular 12, a line of 18, soft) with the hours
-/// on the right (Inter SemiBold 14, a line of 16, tracking 0.28), then 10 and the note
-/// (the text-field color, corners of 8, 8 inside, a small info icon, Inter Regular 12 with
-/// a line of 15).
-///
-/// The bar goes from [minMeters] to [maxMeters] in steps of [stepMeters]. Figma shows 50
-/// meters at 40 percent of the bar, which is what 10 to 110 gives. The user drags on the
-/// bar (or taps it); a screen reader can raise and lower the value.
-///
-/// **Not drawn:** the words *Proximity Rig* (hardware): the line says *Voting radius*.
 class RoomRadiusBox extends StatelessWidget {
   const RoomRadiusBox({
     super.key,
@@ -29,27 +12,19 @@ class RoomRadiusBox extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// The smallest radius, the biggest one, and the step, in meters.
   static const double minMeters = 10;
   static const double maxMeters = 110;
   static const double stepMeters = 10;
 
-  /// The radius now, in meters.
   final double meters;
 
-  /// The window of time, already written (`8:00 PM – 1:00 AM`).
   final String window;
 
-  /// Called with the new radius when the user moves the bar.
   final ValueChanged<double> onChanged;
 
-  /// How much of the bar is filled for [meters]: 0 at the smallest radius, 1 at the
-  /// biggest one.
   double get fraction =>
       ((meters - minMeters) / (maxMeters - minMeters)).clamp(0.0, 1.0);
 
-  /// The radius for a place on the bar: [fraction] from 0 to 1 gives a radius in
-  /// steps of [stepMeters].
   static double metersFor(double fraction) {
     final raw = minMeters + fraction.clamp(0.0, 1.0) * (maxMeters - minMeters);
     final steps = ((raw - minMeters) / stepMeters).round();
@@ -83,7 +58,6 @@ class RoomRadiusBox extends StatelessWidget {
   }
 }
 
-/// *Voting radius* and the number of meters.
 class _RadiusLine extends StatelessWidget {
   const _RadiusLine({required this.meters});
 
@@ -132,8 +106,6 @@ class _RadiusLine extends StatelessWidget {
   }
 }
 
-/// The bar of the radius: 8 high in a place of 8 that takes the touches. It moves with
-/// a drag and with a tap, and a screen reader hears a slider.
 class _Bar extends StatelessWidget {
   const _Bar({
     required this.fraction,
@@ -213,7 +185,6 @@ class _Bar extends StatelessWidget {
   }
 }
 
-/// *Active Window* and the hours. 4 more above, like Figma.
 class _WindowLine extends StatelessWidget {
   const _WindowLine({required this.window});
 
@@ -252,7 +223,6 @@ class _WindowLine extends StatelessWidget {
   }
 }
 
-/// The note: who can listen but not vote.
 class _Note extends StatelessWidget {
   const _Note();
 

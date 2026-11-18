@@ -26,10 +26,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Create Room page, step 1 of 2, top part (mini phase 4.7). The numbers come from
-// the Figma frame "Music Room — Create Room" (`1:1098`), 390 wide. The page scrolls
-// under the frosted top bar; the cover picker of Figma is not drawn.
-
 Future<GoRouter> _open(
   WidgetTester tester, {
   Size size = const Size(390, 844),
@@ -49,8 +45,6 @@ Future<GoRouter> _open(
     signedIn: signedIn,
     adapter: backend.adapter,
     settleTime: const Duration(milliseconds: 100),
-    // The time of the tests: Sunday 25 October 2026, 8:30 PM (the page starts the
-    // event at the next full hour).
     overrides: [
       clockProvider.overrideWithValue(
         () => now ?? DateTime(2026, 10, 25, 20, 30),
@@ -312,7 +306,6 @@ void main() {
         tester.getRect(find.byType(CreateRoomFooter)).bottom,
         300 - 24 - 34,
       );
-      // The top bar does not take the home bar: it is 64 high.
       expect(tester.getSize(find.byType(FrostedTopBar)).height, 64);
     });
   });
@@ -408,7 +401,6 @@ void main() {
   });
 
   group('the voting rules', () {
-    // A window that is tall enough to touch everything.
     Future<void> openTall(WidgetTester tester) =>
         _open(tester, size: const Size(390, 1500));
 
@@ -507,7 +499,6 @@ void main() {
         expect(find.byType(RoomRadiusBox), findsOneWidget);
         expect(find.text('50 meters'), findsOneWidget);
         expect(find.text('9:00 PM – 2:00 AM'), findsOneWidget);
-        // The same hours as the two tiles above.
         expect(find.text('9:00 PM'), findsOneWidget);
         expect(find.text('2:00 AM'), findsOneWidget);
       },
@@ -560,7 +551,6 @@ void main() {
       await openTall(tester);
 
       expect(find.byType(VotingRulesSection), findsOneWidget);
-      // The page does not need to scroll: nothing is under the last rule.
       final last = tester.getRect(find.byType(RoomRuleCard).last);
       expect(last.bottom, lessThan(1500 - 24));
     });

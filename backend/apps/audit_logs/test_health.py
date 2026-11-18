@@ -1,7 +1,3 @@
-"""
-`GET /api/health/`: the question that the app asks to know whether the server is there (bonus VI.4, the
-red strip *You're offline*). It needs no login, no database, and it is not in the audit log.
-"""
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -22,7 +18,6 @@ class HealthTests(TestCase):
         self.assertEqual(res.json(), {'status': 'ok'})
 
     def test_a_wrong_token_does_not_make_it_a_401(self):
-        # The app may hold an old token: the question is the same for everybody.
         self.client.credentials(HTTP_AUTHORIZATION='Bearer not-a-token')
 
         self.assertEqual(self.client.get(HEALTH).status_code, status.HTTP_200_OK)
@@ -38,7 +33,6 @@ class HealthTests(TestCase):
             self.client.get(HEALTH, **headers)
         self.assertEqual(AuditLog.objects.count(), 0)
 
-        # A normal call of the same phone is logged: the log still works.
         self.client.get('/api/auth/me/', **headers)
         self.assertEqual(AuditLog.objects.count(), 1)
         self.assertEqual(AuditLog.objects.get().endpoint, '/api/auth/me/')
@@ -53,5 +47,4 @@ class HealthTests(TestCase):
 
         operation = docs['paths'][HEALTH]['get']
         self.assertIn('200', operation['responses'])
-        # No `security`: nobody has to log in to ask it.
         self.assertEqual(operation.get('security'), [{}])

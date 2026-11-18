@@ -5,24 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import 'primary_button.dart';
 
-/// What a list shows when it has nothing: a round badge with an icon, a title, a
-/// short sentence, and a button (*No friends yet*).
-///
-/// Figma: the Empty state component, 350 wide: 44 above, the badge (96, the chip
-/// color, the icon of 40 in cyan), 20, the title (Title/22, centered), 10, the
-/// sentence (Body/14, soft, centered), 20, the big button, and 44 under it.
-///
-/// ```dart
-/// EmptyState(
-///   iconAsset: 'assets/icons/users_40.svg',
-///   title: 'No friends yet',
-///   message: 'Find people who like the same music.',
-///   actionLabel: 'Find people',
-///   onAction: openFindPeople,
-/// )
-/// ```
-///
-/// Without [actionLabel] there is no button (and no 20 above it).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -36,13 +18,11 @@ class EmptyState extends StatelessWidget {
          'A button needs onAction.',
        );
 
-  /// The SVG file of the icon in the badge (40 x 40).
   final String iconAsset;
 
   final String title;
   final String message;
 
-  /// The text of the button, or `null` for no button.
   final String? actionLabel;
 
   final VoidCallback? onAction;

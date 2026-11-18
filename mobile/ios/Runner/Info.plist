@@ -59,9 +59,6 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
-	<!-- The backend of the development is plain http (http://localhost:8000 in the Simulator,
-	     http://<IP of the computer>:8000 on the Wi-Fi). This lets the app reach the local network
-	     and nothing else: any other plain http address stays refused. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

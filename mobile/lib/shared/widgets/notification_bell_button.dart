@@ -9,10 +9,6 @@ import '../../data/friends_controller.dart';
 import 'header_round_button.dart';
 import 'notifications_sheet.dart';
 
-/// The round button ([HeaderRoundButton], 36 pixels) with the notification bell icon and pending badge.
-///
-/// Tapping it opens the [NotificationsSheet] showing pending friend requests and
-/// room invitations.
 class NotificationBellButton extends ConsumerWidget {
   const NotificationBellButton({super.key});
 
@@ -48,7 +44,6 @@ class NotificationBellButton extends ConsumerWidget {
             ),
           ),
           if (count > 0)
-            // The badge is over the button and lets the taps through.
             Positioned(
               top: -2,
               right: -2,

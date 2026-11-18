@@ -14,10 +14,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/pump_app.dart';
 
-// The names and the pictures of the members of a playlist, of the person who added a song, of the
-// friends who control a device and of the owner of a shared device are links to their profile
-// (mini phase 8.6). The whole app and a fake backend are used.
-
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -47,7 +43,7 @@ String _where(GoRouter router) {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the members and the songs of a playlist (mini phase 8.6)', () {
+  group('the members and the songs of a playlist', () {
     const seed = 'bc1cc07a-3f31-418b-8019-ea0094138a6c';
     const bob = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556';
 
@@ -74,7 +70,6 @@ void main() {
       expect(rows, findsNWidgets(2));
       final bobRow = rows.first;
 
-      // The picture of Bob comes from the backend, and opens his profile.
       final avatar = find.descendant(
         of: bobRow,
         matching: find.byType(AppAvatar),
@@ -89,7 +84,6 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
 
-      // The name does the same.
       await tester.tap(
         find.descendant(of: bobRow, matching: find.text('Bob Dylan')),
       );
@@ -98,7 +92,6 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
 
-      // The row of the user opens the Profile tab.
       await tester.tap(find.text('Alice Wonder (You)'));
       await tester.pumpAndSettle();
       expect(_where(router), AppRoutes.profile);
@@ -194,7 +187,7 @@ void main() {
     });
   });
 
-  group('the devices (mini phase 8.6)', () {
+  group('the devices', () {
     testWidgets('a friend who controls my device: the picture and the name '
         'open their profile', (tester) async {
       final backend = _backend()
@@ -230,7 +223,6 @@ void main() {
         of: row,
         matching: find.textContaining('Fay Friend'),
       );
-      // The name is cyan (a link), the space and (Delegated) are not.
       final pieces =
           ((tester.widget<Text>(name).textSpan! as TextSpan).children!)
               .cast<TextSpan>();

@@ -12,19 +12,6 @@ import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_top_bar.dart';
 import 'edit_profile_form.dart';
 
-/// The Edit profile page (`/profile/edit`): the user changes the name, the
-/// photo, the 3 texts and the genres.
-///
-/// Figma: "Music Room — Edit profile" (`17:48887`). It starts from the profile
-/// that the Profile tab loaded ([myProfileProvider]), so it asks the backend
-/// again only when that profile is not there (a reload of the page on this
-/// address): a spinner while it loads, and the error with *Try again* when it
-/// fails, like the Profile tab. When the profile is there it shows the form
-/// ([EditProfileForm]), and the form saves through [MyProfileController.save]:
-/// the profile that the backend answers replaces the one in memory, so the
-/// Profile tab shows the change at once. The photo is chosen with
-/// [photoPickerProvider] and sent with [MyProfileController.setPhoto] or
-/// [MyProfileController.removePhoto] (mini phase 8.3).
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
 
@@ -39,7 +26,6 @@ class EditProfilePage extends ConsumerWidget {
             profile: loaded,
             onSave: (changes) =>
                 ref.read(myProfileProvider.notifier).save(changes),
-            // The photo (mini phase 8.3): the gallery or the camera, then the backend.
             pickPhoto: (source) => ref.read(photoPickerProvider).pick(source),
             onUploadPhoto: (photo) =>
                 ref.read(myProfileProvider.notifier).setPhoto(photo),
@@ -57,13 +43,9 @@ class EditProfilePage extends ConsumerWidget {
   }
 }
 
-/// The page while the profile is not there: the top bar (without *Save*), and a
-/// spinner or the error. On a wide window they keep the width of the form column
-/// of a tablet, in the middle (bonus VI.1).
 class _Waiting extends StatelessWidget {
   const _Waiting({this.problem, this.onTryAgain});
 
-  /// The sentence of the problem, or `null` while the profile loads.
   final String? problem;
 
   final VoidCallback? onTryAgain;

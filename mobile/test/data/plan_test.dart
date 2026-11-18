@@ -11,9 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/offline_world.dart';
 
-// The two offers, Free and Premium (bonus VI.3, free vs paid): the plan in the profile, the refusal
-// that says *Premium only*, the call that switches, and the controller that keeps the answer.
-
 void main() {
   group('Plan', () {
     test('has the names of the API and the names for the user', () {
@@ -199,7 +196,6 @@ void main() {
       world.backend.profile = {...world.backend.profile, 'plan': 'FREE'};
       final old = jsonEncode(world.backend.profile);
       final gate = Completer<void>();
-      // The first load is slow: its answer (the old plan) would come after the switch.
       world.backend.profileAnswer = (options) async {
         await gate.future;
         return jsonAnswer(old, 200);

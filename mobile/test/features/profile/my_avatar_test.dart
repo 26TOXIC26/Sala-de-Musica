@@ -11,10 +11,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The small round picture of the user in the header of a tab (mini phase 4.4). It
-// shows the picture from `GET users/me/`, or the letters-free placeholder while the
-// profile is not there (or the user has no picture).
-
 Future<void> _openEvents(WidgetTester tester, FakeAuthBackend backend) async {
   tester.view.physicalSize = const Size(390, 900);
   tester.view.devicePixelRatio = 1.0;
@@ -42,7 +38,6 @@ AppAvatar _avatar(WidgetTester tester) {
   );
 }
 
-/// The server is off: the call to the profile cannot be made.
 Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   throw DioException.connectionError(
     requestOptions: options,
@@ -61,7 +56,6 @@ void main() {
 
       final avatar = _avatar(tester);
       expect(avatar.size, 34);
-      // The sample user has no address of a picture.
       expect(avatar.image, isNull);
     });
 
@@ -97,7 +91,6 @@ void main() {
         settleTime: Duration.zero,
       );
 
-      // The first frame: the answer of the backend is not there yet.
       expect(_avatar(tester).image, isNull);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));
@@ -122,7 +115,7 @@ void main() {
     });
   });
 
-  group('a tap on it (mini phase 8.4)', () {
+  group('a tap on it', () {
     String address(GoRouter router) =>
         router.routerDelegate.currentConfiguration.last.matchedLocation;
 
@@ -225,8 +218,6 @@ void main() {
         await open(tester, _backend(), AppRoutes.events);
 
         expect(tester.getSize(find.byType(MyAvatar)), const Size(36, 36));
-        // The button has the hand of the mouse (and one more region that listens to the
-        // mouse for its soft look).
         final regions = tester.widgetList<MouseRegion>(
           find.descendant(
             of: find.byType(MyAvatar),

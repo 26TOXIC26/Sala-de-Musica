@@ -16,10 +16,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The events of the user (mini phase 4.6): they load when the Events tab asks for
-// them, both lists together, they stay in memory, *Try again* loads them again, and a
-// new login starts again from nothing.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 class _App {
@@ -179,7 +175,6 @@ void main() {
 
         serverIsBack = true;
         final reloading = app.container.read(eventsProvider.notifier).reload();
-        // While it works the state is `loading` (the page shows the spinner).
         expect(app.events.isLoading, isTrue);
         await reloading;
 
@@ -233,7 +228,6 @@ void main() {
         await reloading;
         await pumpEventQueue();
 
-        // The test fails by itself if an error came out of nowhere.
         expect(app.events.isLoading, isFalse);
       },
     );
@@ -259,7 +253,6 @@ void main() {
         expect(app.events.value?.declined, {'i1', 'i2'});
         expect(app.events.value?.events, hasLength(1));
         expect(app.events.value?.invitations, hasLength(2));
-        // Nothing is sent to the backend: it has no decline (gap G12).
         expect(
           app.backend.log.where((line) => line.startsWith('POST')),
           isEmpty,
@@ -272,7 +265,6 @@ void main() {
       app.container.listen(eventsProvider, (_, _) {});
 
       app.container.read(eventsProvider.notifier).decline('i1');
-      // Nothing was made out of nothing: it still loads.
       expect(app.events.isLoading, isTrue);
       await app.loaded();
 
@@ -288,7 +280,7 @@ void main() {
       'events of the first user are never shown to the second one)',
       () async {
         final app = await _start();
-        app.container.listen(eventsProvider, (_, _) {}); // keep it alive
+        app.container.listen(eventsProvider, (_, _) {});
         await app.loaded();
         expect(
           app.events.value?.events.single.title,

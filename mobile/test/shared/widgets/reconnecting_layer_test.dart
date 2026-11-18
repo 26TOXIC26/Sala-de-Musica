@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The layer over every page that shows the Reconnecting… pill of the app (mini phase
-// 6.5).
-
 Future<LinkHealth> _layer(WidgetTester tester, {double statusBar = 0}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -91,11 +88,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    // On the row of the pill, at its left.
     final result = tester.hitTestOnBinding(const Offset(40, 72 + 18));
     final button = tester.renderObject(find.byType(TextButton));
     expect(result.path.any((entry) => entry.target == button), isTrue);
-    // On the pill itself, the pill.
     final onPill = tester.hitTestOnBinding(const Offset(195, 72 + 18));
     final pill = tester.renderObject(find.byType(ReconnectingPill));
     expect(onPill.path.any((entry) => entry.target == pill), isTrue);

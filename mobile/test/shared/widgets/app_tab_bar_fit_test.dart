@@ -5,9 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// A narrow screen with big text (bonus VI.1): the labels of the tabs do not fit in
-// the row, so the row is scaled down instead of overflowing.
-
 const _labels = ['Friends 12', 'Requests 2', 'Sent', 'Find people'];
 
 Widget _page({required double width, required double textScale}) {
@@ -45,7 +42,6 @@ void main() {
     expect(tester.takeException(), isNull);
     final row = tester.getRect(find.byType(AppTabBar));
     expect(row.width, 320);
-    // The first label starts at the left edge and the last one stays inside.
     expect(tester.getRect(find.text('Friends 12')).left, 0);
     expect(
       tester.getRect(find.text('Find people')).right,

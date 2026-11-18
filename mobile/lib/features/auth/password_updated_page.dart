@@ -8,13 +8,6 @@ import '../../app/theme/app_text.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'account_page_frame.dart';
 
-/// The page that says the password was changed. It opens after a good reset on
-/// the Reset password page.
-///
-/// Figma: "Music Room — Password updated" (`17:48854`): a green round badge with
-/// a check mark, the title *Password updated*, a short text, and the big button
-/// *Back to log in*. The back arrow of the top bar goes to Log in too: going back
-/// to the form would only show a code that is already used.
 class PasswordUpdatedPage extends StatelessWidget {
   const PasswordUpdatedPage({super.key});
 
@@ -22,13 +15,9 @@ class PasswordUpdatedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        // On a wide window the message stays in a column in the middle (see
-        // `AccountPageFrame`).
         child: AccountPageFrame(
           title: 'Password updated',
           onBack: () => context.go(AppRoutes.login),
-          // Figma: 160 pixels under the top bar, 32 pixels between the message
-          // and the button.
           phoneTopGap: 160,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -47,9 +36,6 @@ class PasswordUpdatedPage extends StatelessWidget {
   }
 }
 
-/// The badge, the title and the text, in the middle, 24 pixels apart.
-///
-/// Figma: the "Success confirmation" frame.
 class _Confirmation extends StatelessWidget {
   const _Confirmation();
 
@@ -57,7 +43,6 @@ class _Confirmation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Figma: a round badge of 96 in the green tint, with a check mark of 40.
         DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -76,8 +61,6 @@ class _Confirmation extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        // Figma: Title/28/SemiBold, and the word "updated" in the italic style
-        // and the cyan color.
         Text.rich(
           textAlign: TextAlign.center,
           TextSpan(
@@ -94,7 +77,6 @@ class _Confirmation extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        // Figma: Body/14/Regular — 22 in the soft color.
         Text(
           'You can now log in with your new password.',
           textAlign: TextAlign.center,

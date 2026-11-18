@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers come from the Figma component "Social button" (`17:50835`).
-// The 4 states are tested in `app_button_test.dart`.
-
 Widget _page(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -54,13 +51,10 @@ void main() {
 
       expect(find.text(provider.title), findsOneWidget);
       expect(find.byType(SvgPicture), findsOneWidget);
-      // Which file the logo comes from.
       final logo = tester.widget<SvgPicture>(find.byType(SvgPicture));
       expect(logo.bytesLoader.toString(), contains(provider.logoAsset));
     }
     expect(SocialProvider.google.title, 'Google');
-    // Only Google: the design has a Facebook button too, but it was dropped
-    // (decision D2).
     expect(SocialProvider.values, [SocialProvider.google]);
   });
 

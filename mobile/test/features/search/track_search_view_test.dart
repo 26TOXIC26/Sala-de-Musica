@@ -2,7 +2,6 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_theme.dart';
 import 'package:app/data/player_controller.dart';
 import 'package:app/data/track.dart';
-import 'package:app/features/dev/track_search_demo.dart' show sampleTracks;
 import 'package:app/features/search/adding_to_pill.dart';
 import 'package:app/features/search/track_row.dart';
 import 'package:app/features/search/track_search_view.dart';
@@ -14,12 +13,8 @@ import 'package:app/shared/widgets/status_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/sample_tracks.dart';
 import '../../helpers/load_fonts.dart';
-
-// The inside of the track search, state by state. The numbers come from the Figma
-// frames `17:49571` (start), `17:49452` (results), `17:49618` (no results) and
-// `17:49663` (already queued). The view starts at (20, 0) here: Figma has it 12
-// under the top bar of the sheet, so every Figma y is 12 less here.
 
 Future<TextEditingController> _open(
   WidgetTester tester, {
@@ -88,7 +83,7 @@ Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the start (Figma 17:49571)', () {
+  group('the start', () {
     testWidgets('the pill, the box, RECENT, the chips and the hint are 24 '
         'apart', (tester) async {
       await _open(tester);
@@ -233,7 +228,7 @@ void main() {
     });
   });
 
-  group('the results (Figma 17:49452)', () {
+  group('the results', () {
     Future<void> openResults(
       WidgetTester tester, {
       bool showQueuedBanner = false,
@@ -428,7 +423,7 @@ void main() {
     });
   });
 
-  group('no results (Figma 17:49618)', () {
+  group('no results', () {
     testWidgets('the empty state is 264 high, 20 under the box', (
       tester,
     ) async {
@@ -471,7 +466,7 @@ void main() {
     });
   });
 
-  group('already queued (Figma 17:49663)', () {
+  group('already queued', () {
     Future<void> openQueued(WidgetTester tester, {VoidCallback? onGoToQueue}) {
       return _open(
         tester,
@@ -542,13 +537,12 @@ void main() {
     ) async {
       await _open(tester, showQueuedBanner: true);
 
-      // (No link here: the banner is 12 + 36 + 12 = 60 high, then 24.)
       expect(_rect(tester, find.byType(AppBanner)).height, 60);
       expect(_rect(tester, find.byType(AddingToPill)).top, 84);
     });
   });
 
-  group('the wait and the problem (3.2: Figma has no look, plan.md 4.6)', () {
+  group('the wait and the problem', () {
     testWidgets('the wait: a cyan spinner of 36, 36 under the box, in the '
         'middle, and nothing else under the box', (tester) async {
       await _open(tester, phase: TrackSearchPhase.loading, text: 'daft');
@@ -560,7 +554,6 @@ void main() {
       expect(spinner.semanticsLabel, 'Searching');
       final rect = _rect(tester, find.byType(CircularProgressIndicator));
       expect(rect.center.dx, 195);
-      // The box ends at 102 (54 + 48), then 20, then 36.
       expect(rect.top, 158);
       expect(find.byType(TrackRow), findsNothing);
       expect(find.text('RECENT'), findsNothing);
@@ -635,7 +628,7 @@ void main() {
     });
   });
 
-  group('the previews (3.3)', () {
+  group('the previews', () {
     testWidgets('only the row of playingId shows the pause icon', (
       tester,
     ) async {
@@ -723,7 +716,7 @@ void main() {
     });
   });
 
-  group('a problem of Add or of a preview (3.3)', () {
+  group('a problem of Add or of a preview', () {
     testWidgets('a red banner on top, 84 high at most, and everything moves '
         'down (60 high: one line, then 20)', (tester) async {
       await _open(

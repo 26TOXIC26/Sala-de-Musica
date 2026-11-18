@@ -2,7 +2,7 @@ import 'package:app/app/router/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('the page of another user (2.16)', () {
+  group('the page of another user', () {
     test('the address of a user is /profile/<id>', () {
       expect(
         AppRoutes.otherProfileOf('f6b3ed2d-f61d-49e6-876f-12e40ce11556'),
@@ -33,14 +33,14 @@ void main() {
     });
   });
 
-  group('Create Room (4.7)', () {
+  group('Create Room', () {
     test('has its own address, /events/create, under the Events tab', () {
       expect(AppRoutes.createRoom, '/events/create');
       expect(AppRoutes.createRoom, startsWith('${AppRoutes.events}/'));
     });
   });
 
-  group('Create Room, step 2 (4.10)', () {
+  group('Create Room, step 2', () {
     test('the review is under the form: /events/create/review', () {
       expect(AppRoutes.createRoomReview, '/events/create/review');
       expect(
@@ -50,7 +50,7 @@ void main() {
     });
   });
 
-  group('the live room (4.13)', () {
+  group('the live room', () {
     test(
       'has the address /events/:eventId, and a function writes the real one',
       () {
@@ -68,7 +68,7 @@ void main() {
     );
   });
 
-  group('the editor of a playlist (5.8)', () {
+  group('the editor of a playlist', () {
     test('the address is /playlists/<id>, under the Playlists tab', () {
       expect(
         AppRoutes.playlistEditorFor('bc1cc07a-3f31-418b-8019-ea0094138a6c'),

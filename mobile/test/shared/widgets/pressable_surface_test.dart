@@ -6,9 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// A box that answers to the mouse (lighter), to the finger (a little smaller while it is
-// pressed) and to the keyboard (the teal ring), with short soft moves.
-
 const _rest = Color(0xFF111111);
 const _hover = Color(0xFF222222);
 const _line = Color(0xFF333333);
@@ -48,7 +45,6 @@ Finder get _box => find.descendant(
   matching: find.byType(AnimatedContainer),
 );
 
-/// The look that is drawn now (half way, while the box changes), not the one it goes to.
 BoxDecoration _look(WidgetTester tester) =>
     tester
             .widget<DecoratedBox>(
@@ -98,7 +94,6 @@ void main() {
     await gesture.moveTo(tester.getCenter(find.byType(PressableSurface)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
-    // Half way: not the rest color any more, not yet the hover color.
     expect(_look(tester).color, isNot(_rest));
     expect(_look(tester).color, isNot(_hover));
     await tester.pump(const Duration(milliseconds: 200));
@@ -195,7 +190,6 @@ void main() {
     final gesture = await _mouse(tester);
 
     await gesture.moveTo(tester.getCenter(find.byType(PressableSurface)));
-    // One frame, no time passed: the hover color is already there.
     await tester.pump();
     await tester.pump();
     expect(_look(tester).color, _hover);

@@ -7,12 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// How a sheet is shown on each size of window (bonus VI.1): the bottom sheet of
-// Figma on a phone and on a tablet held upright, a low sheet that scrolls as a
-// whole on a phone held sideways, and a window in the middle on a computer.
-
-/// A page with a button that opens a sheet with a field, a footer and a text.
-/// The value the sheet closed with is written in [results].
 Future<void> _page(
   WidgetTester tester,
   Size window, {

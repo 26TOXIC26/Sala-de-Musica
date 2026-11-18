@@ -4,10 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 
-// The bodies in these tests are copied from the REAL backend (we asked it with
-// `curl` on 2026-10-20), so the tests use the shapes that it really sends.
-
-/// Shorthand: the problem for an answer with [status] and [body].
 ApiException answer(int status, Object? body) {
   return ApiException.fromResponse(statusCode: status, body: body);
 }
@@ -43,8 +39,6 @@ void main() {
     });
 
     test('403 with needs_verification is its own kind, with our sentence', () {
-      // What the real backend sends for a login with an email that is not
-      // verified (we asked it, 2026-10-21).
       final problem = answer(403, {
         'error': 'Email is not verified. Please check your inbox (Mailhog).',
         'needs_verification': true,
@@ -52,7 +46,6 @@ void main() {
 
       expect(problem.kind, ApiErrorKind.emailNotVerified);
       expect(problem.statusCode, 403);
-      // The sentence of the server talks about Mailhog: not for a user.
       expect(
         problem.message,
         'Your email is not verified yet. Check your inbox.',
@@ -62,8 +55,6 @@ void main() {
 
     test('403 with needs_verification also carries the secret to wait for the '
         'link, and it is not written in a log', () {
-      // What the real backend sends since gap G27 (2026-10-29): only after the right
-      // password.
       final problem = answer(403, {
         'error': 'Email is not verified. Please check your inbox (Mailhog).',
         'needs_verification': true,
@@ -73,7 +64,6 @@ void main() {
       expect(problem.kind, ApiErrorKind.emailNotVerified);
       expect(problem.waitToken, 'secret-of-this-phone');
       expect(problem.toString(), isNot(contains('secret-of-this-phone')));
-      // An older backend gives none, and an odd value is none.
       expect(
         answer(403, {'error': 'x', 'needs_verification': true}).waitToken,
         isNull,
@@ -185,7 +175,6 @@ void main() {
     });
 
     test('429 (too many tries) says our own sentence and hides the detail', () {
-      // The real answer of the backend (we asked it with `curl` on 2026-10-22).
       final problem = answer(429, {
         'detail': 'Request was throttled. Expected available in 60 seconds.',
       });
@@ -226,7 +215,6 @@ void main() {
         'password': 'Ensure this field has at least 8 characters.',
         'display_name': 'This field is required.',
       });
-      // The main message is the first problem.
       expect(problem.message, 'Enter a valid email address.');
     });
 
@@ -451,7 +439,6 @@ void main() {
     });
 
     test('an unknown Dio error WITH an answer still uses the status code', () {
-      // For example the server says 502 with a body that Dio cannot read.
       final problem = ApiException.fromDioException(
         DioException(
           requestOptions: _requestOptions,
@@ -490,7 +477,6 @@ void main() {
   });
 
   group('the whole way, with a real Dio and a fake network', () {
-    /// Makes the call, expects it to fail, and gives the problem.
     Future<ApiException> problemOf(
       HttpClientAdapter adapter,
       String path,

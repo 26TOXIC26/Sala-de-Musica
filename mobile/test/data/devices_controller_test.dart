@@ -21,9 +21,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// This device and the devices of the user (mini phase 7.4): the random id kept on the
-// device, the registration, the list, and giving, taking back and removing.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _bob = Person(id: 'u-bob', name: 'Bob Dylan');
 
@@ -47,7 +44,6 @@ Future<ProviderContainer> _start(
   return container;
 }
 
-/// Starts the app and waits for the list of the devices.
 Future<ProviderContainer> _loaded(FakeAuthBackend backend) async {
   final container = await _start(backend);
   container.listen(devicesProvider, (_, _) {});
@@ -238,7 +234,6 @@ void main() {
 
         expect(container.read(devicesProvider).value, isEmpty);
         expect(backend.devicesCalls, 2);
-        // The registration had worked: it is not made again.
         expect(backend.registerBodies, hasLength(1));
       },
     );

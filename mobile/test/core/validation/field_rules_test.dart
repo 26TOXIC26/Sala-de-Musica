@@ -1,9 +1,6 @@
 import 'package:app/core/validation/field_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The rules of the forms (Register: mini phase 1.6; Edit profile: 2.10). A rule
-// returns the problem as a sentence, or `null` when the text is fine.
-
 void main() {
   group('displayNameError', () {
     test('an empty name is a problem', () {
@@ -73,7 +70,7 @@ void main() {
       expect(maxGenreNameLength, 30);
     });
 
-    test('20 genres at most: the backend refuses more (gap G20)', () {
+    test('20 genres at most: the backend refuses more', () {
       final nineteen = [for (var n = 0; n < 19; n++) 'Genre $n'];
       expect(genreNameError('Jazz', nineteen), isNull);
       expect(
@@ -106,10 +103,10 @@ void main() {
     test('real emails are fine', () {
       for (final email in [
         'maya@studio.cc',
-        'alice@42.fr', // the domain may start with a number
+        'alice@42.fr',
         'first.last+music@sub.example.com',
         'a@b.co',
-        '  maya@studio.cc  ', // spaces around do not matter
+        '  maya@studio.cc  ',
       ]) {
         expect(emailError(email), isNull, reason: email);
       }
@@ -117,15 +114,15 @@ void main() {
 
     test('a text that does not look like an email is a problem', () {
       for (final email in [
-        'maya', // no @
-        'maya@', // nothing after the @
-        '@studio.cc', // nothing before the @
-        'maya@studio', // no dot after the @
-        'maya@studio.', // nothing after the dot
-        'maya@studio.c', // one letter after the dot is too short
-        'maya@@studio.cc', // two @
+        'maya',
+        'maya@',
+        '@studio.cc',
+        'maya@studio',
+        'maya@studio.',
+        'maya@studio.c',
+        'maya@@studio.cc',
         'ma@ya@studio.cc',
-        'ma ya@studio.cc', // a space inside
+        'ma ya@studio.cc',
         'maya@stu dio.cc',
       ]) {
         expect(
@@ -139,14 +136,7 @@ void main() {
 
   group('emailError and the backend', () {
     test('two rare cases where the phone and the backend do not agree', () {
-      // We tried both on the real backend (mini phase 1.6). The backend has the
-      // last word, so a difference is fine as long as it is rare.
-      //
-      // The backend accepts `maya@localhost`. The phone does not: a real user
-      // has a dot in the domain, and a missing `.com` is the most common typo.
       expect(emailError('maya@localhost'), isNotNull);
-      // The backend refuses `maya@studio..cc`. The phone does not look that
-      // close: the backend will say it (mini phase 1.7 shows its message).
       expect(emailError('maya@studio..cc'), isNull);
     });
   });
@@ -159,7 +149,7 @@ void main() {
 
     test('any written password is fine: the backend knows if it is right', () {
       expect(loginPasswordError('x'), isNull);
-      expect(loginPasswordError('short'), isNull); // an old account may have it
+      expect(loginPasswordError('short'), isNull);
       expect(loginPasswordError('Password123!'), isNull);
       expect(loginPasswordError(' with spaces inside '), isNull);
     });
@@ -173,10 +163,7 @@ void main() {
 
     test('any written password is fine: the backend knows if it is right', () {
       expect(currentPasswordError('x'), isNull);
-      expect(
-        currentPasswordError('short'),
-        isNull,
-      ); // an old account may have it
+      expect(currentPasswordError('short'), isNull);
       expect(currentPasswordError(' with spaces inside '), isNull);
     });
   });
@@ -190,7 +177,7 @@ void main() {
     test('any written code is fine: the backend knows if it is right', () {
       expect(resetCodeError('x'), isNull);
       expect(resetCodeError('Xk3-9fT_abc'), isNull);
-      expect(resetCodeError('  Xk3-9fT_abc \n'), isNull); // a paste brings them
+      expect(resetCodeError('  Xk3-9fT_abc \n'), isNull);
     });
   });
 
@@ -221,7 +208,6 @@ void main() {
         'them)', () {
       expect(confirmPasswordError('NewSecret99 ', 'NewSecret99'), isNull);
       expect(confirmPasswordError(' NewSecret99', 'NewSecret99  '), isNull);
-      // Spaces inside do count.
       expect(
         confirmPasswordError('New Secret99', 'NewSecret99'),
         'The passwords do not match.',
@@ -246,25 +232,22 @@ void main() {
 
     test('spaces at the start and the end do not count (the backend removes '
         'them)', () {
-      // We sent these to the real backend: it counts 7, 7, 7 and 0.
       expect(passwordError('1234567 '), 'Use at least 8 characters.');
       expect(passwordError(' 1234567'), 'Use at least 8 characters.');
       expect(passwordError('  1234567  '), 'Use at least 8 characters.');
       expect(passwordError('\t1234567'), 'Use at least 8 characters.');
       expect(passwordError('        '), 'Use at least 8 characters.');
-      // 8 real characters, and spaces around them: fine.
       expect(passwordError('12345678 '), isNull);
       expect(passwordError(' 12345678'), isNull);
     });
 
     test('spaces inside the password count', () {
-      expect(passwordError('1234 567'), isNull); // 8 characters with the space
+      expect(passwordError('1234 567'), isNull);
       expect(passwordError('1234 5678'), isNull);
-      expect(passwordError('a b c d'), 'Use at least 8 characters.'); // 7
+      expect(passwordError('a b c d'), 'Use at least 8 characters.');
     });
 
     test('an emoji is one character, not two', () {
-      // 7 emojis: 14 code units in Dart, but only 7 characters for a person.
       expect(passwordError('😀' * 7), 'Use at least 8 characters.');
       expect(passwordError('😀' * 8), isNull);
     });

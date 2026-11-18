@@ -5,23 +5,8 @@ import 'package:geolocator/geolocator.dart';
 
 import 'distance.dart';
 
-/// Why the position could not be read.
-enum LocationProblem {
-  /// The location of the phone is turned off (or the browser has none).
-  servicesOff,
+enum LocationProblem { servicesOff, denied, deniedForever, unavailable }
 
-  /// The user refused, this time. They can be asked again.
-  denied,
-
-  /// The user refused for good (or the system blocks it). Only the settings of the
-  /// phone or of the browser can change it.
-  deniedForever,
-
-  /// The position could not be read: no signal, too slow, or another problem.
-  unavailable,
-}
-
-/// The position could not be read. [message] is a sentence for the user.
 class LocationException implements Exception {
   const LocationException(this.problem);
 
@@ -45,17 +30,10 @@ class LocationException implements Exception {
   String toString() => 'LocationException($problem)';
 }
 
-/// Reads the position of the user. A screen asks it only when it needs it (a room with
-/// the location rule, *Nearby*), never when the app starts: the system asks the user
-/// at that moment.
 abstract class LocationService {
-  /// The position now. It asks the user for the permission when it has not been asked
-  /// yet. It throws a [LocationException] when it cannot give the position.
   Future<GeoPoint> currentPosition();
 }
 
-/// The real [LocationService]: `geolocator` (GPS on a phone, the location of the
-/// browser on the web). A test gives another [GeolocatorPlatform] or another service.
 class GeolocatorLocationService implements LocationService {
   GeolocatorLocationService({
     GeolocatorPlatform? platform,
@@ -64,7 +42,6 @@ class GeolocatorLocationService implements LocationService {
 
   final GeolocatorPlatform _platform;
 
-  /// How long to wait for a position.
   final Duration timeout;
 
   @override
@@ -75,7 +52,6 @@ class GeolocatorLocationService implements LocationService {
       }
 
       var permission = await _platform.checkPermission();
-      // Ask only when it was not asked yet (or refused this time).
       if (permission == LocationPermission.denied) {
         permission = await _platform.requestPermission();
       }
@@ -107,7 +83,6 @@ class GeolocatorLocationService implements LocationService {
   }
 }
 
-/// The one [LocationService] of the app. A test gives a fake one.
 final locationServiceProvider = Provider<LocationService>((ref) {
   return GeolocatorLocationService();
 });

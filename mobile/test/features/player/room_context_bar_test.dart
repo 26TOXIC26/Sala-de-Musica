@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The bar of the room under the header of the Now Playing page (Figma `1:1909`): 350 x
-// 42, 4 inside; the dot of 12, the name, *Live Sync • 8 listeners*, and the faces (24
-// round, 16 apart). The bar starts at (20, 20) here.
-
 const _figmaRoom = NowPlayingRoom(
   name: 'Sunday Rooftop Session',
   status: 'Live Sync',
@@ -40,7 +36,6 @@ Future<void> _open(WidgetTester tester, NowPlayingRoom room) async {
   );
 }
 
-/// The round faces, left to right.
 List<DecoratedBox> _faces(WidgetTester tester) {
   final boxes = tester
       .widgetList<DecoratedBox>(find.byType(DecoratedBox))
@@ -59,7 +54,7 @@ Color _color(DecoratedBox box) => (box.decoration as BoxDecoration).color!;
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the bar (Figma 1:1909)', () {
+  group('the bar', () {
     testWidgets(
       '350 x 42, the text field color, corners of 12, a light shadow',
       (tester) async {
@@ -126,14 +121,12 @@ void main() {
 
       final status = tester.getRect(find.text('Live Sync'));
       final listeners = tester.getRect(find.text('8 listeners'));
-      // The line starts under the name (16 + 18 = 34, in the middle of 34).
       expect(status.left, 44);
       expect(status.height, 18);
       expect(
         status.top,
         tester.getRect(find.text('Sunday Rooftop Session')).bottom,
       );
-      // 4 + dot of 4 + 4 between the two texts.
       expect(listeners.left - status.right, 12);
       for (final label in ['Live Sync', '8 listeners']) {
         final style = tester.widget<Text>(find.text(label)).style!;
@@ -164,7 +157,6 @@ void main() {
       final rects = [
         for (final face in faces) tester.getRect(find.byWidget(face)),
       ];
-      // Figma: x 4, 20, 36, 52 in a block of 76 that ends 4 before the edge.
       expect(rects.first.left, 20 + 350 - 4 - 72 - 0);
       for (var i = 0; i < 4; i++) {
         expect(rects[i].size, const Size(24, 24), reason: 'face $i');
@@ -198,7 +190,6 @@ void main() {
         expect(style.fontSize, 10, reason: entry.key);
         expect(style.color, entry.value, reason: entry.key);
       }
-      // Each face has the ring that cuts it from the one under it.
       for (final face in faces) {
         expect(
           (face.decoration as BoxDecoration).boxShadow,
@@ -228,8 +219,6 @@ void main() {
       );
 
       expect(_faces(tester), isEmpty);
-      // The texts have all the room: down to the 4 inside the bar (no place kept for
-      // faces).
       expect(
         tester
             .getRect(

@@ -13,14 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from "Section - Profile Persona Card" of Figma (`1:1593`):
-// 350 wide, 16 inside, the picture of 96, 8, the name (30 high), then the
-// button (40 high). The Figma card also has the handle and *Premium Member*: the handle
-// is not drawn, and *Premium Member* is the badge *Premium account*, only for a Premium
-// user, so the card is 222 high (Figma: 274). Figma has a second button,
-// *Privacy Controls*, that opened the same page as *Edit Profile*: it is not drawn,
-// so *Edit Profile* has the whole width.
-
 Widget _page(Widget card) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -51,7 +43,6 @@ void main() {
     testWidgets('is 350 wide and 222 high', (tester) async {
       await tester.pumpWidget(_page(_card()));
 
-      // 16 + picture 96 + 8 + name 30 + 16 + button 40 + 16.
       expect(
         tester.getSize(find.byType(ProfilePersonaCard)),
         const Size(350, 222),
@@ -199,7 +190,6 @@ void main() {
         final edit = tester.getRect(
           find.widgetWithText(FilledButton, 'Edit Profile'),
         );
-        // 16 + 96 + 8 + 30 + 16 = 166.
         expect(edit, const Rect.fromLTWH(16, 166, 318, 40));
       },
     );
@@ -215,7 +205,6 @@ void main() {
       expect(button.letterSpacing, 0.14);
       expect(button.iconAsset, 'assets/icons/pencil.svg');
       expect(button.iconColor, isNull, reason: 'the color of the text');
-      // The pencil is the only icon in the button.
       expect(
         find.descendant(
           of: find.byType(SecondaryButton),

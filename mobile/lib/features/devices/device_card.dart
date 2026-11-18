@@ -8,32 +8,8 @@ import '../../data/person.dart';
 import '../../shared/widgets/name_line.dart';
 import 'devices_buttons.dart';
 
-/// The three looks of a [DeviceCard]. Figma (`1:2360`) draws one card of each.
-enum DeviceCardLook {
-  /// Online, and a friend has some control of it: the chip color, a green dot on the
-  /// icon, a speaker. Figma: *Device 1: Sara Chen Delegated* (`1:2384`).
-  shared,
+enum DeviceCardLook { shared, host, standby }
 
-  /// Online, and only its owner controls it: the card color, a cyan tick on a teal
-  /// icon. Figma: *Device 2: Host Controlled* (`1:2418`).
-  host,
-
-  /// Not connected: a dim card (85%) with no shadow. Figma: *Device 3: Kitchen HomePod
-  /// (Standby)* (`1:2451`).
-  standby,
-}
-
-/// One device of the devices page: a phone or a browser where the user is logged in.
-///
-/// The top part is the icon (48), the name (Plus Jakarta Sans SemiBold 18, a line of
-/// 24), the pill *Online* or *Standby*, and a small [line]. Under it, when they are
-/// given: the friends who control the device ([delegates], `DelegateRow`s), and the row
-/// of *Delegate Control* ([onDelegate], with a [footnote] on its left). A device in
-/// standby has the round button that removes it on its right ([onRemove]).
-///
-/// Figma draws a pill with the kind of the link (*Wi-Fi Hi-Fi*, *Bluetooth Active*)
-/// and its quality (*24-bit / 96kHz Flac*): the app has no such data, so the pill says
-/// if the device is connected, in green for every connected device.
 class DeviceCard extends StatelessWidget {
   const DeviceCard({
     super.key,
@@ -51,35 +27,22 @@ class DeviceCard extends StatelessWidget {
 
   final DeviceCardLook look;
 
-  /// The name of the device, for example *Pixel 8*.
   final String name;
 
-  /// The small line under the pill: what the device plays, who controls it, or when it
-  /// was seen.
   final String line;
 
-  /// The friend who owns the device, for a device that is shared with the user. With it the
-  /// line starts with their name, as a link to their profile, and a dot (mini phase 8.6):
-  /// *Hanna Host · Playing Borderline*.
   final Person? owner;
 
-  /// The rows of the friends who control the device.
   final List<Widget> delegates;
 
-  /// The small text on the left of *Delegate Control* (for example *This device*).
   final String? footnote;
 
-  /// What *Delegate Control* does. `null` means: no such row.
   final VoidCallback? onDelegate;
 
-  /// What the round button of a device in standby does. `null` means: no button.
   final VoidCallback? onRemove;
 
-  /// The device is being removed: the round button is pale until the backend answers.
   final bool removing;
 
-  /// The last row of a device that a friend gave to the user (`SharedControls`): it
-  /// takes the place of the row of *Delegate Control*.
   final Widget? controls;
 
   @override
@@ -119,8 +82,6 @@ class DeviceCard extends StatelessWidget {
     );
   }
 
-  /// The top of a connected device: the icon, then the name over the pill (4 apart),
-  /// and the line with its icon 2 under them.
   Widget _top() {
     final shared = look == DeviceCardLook.shared;
     return Row(
@@ -138,9 +99,6 @@ class DeviceCard extends StatelessWidget {
               const SizedBox(height: 2),
               Row(
                 children: [
-                  // Only for the eyes: a picture in the group of the card would make
-                  // the whole card an image, and a screen reader would lose its words
-                  // (found in a real Chrome in 7.5).
                   ExcludeSemantics(
                     child: shared
                         ? SvgPicture.asset(
@@ -163,9 +121,6 @@ class DeviceCard extends StatelessWidget {
     );
   }
 
-  /// The top of a device in standby: the icon, the name and the pill side by side
-  /// (8.5 apart; under the name, 4 lower, when they do not fit) over the line, and the
-  /// round button on the right.
   Widget _standbyTop() {
     return Row(
       children: [
@@ -201,9 +156,6 @@ class DeviceCard extends StatelessWidget {
   }
 }
 
-/// The icon of a device: a square of 48 with corners of 8 and a picture in the middle,
-/// and a small round sign on its corner (Figma: a green dot at the top right for a
-/// shared device, a cyan tick at the bottom right for a device of its owner only).
 class _DeviceIcon extends StatelessWidget {
   const _DeviceIcon({required this.look});
 
@@ -211,7 +163,6 @@ class _DeviceIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The pictures keep their own proportions: only their height is given.
     final (Color background, String asset, double height) = switch (look) {
       DeviceCardLook.shared => (
         AppColors.surfaceCard,
@@ -234,7 +185,6 @@ class _DeviceIcon extends StatelessWidget {
         width: 48,
         height: 48,
         child: Stack(
-          // The sign goes 4 out of the square.
           clipBehavior: Clip.none,
           children: [
             DecoratedBox(
@@ -282,7 +232,6 @@ class _DeviceIcon extends StatelessWidget {
   }
 }
 
-/// A round sign of 14 with a ring of 2 in the color of the card around it.
 class _CornerSign extends StatelessWidget {
   const _CornerSign({
     required this.color,
@@ -330,8 +279,6 @@ class _Name extends StatelessWidget {
   }
 }
 
-/// *Online* (deep green, soft green text) or *Standby* (chip color, muted text): 8 at
-/// the sides, 2 above and under, Inter Medium 12 with a line of 16.
 class _StatePill extends StatelessWidget {
   const _StatePill({required this.online});
 
@@ -357,7 +304,6 @@ class _StatePill extends StatelessWidget {
   }
 }
 
-/// The small line: Inter Regular 12, a line of 18, tracking 0.12, soft.
 class _Line extends StatelessWidget {
   const _Line(this.text, {this.owner});
 
@@ -388,8 +334,6 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The last row of a card (Figma `1:2440`, 4 under the space of 16): a green dot and a
-/// small text on the left, *Delegate Control* on the right.
 class _DelegateRow extends StatelessWidget {
   const _DelegateRow({required this.footnote, required this.onDelegate});
 

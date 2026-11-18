@@ -13,9 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
-// The bars at the top of the pages on a wide window (bonus VI.1): with the width of
-// the page's content column, their buttons stand at the edges of that column.
-
 Future<void> _show(WidgetTester tester, Widget bar, double width) async {
   tester.view.physicalSize = Size(width, 400);
   tester.view.devicePixelRatio = 1.0;
@@ -67,7 +64,6 @@ void main() {
       expect(inset, 340);
       expect(tester.getTopLeft(find.byTooltip('Back')).dx, inset);
       expect(tester.getTopRight(find.byTooltip('Profile')).dx, 1440 - inset);
-      // The title stays in the middle.
       expect(tester.getCenter(find.text('Settings')).dx, 720);
       expect(tester.getSize(find.byType(AppTopBar)), const Size(1440, 64));
     });

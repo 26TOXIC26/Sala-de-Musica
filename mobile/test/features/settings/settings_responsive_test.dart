@@ -11,12 +11,6 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Settings page on every size of window (bonus VI.1): a phone keeps Figma; a
-// tablet and a phone held sideways have one form column of 560 in the middle; a big
-// window has the Server card on the left and the other cards on the right, each
-// column a form wide (560). And the narrow phone (320): the pill of a failed test
-// goes under the button instead of out of the card.
-
 Future<void> _open(WidgetTester tester, Size window) async {
   await pumpApp(
     tester,
@@ -26,7 +20,6 @@ Future<void> _open(WidgetTester tester, Size window) async {
   );
 }
 
-/// The Server card: the first card of the page.
 Rect _server(WidgetTester tester) => tester.getRect(find.byType(AppCard).first);
 
 Finder get _logOut => find.widgetWithText(SecondaryButton, 'Log out');

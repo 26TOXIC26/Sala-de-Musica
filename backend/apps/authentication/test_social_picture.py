@@ -1,9 +1,3 @@
-"""
-The picture of the Google account is the picture of the profile: the user who signs in with Google has the same
-picture as in Gmail, at every sign in (a new picture in Google is the new picture here), unless the user uploaded
-their own photo (an upload always wins). Google writes the size of its pictures at the end of the address
-(`=s96-c`): the app asks for a bigger one, so it is sharp on the big picture of the profile.
-"""
 import shutil
 import tempfile
 from io import BytesIO
@@ -37,7 +31,6 @@ def a_photo():
 
 
 def sign_in(picture=GOOGLE, email='maya@gmail.com', sub='google-maya', client=None):
-    """A sign in with Google, as the app makes it: the token is checked by Google (here, a fake answer)."""
     profile = {'provider_user_id': sub, 'email': email, 'name': 'Maya Lin', 'picture': picture}
     with patch('apps.authentication.views.verify_google_token', return_value=profile):
         return (client or APIClient()).post('/api/auth/social/', {'provider': 'google', 'token': 'fake'}, format='json')
@@ -109,7 +102,6 @@ class TheSignInTests(TestCase):
         maya.refresh_from_db()
         self.assertEqual(maya.avatar_url, GOOGLE)
         self.assertEqual(res.data['user']['avatar_url'], GOOGLE)
-        # It is the same account: nothing else changed.
         self.assertEqual(maya.display_name, 'Maya (email)')
         self.assertEqual(User.objects.count(), 1)
 
@@ -166,7 +158,6 @@ class TheSignInTests(TestCase):
         self.assertIsNone(res.data['user']['avatar_url'])
 
     def test_an_address_of_more_than_200_characters_is_kept(self):
-        # The column was 200 long (the Django default): a longer address of Google answered 500.
         long_address = 'https://lh3.googleusercontent.com/a/' + 'x' * 400 + '=s256-c'
 
         res = sign_in(long_address)

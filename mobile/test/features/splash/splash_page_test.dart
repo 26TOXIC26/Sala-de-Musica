@@ -12,10 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The splash page (mini phase 1.14). The numbers come from the frame "Music
-// Room — Splash" (`17:48873`) of Figma: 390 x 844, and everything in the middle.
-
-/// Shows the splash page alone, in a window of 390 x 844.
 Future<void> _openSplash(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -26,14 +22,12 @@ Future<void> _openSplash(WidgetTester tester) async {
   );
 }
 
-/// The cyan piece of the loading bar: the only box of 78 x 2.
 Finder get _bar {
   return find.byWidgetPredicate(
     (widget) => widget is SizedBox && widget.width == 78 && widget.height == 2,
   );
 }
 
-/// The track of the loading bar: the only box of 120 x 2.
 Finder get _track {
   return find.byWidgetPredicate(
     (widget) => widget is SizedBox && widget.width == 120 && widget.height == 2,
@@ -43,7 +37,6 @@ Finder get _track {
 Finder get _name => find.text('Sala de Musica');
 Finder get _tagline => find.text('Music sounds better together.');
 
-/// The color that a [DecoratedBox] around [finder] paints.
 Color? _fill(WidgetTester tester, Finder finder) {
   final box = tester.widget<DecoratedBox>(
     find.ancestor(of: finder, matching: find.byType(DecoratedBox)).first,
@@ -112,9 +105,6 @@ void main() {
       final name = tester.getRect(_name);
       expect(name.top, closeTo(339.5 + 64 + 22, 0.01));
       expect(name.height, closeTo(35, 0.01));
-      // The text is 188 wide (Sala de Musica; Figma has 158 for Music Room). The whole
-      // name, with the gap of 7 and the dot of 7, is 202 wide, in the middle of the
-      // screen. We accept 2 pixels, like for the other pages.
       expect(name.width, closeTo(188, 2));
       expect(name.left, closeTo(94, 2));
 
@@ -126,7 +116,6 @@ void main() {
       );
       expect(dot.size, const Size(7, 7));
       expect(dot.left, closeTo(name.right + 7, 0.01));
-      // The dot is in the middle of the height of the name.
       expect(dot.center.dy, closeTo(name.center.dy, 0.01));
       expect(
         _fill(
@@ -192,7 +181,6 @@ void main() {
       await _openSplash(tester);
 
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      // The theme gives it (`backgroundPage`); the splash does not paint another.
       expect(scaffold.backgroundColor, isNull);
       expect(
         Theme.of(tester.element(find.byType(Scaffold))).scaffoldBackgroundColor,
@@ -238,7 +226,6 @@ void main() {
       final decoration = circle.decoration as BoxDecoration;
       expect(decoration.shape, BoxShape.circle);
       expect(decoration.color, AppColors.surfaceTealTint);
-      // Figma's blur of 70 is a sigma of 35 (see `AppShadows`).
       expect(
         tester.widget<ImageFiltered>(find.byType(ImageFiltered)).imageFilter,
         ImageFilter.blur(sigmaX: 35, sigmaY: 35, tileMode: TileMode.decal),
@@ -276,7 +263,6 @@ void main() {
   });
 
   group('the loading bar moves', () {
-    /// The place of the left end of the piece, in the window.
     double left(WidgetTester tester) => tester.getRect(_bar).left;
 
     testWidgets('it starts at the left end, where Figma draws it', (
@@ -293,17 +279,15 @@ void main() {
     ) async {
       await _openSplash(tester);
 
-      // The track is 120 wide and the piece 78, so the piece moves by 42.
       await tester.pump(const Duration(milliseconds: 600));
-      expect(left(tester), closeTo(135 + 21, 0.5)); // half way
+      expect(left(tester), closeTo(135 + 21, 0.5));
 
       await tester.pump(const Duration(milliseconds: 600));
-      expect(left(tester), closeTo(135 + 42, 0.01)); // the right end
+      expect(left(tester), closeTo(135 + 42, 0.01));
 
       await tester.pump(const Duration(milliseconds: 1200));
-      expect(left(tester), closeTo(135, 0.01)); // back at the left end
+      expect(left(tester), closeTo(135, 0.01));
 
-      // The piece never leaves the track.
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 100));
         final piece = tester.getRect(_bar);
@@ -325,7 +309,6 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 700));
       expect(left(tester), closeTo(135, 0.01));
-      // And nothing asks for new frames, so `pumpAndSettle` can finish.
       await tester.pumpAndSettle();
     });
   });

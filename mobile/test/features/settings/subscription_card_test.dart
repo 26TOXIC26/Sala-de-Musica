@@ -12,10 +12,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The *Subscription* card of Settings (bonus VI.3, free vs paid): the two offers, the one that the user is
-// on, and the button that switches to the other. There is no payment.
-
-/// Opens Settings on a tall window. [plan] is the offer of the user (`null`: the backend says nothing).
 Future<FakeAuthBackend> _open(
   WidgetTester tester, {
   String? plan,
@@ -32,7 +28,6 @@ Future<FakeAuthBackend> _open(
   await pumpApp(
     tester,
     location: AppRoutes.settings,
-    // Settings is open to a user who is signed out: this one has a login (the profile is theirs).
     signedIn: true,
     adapter: fake.adapter,
     settleTime: const Duration(milliseconds: 100),
@@ -67,13 +62,11 @@ void main() {
           find.text('No payment: this is a demo of the two offers.'),
           findsOneWidget,
         );
-        // What each offer gives.
         expect(
           find.textContaining('Listen, vote and make playlists'),
           findsOneWidget,
         );
         expect(find.textContaining('choose who can edit'), findsOneWidget);
-        // *Current* is on the row of Free (above Premium).
         expect(find.text('Current'), findsOneWidget);
         expect(
           tester.getCenter(find.text('Current')).dy,
@@ -93,7 +86,6 @@ void main() {
       expect(backend.profile['plan'], 'PREMIUM');
       expect(find.text('Switch to Free'), findsOneWidget);
       expect(find.text('Switch to Premium'), findsNothing);
-      // *Current* moved to the row of Premium (under Free).
       expect(find.text('Current'), findsOneWidget);
       expect(
         tester.getCenter(find.text('Current')).dy,
@@ -123,7 +115,6 @@ void main() {
             .kind,
         AppBannerKind.error,
       );
-      // Still Free, and the button is there for another try.
       expect(find.text('Switch to Premium'), findsOneWidget);
       expect(
         tester.widget<PrimaryButton>(find.byType(PrimaryButton).last).onPressed,
@@ -178,13 +169,11 @@ void main() {
     testWidgets('a backend that says no plan: no card, and no empty space', (
       tester,
     ) async {
-      // The default profile of the fake has no `plan`: the page is as it was before the offers.
       await _open(tester);
 
       expect(_card, findsOneWidget);
       expect(find.text('Subscription'), findsNothing);
       expect(tester.getSize(_card).height, 0);
-      // The cards are 16 apart as in Figma.
       final security = tester.getRect(find.byType(SecurityCard));
       final device = tester.getRect(find.byType(ThisDeviceCard));
       expect(device.top - security.bottom, 16);
@@ -197,7 +186,6 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      // `pumpApp` gives a server that is off after the check of the login.
       await pumpApp(tester, location: AppRoutes.settings, signedIn: true);
 
       expect(find.text('Subscription'), findsNothing);
@@ -216,7 +204,6 @@ void main() {
 
       expect(card.left, 20);
       expect(card.width, 350);
-      // (The widget holds the 16 under the card, so it is 16 higher than the card.)
       expect(card.top - security.bottom, 16);
       expect(device.top - card.bottom, 0);
       expect(find.byType(SecondaryButton).last, findsOneWidget);

@@ -13,9 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The tab Requests (mini phase 2.13). The numbers come from the Figma frame "Music
-// Room — Friends requests" (`17:49050`), 390 wide: the view starts at (20, 84).
-
 final _now = DateTime.utc(2026, 10, 23, 12);
 
 Friendship _request(
@@ -71,7 +68,7 @@ Finder get _snack => find.byType(SnackBar);
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the places (Figma 17:49050)', () {
+  group('the places', () {
     testWidgets('the tabs: Requests is the open one, with its number', (
       tester,
     ) async {

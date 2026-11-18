@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The bottom of the Create Room page (mini phase 4.10). The numbers come from the Figma
-// frame "Music Room — Create Room" (`1:1098`), block `1:1325`: a line of 40, 12, a button
-// of 48.
-
 Widget _footer({
   String summary = 'Public Room · 50 m geofence',
   bool ready = true,
@@ -119,7 +115,6 @@ void main() {
       expect(text.overflow, TextOverflow.ellipsis);
       expect(tester.takeException(), isNull);
       expect(tester.getRect(_dot()).right, 350 - 12);
-      // The words stop 8 before the dot.
       expect(
         tester.getRect(_dot()).left -
             tester.getRect(find.textContaining('A very long summary')).right,

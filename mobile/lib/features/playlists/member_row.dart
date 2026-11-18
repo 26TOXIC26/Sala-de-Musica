@@ -9,16 +9,6 @@ import '../../shared/widgets/name_line.dart';
 import '../../shared/widgets/person_avatar.dart';
 import '../../shared/widgets/status_pill.dart';
 
-/// One person of a playlist on the Members page: the picture, the name, the pill of the
-/// role, and (for the owner, on the other people) the round button with three dots that opens
-/// the menu *Make viewer* / *Make editor* and *Remove from playlist*.
-///
-/// Figma: *List row* (`17:52472`): a card (the card color, corners of 12, 16 inside, 12 between
-/// the parts), a round picture of 44, the name (Inter Semi Bold 14, a line of 22), the pill, and
-/// a round button of 32 (the raised color) with a dots icon of 16. **The menu** (`17:50084`) is
-/// 8 under the row, at the right edge: 236 wide, the raised color, corners of 12, 8 inside,
-/// the shadow of a card; two lines of 12 + 18 + 12 with an icon of 16, 12 apart: the words in
-/// the main color, and *Remove from playlist* in the error color.
 class MemberRow extends StatelessWidget {
   const MemberRow({
     super.key,
@@ -33,32 +23,22 @@ class MemberRow extends StatelessWidget {
     this.onRemove,
   });
 
-  /// The name to show (*Maya Lin (You)* for the user).
   final String name;
 
   final PlaylistRole role;
 
-  /// The picture of the person, or `null` for the default one.
   final ImageProvider? avatar;
 
-  /// `true` for a member on the Premium offer (bonus VI.3): the ring of the primary color.
   final bool premium;
 
-  /// The id of the person. With it the picture and the name open their profile (mini phase
-  /// 8.6); without it they are only a picture and words.
   final String? userId;
 
-  /// What the three dots do. `null`: the button is not drawn (the user cannot change this
-  /// person).
   final VoidCallback? onMore;
 
-  /// `true`: the menu is open under the row.
   final bool menuOpen;
 
-  /// What *Make viewer* or *Make editor* does.
   final VoidCallback? onChangeRole;
 
-  /// What *Remove from playlist* does.
   final VoidCallback? onRemove;
 
   @override
@@ -117,8 +97,6 @@ class MemberRow extends StatelessWidget {
   }
 }
 
-/// The pill of a role: *Owner* (the warning tint), *Editor* (the teal tint, the cyan words),
-/// *Viewer* (the chip color, the soft words).
 class _RolePill extends StatelessWidget {
   const _RolePill(this.role);
 
@@ -187,7 +165,6 @@ class _MoreButton extends StatelessWidget {
   }
 }
 
-/// The menu under a row: 236 wide.
 class _Menu extends StatelessWidget {
   const _Menu({
     required this.role,

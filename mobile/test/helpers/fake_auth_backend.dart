@@ -5,12 +5,6 @@ import 'package:dio/dio.dart';
 
 import 'fake_http_adapter.dart';
 
-// A fake backend that acts like the real one for the login tokens (plan.md 3.1):
-// an access token is good until a test says it is old, and a refresh token is
-// good **once** (the backend *rotates* it: it blocks the old one as soon as it
-// is used). So a second refresh with the same token is refused, like for real,
-// and a test fails if the app does it.
-
 ResponseBody jsonAnswer(String body, int status) {
   return ResponseBody.fromString(
     body,
@@ -21,8 +15,6 @@ ResponseBody jsonAnswer(String body, int status) {
   );
 }
 
-/// One device as `GET devices/` of the real backend answers it (mini phase 7.4; the
-/// shape of `backend/apps/devices/serializers.py`).
 Map<String, Object?> deviceRow({
   required String id,
   required String name,
@@ -45,8 +37,6 @@ Map<String, Object?> deviceRow({
   'updated_at': '2026-10-28T09:00:00Z',
 };
 
-/// A device that a friend gave to the user, as `GET devices/shared-with-me/` of the
-/// real backend answers it (mini phase 7.5).
 Map<String, Object?> sharedDeviceRow({
   required String id,
   required String name,
@@ -74,7 +64,6 @@ Map<String, Object?> sharedDeviceRow({
   'created_at': '2026-10-28T09:00:00Z',
 };
 
-/// A friend who controls a device, as the list of the devices gives it.
 Map<String, Object?> delegationRow(
   String userId,
   String name,
@@ -93,9 +82,6 @@ Map<String, Object?> delegationRow(
   'updated_at': '2026-10-28T09:00:00Z',
 };
 
-/// One event as `GET events/` of the real backend answers it (read on 2026-10-25;
-/// the default is the seed event *42 School Rooftop Party*). A test gives the values
-/// that it needs.
 Map<String, Object?> sampleEvent({
   String id = '1e684429-2d40-4da5-8f23-37ad4b691cf7',
   String title = '42 School Rooftop Party',
@@ -138,8 +124,6 @@ Map<String, Object?> sampleEvent({
   'can_vote': canVote,
 };
 
-/// One song of a playlist, as the `tracks` of `GET playlists/` of the real backend answer it
-/// (read on 2026-10-27; the defaults are the first song of the seed playlist).
 Map<String, Object?> samplePlaylistTrack({
   String id = '44367cf3-231f-426b-b85d-ef740149aec4',
   String trackId = '101',
@@ -166,8 +150,6 @@ Map<String, Object?> samplePlaylistTrack({
   'added_at': addedAt,
 };
 
-/// One person of a playlist, as `GET playlists/{id}/members/` of the real backend answers it
-/// (read on 2026-10-27; the default is the creator of the seed playlist).
 Map<String, Object?> samplePlaylistMember({
   String id = 'd2bb89c0-104b-465b-acf0-7ab27b908db3',
   String user = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556',
@@ -186,10 +168,6 @@ Map<String, Object?> samplePlaylistMember({
   'joined_at': joinedAt,
 };
 
-/// One playlist as `GET playlists/` of the real backend answers it (read on 2026-10-27).
-/// The default is the seed playlist *Late Night Coding Radio* **for Bob** (he made it; for
-/// Alice `myRole` is `EDITOR`): `tracks` is the list of songs, and `tracksCount` is
-/// the number that the backend counts (a test may give a number and fewer songs).
 Map<String, Object?> samplePlaylist({
   String id = 'bc1cc07a-3f31-418b-8019-ea0094138a6c',
   String title = 'Late Night Coding Radio',
@@ -247,10 +225,6 @@ Map<String, Object?> samplePlaylist({
   };
 }
 
-/// What plays in a room, as `GET events/{id}/playback/` and the message `PLAYBACK` of the socket of the
-/// real backend say it (2026-11-18, the clock of the room): [track] is a row of the queue
-/// ([sampleQueueRow]) or `null`, [startedAt] and [serverTime] are in milliseconds since 1970 on the clock
-/// of the server, and a song plays 30 seconds.
 Map<String, Object?> playbackRow({
   String status = 'LIVE',
   Map<String, Object?>? track,
@@ -279,8 +253,6 @@ Map<String, Object?> playbackRow({
   };
 }
 
-/// One row of the queue of an event, as `GET events/{id}/queue/` of the real backend
-/// answers it (read on 2026-10-25; the defaults are the first song of the seed room).
 Map<String, Object?> sampleQueueRow({
   String id = 'ce69a2ce-b929-47f5-9fcd-471153bee40a',
   String trackId = '3135556',
@@ -307,8 +279,6 @@ Map<String, Object?> sampleQueueRow({
   'my_vote': myVote,
 };
 
-/// The queue of the seed room of the real backend: three songs of Daft Punk, the highest
-/// score first.
 List<Map<String, Object?>> seedQueue() => [
   sampleQueueRow(),
   sampleQueueRow(
@@ -327,9 +297,6 @@ List<Map<String, Object?>> seedQueue() => [
   ),
 ];
 
-/// A profile as `GET users/me/` of the real backend answers it (the shape was
-/// read on the real backend in 2.8). It is the person of the Figma frame of the
-/// Profile page: the tests of the Profile page use it.
 Map<String, Object?> sampleProfile() => {
   'id': '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
   'email': 'maya@studio.cc',
@@ -351,11 +318,8 @@ Map<String, Object?> sampleProfile() => {
   'date_joined': '2026-10-18T17:33:58.397506Z',
 };
 
-/// The id of the user of [sampleProfile] (the user who is logged in in the tests).
 const sampleUserId = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
 
-/// One row of `GET users/friendships/` as the real backend answers it (read on
-/// 2026-10-23): the two users with their names and pictures, the status, a date.
 Map<String, Object?> friendshipRow({
   required String id,
   required String senderId,
@@ -383,9 +347,6 @@ Map<String, Object?> friendshipRow({
   };
 }
 
-/// The friendships of the user of [sampleProfile]: Bob (accepted, the user sent
-/// it), Dina (accepted, Dina sent it), Cara (waiting, Cara sent it) and Eve
-/// (refused, the user sent it). Only Bob and Dina are friends.
 List<Map<String, Object?>> sampleFriendships() => [
   friendshipRow(
     id: 'f-1',
@@ -420,10 +381,6 @@ List<Map<String, Object?>> sampleFriendships() => [
   ),
 ];
 
-/// One public profile as `GET users/search/` and `GET users/{id}/` answer it for a
-/// stranger (read on 2026-10-24): the name, the picture, the public bio and the
-/// genres, and (since 2026-11-17, bonus VI.3) `is_premium`: whether the account is on the Premium
-/// offer, only a yes or no. (A friend also gets `friends_only_bio`.)
 Map<String, Object?> publicProfileRow({
   required String id,
   required String name,
@@ -442,8 +399,6 @@ Map<String, Object?> publicProfileRow({
   };
 }
 
-/// The other users of the fake backend: the 4 of [sampleFriendships], and 2
-/// strangers (Finn and Gus).
 List<Map<String, Object?>> samplePeople() => [
   publicProfileRow(
     id: 'u-bob',
@@ -469,9 +424,6 @@ List<Map<String, Object?>> samplePeople() => [
   publicProfileRow(id: 'u-gus', name: 'Gus Hill'),
 ];
 
-/// One song as `GET music/search/` of the real backend answers it (read on
-/// 2026-10-24): the id as a text, the cover and the preview as addresses (a song
-/// that Deezer has no preview for has an empty text), the length in seconds.
 Map<String, Object?> trackRow({
   required String id,
   required String title,
@@ -492,8 +444,6 @@ Map<String, Object?> trackRow({
   };
 }
 
-/// The songs that the fake search knows: 3 of Daft Punk (one with no preview) and
-/// one of Tame Impala.
 List<Map<String, Object?>> sampleTrackRows() => [
   trackRow(
     id: '1',
@@ -512,8 +462,6 @@ List<Map<String, Object?>> sampleTrackRows() => [
   ),
 ];
 
-/// The problems that the real backend finds in a `PATCH users/me/`, by field
-/// (the same sentences).
 Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
   final problems = <String, List<String>>{};
 
@@ -540,78 +488,49 @@ Map<String, List<String>> _profileProblems(Map<Object?, Object?> body) {
   return problems;
 }
 
-/// A fake backend with the rules of the real one.
 class FakeAuthBackend {
-  /// The access token that the backend accepts now.
   String validAccess = 'access-1';
 
-  /// The only refresh token that the backend accepts now. After a refresh it is
-  /// the new one.
   String validRefresh = 'refresh-1';
 
-  /// How many times `auth/refresh/` was called.
   int refreshCalls = 0;
 
-  /// The number of the next pair of tokens: `access-2` / `refresh-2`.
   int _next = 2;
 
-  /// Changes how `auth/refresh/` answers (to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? refreshAnswer;
 
-  /// The refresh tokens that `auth/logout/` received, in order.
   final List<Object?> logoutBodies = [];
 
-  /// The password of the user, for `auth/change-password/`. A good change puts
-  /// the new one here.
   String password = 'OldSecret123';
 
-  /// What `auth/change-password/` received (the body), in order.
   final List<Map<Object?, Object?>> changePasswordBodies = [];
 
-  /// What `GET users/me/` answers. A test changes it.
   Map<String, Object?> profile = sampleProfile();
 
-  /// How many times `GET users/me/` was called.
   int profileCalls = 0;
 
-  /// Changes how `GET users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? profileAnswer;
 
-  /// What `GET users/friendships/` answers. A test changes it.
   List<Map<String, Object?>> friendships = sampleFriendships();
 
-  /// How many times `GET users/friendships/` was called.
   int friendshipsCalls = 0;
 
-  /// Changes how `GET users/friendships/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? friendshipsAnswer;
 
-  /// What `GET events/` answers: the events that the user can see. A test changes
-  /// it. It starts with the seed event of the real backend.
   List<Map<String, Object?>> events = [sampleEvent()];
 
-  /// What `GET events/invitations/` answers. A test changes it.
   List<Map<String, Object?>> invitations = [];
 
-  /// How many times `GET events/` and `GET events/invitations/` were called.
   int eventsCalls = 0;
   int invitationsCalls = 0;
 
-  /// Change how `GET events/` and `GET events/invitations/` answer (to make them
-  /// slow or to make them fail).
   Future<ResponseBody> Function(RequestOptions options)? eventsAnswer;
   Future<ResponseBody> Function(RequestOptions options)? invitationsAnswer;
 
-  /// What `GET playlists/` answers: the playlists that the user can see. A test changes it.
-  /// It starts with the seed playlist of the real backend (as Bob sees it).
   List<Map<String, Object?>> playlists = [samplePlaylist()];
 
-  /// How many times `GET playlists/` was called.
   int playlistsCalls = 0;
 
-  /// The people of each playlist, by id of the playlist, as `GET playlists/{id}/members/`
-  /// answers. A playlist that is in [playlists] and not here has its creator only. A test
-  /// changes it.
   Map<String, List<Map<String, Object?>>> playlistMembers = {
     'bc1cc07a-3f31-418b-8019-ea0094138a6c': [
       samplePlaylistMember(),
@@ -625,98 +544,46 @@ class FakeAuthBackend {
     ],
   };
 
-  /// How many times `GET playlists/{id}/` and `GET playlists/{id}/members/` were called.
   int playlistDetailCalls = 0;
   int playlistMembersCalls = 0;
 
-  /// Change how `GET playlists/{id}/` and `GET playlists/{id}/members/` answer (to make them
-  /// slow or to make them fail).
   Future<ResponseBody> Function(RequestOptions options)? playlistDetailAnswer;
   Future<ResponseBody> Function(RequestOptions options)? playlistMembersAnswer;
 
-  /// The bodies that `POST playlists/` received, in order (the sheet *New playlist*). The
-  /// fake makes a playlist from the values of the body (the user is its owner, with no
-  /// song) and puts it first in [playlists]; it answers 400 for a blank title, like the
-  /// real backend, and 400 for a title of more than 200 characters.
   final List<Map<String, Object?>> createdPlaylists = [];
 
-  /// Changes how `POST playlists/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? createPlaylistAnswer;
 
-  /// Changes how `GET playlists/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? playlistsAnswer;
 
-  /// The bodies that `POST playlists/{id}/tracks/` received, in order (the search sheet of the
-  /// editor). The fake puts the song at the end of the playlist (the next position, the user
-  /// as `added_by`, [addedPlaylistTrackAt] as `added_at`) and answers 201 with the row, like
-  /// the real backend; a playlist with the license where the user is not the owner or an
-  /// editor is a 403 (`error`), and an id that is not in [playlists] is a 404.
   final List<Map<String, Object?>> addedPlaylistTracks = [];
 
-  /// The time (UTC, as the backend writes it) that the fake gives to a song it adds.
   String addedPlaylistTrackAt = '2026-10-27T12:00:00Z';
 
-  /// The ids of the rows that `DELETE playlists/{id}/tracks/{rowId}/` received, in order. A
-  /// row that is not in the playlist is a 404, like the real backend.
   final List<String> removedPlaylistTracks = [];
 
-  /// The bodies that `PUT playlists/{id}/reorder/` received, in order (a saved move). Like the
-  /// real backend, the fake answers 409 when `expected_version` is not the version of the
-  /// playlist, 403 for a licensed playlist where the user is not the owner or an editor, and
-  /// 404 for an id that is not in [playlists]; a good move gives the song the number of the
-  /// rule of the backend (the middle between its neighbours, 1000 after the last one, half of
-  /// the first one) and adds 1 to the version.
   final List<Map<String, Object?>> reorders = [];
 
-  /// What `PATCH playlists/{id}/members/{userId}/` received (the Members page): the id of the
-  /// person and the body, in order; and the ids that `DELETE ...` took out. Like the real
-  /// backend: only the creator changes a role (a 403 for the others), the role of the owner
-  /// cannot change and the owner cannot be removed (a 400), a person may remove themselves
-  /// (they leave), anybody else needs the creator (a 403), and a person who is not in the
-  /// playlist is a 404. The people and `members_count` change.
   final List<Map<String, Object?>> changedRoles = [];
   final List<String> removedMembers = [];
 
-  /// The bodies that `POST playlists/{id}/members/` received, in order (the sheet *Invite
-  /// friends*): `{user_id, role, playlist}`. Like the real backend: only the creator may (a
-  /// 403), the role must be `EDITOR` or `VIEWER` (a 400), a person that is not known is a
-  /// 404, the owner cannot be added again (a 400), and a person who is in already takes the
-  /// new role. The answer is a sentence only. The people stay in the order of the real
-  /// backend (the owner, the editors, the viewers; the oldest first) and `members_count`
-  /// changes. The fake knows the people of [friendships] and the user.
   final List<Map<String, Object?>> invitedMembers = [];
 
-  /// Changes how `POST playlists/{id}/members/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? inviteMemberAnswer;
 
-  /// Change how changing a role and removing a person answer (to make them slow or to make
-  /// them fail).
   Future<ResponseBody> Function(RequestOptions options)? changeRoleAnswer;
   Future<ResponseBody> Function(RequestOptions options)? removeMemberAnswer;
 
-  /// The bodies that `PATCH playlists/{id}/` received, in order (the sheet *Playlist
-  /// settings*). The fake changes the fields that came (`title`, `description`, `is_public`,
-  /// `requires_license`), sets `updated_at` to [patchedPlaylistAt], and answers 200 with the
-  /// playlist. Like the real backend after mini phase 5.17, only the owner may (a 403 for the
-  /// others); a blank title and a title of more than 200 characters are a 400, and an id that
-  /// is not in [playlists] is a 404.
   final List<Map<String, Object?>> patchedPlaylists = [];
 
-  /// The time that the fake gives to a playlist that it changed.
   String patchedPlaylistAt = '2026-10-27T12:30:00Z';
 
-  /// Changes how `PATCH playlists/{id}/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? patchPlaylistAnswer;
 
-  /// Changes how `PUT playlists/{id}/reorder/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? reorderAnswer;
 
-  /// While this is set, a `PUT playlists/{id}/reorder/` waits for it before the fake works on
-  /// it (a test keeps a save in flight, and lets it go when it wants).
   Future<void>? holdReorders;
 
-  /// Another user saves a move that this phone does not know about yet: the song gets the
-  /// number [position] and the version goes up by one, so the next move of this phone is a 409.
   void anotherUserMoves(String playlistId, String rowId, double position) {
     playlists = [
       for (final row in playlists)
@@ -741,130 +608,78 @@ class FakeAuthBackend {
     ];
   }
 
-  /// Change how adding and removing a song of a playlist answer (to make them slow or to
-  /// make them fail).
   Future<ResponseBody> Function(RequestOptions options)? addPlaylistTrackAnswer;
   Future<ResponseBody> Function(RequestOptions options)?
   removePlaylistTrackAnswer;
 
-  /// The queues of the events, by id of the event. The seed event has its three songs; an
-  /// event that is in [events] and not here has an empty queue. A test changes it.
   late Map<String, List<Map<String, Object?>>> queues = {
     '1e684429-2d40-4da5-8f23-37ad4b691cf7': seedQueue(),
   };
 
-  /// How many times `GET events/{id}/` and `GET events/{id}/queue/` were called.
   int roomCalls = 0;
   int queueCalls = 0;
 
-  /// What `GET events/{id}/playback/` answers for each event ([playbackRow]). An event that is in [events]
-  /// and not here is a room that is live and has nothing to play yet. A test changes it.
   Map<String, Map<String, Object?>> playbacks = {};
 
-  /// How many times `GET events/{id}/playback/` was called.
   int playbackCalls = 0;
 
-  /// Changes how `GET events/{id}/playback/` answers (to make it fail or wait).
   Future<ResponseBody> Function(RequestOptions options)? playbackAnswer;
 
-  /// Change how `GET events/{id}/` and `GET events/{id}/queue/` answer (to make them slow
-  /// or to make them fail).
   Future<ResponseBody> Function(RequestOptions options)? roomAnswer;
   Future<ResponseBody> Function(RequestOptions options)? queueAnswer;
 
-  /// The votes that `POST events/{id}/tracks/{rowId}/vote/` received, in order: the body,
-  /// with `event` and `row` (the two ids of the address). Like the real backend it keeps
-  /// the vote of the user in [queues] (`my_vote`, `score`): the same value again takes the
-  /// vote back, the other value switches it; a room with the location license answers
-  /// 403 without a position or outside its radius; 404 for a song that is not there.
   final List<Map<String, Object?>> votes = [];
 
-  /// Changes how the vote answers (to make it slow, to refuse it or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? voteAnswer;
 
-  /// The bodies that `POST events/` received, in order (a new room of the Create Room
-  /// flow). Like the real backend it answers 201 with the new event (it takes the
-  /// values of the body and adds the event to [events]), 400 for a blank title, and
-  /// 401 without a good token.
   final List<Map<String, Object?>> createdEvents = [];
 
-  /// Changes how `POST events/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? createEventAnswer;
 
-  /// The other users that `GET users/search/` can find (by name; never the user
-  /// who is logged in). A test changes it.
   List<Map<String, Object?>> people = samplePeople();
 
-  /// The friends-only text of each person, by id: only a friend gets it.
   Map<String, String> friendsOnlyBios = {
     'u-bob': 'Playing bass at weekend jams',
     'u-dina': 'Call me anytime',
     'u-cara': 'Crate-digging on Sundays',
   };
 
-  /// The ids that `GET users/{id}/` received, in order.
   final List<String> profilesRead = [];
 
-  /// Changes how `GET users/{id}/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? userAnswer;
 
-  /// The songs that `GET music/search/` can find (by a part of the title or of the
-  /// artist, whatever the case). A test changes it.
   List<Map<String, Object?>> tracks = sampleTrackRows();
 
-  /// What `GET music/search/` received, in order, as `q=daft punk limit=20`.
   final List<String> musicSearches = [];
 
-  /// Changes how `GET music/search/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? musicAnswer;
 
-  /// The songs that `POST events/{id}/tracks/` received, in order: what the app sent
-  /// (`track_id`, `title`...) and the id of the event as `event`.
   final List<Map<String, Object?>> suggestions = [];
 
-  /// Changes how `POST events/{id}/tracks/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? suggestAnswer;
 
-  /// The people that `POST events/{id}/invite/` received, in order: `{user_id, event}`.
   final List<Map<String, Object?>> invites = [];
 
-  /// Changes how `POST events/{id}/invite/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? inviteAnswer;
 
-  /// The texts that `GET users/search/?q=` received, in order.
   final List<String> searches = [];
 
-  /// Changes how `GET users/search/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? searchAnswer;
 
-  /// The ids that the user asked to be friends, in order (`POST users/friendships/`).
   final List<String> requestsSent = [];
 
-  /// Changes how `POST users/friendships/` answers (to make it slow or to fail).
   Future<ResponseBody> Function(RequestOptions options)? sendAnswer;
 
-  /// The number of the next request that the user sends: `f-new-1`...
   int _nextRequest = 1;
 
-  /// The answers that the user gave to requests, as `accept f-3` or `reject f-3`.
   final List<String> answers = [];
 
-  /// Changes how `POST users/friendships/{id}/accept|reject/` answers.
   Future<ResponseBody> Function(RequestOptions options)? answerAnswer;
 
-  /// What `PATCH users/me/` received (the body), in order.
   final List<Map<Object?, Object?>> patchBodies = [];
 
-  /// The offers that `POST users/me/plan/` received (bonus VI.3), in order (`'PREMIUM'`). A good call
-  /// puts the offer in [profile] (`plan`) and answers 200 with the profile.
-  ///
-  /// **The offer of the fake user:** the default profile has no `plan` at all (an older backend: nothing
-  /// is gated, as before the offers). With `profile['plan'] = 'FREE'` the fake refuses, like the real
-  /// backend, the two things that only Premium can do: *Only invited people can edit* (the license) and
-  /// making a friend an editor; the refusal is a 403 `{"error": ..., "code": "premium_required"}`.
   final List<String> planCalls = [];
 
-  /// Changes how `POST users/me/plan/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? planAnswer;
 
   bool get _isFree => profile['plan'] == 'FREE';
@@ -874,60 +689,38 @@ class FakeAuthBackend {
     403,
   );
 
-  /// Changes how `PATCH users/me/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? patchAnswer;
 
-  /// The photos that `PUT users/me/avatar/` received (mini phase 8.2): the name of each
-  /// file and its length, in order (`'me.jpg 3'`). `DELETE users/me/avatar/` adds `'removed'`.
   final List<String> photoCalls = [];
 
-  /// Changes how `PUT` and `DELETE users/me/avatar/` answer (to make it slow or to make it
-  /// fail).
   Future<ResponseBody> Function(RequestOptions options)? photoAnswer;
 
-  /// The devices of the user, as `GET devices/` answers them (mini phase 7.4). `POST
-  /// devices/` adds this device or changes it, and the calls of a device change it: a
-  /// small backend in memory.
   List<Map<String, Object?>> devices = [];
 
-  /// How many times `GET devices/` was called.
   int devicesCalls = 0;
 
-  /// The number of the last device that `POST devices/` made (a new device gets a new
-  /// id, like in the real backend).
   int _deviceNumber = 0;
 
-  /// Changes how `GET devices/` answers (to make it slow or to make it fail).
   Future<ResponseBody> Function(RequestOptions options)? devicesAnswer;
 
-  /// What `POST devices/` received (the bodies), in order.
   final List<Map<Object?, Object?>> registerBodies = [];
 
-  /// Changes how `POST devices/` answers.
   Future<ResponseBody> Function(RequestOptions options)? registerAnswer;
 
-  /// Every call that changed a device (give, revoke, remove), as `METHOD path`.
   final List<String> deviceChanges = [];
 
-  /// Changes how a change of a device answers.
   Future<ResponseBody> Function(RequestOptions options)? deviceChangeAnswer;
 
-  /// What `GET devices/shared-with-me/` answers (7.5). A test changes it.
   List<Map<String, Object?>> sharedDevices = [];
 
-  /// How many times `GET devices/shared-with-me/` was called.
   int sharedCalls = 0;
 
-  /// Changes how `GET devices/shared-with-me/` answers.
   Future<ResponseBody> Function(RequestOptions options)? sharedAnswer;
 
-  /// The commands that arrived: `{'device': id, ...the body}`, in order.
   final List<Map<Object?, Object?>> commands = [];
 
-  /// Changes how a command answers.
   Future<ResponseBody> Function(RequestOptions options)? commandAnswer;
 
-  /// The name, the picture and the Premium mark of an accepted friend of the user, or `null`.
   Map<String, Object?>? _friendById(String id) {
     for (final row in friendships) {
       if (row['status'] != 'ACCEPTED') continue;
@@ -949,24 +742,16 @@ class FakeAuthBackend {
     return null;
   }
 
-  /// Every call that arrived, as text, in order:
-  /// `GET things/ Bearer access-1`.
   final List<String> log = [];
 
-  /// The social accounts linked to the user (`linked_accounts` of `GET auth/me/` and of a link):
-  /// `{provider, email}` each. A link with the login (`POST auth/social/`) adds one.
   List<Map<String, Object?>> linkedAccounts = [];
 
-  /// How many times `GET auth/me/` was asked (with a good login).
   int meCalls = 0;
 
-  /// The bodies of the links (`POST auth/social/` **with** the login), in order.
   final List<Map<Object?, Object?>> linkBodies = [];
 
-  /// An answer for a link, instead of the normal one (a test of a failure, or of a slow link).
   Future<ResponseBody> Function(RequestOptions options)? linkAnswer;
 
-  /// The user as `auth/me/` and a link give it, with the linked accounts.
   Map<String, Object?> _me() => {
     'id': profile['id'],
     'email': profile['email'],
@@ -984,8 +769,6 @@ class FakeAuthBackend {
 
   late final FakeHttpAdapter adapter = FakeHttpAdapter(_answer);
 
-  /// The name and the picture of a person that the fake knows: the user, and the people of
-  /// [friendships]. `null` for anybody else.
   Map<String, Object?>? _personById(String id) {
     if ('${profile['id']}' == id) {
       return {'name': profile['display_name'], 'avatar': profile['avatar_url']};
@@ -1001,7 +784,6 @@ class FakeAuthBackend {
     return null;
   }
 
-  /// The answer of the backend to a call without a good access token.
   ResponseBody _tokenNotValid() => jsonAnswer(
     '{"detail": "Given token not valid for any token type", '
     '"code": "token_not_valid"}',
@@ -1014,7 +796,6 @@ class FakeAuthBackend {
 
     if (options.path == 'auth/refresh/') {
       refreshCalls++;
-      // The refresh takes a moment, so calls that fail together meet it.
       await Future<void>.delayed(const Duration(milliseconds: 30));
       if (refreshAnswer != null) return refreshAnswer!(options);
       final data = options.data as Map;
@@ -1033,7 +814,6 @@ class FakeAuthBackend {
       );
     }
 
-    // The user who is logged in, with the linked accounts (subject V.1).
     if (options.path == 'auth/me/' &&
         options.method == 'GET' &&
         token == 'Bearer $validAccess') {
@@ -1041,8 +821,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(_me()), 200);
     }
 
-    // A link: the social call **with** the login links the account to the user (without the login it
-    // would be a log in, which this fake does not do). A dev token gives the email of its account.
     if (options.path == 'auth/social/' && token == 'Bearer $validAccess') {
       final data = options.data as Map;
       linkBodies.add(data);
@@ -1066,8 +844,6 @@ class FakeAuthBackend {
       );
     }
 
-    // Log out: it needs a good access token, and it blocks the refresh token
-    // (only the one that is good now; another one is refused, like for real).
     if (options.path == 'auth/logout/') {
       if (token != 'Bearer $validAccess') {
         return jsonAnswer(
@@ -1088,7 +864,6 @@ class FakeAuthBackend {
       return jsonAnswer('{"message": "Logged out successfully."}', 200);
     }
 
-    // The profile of the user: it needs a good access token.
     if (options.path == 'users/me/' && options.method == 'GET') {
       profileCalls++;
       if (profileAnswer != null) return profileAnswer!(options);
@@ -1102,8 +877,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(profile), 200);
     }
 
-    // The friendships of the user: a plain list, all the statuses, a good access
-    // token needed.
     if (options.path == 'users/friendships/' && options.method == 'GET') {
       friendshipsCalls++;
       if (friendshipsAnswer != null) return friendshipsAnswer!(options);
@@ -1117,8 +890,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(friendships), 200);
     }
 
-    // The events of the user and the invitations: plain lists, a good access token
-    // needed.
     if ((options.path == 'events/' || options.path == 'events/invitations/') &&
         options.method == 'GET') {
       final isList = options.path == 'events/';
@@ -1139,7 +910,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(isList ? events : invitations), 200);
     }
 
-    // The playlists of the user: a plain list, a good access token needed.
     if (options.path == 'playlists/' && options.method == 'GET') {
       playlistsCalls++;
       if (playlistsAnswer != null) return playlistsAnswer!(options);
@@ -1153,8 +923,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(playlists), 200);
     }
 
-    // One playlist and its people: `GET playlists/{id}/` and `GET playlists/{id}/members/`.
-    // Like the real backend, an id that is not in [playlists] is a 404.
     final playlistPath = RegExp(r'^playlists/([^/]+)/(members/)?$')
         .firstMatch(options.path);
     if (playlistPath != null && options.method == 'GET') {
@@ -1195,7 +963,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(people), 200);
     }
 
-    // A move saved: `PUT playlists/{id}/reorder/` (see [reorders]).
     final reorderPath = RegExp(r'^playlists/([^/]+)/reorder/$')
         .firstMatch(options.path);
     if (reorderPath != null && options.method == 'PUT') {
@@ -1288,8 +1055,6 @@ class FakeAuthBackend {
       );
     }
 
-    // A song added to a playlist: `POST playlists/{id}/tracks/`. A song taken out of it:
-    // `DELETE playlists/{id}/tracks/{rowId}/`.
     final trackPath = RegExp(r'^playlists/([^/]+)/tracks/(?:([^/]+)/)?$')
         .firstMatch(options.path);
     if (trackPath != null &&
@@ -1380,7 +1145,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(answer), status);
     }
 
-    // A person of a playlist: `PATCH` changes the role, `DELETE` takes them out.
     final memberPath = RegExp(r'^playlists/([^/]+)/members/([^/]+)/$')
         .firstMatch(options.path);
     if (memberPath != null &&
@@ -1501,7 +1265,6 @@ class FakeAuthBackend {
       );
     }
 
-    // Somebody invited: `POST playlists/{id}/members/` (see [invitedMembers]).
     final inviteMemberPath = RegExp(r'^playlists/([^/]+)/members/$')
         .firstMatch(options.path);
     if (inviteMemberPath != null && options.method == 'POST') {
@@ -1617,7 +1380,6 @@ class FakeAuthBackend {
       );
     }
 
-    // New settings: `PATCH playlists/{id}/` (see [patchedPlaylists]).
     final patchPath = RegExp(r'^playlists/([^/]+)/$').firstMatch(options.path);
     if (patchPath != null && options.method == 'PATCH') {
       final id = patchPath.group(1)!;
@@ -1685,7 +1447,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(changed), 200);
     }
 
-    // A new playlist: `POST playlists/`, a good access token needed.
     if (options.path == 'playlists/' && options.method == 'POST') {
       createdPlaylists.add(
         Map<String, Object?>.of(options.data as Map<String, Object?>),
@@ -1732,7 +1493,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(created), 201);
     }
 
-    // A vote: `POST events/{id}/tracks/{rowId}/vote/`.
     final votePath = RegExp(r'^events/([^/]+)/tracks/([^/]+)/vote/$')
         .firstMatch(options.path);
     if (votePath != null && options.method == 'POST') {
@@ -1809,7 +1569,6 @@ class FakeAuthBackend {
       row['my_vote'] = newVote;
       row['score'] = newScore;
       final changed = [...queue]..[index] = row;
-      // Ranked like the backend: the highest score first, the older first when equal.
       final indexed = [for (var i = 0; i < changed.length; i++) (i, changed[i])]
         ..sort((a, b) {
           final byScore = ((b.$2['score']! as num).toInt()).compareTo(
@@ -1830,8 +1589,6 @@ class FakeAuthBackend {
       );
     }
 
-    // One event and its queue: `GET events/{id}/` and `GET events/{id}/queue/`. Like the
-    // real backend, an id that is not in [events] is a 404.
     final roomPath = RegExp(r'^events/([^/]+)/(queue/)?$')
         .firstMatch(options.path);
     if (roomPath != null &&
@@ -1866,7 +1623,6 @@ class FakeAuthBackend {
       );
     }
 
-    // What plays in the room now: `GET events/{id}/playback/`, the clock of the room (2026-11-18).
     final playbackPath = RegExp(r'^events/([^/]+)/playback/$')
         .firstMatch(options.path);
     if (playbackPath != null && options.method == 'GET') {
@@ -1889,10 +1645,6 @@ class FakeAuthBackend {
       );
     }
 
-    // A song suggested for the queue: `POST events/{id}/tracks/`. Like the real backend:
-    // a 404 for an unknown event, a 400 with the fields that are missing, a 400 with
-    // `{"error": ...}` for a song that is in the queue already, and a 201 with the new
-    // row (score 0, no vote). The row goes to the end of the queue of the event.
     final suggestPath = RegExp(r'^events/([^/]+)/tracks/$')
         .firstMatch(options.path);
     if (suggestPath != null && options.method == 'POST') {
@@ -1949,9 +1701,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(row), 201);
     }
 
-    // An invitation: `POST events/{id}/invite/`. Like the real backend: 404 for an event
-    // that is not in the list, 403 when the user is not the host (the host is the
-    // `creator` of the event), 400 when `user_id` is missing, and 200 with a message.
     final invitePath = RegExp(r'^events/([^/]+)/invite/$')
         .firstMatch(options.path);
     if (invitePath != null && options.method == 'POST') {
@@ -2002,7 +1751,6 @@ class FakeAuthBackend {
       return jsonAnswer('{"message": "Invitation declined."}', 200);
     }
 
-    // A new room: `POST events/`, a good access token needed.
     if (options.path == 'events/' && options.method == 'POST') {
       createdEvents.add(
         Map<String, Object?>.of(options.data as Map<String, Object?>),
@@ -2038,9 +1786,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(created), 201);
     }
 
-    // The search of songs: like the real backend, an empty text gives an empty list,
-    // the songs have the text in the title or in the artist, and `limit` cuts the
-    // list. A good access token is needed.
     if (options.path == 'music/search/' && options.method == 'GET') {
       final text = '${options.queryParameters['q'] ?? ''}';
       final limit = options.queryParameters['limit'] ?? 20;
@@ -2066,9 +1811,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(found.take(limit as int).toList()), 200);
     }
 
-    // The search of people: the people whose name has the text (the real backend
-    // also looks at the email), at most 20, never the user, nobody for an empty
-    // text.
     if (options.path == 'users/search/' && options.method == 'GET') {
       final text = '${options.queryParameters['q'] ?? ''}';
       searches.add(text);
@@ -2092,9 +1834,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(found.take(20).toList()), 200);
     }
 
-    // The profile of another user (read on 2026-10-24): the public part for
-    // everybody, plus `friends_only_bio` for a friend (an ACCEPTED row between the
-    // two, whoever sent it). An id that does not exist is a 404.
     final profileMatch = RegExp(r'^users/([^/]+)/$').firstMatch(options.path);
     if (profileMatch != null &&
         options.method == 'GET' &&
@@ -2103,7 +1842,6 @@ class FakeAuthBackend {
           'search',
           'friendships',
         ].contains(profileMatch.group(1))) {
-      // (A server reads the address back: `a%20b` is `a b`.)
       final id = Uri.decodeComponent(profileMatch.group(1)!);
       profilesRead.add(id);
       if (userAnswer != null) return userAnswer!(options);
@@ -2136,10 +1874,6 @@ class FakeAuthBackend {
       );
     }
 
-    // The user asks a person to be a friend. Like the real backend: the status of
-    // the body is ignored (PENDING), a receiver that does not exist is a 400, and
-    // a second request to the same person is a crash of the backend (500 with a
-    // page of HTML: the gap G21 of plan.md).
     if (options.path == 'users/friendships/' && options.method == 'POST') {
       if (sendAnswer != null) return sendAnswer!(options);
       if (token != 'Bearer $validAccess') {
@@ -2183,8 +1917,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(row), 201);
     }
 
-    // The user answers a request: `accept` or `reject`. Like the real backend, only
-    // the receiver can do it (403), and an unknown row is a 404.
     final answer = RegExp(r'^users/friendships/([^/]+)/(accept|reject)/$')
         .firstMatch(options.path);
     if (answer != null && options.method == 'POST') {
@@ -2224,13 +1956,6 @@ class FakeAuthBackend {
       );
     }
 
-    // Save the profile: it needs a good access token. The rules are the ones of
-    // the real backend (checked on 2026-10-23): the email, the id and the date
-    // are ignored, and so is the picture address since mini phase 8.8 (only the
-    // upload changes the picture), the name must be written (150 characters at
-    // most), the texts are free (null is fine), the genres cannot be null (and
-    // are not checked more). The answer is the whole profile.
-    // The offer of the user (bonus VI.3): `POST users/me/plan/` with `{plan}`.
     if (options.path == 'users/me/plan/' && options.method == 'POST') {
       final requested = (options.data as Map)['plan'];
       planCalls.add('$requested');
@@ -2281,12 +2006,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(profile), 200);
     }
 
-    // The profile photo (mini phase 8.1): `PUT` takes a form with the file in the field
-    // `avatar`, `DELETE` removes the photo. Both need a good access token and answer the whole
-    // profile. The real backend looks inside the file; this fake can only look at its name: a
-    // file that does not end like a picture (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`) is a 400
-    // with the sentence of the real backend. The address of a new photo is new each time (the
-    // real backend gives a random name).
     if (options.path == 'users/me/avatar/' &&
         (options.method == 'PUT' || options.method == 'DELETE')) {
       if (photoAnswer != null) return photoAnswer!(options);
@@ -2320,12 +2039,6 @@ class FakeAuthBackend {
       return jsonAnswer(jsonEncode(profile), 200);
     }
 
-    // Change password: it needs a good access token. The new password needs 8
-    // characters (checked first, like the serializer of the real backend), and
-    // the current password must be the right one. A good change ends every login
-    // of the user (gap G19): the old tokens stop working, and the answer gives
-    // this phone a new pair (like the real backend; there the old access token
-    // still works until its end, here it stops at once, which is stricter).
     if (options.path == 'auth/change-password/') {
       if (token != 'Bearer $validAccess') {
         return jsonAnswer(
@@ -2364,7 +2077,6 @@ class FakeAuthBackend {
       );
     }
 
-    // The devices that friends gave to the user, and the commands (7.5).
     if (options.path == 'devices/shared-with-me/' && options.method == 'GET') {
       sharedCalls++;
       if (sharedAnswer != null) return sharedAnswer!(options);
@@ -2391,7 +2103,6 @@ class FakeAuthBackend {
       return jsonAnswer('{"status": "sent"}', 202);
     }
 
-    // The devices of the user (7.4).
     if (options.path == 'devices/' && options.method == 'GET') {
       devicesCalls++;
       if (devicesAnswer != null) return devicesAnswer!(options);
@@ -2490,9 +2201,6 @@ class FakeAuthBackend {
       }
     }
 
-    // A slow call: its answer comes late, after a refresh could have ended. (Any
-    // other address that is not one of the above is a call with no meaning of its
-    // own: it only needs a good token. `users/<id>/` is not one of them since 2.16.)
     if (options.path == 'things/slow/') {
       await Future<void>.delayed(const Duration(milliseconds: 90));
     }

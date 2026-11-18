@@ -21,16 +21,11 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Welcome page (mini phase 1.17). The numbers come from the frame "Music
-// Room — Welcome & Auth" of Figma (`1:2487`): 390 wide and 929.5 high, with 20
-// pixels on each side. Every number below is a position or a size in that frame.
-
 Finder get _heading =>
     find.text('Music sounds better\ntogether.', findRichText: true);
 Finder get _copy => find.textContaining('Democratic listening sessions');
 Finder get _terms => find.textContaining('By continuing', findRichText: true);
 
-/// Opens the page in a window of 390 x 930 (the frame is 929.5 high).
 Future<GoRouter> _openWelcome(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 930);
   tester.view.devicePixelRatio = 1.0;
@@ -39,7 +34,6 @@ Future<GoRouter> _openWelcome(WidgetTester tester) async {
   return pumpApp(tester, location: AppRoutes.welcome);
 }
 
-/// Checks the box of a widget. A number that is `null` is not checked.
 void _expectBox(
   String name,
   Rect box, {
@@ -63,7 +57,6 @@ void _expectBox(
   }
 }
 
-/// An SVG picture of the app, by its file.
 Finder _icon(String asset) {
   return find.byWidgetPredicate(
     (widget) =>
@@ -73,7 +66,6 @@ Finder _icon(String asset) {
   );
 }
 
-/// A picture of the app (a photo), by its file.
 Finder _photo(String asset) {
   return find.byWidgetPredicate(
     (widget) =>
@@ -86,7 +78,7 @@ Finder _photo(String asset) {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the picture card (Figma 1:2497)', () {
+  group('the picture card', () {
     testWidgets('is 350 x 320 at the top of the page', (tester) async {
       await _openWelcome(tester);
 
@@ -116,8 +108,6 @@ void main() {
       final decoration = card.decoration as BoxDecoration;
       expect(decoration.borderRadius, BorderRadius.circular(16));
       expect(decoration.boxShadow, AppShadows.heroCard);
-      // No fill under the picture: it would make a light line at the soft edge of
-      // the round corners.
       expect(decoration.color, isNull);
       final clip = tester.widget<ClipRRect>(
         find
@@ -140,8 +130,6 @@ void main() {
       );
       expect(picture.fit, BoxFit.cover);
 
-      // The veil: the color of the page, 100% at the bottom, 75% in the middle
-      // and 30% at the top.
       final veil = tester
           .widgetList<DecoratedBox>(
             find.descendant(
@@ -176,14 +164,11 @@ void main() {
         findRichText: true,
       );
       expect(text, findsOneWidget);
-      // Figma: the pill is 28 high and 16 pixels from the corner of the card.
       final pill = tester.getRect(
         find.ancestor(of: text, matching: find.byType(ClipRRect)).first,
       );
       _expectBox('pill', pill, left: 36, top: 16, height: 28);
-      // Figma: 216 wide. The text of Flutter is about 1 pixel narrower.
       expect(pill.width, closeTo(216, 3), reason: 'pill: width');
-      // The text starts 12 + 8 + 8 pixels inside the pill.
       _expectBox(
         'pill text',
         tester.getRect(text),
@@ -193,7 +178,6 @@ void main() {
         within: 0.5,
       );
 
-      // The 2 colors of the text: the place, and "12 active" in green.
       final rich = tester.widget<RichText>(
         find
             .descendant(
@@ -202,9 +186,6 @@ void main() {
             )
             .first,
       );
-      // `Text.rich` puts our span inside a span of its own: the text of the
-      // place has the color of our span (the main text color), and only the
-      // words "12 active" have a color of their own.
       final whole = (rich.text as TextSpan).children!.single as TextSpan;
       expect(whole.style!.color, AppColors.textPrimary);
       final parts = whole.children!.cast<TextSpan>();
@@ -226,7 +207,6 @@ void main() {
             (widget.image as AssetImage).assetName.contains('listener_'),
       );
       expect(faces, findsNWidgets(3));
-      // Figma: the first face is at the back, the third one is on top.
       expect(
         tester
             .widgetList<Image>(faces)
@@ -237,9 +217,6 @@ void main() {
           'assets/images/listener_3.jpg',
         ],
       );
-      // Figma: 3 faces of 24, each 16 pixels after the one before (they overlap
-      // by 8), 4 pixels inside a pill of 64 x 32 that is 16 pixels from the
-      // corner of the card.
       for (var i = 0; i < 3; i++) {
         _expectBox(
           'face ${i + 1}',
@@ -268,10 +245,8 @@ void main() {
         expect(glass, findsNWidgets(2));
         final pills = tester.widgetList<BackdropFilter>(glass).toList();
         for (final pill in pills) {
-          // Figma: a background blur of 12 is a sigma of 6 (see `AppShadows`).
           expect(pill.filter, ImageFilter.blur(sigmaX: 6, sigmaY: 6));
         }
-        // The card color on the glass, at 90% for the place and 80% for the faces.
         final colors = pills.map((pill) => (pill.child! as ColoredBox).color);
         final card = AppColors.surfaceCard.toARGB32() & 0x00FFFFFF;
         expect(colors.map((c) => c.toARGB32() & 0x00FFFFFF), [card, card]);
@@ -285,8 +260,6 @@ void main() {
     ) async {
       await _openWelcome(tester);
 
-      // Figma: the lockup starts at (36, 248). The tile is 3 pixels lower, and
-      // the logo (the headphones and the S) fills its 40.
       _expectBox(
         'logo',
         tester.getRect(find.byType(LogoMark)),
@@ -311,7 +284,6 @@ void main() {
         height: 16,
       );
 
-      // The dot: 10 pixels, on the bottom right corner of the tile.
       final dot = find.descendant(
         of: find.byType(WelcomeHero),
         matching: find.byWidgetPredicate(
@@ -340,13 +312,12 @@ void main() {
     });
   });
 
-  group('the headline (Figma 1:2489)', () {
+  group('the headline', () {
     testWidgets('is 24 pixels under the card, and 4 pixels inside the page', (
       tester,
     ) async {
       await _openWelcome(tester);
 
-      // 2 lines of 35.
       _expectBox(
         'heading',
         tester.getRect(_heading),
@@ -354,7 +325,6 @@ void main() {
         top: 344,
         height: 70,
       );
-      // 6.875 under it, 2 lines of 22.75 (the box is 46 high, like in Figma).
       _expectBox(
         'copy',
         tester.getRect(_copy),
@@ -404,7 +374,7 @@ void main() {
     });
   });
 
-  group('the teaser card (Figma 1:2535)', () {
+  group('the teaser card', () {
     testWidgets('is 350 x 82, 28 pixels above the buttons', (tester) async {
       await _openWelcome(tester);
 
@@ -427,8 +397,6 @@ void main() {
         'picture',
         tester.getRect(_photo('assets/images/teaser_thumbnail.jpg')),
         left: 34,
-        // Figma: the picture is in the middle of the 54 pixels of the card (5
-        // pixels under the top of the texts).
         top: 510.5,
         width: 44,
         height: 44,
@@ -460,8 +428,6 @@ void main() {
     ) async {
       await _openWelcome(tester);
 
-      // Figma: the layer "Overlay" is the main cyan at 20%, blended with the
-      // overlay mode (the picture stays dark and warm).
       final veil = tester.widget<ColorFiltered>(
         find.descendant(
           of: find.byType(WelcomeTeaserCard),
@@ -475,7 +441,6 @@ void main() {
           BlendMode.overlay,
         ),
       );
-      // The picture is inside the veil.
       expect(
         find.descendant(
           of: find.byType(ColorFiltered),
@@ -498,7 +463,6 @@ void main() {
         tester.widget<Text>(find.text('8 guests')).style!.color,
         AppColors.actionPrimary,
       );
-      // The arrow ends 14 pixels from the right edge of the card.
       final arrow = tester.getRect(_icon('assets/icons/arrow_right.svg'));
       expect(arrow.right, closeTo(20 + 350 - 14, 0.01));
     });
@@ -516,7 +480,7 @@ void main() {
     });
   });
 
-  group('the buttons (Figma 1:2556)', () {
+  group('the buttons', () {
     testWidgets('Create account is 350 x 52, then Log in with Email 350 x 50', (
       tester,
     ) async {
@@ -547,7 +511,6 @@ void main() {
       final create = tester.getRect(find.text('Create account'));
       expect(note.size, const Size(10, 15));
       expect(create.left - note.right, closeTo(8, 0.01));
-      // The icon and the text are in the middle of the button, together.
       expect((note.left + create.right) / 2, closeTo(195, 0.5));
 
       final envelope = tester.getRect(_icon('assets/icons/envelope.svg'));
@@ -611,19 +574,17 @@ void main() {
     );
   });
 
-  group('The Google button (Figma 1:2571)', () {
+  group('The Google button', () {
     testWidgets('the line is quiet, with its text in the middle of a row', (
       tester,
     ) async {
       await _openWelcome(tester);
 
       final label = find.text('OR CONNECT WITH');
-      // Figma: the text is in the middle of a box of 32, 8 under its top.
       expect(tester.getRect(label).center.dy, closeTo(743.5, 0.5));
       final style = tester.widget<Text>(label).style!;
       expect(style.color, AppColors.textMuted);
       expect(style.letterSpacing, 0.6);
-      // Figma: 16 pixels between the text and each line (14 on the forms).
       final text = tester.getRect(label);
       final lines = find.byWidgetPredicate(
         (widget) =>
@@ -640,8 +601,6 @@ void main() {
       final buttons = find.byType(SocialButton);
       expect(buttons, findsOneWidget);
       expect(find.text('Facebook'), findsNothing);
-      // (The row is 0.5 pixel higher than in Figma: the box of the line has an
-      // odd height there.)
       _expectBox(
         'google',
         tester.getRect(buttons),
@@ -667,7 +626,7 @@ void main() {
     });
   });
 
-  group('the fine print (Figma 1:2594)', () {
+  group('the fine print', () {
     testWidgets('2 lines of 15 in the middle, then the lock line of 16', (
       tester,
     ) async {
@@ -751,7 +710,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      // The end of the page is on the screen after the scroll.
       expect(
         find.text('Decentralized audio session encryption'),
         findsOneWidget,

@@ -14,18 +14,11 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Forgot password page (mini phase 1.15, the look). The numbers come from
-// the 2 frames of Figma: "Forgot password" `17:48774` and "Forgot password
-// (sent)" `17:48795`. Both are 390 x 844, and the content starts under the top
-// bar (64 pixels) and 60 pixels of space, with 28 pixels between the groups.
-// What the page does is tested in `forgot_password_live_test.dart`.
-
 Finder get _title => find.text('Forgot your password?', findRichText: true);
 Finder get _copy =>
     find.text('Enter your email and we will send you a reset code.');
 Finder get _link => find.text('I already have a code');
 
-/// Opens the page in a window of 390 x 844.
 Future<GoRouter> _openForgot(
   WidgetTester tester, {
   FakeHttpAdapter? adapter,
@@ -41,8 +34,6 @@ Future<GoRouter> _openForgot(
   );
 }
 
-/// Writes the email of the Figma frame and sends it: the page is now in the
-/// "sent" look.
 Future<void> _send(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), 'maya@studio.cc');
   await tester.pump();
@@ -52,7 +43,6 @@ Future<void> _send(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Checks the box of a widget. A number that is `null` is not checked.
 void _expectBox(
   String name,
   Rect box, {
@@ -78,7 +68,7 @@ void _expectBox(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the form (Figma 17:48774)', () {
+  group('the form', () {
     testWidgets('the top bar says Forgot password, with a back arrow', (
       tester,
     ) async {
@@ -148,8 +138,6 @@ void main() {
         return true;
       });
       expect(spans.map((span) => span.text), ['Forgot your ', 'password?']);
-      // The first part uses the style of the whole text (Title/28), the last
-      // word is in italic and cyan.
       final accent = spans.last.style!;
       expect(accent.fontStyle, FontStyle.italic);
       expect(accent.color, AppColors.actionPrimary);
@@ -182,8 +170,6 @@ void main() {
       await _openForgot(tester);
 
       expect(find.text('Send reset code'), findsOneWidget);
-      // Figma draws only the active button. A button that works with an empty
-      // field would be a lie, so it is pale until the email is fine.
       expect(
         tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
         isNull,
@@ -205,7 +191,7 @@ void main() {
     });
   });
 
-  group('after the send (Figma 17:48795)', () {
+  group('after the send', () {
     testWidgets('every part is where Figma puts it', (tester) async {
       await _openForgot(tester);
       await _send(tester);

@@ -5,15 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_tappable.dart';
 
-/// The line above a section of the Events tab: the name of the section on the left
-/// (*Live Near You*, *Your Invitations*, *Popular Tonight*) and a small word on the
-/// right (*Radar active*, *1 pending*, *See all*). It is 24 high.
-///
-/// Figma: the first `Container` of each `Section` of `1:502`. The title is Plus
-/// Jakarta Sans SemiBold 18 (a line of 24, tracking -0.09). The word on the right is
-/// Inter Medium 12 (a line of 16, tracking 0.24). *Live Near You* has a green arrow
-/// of 13.5 before the title, 6 away; *See all* has a small cyan arrow after it, 2
-/// away.
 class EventsSectionHeader extends StatelessWidget {
   const EventsSectionHeader({
     super.key,
@@ -25,22 +16,16 @@ class EventsSectionHeader extends StatelessWidget {
     this.onLabelTap,
   });
 
-  /// The name of the section.
   final String title;
 
-  /// The word on the right. `null` shows nothing there.
   final String? label;
 
-  /// Its color: cyan for *Radar active* and *See all*, soft for *1 pending*.
   final Color labelColor;
 
-  /// A green icon of 13.5 before the title (*Live Near You*).
   final String? leadingIconAsset;
 
-  /// A small arrow after the word (*See all*).
   final bool showChevron;
 
-  /// A tap on the word. `null` means: it is only a text.
   final VoidCallback? onLabelTap;
 
   @override
@@ -77,7 +62,6 @@ class EventsSectionHeader extends StatelessWidget {
           button: true,
           label: text,
           child: ExcludeSemantics(
-            // The hand of the mouse, the Tab key and Enter work too.
             child: AppTappable(
               onTap: onLabelTap,
               borderRadius: BorderRadius.circular(4),

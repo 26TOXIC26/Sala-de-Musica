@@ -21,10 +21,6 @@ import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The frame of the 4 tabs on every size of window (bonus VI.1): the bottom bar on a
-// phone, a rail on a tablet, the wide side bar on a computer; the mini player floats
-// at the bottom of a wide page; the open tab stays when the window changes its size.
-
 const _getLucky = Track(
   id: '1',
   title: 'Get Lucky',
@@ -55,7 +51,6 @@ ProviderContainer _container(WidgetTester tester) => ProviderScope.containerOf(
 
 Finder get _side => find.byType(AppSideNavigation);
 
-/// The tab named [label] in the side bar.
 Finder _sideTab(String label) =>
     find.descendant(of: _side, matching: find.text(label));
 
@@ -105,7 +100,6 @@ void main() {
         tester.getRect(find.byType(HomePage)),
         const Rect.fromLTWH(AppLayout.railWidth, 0, 700 - 88, 900),
       );
-      // The 4 tabs with their names.
       for (final label in ['Home', 'Events', 'Playlists', 'Profile']) {
         expect(_sideTab(label), findsOneWidget, reason: label);
       }
@@ -160,7 +154,6 @@ void main() {
         expect(tester.widget<AppSideNavigation>(_side).extended, isFalse);
         expect(tester.getSize(_side), Size(AppLayout.railWidth, size.height));
         expect(tester.takeException(), isNull);
-        // The 4 tabs can still be reached.
         await tester.scrollUntilVisible(
           _sideTab('Profile'),
           50,
@@ -290,7 +283,6 @@ void main() {
       await tester.pumpAndSettle();
       final page = tester.state(find.byType(EventsPage));
 
-      // The window grows: a computer.
       _window(tester, const Size(1280, 800));
       await tester.pumpAndSettle();
 
@@ -304,7 +296,6 @@ void main() {
       );
       expect(tester.widget<AppSideNavigation>(_side).currentIndex, 1);
 
-      // And back to a phone.
       _window(tester, const Size(390, 844));
       await tester.pumpAndSettle();
 
@@ -358,10 +349,8 @@ void main() {
         );
         final card = tester.getRect(find.byType(MiniPlayer));
         expect(card.width, MiniPlayerDock.maxWidth);
-        // In the middle of the page (248 to 1440), not of the window.
         expect(card.center.dx, closeTo(248 + (1440 - 248) / 2, 0.01));
         expect(card.bottom, 900 - 16);
-        // The card (64) and the 16 under it.
         expect(bottomRoom(tester), card.height + 16);
       },
     );

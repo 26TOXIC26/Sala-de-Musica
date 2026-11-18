@@ -6,22 +6,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import 'library_cyan_button.dart';
 
-/// The card at the end of the Library that asks the user to make a playlist: a round
-/// picture, *Start a collaborative crate*, two lines under it, and the button
-/// *Create Playlist* (Figma `1:2280`, 350 x 236).
-///
-/// The text field color, corners of 12, 24 inside and 16 between the parts, a very light
-/// shadow, everything in the middle. **The picture** is a disc of 56 (the raised color) with
-/// a music list of 19 x 14 and, on its bottom right corner (4 outside), a cyan disc of 20
-/// with a dark plus. **The words** are at most 280 wide: the title in Plus Jakarta Sans Semi
-/// Bold 18 (a line of 24, tracking -0.09), 4 under it two lines in Inter Regular 12 (a line
-/// of 18, soft). **The button** is as wide as the card inside.
-///
-/// Figma also draws a light shadow *inside* the disc; the app does not (like the photos of
-/// the Events cards).
-///
-/// On a wide page the card can be much wider than 350: give [buttonMaxWidth] there, so the
-/// button stays a button in the middle of the card instead of a long bar.
 class CreatePlaylistPrompt extends StatelessWidget {
   const CreatePlaylistPrompt({
     super.key,
@@ -36,11 +20,8 @@ class CreatePlaylistPrompt extends StatelessWidget {
   final String title;
   final String message;
 
-  /// What the button does. `null` means that it does nothing yet (5.7 opens the sheet).
   final VoidCallback? onCreate;
 
-  /// The widest that the button gets, in the middle of the card. `null`: as wide as the
-  /// card inside (Figma).
   final double? buttonMaxWidth;
 
   @override
@@ -77,7 +58,6 @@ class CreatePlaylistPrompt extends StatelessWidget {
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      // Plus Jakarta Sans Semi Bold 18, a line of 24.
                       style: AppText.title18.copyWith(
                         height: 24 / 18,
                         letterSpacing: -0.09,
@@ -113,8 +93,6 @@ class CreatePlaylistPrompt extends StatelessWidget {
   }
 }
 
-/// The round picture above the title: a disc of 56 with a list of music, and a small cyan
-/// disc with a plus on its bottom right corner.
 class _RecordMotif extends StatelessWidget {
   const _RecordMotif();
 
@@ -124,7 +102,6 @@ class _RecordMotif extends StatelessWidget {
       width: 56,
       height: 56,
       child: Stack(
-        // The small disc is 4 outside of the big one.
         clipBehavior: Clip.none,
         children: [
           DecoratedBox(

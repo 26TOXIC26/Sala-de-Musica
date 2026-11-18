@@ -29,8 +29,6 @@ void main() {
     expect(Theme.of(context).scaffoldBackgroundColor, AppColors.backgroundPage);
   });
 
-  // Bonus VI.1: the app fills a wide window (no phone column with black sides any
-  // more); the frame of the tabs shows them on the side.
   testWidgets(
     'light mode: the filter and the light theme come in the same frame, '
     'so the pictures never show turned colors',
@@ -47,8 +45,6 @@ void main() {
       container.read(themeControllerProvider.notifier).setMode(ThemeMode.light);
       await tester.pump();
 
-      // One frame later (no wait for an animation): the theme is light, and the filter
-      // is over the app.
       expect(
         Theme.of(tester.element(find.byType(MainShell))).brightness,
         Brightness.light,
@@ -95,7 +91,6 @@ void main() {
       ScaffoldMessenger.of(tester.element(find.byType(HomePage)))
           .showSnackBar(const SnackBar(content: Text('Saved.')));
       await tester.pumpAndSettle();
-      // The card of the message (the SnackBar widget itself spans the window).
       final width = tester
           .getSize(
             find
@@ -121,7 +116,6 @@ void main() {
     (tester) async {
       final log = RecordingActionLog();
       await pumpApp(tester, overrides: [log.asOverride]);
-      // The app draws itself again: the opening is not logged again.
       await tester.pump(const Duration(seconds: 1));
 
       expect(log.names, ['app.open']);

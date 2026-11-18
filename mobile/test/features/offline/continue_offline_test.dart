@@ -15,10 +15,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// Bonus VI.4, *Offline Mode*: a phone that saved the playlists can open the app without the
-// server (*Continue offline* on the page *Can't reach the server*).
-
-/// A server that is off.
 final _off = FakeHttpAdapter((options) async {
   throw DioException.connectionError(
     requestOptions: options,
@@ -26,7 +22,6 @@ final _off = FakeHttpAdapter((options) async {
   );
 });
 
-/// The preferences of a phone that saved the list of playlists a minute ago.
 Future<SharedPreferences> _phoneWithACopy() => fakePreferences({
   'offline.cache.playlists': jsonEncode({
     'savedAt': DateTime.now().toIso8601String(),
@@ -49,7 +44,6 @@ void main() {
       tokenStore: MemoryTokenStore(fakeLogin),
       adapter: _off,
       preferences: withCopy ? await _phoneWithACopy() : null,
-      // These tests look at the red strip.
       announceConnection: true,
     );
   }
@@ -97,7 +91,6 @@ void main() {
       expect(find.byType(CantReachServerPage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.text("You're offline · showing saved data"), findsOneWidget);
-      // A phone: the strip is the last thing at the bottom of the screen, not a header.
       final strip = tester.getRect(find.byType(ConnectionStrip));
       expect(strip.bottom, 844);
       expect(strip.top, greaterThan(422));

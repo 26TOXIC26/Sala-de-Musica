@@ -6,20 +6,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import 'app_avatar.dart';
 
-/// A row of a list of people: the picture, the name, and an arrow.
-///
-/// Figma: the List row component, 350 wide and 76 high: the card color with
-/// round corners of 12 and the shadow of the cards, 16 inside, the picture (44)
-/// and the name (Inter Semi Bold 14), 12 apart, and the arrow of 18 at the right
-/// edge.
-///
-/// ```dart
-/// PersonRow(name: 'Julian K.', image: NetworkImage(url), onTap: openProfile)
-/// ```
-///
-/// Without [onTap] the row does nothing when it is tapped (the page that it
-/// opens is not built yet). A Premium account ([premium], bonus VI.3) has the ring of the primary
-/// color around the picture.
 class PersonRow extends StatelessWidget {
   const PersonRow({
     super.key,
@@ -31,10 +17,8 @@ class PersonRow extends StatelessWidget {
 
   final String name;
 
-  /// The picture. `null` shows the person icon.
   final ImageProvider? image;
 
-  /// `true` for an account on the Premium offer: the ring of the primary color.
   final bool premium;
 
   final VoidCallback? onTap;
@@ -68,7 +52,6 @@ class PersonRow extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      // Figma: Body/14/Semi Bold with a line of 22.
                       style: AppText.body14SemiBold,
                     ),
                   ),

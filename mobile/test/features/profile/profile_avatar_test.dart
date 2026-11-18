@@ -7,10 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers come from the avatar of "Section - Profile Persona Card" of Figma
-// (`1:1621`): 96 x 96, a ring of 4 with a gradient and a glow, a picture of 88,
-// and a check of 24 (28 with its ring) at (72, 72).
-
 Widget _page(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -20,7 +16,6 @@ Widget _page(Widget child) {
   );
 }
 
-/// The circle with the gradient (the ring).
 Finder get _ring => find.byWidgetPredicate(
   (widget) =>
       widget is DecoratedBox &&
@@ -28,7 +23,6 @@ Finder get _ring => find.byWidgetPredicate(
       (widget.decoration as BoxDecoration).gradient != null,
 );
 
-/// The dark disc around the check, and the green disc inside it.
 Finder _disc(Color color) => find.byWidgetPredicate(
   (widget) =>
       widget is DecoratedBox &&
@@ -120,7 +114,6 @@ void main() {
               widget.bytesLoader.toString().contains('check_small.svg'),
         ),
       );
-      // The check is 7.46 x 5.69, in the middle of the green disc.
       expect(check.center.dx, closeTo(green.center.dx, 0.01));
       expect(check.center.dy, closeTo(green.center.dy, 0.01));
       expect(check.width, closeTo(7.46, 0.01));

@@ -17,8 +17,6 @@ import '../helpers/fake_http_adapter.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// What the Google button does (mini phase 1.18): get a token, send it
-// to `POST auth/social/`, and save the login. What the real backend answers:
 const _answer = '''
 {
   "tokens": {"refresh": "refresh-social", "access": "access-social"},
@@ -33,13 +31,11 @@ const _session = AuthSession(
   refreshToken: 'refresh-social',
 );
 
-/// A source of tokens that throws.
 class _BrokenTokenSource implements SocialTokenSource {
   @override
   Future<String?> tokenFor(String provider) async => throw StateError('no SDK');
 }
 
-/// A source of tokens for a user who closes the window of Google.
 class _CancelledTokenSource implements SocialTokenSource {
   @override
   Future<String?> tokenFor(String provider) async =>
@@ -108,7 +104,6 @@ void main() {
 
       await _run(app.container, 'google');
 
-      // With a token the backend would LINK the account instead of signing in.
       expect(adapter.requests.single.headers['Authorization'], isNull);
     });
   });
@@ -182,7 +177,6 @@ void main() {
 
     test('is sent as it is, and the login is saved', () async {
       final adapter = FakeHttpAdapter.answers(200, _answer);
-      // The source is not asked: the token came by itself.
       final app = await _start(adapter: adapter, source: _BrokenTokenSource());
 
       final result = await runWithToken(app.container);

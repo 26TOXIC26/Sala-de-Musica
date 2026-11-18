@@ -10,12 +10,6 @@ class _SeededPending extends PendingVerificationNotifier {
   PendingVerification? build() => _seed;
 }
 
-/// Makes a test start with [pending] already waiting for its link: what Register (or Log
-/// in) does just before the Verify email page opens. Give `null` to start with nothing.
-///
-/// ```dart
-/// pumpApp(tester, overrides: [pendingVerification(const PendingVerification(email: 'maya@studio.cc', waitToken: 'secret'))])
-/// ```
 Override pendingVerification(PendingVerification? pending) {
   return pendingVerificationProvider.overrideWith(
     () => _SeededPending(pending),

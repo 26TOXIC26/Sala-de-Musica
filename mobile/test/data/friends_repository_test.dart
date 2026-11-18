@@ -68,7 +68,6 @@ void main() {
         receiverName: 'B',
       ),
     ];
-    // (This repository has no login of its own: the fake answers anyway.)
     backend.friendshipsAnswer = (options) async =>
         jsonAnswer(jsonEncode(sent), 200);
     final dio = createDio(

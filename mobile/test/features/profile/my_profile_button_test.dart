@@ -16,11 +16,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The round profile button of the top bars of the design (Create Room and its review, Now Playing, Settings,
-// the friends, the other profiles, the sheets of the playlists...): the picture of the user, and not the
-// person in a cyan circle (2026-11-18: "my profile picture comes from my Google account, and the top of Create
-// Room shows a blue icon"). A Premium account has the ring of the primary color, like everywhere.
-
 const _google = 'https://lh3.googleusercontent.com/a/me=s256-c';
 
 FakeAuthBackend _backend({String? picture, String? plan}) {
@@ -55,8 +50,6 @@ Finder get _button => find.byType(MyProfileButton);
 Finder get _picture =>
     find.descendant(of: _button, matching: find.byType(AppAvatar));
 
-/// The person of the design, in the cyan circle (the picture that cannot be loaded draws a person too, on a
-/// dark disc: look at [_picture] to know which one it is).
 Finder get _cyanPerson =>
     find.descendant(of: _button, matching: iconNamed('user_round.svg'));
 
@@ -108,7 +101,6 @@ void main() {
 
     testWidgets('the cyan person shows while the profile loads, then the '
         'picture', (tester) async {
-      // The backend holds its answer until the test lets it go.
       final gate = Completer<ResponseBody>();
       final backend = _backend(picture: _google)
         ..profileAnswer = (options) => gate.future;
@@ -120,7 +112,6 @@ void main() {
 
       gate.complete(jsonAnswer(jsonEncode(backend.profile), 200));
       await tester.pumpAndSettle();
-      // (A picture that cannot be loaded draws a person too, on a dark disc: the picture is the proof.)
       expect(_picture, findsOneWidget);
     });
 
@@ -224,7 +215,6 @@ void main() {
         expect(_button, findsOneWidget);
         expect(_picture, findsNothing);
         expect(_cyanPerson, findsOneWidget);
-        // No call to the backend for a profile that nobody can read yet.
         expect(backend.profileCalls, 0);
         expect(tester.takeException(), isNull);
       },

@@ -6,23 +6,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/track_artwork.dart';
 
-/// The card *Community Queue In Play* of the Home page: the song that leads the queue of a
-/// live room, with its votes.
-///
-/// Figma: `1:849`, 350 wide: the card color, corners of 12, 16 inside, the shadow of a
-/// floating thing, 8 between its rows. **The first row:** a cyan dot of 8 and 8 after it
-/// *Room: Midnight Grooves*, and *Top contender* on the right (both Inter Medium 12, a line
-/// of 16, tracking 0.24, soft). **The second row** (16 between its parts, in the middle of
-/// the height): the cover of 56 (corners of 8, the small shadow) with the badge *#1* at
-/// (4, 4) (the page color, corners of 4, 4 at the sides, Inter Bold 10, a line of 15), the
-/// title (Inter Semi Bold 14, a line of 20, tracking 0.14) and the artist (Inter Regular 12,
-/// a line of 18, tracking 0.12, soft), and on the right the vote capsule (the chip color,
-/// corners of 8, 12 and 8 inside: a cyan thumb of 17.5 x 16.67 and 2 under it the score in
-/// Inter Semi Bold 14, a line of 16, tracking 0.28). **The last row** (4 above): four cyan
-/// bars of 4 wide, 4 apart (10, 12, 6 and 8 high, at 70, 90, 100 and 80%).
-///
-/// **Not drawn, because the backend has nothing for them:** the faces of the voters and
-/// *+25 voting*, and *Up next in 1:42*.
 class CommunityQueueCard extends StatelessWidget {
   const CommunityQueueCard({
     super.key,
@@ -33,17 +16,13 @@ class CommunityQueueCard extends StatelessWidget {
     required this.score,
   });
 
-  /// The name of the room (*Midnight Grooves*: the card writes *Room: ...*).
   final String roomName;
 
-  /// The song that leads.
   final String title;
   final String artist;
 
-  /// Its cover. `null`: the music note.
   final String? coverUrl;
 
-  /// Its votes.
   final int score;
 
   @override
@@ -67,9 +46,6 @@ class CommunityQueueCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            // A wide Home page may make the card higher than its rows (beside the card of the
-            // live room and the three buttons): the free room goes between the rows, so the
-            // bars stay at the bottom. On a phone there is no free room, so no change.
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
@@ -223,7 +199,6 @@ class _VoteCapsule extends StatelessWidget {
   }
 }
 
-/// The four small bars at the bottom of the card (a picture of sound, not a meter).
 class _LevelBars extends StatelessWidget {
   const _LevelBars();
 
@@ -231,7 +206,6 @@ class _LevelBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The row is as high as its highest bar (12), and the bars are in its middle.
     return Row(
       children: [
         for (var i = 0; i < _bars.length; i++) ...[

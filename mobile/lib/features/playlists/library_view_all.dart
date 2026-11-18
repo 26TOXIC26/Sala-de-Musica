@@ -5,16 +5,11 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_tappable.dart';
 
-/// The cyan link at the right of a section heading, with a small arrow: *View all (10)*.
-///
-/// Figma: the Button of `1:2190`, 16 high: the words (Inter Medium 12, a line of 16,
-/// tracking 0.24) and, 2 after them, an arrow of 4.3 x 7. Both are the main cyan.
 class LibraryViewAll extends StatelessWidget {
   const LibraryViewAll({super.key, required this.text, this.onTap});
 
   final String text;
 
-  /// What a tap does. `null` means that it does nothing yet.
   final VoidCallback? onTap;
 
   @override
@@ -25,7 +20,6 @@ class LibraryViewAll extends StatelessWidget {
       label: text,
       onTap: onTap,
       child: ExcludeSemantics(
-        // The mouse shows a hand over the link, and the Tab key of a computer reaches it.
         child: AppTappable(
           onTap: onTap,
           borderRadius: BorderRadius.circular(4),

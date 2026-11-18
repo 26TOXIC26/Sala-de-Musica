@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/recording_action_log.dart';
 
-/// A box of providers (like the one of the app) that saves in [preferences].
 ProviderContainer _container(SharedPreferences preferences) {
   final container = ProviderContainer(
     overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
@@ -67,7 +66,6 @@ void main() {
         .read(serverAddressProvider.notifier)
         .save('http://192.168.1.20:8000');
 
-    // A new container = the app was closed and opened again.
     final secondStart = _container(preferences);
 
     expect(secondStart.read(serverAddressProvider), 'http://192.168.1.20:8000');

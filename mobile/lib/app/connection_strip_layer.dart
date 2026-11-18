@@ -10,34 +10,6 @@ import '../data/connection_strip.dart';
 import '../data/offline_sync.dart';
 import '../shared/widgets/connection_strip.dart';
 
-/// Puts the [ConnectionStrip] at one edge of the app, and **pushes the pages away** while it is there
-/// (a strip that covered a page would hide its header or its tabs).
-///
-/// - **A phone** ([StripEdge.bottom]): the strip is at the **bottom**, under the tabs. The top of a phone
-///   is for the header of the page.
-/// - **A wide window** ([StripEdge.top]): the strip is a small header at the top, under the status bar.
-///
-/// `MusicRoomApp` chooses the edge from the size of the window (it is the frame of the app, so it may
-/// read it). The strip takes the place of the room that the phone keeps at that edge (the status bar,
-/// or the bar of gestures): while it is out, the pages get a [MediaQuery] with the screen that is
-/// left (shorter by the strip) and no room for that edge (the strip has it), so a page lays itself out
-/// as on a screen that stops at the strip, and nothing is counted twice. The keyboard is counted too:
-/// it covers the strip, so the pages only lose what goes over them.
-///
-/// The strip slides in and out ([MediaQuery.disableAnimationsOf] turns the slide off), and the room of
-/// the pages follows it, frame by frame. The tree of the pages is the same with or without the strip,
-/// and at either edge (only the numbers of its `MediaQuery` change), so the pages keep their state
-/// when it comes and goes, or when the window changes its size.
-///
-/// **It is live.** While the strip is on duty, this layer keeps the live connection of the app
-/// ([liveConnectionProvider]: a WebSocket `ws/live/` with a ping every few seconds) alive, and follows
-/// the network of the device ([deviceWatcherProvider]: the WiFi turned off, the browser that says
-/// *offline*), so the strip turns red when the server goes or the network goes, and green when it is
-/// back, **without the user doing anything**. The connection rests while the app is in the
-/// background (a phone does not keep a socket for an app that is not on the screen) and starts again,
-/// with a new check, when the app comes back.
-///
-/// With `announceConnectionProvider` off (the tests) it is just the pages.
 class ConnectionStripLayer extends ConsumerStatefulWidget {
   const ConnectionStripLayer({
     super.key,
@@ -45,10 +17,8 @@ class ConnectionStripLayer extends ConsumerStatefulWidget {
     required this.child,
   });
 
-  /// Where the strip is: the bottom on a phone, the top on a wide window.
   final StripEdge edge;
 
-  /// The pages of the app.
   final Widget child;
 
   @override
@@ -58,7 +28,6 @@ class ConnectionStripLayer extends ConsumerStatefulWidget {
 
 class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
     with WidgetsBindingObserver {
-  /// What the strip said last: it keeps saying it while it slides away.
   StripContent? _last;
 
   @override
@@ -73,8 +42,6 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
     super.dispose();
   }
 
-  /// The app goes to the background: the live connection rests. The app comes back: it starts again
-  /// (a new connection, so the first thing that it does is to check that the server is there).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!ref.read(announceConnectionProvider)) return;
@@ -84,8 +51,6 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
       case AppLifecycleState.detached:
         ref.read(liveConnectionProvider).stop();
       case AppLifecycleState.resumed:
-        // The network may have changed while the app was away: look at it again, and start a new
-        // connection (its first ping checks that the server is there).
         ref.read(deviceWatcherProvider).refresh();
         ref.invalidate(liveConnectionProvider);
       case AppLifecycleState.inactive:
@@ -96,8 +61,6 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(announceConnectionProvider)) return widget.child;
-    // The live connection is on while the strip is: it is what makes the strip live. So is the
-    // watcher of the network of the device (the WiFi turned off is *offline*, whatever the server says).
     ref.watch(liveConnectionProvider);
     ref.watch(deviceWatcherProvider);
     final content = ref.watch(connectionStripProvider);
@@ -107,7 +70,6 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
     final inset = atTop ? media.padding.top : media.padding.bottom;
     final full = inset + ConnectionStrip.height;
     return TweenAnimationBuilder<double>(
-      // How much of the strip is out: from nothing to all of it.
       tween: Tween<double>(end: content == null ? 0 : full),
       duration: media.disableAnimations
           ? Duration.zero
@@ -115,7 +77,6 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
       curve: Curves.easeOutCubic,
       builder: (context, shown, _) {
         final strip = _last;
-        // The strip is whole and slides in from its edge: its line shows first.
         final slot = strip == null || shown <= 0
             ? null
             : ClipRect(
@@ -138,7 +99,6 @@ class _ConnectionStripLayerState extends ConsumerState<ConnectionStripLayer>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Both slots are always there, so the pages keep their place in the tree.
             SizedBox(height: atTop ? shown : 0, child: atTop ? slot : null),
             Expanded(
               child: MediaQuery(

@@ -25,10 +25,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Members page of a playlist (mini phase 5.15), with the playlist of the Figma frame
-// "Music Room — Playlist members" (`17:50042`), 390 wide: the owner (Maya Lin, the user), two
-// editors and two viewers.
-
 const _id = 'p-members';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -132,7 +128,7 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the places (Figma 17:50042)', () {
+  group('the places', () {
     testWidgets('the top bar: SALA DE MUSICA and Collaborators, 64 high', (
       tester,
     ) async {
@@ -493,7 +489,6 @@ void main() {
 
         expect(find.text('Make viewer'), findsOneWidget);
         expect(find.text('Remove from playlist'), findsOneWidget);
-        // 8 + 100 for the menu.
         expect(tester.getRect(_rowOf('Julian K.')).top, julianBefore + 108);
         expect(tester.getRect(_rowOf('Sara Chen')).height, 76 + 8 + 100);
       },
@@ -625,7 +620,6 @@ void main() {
         expect(banner.kind, AppBannerKind.error);
         expect(banner.linkLabel, 'Dismiss');
         expect(find.text('Editor'), findsNWidgets(2));
-        // 24 under the button; the label moves 24 under the banner.
         expect(tester.getRect(find.byType(AppBanner)).top, 246 + 52 + 24);
         expect(
           tester.getRect(find.text('5 MEMBERS')).top,
@@ -691,7 +685,6 @@ void main() {
         expect(iconNamed('ellipsis_16.svg'), findsNothing);
         expect(find.text('Invite a friend'), findsNothing);
         expect(find.byType(PrimaryButton), findsNothing);
-        // Without the button the label is 24 under the summary card (84 + 138).
         expect(tester.getRect(find.text('5 MEMBERS')).top, 84 + 138 + 24);
         expect(
           tester.getRect(find.byType(MemberRow).first).top,
@@ -742,7 +735,6 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(MemberRow), findsNothing);
       expect(find.text('Collaborators'), findsOneWidget);
-      // 64 for the top bar, 20 of padding, 56 more; in the middle of the width.
       final spinner = tester.getRect(find.byType(CircularProgressIndicator));
       expect(spinner.top, 64 + 20 + 56);
       expect(spinner.center.dx, 195);
@@ -848,8 +840,7 @@ void main() {
     );
   });
 
-  group('Invite a friend (mini phase 5.16)', () {
-    // The fake backend has two friends of the user: Bob Dylan and dina Lopez.
+  group('Invite a friend', () {
     Future<void> openSheet(WidgetTester tester) async {
       await tester.tap(find.text('Invite a friend'));
       await tester.pumpAndSettle();
@@ -917,7 +908,6 @@ void main() {
         final rows = tester
             .widgetList<MemberRow>(find.byType(MemberRow))
             .toList();
-        // The owner, then the editors (the new one after the old ones), then the viewers.
         expect(rows[3].name, 'Bob Dylan');
         expect(rows[3].role, PlaylistRole.editor);
         expect(tester.getRect(find.byType(AppBanner)).top, 246 + 52 + 24);

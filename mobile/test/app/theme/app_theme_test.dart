@@ -18,8 +18,6 @@ void main() {
   });
 
   test('controls have the same size on a phone and on a computer', () {
-    // By default Flutter uses a smaller "compact" size on a computer. The
-    // design has fixed sizes, so the theme asks for the normal size.
     for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
       debugDefaultTargetPlatformOverride = platform;
       try {
@@ -45,7 +43,6 @@ void main() {
   test('the dark theme gives Material widgets the text styles of Figma', () {
     final theme = AppTheme.dark;
 
-    // `bodyMedium` is the normal text, `titleLarge` is the title of the top bar.
     expect(theme.textTheme.bodyMedium, AppText.body14);
     expect(theme.textTheme.titleLarge, AppText.title18);
     expect(theme.textTheme.labelSmall, AppText.label);

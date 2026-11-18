@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// A line with a title, a sentence and a switch (mini phase 5.7): Figma `17:52435`, 318 wide,
-// 12 between the words and the switch; the title Inter Medium 14 (a line of 22), the sentence
-// Inter Regular 12 (a line of 18) 4 under it.
-
 Widget _row({bool value = true, ValueChanged<bool>? onChanged}) {
   return MaterialApp(
     theme: AppTheme.dark,

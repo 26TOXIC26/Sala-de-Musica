@@ -11,17 +11,6 @@ import '../../shared/widgets/app_bottom_sheet.dart';
 import '../profile/my_profile_button.dart';
 import 'invite_friends_view.dart';
 
-/// Opens the sheet *Invite friends* over the live room and waits until the user closes it.
-/// Gives the number of friends that were invited, or `null` when the sheet was closed
-/// without sending anything.
-///
-/// ```dart
-/// final invited = await showInviteFriendsSheet(
-///   context,
-///   eventId: event.id,
-///   isPrivate: !event.isPublic,
-/// );
-/// ```
 Future<int?> showInviteFriendsSheet(
   BuildContext context, {
   required String eventId,
@@ -29,27 +18,12 @@ Future<int?> showInviteFriendsSheet(
 }) {
   return showAppBottomSheet<int>(
     context: context,
-    // 100 pixels of the page stay visible above the sheet (Figma).
     topGap: 100,
     builder: (context) =>
         InviteFriendsHost(eventId: eventId, isPrivate: isPrivate),
   );
 }
 
-/// The sheet *Invite friends* (Figma `17:49787`): the friends of the user with a check
-/// circle each, a search box, and the button *Send invites (n)* that stays at the bottom.
-///
-/// - The friends come from [friendsProvider] (the same list as the Friends tab): while it
-///   loads, a spinner; if it fails, the error banner with *Try again*; no friend at all
-///   says *No friends yet*.
-/// - A tap on a row chooses the friend, a second tap takes the choice back. The search
-///   only hides rows: a friend that was chosen stays chosen (and counted) when the search
-///   hides them.
-/// - *Send invites* calls `POST events/{id}/invite/` for each chosen friend, one after the
-///   other, and closes the sheet with the number of invitations when all went well. If the
-///   backend says no (for example *Only the event host can send invites.*), the sentence is
-///   in a red banner at the top, the choices stay, and the button can be pressed again: an
-///   invitation that was sent already is not added twice by the backend.
 class InviteFriendsHost extends ConsumerStatefulWidget {
   const InviteFriendsHost({
     super.key,
@@ -59,7 +33,6 @@ class InviteFriendsHost extends ConsumerStatefulWidget {
 
   final String eventId;
 
-  /// `true`: a private room. `false`: a public room where only invited people vote.
   final bool isPrivate;
 
   @override
@@ -69,10 +42,8 @@ class InviteFriendsHost extends ConsumerStatefulWidget {
 class _InviteFriendsHostState extends ConsumerState<InviteFriendsHost> {
   final _box = TextEditingController();
 
-  /// The ids of the chosen friends, in the order of the taps.
   final Set<String> _selected = {};
 
-  /// What was written in the search box, without the spaces at the ends.
   String _query = '';
 
   bool _busy = false;
@@ -105,7 +76,6 @@ class _InviteFriendsHostState extends ConsumerState<InviteFriendsHost> {
       for (final id in ids) {
         await repository.invite(widget.eventId, id);
         sent++;
-        // The sheet was closed while the invitations were on their way: stop.
         if (!mounted) return;
       }
     } catch (error) {
@@ -135,10 +105,8 @@ class _InviteFriendsHostState extends ConsumerState<InviteFriendsHost> {
         : (friends.hasError ? InviteListPhase.error : InviteListPhase.loading);
     return AppBottomSheet(
       title: 'Invite friends',
-      // Figma: the sheet is 744 high at least.
       minHeight: 744,
       trailing: MyProfileButton(onPressed: () => context.go(AppRoutes.profile)),
-      // Figma: 12 above the first part, 20 at the sides; the button has its own space.
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       footer: InviteFriendsFooter(
         selectedCount: _selected.length,

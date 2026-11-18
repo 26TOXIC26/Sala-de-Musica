@@ -3,11 +3,8 @@ import '../../data/event_room.dart';
 import '../../data/events_controller.dart';
 import 'event_filter_bar.dart';
 
-/// How far an event can be and still count as *nearby*, in meters.
 const nearbyMeters = 2000.0;
 
-/// What the user asked for on the Events tab: the filters that are on, the text of
-/// the search box, the time now, and the position (only when *Nearby* is on).
 class EventsQuery {
   const EventsQuery({
     required this.filters,
@@ -20,11 +17,9 @@ class EventsQuery {
   final String search;
   final DateTime now;
 
-  /// Where the user is. `null` when the user did not turn on *Nearby*.
   final GeoPoint? position;
 }
 
-/// The three lists of the Events tab, ready to draw.
 class EventsSections {
   const EventsSections({
     this.live,
@@ -33,25 +28,17 @@ class EventsSections {
     this.popular = const [],
   });
 
-  /// The card of *Live Near You*: the closest event that is live now (only when the
-  /// position is known), or `null`.
   final EventRoom? live;
 
-  /// How far [live] is, in meters.
   final double? liveDistance;
 
-  /// *Your Invitations*: the invitations that the user did not decline.
   final List<EventRoom> invitations;
 
-  /// *Popular Tonight*: the other events, the longest queue first.
   final List<EventRoom> popular;
 
   bool get isEmpty => live == null && invitations.isEmpty && popular.isEmpty;
 }
 
-/// Does [event] match the text of the search box? The title, the description and the
-/// name of the host are searched; the case and the spaces around the text do not
-/// count. An empty search matches everything.
 bool matchesSearch(EventRoom event, String search) {
   final wanted = search.trim().toLowerCase();
   if (wanted.isEmpty) return true;
@@ -60,14 +47,6 @@ bool matchesSearch(EventRoom event, String search) {
       event.creatorName.toLowerCase().contains(wanted);
 }
 
-/// Does [event] pass the chips that are on?
-///
-/// The chips make three groups. Inside a group a chip *adds* events, between the
-/// groups they *narrow*: *when* (*Live now* and *Starting soon*), *where*
-/// (*Nearby*), and *who* (*Public* and *Invite-only*). So *Live now* with *Starting
-/// soon* is "live or about to start", and *Public* with *Invite-only* is "every
-/// event"; but *Live now* with *Public* is "live and public". A group with no chip on
-/// does not narrow anything.
 bool matchesFilters(EventRoom event, EventsQuery query) {
   final filters = query.filters;
   final now = query.now;
@@ -95,12 +74,6 @@ bool matchesFilters(EventRoom event, EventsQuery query) {
   return true;
 }
 
-/// Sorts the events of [data] into the three sections for [query].
-///
-/// An event that is over is never shown. An event with a pending invitation is shown
-/// in *Your Invitations*. Declined invitations are hidden. Accepted invitations and
-/// visible public/created events are shown in *Live Near You* / *Popular Tonight*.
-/// The chips do not hide an invitation (the user may want to answer it); the search does.
 EventsSections buildSections(EventsData data, EventsQuery query) {
   final now = query.now;
   final pendingInvitedIds = {
@@ -123,7 +96,6 @@ EventsSections buildSections(EventsData data, EventsQuery query) {
         event,
   ];
 
-  // *Live Near You* needs the position: it is the closest event that is live now.
   EventRoom? live;
   double? liveDistance;
   final position = query.position;
@@ -152,7 +124,6 @@ EventsSections buildSections(EventsData data, EventsQuery query) {
   );
 }
 
-/// The longest queue first; the newest event first when the queues are as long.
 int _longestQueueFirst(EventRoom a, EventRoom b) {
   final byTracks = b.tracksCount.compareTo(a.tracksCount);
   if (byTracks != 0) return byTracks;

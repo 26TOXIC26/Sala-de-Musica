@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The line over the songs (mini phase 5.8): Figma `1:84`, 350 x 20: *QUEUE ORDER* and
-// *Press & drag handles to reorder*, a line of 16 each and 4 under them.
-
 Widget _heading({String? hint}) {
   return cardPage(
     Align(

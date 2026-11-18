@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The frame of the 3 cards of the Profile page ("LEVEL 1", "LEVEL 2" and "LEVEL
-// 3" of the Figma frame `1:1569`): 350 wide, 16 inside, the title row, and the
-// parts under it 8 apart. The cards themselves are tested in their own files.
-
 const _icon = LayerIcon(
   asset: 'assets/icons/users.svg',
   color: AppColors.textSuccessSoft,
@@ -87,7 +83,6 @@ void main() {
 
       final one = tester.getRect(find.byKey(const Key('one')));
       final two = tester.getRect(find.byKey(const Key('two')));
-      // The title row is 38 high here (a title of 20 and a line of 18).
       expect(one, const Rect.fromLTWH(16, 16 + 38 + 8, 318, 30));
       expect(two.top, one.bottom + 8);
       expect(two.height, 40);
@@ -116,7 +111,6 @@ void main() {
             )
             .first,
       );
-      // The row is 38 high; a square of 28 has 5 above it.
       expect(square, const Rect.fromLTWH(16, 21, 22.39, 28));
       final decoration =
           tester
@@ -155,8 +149,6 @@ void main() {
         ),
       );
 
-      // 16 + a row of 56 + 16. The line takes 2 lines (36), the square is 12
-      // under the top of the row.
       expect(tester.getSize(_card).height, 16 + 56 + 16);
       final square = tester.getRect(
         find
@@ -348,7 +340,6 @@ void main() {
       expect(decoration.color, AppColors.surfaceTextField);
       expect(decoration.borderRadius, BorderRadius.circular(8));
       final text = tester.getRect(find.text('A note'));
-      // 8 at the left, 6.75 above, one line of 23 and 8 under it.
       expect(text.left, 8);
       expect(text.top, closeTo(6.75, 0.01));
       expect(

@@ -9,11 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from "Section - LEVEL 2: Friends-Only Information" of Figma
-// (`1:1681`): 350 wide, the title row of 56 (the line under the title takes two
-// lines), then the box. Figma has the recent rooms and the radar switch in the
-// box: the app has no data for them, so its box holds the text of the layer.
-
 const _bio = 'Crate-digging at my place on Sundays. Bring a record to swap.';
 
 Widget _page({String bio = _bio}) {
@@ -62,7 +57,6 @@ void main() {
           .ancestor(of: find.byWidget(icon), matching: find.byType(SizedBox))
           .first,
     );
-    // 16 + 14: a square of 28 in a row of 56.
     expect(square, const Rect.fromLTWH(16, 30, 22.39, 28));
     final decoration =
         tester
@@ -92,7 +86,6 @@ void main() {
     expect(title.top, 16);
     expect(title.height, 20);
     expect(line.top, 36);
-    // Two lines of 18.
     expect(line.height, 36);
     expect(line.left, title.left);
   });
@@ -105,7 +98,6 @@ void main() {
     expect(pill.right, 334);
     expect(pill.height, 20);
     expect(pill.width, closeTo(107, 2));
-    // The middle of the title row (16 + 28).
     expect(pill.center.dy, 16 + 28);
     final decoration =
         tester
@@ -230,7 +222,6 @@ void main() {
       expect(box.left, 16);
       expect(box.width, 318);
       expect(box.top, text.bottom + 8);
-      // 8 + the two lines of 16 + 8.
       expect(box.height, 48);
       final decoration =
           tester
@@ -246,7 +237,6 @@ void main() {
               as BoxDecoration;
       expect(decoration.color, AppColors.surfaceTextField);
       expect(decoration.borderRadius, BorderRadius.circular(8));
-      // The card ends 16 under the row.
       expect(tester.getSize(_card).height, closeTo(box.bottom + 16, 0.01));
     });
 

@@ -14,13 +14,6 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Password updated page (mini phase 1.16). The numbers come from the frame
-// "Music Room — Password updated" of Figma (`17:48854`): 390 x 844, a message in
-// the middle (a round badge of 96, the title, a text, 24 pixels apart) that starts
-// 160 pixels under the top bar, and the big button 32 pixels under it.
-
-/// The big title of the page. (The top bar also says "Password updated": the
-/// title is the one that is made of 2 parts, so it has children.)
 Finder get _title {
   return find.byWidgetPredicate(
     (widget) =>
@@ -30,7 +23,6 @@ Finder get _title {
   );
 }
 
-/// The check mark in the badge. (The back arrow of the top bar is an SVG too.)
 Finder get _checkMark {
   return find.byWidgetPredicate(
     (widget) =>
@@ -43,7 +35,6 @@ Finder get _checkMark {
 
 Finder get _copy => find.text('You can now log in with your new password.');
 
-/// Opens the page in a window of 390 x 844.
 Future<GoRouter> _openUpdated(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -68,9 +59,7 @@ void main() {
   testWidgets('every part is where Figma puts it', (tester) async {
     await _openUpdated(tester);
 
-    // The badge: 96 x 96, in the middle, 160 pixels under the top bar.
     final badge = tester.getRect(_checkMark);
-    // (The check mark of 40 is inside the badge, in its middle.)
     expect(badge.size, const Size(40, 40));
     expect(badge.center.dx, closeTo(195, 0.01));
     expect(badge.center.dy, closeTo(224 + 48, 0.01));

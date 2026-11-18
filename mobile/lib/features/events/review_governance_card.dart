@@ -7,18 +7,6 @@ import '../../app/theme/app_text.dart';
 import 'review_card.dart';
 import 'voting_rule.dart';
 
-/// The card *Voting & Democratic Governance* of the review page: what the rule is, who
-/// can find the room, and a few words that say what the rule does.
-///
-/// Figma: `1:345`, 350 wide, 16 around the content and 16 between its blocks. The first
-/// block has a tile of 32, the title in two lines of 20, the line *Queue curation
-/// protocol* and a green pill on the right. Under it two small boxes side by side (8
-/// apart, the chip color) and a dark box with a green shield and a longer text.
-///
-/// **Different from Figma:** the pill says what the rule is (*Open*, *Curated*,
-/// *Geofence*) and not *IoT Geofence*; the second box says if the room is public or
-/// private and not *Promotion Mark 20 Upvotes* (the backend has no such rule); and the
-/// line about the *12-second crossfade* is left out (the backend has none).
 class ReviewGovernanceCard extends StatelessWidget {
   const ReviewGovernanceCard({
     super.key,
@@ -29,10 +17,8 @@ class ReviewGovernanceCard extends StatelessWidget {
 
   final VotingRule rule;
 
-  /// Public or private room.
   final bool isPublic;
 
-  /// The radius of the rule *Location + Time Restricted*, in meters.
   final double radiusMeters;
 
   @override
@@ -116,7 +102,6 @@ class ReviewGovernanceCard extends StatelessWidget {
   }
 }
 
-/// The tile, the two lines of the title, the line under them, and the green pill.
 class _Title extends StatelessWidget {
   const _Title({required this.pill});
 
@@ -136,8 +121,6 @@ class _Title extends StatelessWidget {
             height: 32,
             child: Center(
               child: SvgPicture.asset(
-                // The same ballot box as the heading of the voting rules, a little
-                // smaller.
                 'assets/icons/ballot_16.svg',
                 width: 13.5,
                 height: 14.607,
@@ -156,7 +139,6 @@ class _Title extends StatelessWidget {
             children: [
               Text(
                 'Voting & Democratic Governance',
-                // Inter SemiBold 14, a line of 20, tracking 0.14.
                 style: AppText.body14SemiBold.copyWith(
                   height: 20 / 14,
                   letterSpacing: 0.14,
@@ -166,7 +148,6 @@ class _Title extends StatelessWidget {
                 'Queue curation protocol',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                // Inter Regular 12, a line of 18, tracking 0.12, soft.
                 style: AppText.body12.copyWith(
                   color: AppColors.textSoft,
                   letterSpacing: 0.12,
@@ -186,7 +167,6 @@ class _Title extends StatelessWidget {
             child: Text(
               pill,
               maxLines: 1,
-              // Inter Medium 12, a line of 16, tracking 0.24, soft green.
               style: AppText.body12Medium.copyWith(
                 color: AppColors.textSuccessSoft,
                 height: 16 / 12,
@@ -200,7 +180,6 @@ class _Title extends StatelessWidget {
   }
 }
 
-/// A small box with a label, a value with an icon, and a note.
 class _PolicyBox extends StatelessWidget {
   const _PolicyBox({
     required this.label,
@@ -232,7 +211,6 @@ class _PolicyBox extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              // Inter Medium 12, a line of 16, tracking 0.24, soft.
               style: AppText.body12Medium.copyWith(
                 color: AppColors.textSoft,
                 height: 16 / 12,
@@ -263,7 +241,6 @@ class _PolicyBox extends StatelessWidget {
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    // Inter SemiBold 14, a line of 20, tracking 0.14.
                     style: AppText.body14SemiBold.copyWith(
                       height: 20 / 14,
                       letterSpacing: 0.14,
@@ -275,7 +252,6 @@ class _PolicyBox extends StatelessWidget {
             const SizedBox(height: 3.5),
             Text(
               note,
-              // Inter Regular 12, a line of 15, tracking 0.12, soft.
               style: AppText.body12.copyWith(
                 color: AppColors.textSoft,
                 height: 15 / 12,
@@ -289,7 +265,6 @@ class _PolicyBox extends StatelessWidget {
   }
 }
 
-/// The dark box with a green shield, a short title and a text.
 class _Narrative extends StatelessWidget {
   const _Narrative({required this.title, required this.text});
 
@@ -325,7 +300,6 @@ class _Narrative extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    // Inter Medium 12, a line of 16, tracking 0.24.
                     style: AppText.body12Medium.copyWith(
                       height: 16 / 12,
                       letterSpacing: 0.24,
@@ -337,7 +311,6 @@ class _Narrative extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               text,
-              // Inter Regular 12, a line of 19.5, tracking 0.12, soft.
               style: AppText.body12.copyWith(
                 color: AppColors.textSoft,
                 height: 19.5 / 12,

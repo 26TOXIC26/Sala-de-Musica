@@ -28,8 +28,6 @@ void main() {
     expect(find.byType(NotificationsSheet), findsOneWidget);
   });
 
-  // Bonus VI.1: the sheet covers the whole window, and a computer shows it as a
-  // window in the middle of the screen.
   for (final (window, dialog) in const [
     (Size(390, 844), false),
     (Size(768, 1024), false),
@@ -54,7 +52,6 @@ void main() {
       expect(find.byType(NotificationsSheet), findsOneWidget);
       expect(find.byType(Dialog), dialog ? findsOneWidget : findsNothing);
       expect(find.byType(BottomSheet), dialog ? findsNothing : findsOneWidget);
-      // Over the side bar too: its tabs cannot be tapped behind the dimmed layer.
       if (window.width >= 600) {
         expect(
           find

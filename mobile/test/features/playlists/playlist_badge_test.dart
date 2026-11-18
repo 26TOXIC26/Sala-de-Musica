@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The pill on the corner of a cover (mini phase 5.5): Figma `1:2199` (*Private*, 57 x 19)
-// and `1:2220` (*Public*, 55 x 19): the page color at 80 percent over a blur of 2, all round,
-// 6 at the sides and 2 above and under, the icon, 4, the words (Inter 10, a line of 15).
-
 Widget _badge({required bool isPublic}) {
   return cardPage(
     Align(

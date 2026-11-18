@@ -34,41 +34,6 @@ import 'profile_section_title.dart';
 import 'profile_stats_row.dart';
 import 'public_information_card.dart';
 
-/// The Profile tab.
-///
-/// Figma: "Music Room — Listener Profile" (`1:1569`). It shows the profile of the
-/// user who is logged in, loaded with `GET users/me/` ([myProfileProvider]):
-///
-/// - while the call runs: a spinner;
-/// - when it fails: an error banner with *Try again*;
-/// - when it works: the header, the card with the picture and the name, the title
-///   *Information Access Layers*, the 3 layers of information (*Public
-///   Information*, *Friends-Only Circle* and *Private Vault*), and the crates.
-///
-/// **The numbers** in *Public Information* (made in 6.4): the rooms the user made
-/// (`GET events/`), their public playlists (`GET playlists/`) and their friends
-/// (`GET users/friendships/`); a list that is loading or cannot be read gives a dash.
-/// **The crates** (*Curated Vinyl Crates*, 36 under the last layer): the playlists the
-/// user made, the newest first, the first 2 side by side; *View all (N)* opens the
-/// Library, a card opens its editor; while they come a spinner, none a short
-/// sentence, a problem the error banner with *Try again*.
-///
-/// The round button with the gear (it opens Settings) is there in the 3 cases: a
-/// user whose server address is wrong needs it to fix the address.
-///
-/// What the Figma page has and the app does not draw (the backend has nothing
-/// for it): the button *Share*, the pill *Brooklyn Node Active*, the cast icon,
-/// the handle and the date of joining, *Premium Member*, the followers (the third
-/// number is the friends), the recent rooms, the radar, the devices and *Queue
-/// Democracy Rep*.
-///
-/// **On a wide window** (bonus VI.1) the page decides from its own width (the
-/// window minus the side bar of the tabs). A tablet keeps the one column of the
-/// phone, in the middle, with the big buttons about as wide as on a phone; the
-/// crates show as many as fit on their row. From [ProfileFrame.twoColumnsFrom] of
-/// content the page has two columns: on the left the buttons of the top, the card
-/// of the person and *Sign out*; on the right the 3 layers and the crates. The
-/// header keeps the width of the content, so its buttons line up with it.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
@@ -78,8 +43,6 @@ class ProfilePage extends ConsumerWidget {
     final events = ref.watch(eventsProvider);
     final playlists = ref.watch(playlistsProvider);
     final friends = ref.watch(friendsProvider);
-    // A list that could not be read gives no number (a dash), even when an old value is
-    // still there.
     final eventList = events.hasError ? null : events.value?.events;
     final playlistList = playlists.hasError ? null : playlists.value;
     final friendCount = friends.hasError ? null : friends.value?.friends.length;
@@ -95,8 +58,6 @@ class ProfilePage extends ConsumerWidget {
     );
 
     return SafeArea(
-      // The bottom bar (see `MainShell`) is under the page: the page scrolls
-      // behind it, and keeps its own space at the end of the list.
       bottom: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -145,10 +106,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// The page on a wide window ([width] is the width of the page): the header and
-  /// the content in the middle, at most [ProfileFrame.maxWidth] wide whatever the
-  /// state (the header does not move when the profile comes), in one column or in
-  /// two.
   Widget _wide(
     BuildContext context,
     WidgetRef ref,
@@ -182,8 +139,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// A tablet: the column of the phone, with the big buttons about as wide as on a
-  /// phone, and as many crates as fit on their row.
   Widget _oneColumn(
     BuildContext context,
     WidgetRef ref,
@@ -220,11 +175,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// Two columns: on the left the top row, the card of the person and *Sign out*; on
-  /// the right the layers and the crates (or the spinner, or the problem). The top
-  /// row and the title of the layers are both 44 high, so the card of the person and
-  /// the first layer start at the same height. Each column is a group for the Tab
-  /// key: it goes down the left column first.
   Widget _twoColumns(
     BuildContext context,
     WidgetRef ref,
@@ -276,8 +226,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// [button] about as wide as on a phone, in the middle of a wide column (a big
-  /// button over the whole width would be a long bar).
   static Widget _capped(Widget button) {
     return Center(
       child: ConstrainedBox(
@@ -289,8 +237,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// *Sign out* on the left and the gear on the right. Figma: a row of 44 pixels, the
-  /// buttons are 4 pixels down.
   Widget _topRow(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -307,7 +253,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// The banner of a profile that could not be loaded, with *Try again*.
   Widget _problem(WidgetRef ref, Object error) {
     return AppBanner(
       kind: AppBannerKind.error,
@@ -317,7 +262,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// The big red *Sign out* at the end of the page.
   Widget _signOut(BuildContext context, WidgetRef ref) {
     return SecondaryButton(
       kind: SecondaryButtonKind.danger,
@@ -327,8 +271,6 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// What *Sign out* does: cancel the login on the backend, forget the Google
-  /// account, clear the local login, and go to Welcome.
   Future<void> _handleLogOut(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
@@ -347,13 +289,11 @@ class ProfilePage extends ConsumerWidget {
     }
   }
 
-  /// The picture of the user: the address that the backend has, or `null`.
   static ImageProvider? _pictureOf(MyProfile? profile) {
     final url = profile?.avatarUrl;
     return url == null ? null : NetworkImage(url);
   }
 
-  /// The card of the person and the 3 layers, for a profile that is loaded.
   List<Widget> _layers(
     BuildContext context,
     MyProfile profile, {
@@ -366,7 +306,6 @@ class ProfilePage extends ConsumerWidget {
     ];
   }
 
-  /// The card of the person, with *Edit Profile* at most [buttonMaxWidth] wide.
   Widget _persona(
     BuildContext context,
     MyProfile profile, {
@@ -375,15 +314,12 @@ class ProfilePage extends ConsumerWidget {
     return ProfilePersonaCard(
       name: profile.displayName,
       image: _pictureOf(profile),
-      // *Premium Member* under the name for a user on the Premium offer (bonus VI.3).
       premium: profile.plan == Plan.premium,
-      // The Edit page has the 3 privacy layers too.
       onEdit: () => context.go(AppRoutes.editProfile),
       buttonMaxWidth: buttonMaxWidth,
     );
   }
 
-  /// The title *Information Access Layers* and the 3 layers under it.
   List<Widget> _layerCards(
     BuildContext context,
     MyProfile profile, {
@@ -414,9 +350,6 @@ class ProfilePage extends ConsumerWidget {
     ];
   }
 
-  /// *Curated Vinyl Crates*: the title (with *View all* when the playlists came), then
-  /// the first 2 crates, a short sentence, a spinner or the error banner. With [grid]
-  /// (a wide page) the crates are a [CrateGrid]: as many as fit on the row.
   List<Widget> _crates(
     BuildContext context,
     WidgetRef ref,
@@ -438,8 +371,6 @@ class ProfilePage extends ConsumerWidget {
         ),
     ];
     return [
-      // Figma: 36 between the last layer and the small label (32 and the 4 of the
-      // title).
       const SizedBox(height: 32),
       ProfileSectionTitle(
         label: 'CRATE COLLECTION',
@@ -471,8 +402,6 @@ class ProfilePage extends ConsumerWidget {
   }
 }
 
-/// The spinner of a page that waits for its data. A screen reader says what
-/// is loading.
 class _Loading extends StatelessWidget {
   const _Loading();
 
@@ -490,10 +419,6 @@ class _Loading extends StatelessWidget {
   }
 }
 
-/// The round button with the gear that opens Settings (40 pixels).
-///
-/// Figma: "Button - Settings". The Settings page has no other way in: it is
-/// outside the tabs.
 class _SettingsButton extends StatelessWidget {
   const _SettingsButton({required this.onPressed});
 
@@ -513,8 +438,6 @@ class _SettingsButton extends StatelessWidget {
         style: IconButton.styleFrom(
           fixedSize: const Size(40, 40),
           padding: EdgeInsets.zero,
-          // On a phone Material makes a button at least 48 pixels wide, which
-          // would make the circle bigger than Figma's 40 and push the page down.
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         icon: SvgPicture.asset(
@@ -529,7 +452,6 @@ class _SettingsButton extends StatelessWidget {
   }
 }
 
-/// The quick Sign Out pill at the top of the Profile page.
 class _SignOutChip extends StatelessWidget {
   const _SignOutChip({required this.onPressed});
 

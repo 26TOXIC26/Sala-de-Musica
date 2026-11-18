@@ -19,11 +19,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The editor of a playlist on every size of window (bonus VI.1). A phone keeps the Figma
-// frame (see `playlist_editor_page_test.dart`); a tablet or a low window keeps the same
-// column in the middle; a big window shows two panes: the playlist and its buttons on the
-// left, the songs on the right (the same list that the user drags by its handles).
-
 const _id = 'p-wide';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -66,8 +61,6 @@ Future<FakeAuthBackend> _open(
   return fake;
 }
 
-/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
-/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
 Future<ResponseBody> _serverFails(RequestOptions options) async =>
     jsonAnswer('{"detail":"The server broke."}', 500);
 
@@ -76,7 +69,6 @@ Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 Finder _inPage(Finder finder) =>
     find.descendant(of: find.byType(PlaylistEditorPage), matching: finder);
 
-/// The scroll view of the songs (the only `CustomScrollView` of the page).
 ScrollPosition _songsPosition(WidgetTester tester) => tester
     .state<ScrollableState>(
       find.descendant(
@@ -86,8 +78,6 @@ ScrollPosition _songsPosition(WidgetTester tester) => tester
     )
     .position;
 
-/// Where the two panes start, for a page that starts at [pageLeft] and is [pageWidth] wide
-/// with a left pane [paneWidth] wide.
 ({double left, double listLeft, double right}) _panes(
   double pageLeft,
   double pageWidth,
@@ -111,7 +101,6 @@ void main() {
       await _open(tester, const Size(768, 1024));
 
       expect(tester.takeException(), isNull);
-      // The page is 680 wide (the rail is 88): the column takes 680 - 2 x 32.
       final side = AppLayout.sideInset(680, maxWidth: 640);
       final card = _rect(tester, find.byType(EditorHeaderCard));
       expect(card, Rect.fromLTWH(88 + side, 80, 680 - 2 * side, 128));
@@ -182,7 +171,6 @@ void main() {
       expect(card, Rect.fromLTWH(panes.left, 80, 400, 128));
       final banner = _rect(tester, find.byType(EditorSyncBanner));
       expect(banner, Rect.fromLTWH(panes.left, 216, 400, 40));
-      // The two big buttons come right under the bar of the live link: always in sight.
       final buttons = _rect(tester, find.byType(EditorCommandBar));
       expect(buttons, Rect.fromLTWH(panes.left, 272, 400, 48));
 
@@ -194,7 +182,6 @@ void main() {
       expect(first.left, panes.listLeft);
       expect(first.right, panes.right);
       expect(first.top, heading.bottom + 4);
-      // The header lines up with the two panes.
       expect(_rect(tester, find.byType(MyAvatar)).right, panes.right);
     });
 
@@ -286,7 +273,6 @@ void main() {
 
       expect(_songsPosition(tester).pixels, greaterThan(100));
       await gesture.up();
-      // The drop saves the move: the call and its answer.
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();

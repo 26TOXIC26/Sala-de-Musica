@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump_app.dart';
 
-/// Asks "is the backend there?" with a fake network.
 Future<ConnectionStatus> _check(FakeHttpAdapter adapter) {
   final dio = createDio(
     serverAddress: 'http://localhost:8000',
@@ -18,7 +17,6 @@ Future<ConnectionStatus> _check(FakeHttpAdapter adapter) {
 
 void main() {
   test('any answer from the backend means connected, even 401', () async {
-    // 401 is what the backend says when we are not logged in. It is an answer.
     for (final status in [200, 204, 301, 400, 401, 403, 404, 500, 502, 503]) {
       expect(
         await _check(FakeHttpAdapter.answers(status)),
@@ -29,7 +27,6 @@ void main() {
   });
 
   test('an answer that is not JSON still means connected', () async {
-    // For example an error page of a proxy.
     final adapter = FakeHttpAdapter.answers(502, '<html>Bad gateway</html>');
 
     expect(await _check(adapter), ConnectionStatus.connected);

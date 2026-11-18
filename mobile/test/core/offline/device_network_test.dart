@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_connection.dart';
 import '../../helpers/pump_app.dart';
 
-// The app follows the network of the device (bonus VI.4, *Offline Mode*): the WiFi turned off is
-// *offline*, even if the server is on the same computer and still answers.
-
 class _World {
   _World(this.container, this.device, this.server);
 
@@ -19,7 +16,6 @@ class _World {
 
   Reachability get state => container.read(serverReachabilityProvider);
 
-  /// Starts the watcher, as the strip at the edge of the app does.
   DeviceWatcher start() => container.read(deviceWatcherProvider);
 
   Future<void> settle() async {
@@ -58,8 +54,6 @@ void main() {
     () async {
       final world = await _start(online: false);
 
-      // The first look comes right after the provider is built (a provider may not change another
-      // one while it is built).
       world.start();
       await pumpEventQueue();
 
@@ -170,7 +164,6 @@ void main() {
     await world.settle();
 
     expect(world.device.listeners, 0);
-    // The device may still talk: nothing happens, nothing throws.
     world.device.turn(on: false);
   });
 }

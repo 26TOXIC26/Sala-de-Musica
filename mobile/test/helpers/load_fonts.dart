@@ -1,15 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Loads the real fonts of the app, so the text in a test has the real width.
-///
-/// Without this, a widget test uses a "test font" where every letter is as
-/// wide as the font size. A text is then much wider than on a real screen, and a
-/// row that fits on a phone looks too small (Flutter reports an "overflow").
-///
-/// Use it once at the start of a test file: `setUpAll(loadAppFonts);`
 Future<void> loadAppFonts() async {
-  // The test engine must be ready before we read the files of the app.
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const fonts = {

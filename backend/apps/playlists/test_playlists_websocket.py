@@ -15,9 +15,6 @@ User = get_user_model()
 
 @override_settings(CHANNEL_LAYERS=IN_MEMORY)
 class PlaylistWebSocketLoginTests(TransactionTestCase):
-    """Gap G3 (mini phase 4.1): the socket of a playlist needs a login and the right to
-    see the playlist."""
-
     def setUp(self):
         self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True)
         self.member = User.objects.create_user(email='member@42.fr', password='Password123!', display_name='Member', is_email_verified=True)
@@ -87,8 +84,6 @@ class PlaylistWebSocketLoginTests(TransactionTestCase):
         await communicator.disconnect()
 
     async def test_the_tracks_for_the_socket_can_be_sent_by_the_channel_layer(self):
-        # The Redis channel layer packs a message with msgpack, which cannot pack a UUID
-        # object. `added_by` of a track is one, unless it goes through JSON first.
         from apps.playlists.models import PlaylistTrack
         from apps.playlists.services import get_serialized_playlist_tracks
         await sync_to_async(PlaylistTrack.objects.create)(
@@ -103,10 +98,6 @@ class PlaylistWebSocketLoginTests(TransactionTestCase):
 
 @override_settings(CHANNEL_LAYERS=IN_MEMORY)
 class PlaylistWebSocketPingTests(TransactionTestCase):
-    """Mini phase 5.13: the app pings the socket of a playlist every 20 seconds and closes a
-    connection that stays silent for 50 seconds (the same rule as for an event), so the
-    consumer must answer a ping like the one of the events."""
-
     def setUp(self):
         self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True)
         self.playlist = Playlist.objects.create(title='Road trip', creator=self.owner, is_public=True)
@@ -128,7 +119,6 @@ class PlaylistWebSocketPingTests(TransactionTestCase):
             await communicator.send_to(text_data=text)
         await communicator.send_to(bytes_data=b'\x00\x01')
         self.assertTrue(await communicator.receive_nothing())
-        # ... and it still answers a ping afterwards, and still gets the changes.
         await communicator.send_to(text_data=json.dumps({'action': 'ping'}))
         self.assertEqual(json.loads(await communicator.receive_from()), {'action': 'pong'})
         from channels.layers import get_channel_layer
@@ -141,4 +131,3 @@ class PlaylistWebSocketPingTests(TransactionTestCase):
             {'type': 'PLAYLIST_SYNCED', 'version': 3, 'tracks': []},
         )
         await communicator.disconnect()
-

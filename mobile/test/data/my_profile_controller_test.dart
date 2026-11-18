@@ -19,14 +19,9 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The profile of the user who is logged in (mini phase 2.8): it loads when the
-// first page asks for it, it stays in memory, *Try again* loads it again, and a
-// new login starts again from nothing.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _bob = AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9');
 
-/// The app with a user who is signed in: a container and the fake backend.
 class _App {
   _App(this.container, this.backend);
 
@@ -35,7 +30,6 @@ class _App {
 
   AsyncValue<MyProfile> get profile => container.read(myProfileProvider);
 
-  /// Waits until the profile is not loading any more.
   Future<void> loaded() async {
     final giveUp = DateTime.now().add(const Duration(seconds: 3));
     while (profile.isLoading && DateTime.now().isBefore(giveUp)) {
@@ -59,7 +53,6 @@ Future<_App> _start({
     ],
   );
   addTearDown(container.dispose);
-  // The login is read before the app starts, like in `main()`.
   await container.read(authControllerProvider.future);
   return _App(container, fake);
 }
@@ -130,7 +123,6 @@ void main() {
     test(
       'a login that is dead (401 and no renewal): the 401 is the state',
       () async {
-        // The backend does not know these tokens, and refuses the renewal too.
         final app = await _start();
         app.backend
           ..validAccess = 'other-access'
@@ -178,7 +170,6 @@ void main() {
         final reloading = app.container
             .read(myProfileProvider.notifier)
             .reload();
-        // While it works the state is `loading` (the page shows the spinner).
         expect(app.profile.isLoading, isTrue);
         await reloading;
 
@@ -222,14 +213,12 @@ void main() {
         await reloading;
         await pumpEventQueue();
 
-        // The test fails by itself if an error came out of nowhere.
         expect(app.profile.isLoading, isFalse);
       },
     );
   });
 
   group('save', () {
-    /// A profile that is loaded, with the page listening to it.
     Future<_App> loadedApp({FakeAuthBackend? backend}) async {
       final app = await _start(backend: backend);
       app.container.listen(myProfileProvider, (_, _) {});
@@ -250,7 +239,6 @@ void main() {
 
       expect(app.profile.value?.publicBio, 'A new bio');
       expect(app.profile.value?.musicPreferences, ['Jazz']);
-      // Nothing else changed.
       expect(app.profile.value?.displayName, 'Maya Lin');
       expect(app.profile.value?.email, 'maya@studio.cc');
       expect(app.backend.patchBodies, [
@@ -373,13 +361,11 @@ void main() {
       await saving;
       await pumpEventQueue();
 
-      // The test fails by itself if an error came out of nowhere. The profile of
-      // the user who left is not shown to anybody.
       expect(app.profile.value?.displayName, isNot('Late answer'));
     });
   });
 
-  group('the photo (mini phase 8.2)', () {
+  group('the photo', () {
     PickedPhoto photo(String name) =>
         PickedPhoto(bytes: Uint8List.fromList([1, 2, 3]), fileName: name);
 
@@ -405,7 +391,6 @@ void main() {
         app.profile.value?.avatarUrl,
         'http://localhost:8000/media/avatars/photo-1.jpg',
       );
-      // The rest of the profile is the one of the backend.
       expect(app.profile.value?.displayName, 'Maya Lin');
       expect(app.backend.log.last, 'PUT users/me/avatar/ Bearer access-1');
       expect(app.backend.profileCalls, 1);
@@ -531,7 +516,6 @@ void main() {
       var calls = 0;
       backend.profileAnswer = (options) async {
         calls++;
-        // The 2nd call is the reload of the first user: it answers late.
         if (calls == 2) await answer.future;
         return jsonAnswer(jsonEncode(backend.profile), 200);
       };
@@ -553,8 +537,6 @@ void main() {
       await app.loaded();
       expect(app.profile.value?.displayName, 'Bob');
 
-      // The answer of the first user comes now (it is the profile of Bob in this
-      // fake, so we change it to be sure that it is not shown).
       backend.profile = {...sampleProfile(), 'display_name': 'First user'};
       answer.complete();
       await reloading;
@@ -566,7 +548,7 @@ void main() {
     test('a log out and a log in as another user load the profile again '
         '(the first profile is never shown to the second user)', () async {
       final app = await _start();
-      app.container.listen(myProfileProvider, (_, _) {}); // keep it alive
+      app.container.listen(myProfileProvider, (_, _) {});
       await app.loaded();
       expect(app.profile.value?.displayName, 'Maya Lin');
 
@@ -597,7 +579,6 @@ void main() {
         await app.loaded();
         expect(app.backend.profileCalls, 1);
 
-        // The interceptor renews the login: new tokens, the same user.
         await app.container
             .read(authControllerProvider.notifier)
             .signIn(

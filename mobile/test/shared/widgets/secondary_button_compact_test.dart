@@ -6,11 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The width of a text needs the real fonts (see `loadAppFonts`), so the checks
-// of the kind `compact` that are about widths are here, apart from the other
-// kinds. The look of the kind (size, colors, shadow) is in
-// `secondary_button_test.dart`.
-
 void main() {
   setUpAll(loadAppFonts);
 
@@ -23,8 +18,6 @@ void main() {
           body: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              // Half of the 318 pixels of a card, less half of the 8 between the
-              // two buttons.
               width: 155,
               child: SecondaryButton(
                 kind: SecondaryButtonKind.compact,
@@ -39,7 +32,6 @@ void main() {
       ),
     );
 
-    // The text has all its letters: its box is as wide as the text itself.
     final text = tester.widget<Text>(find.text('Privacy Controls'));
     final painter = TextPainter(
       text: TextSpan(text: 'Privacy Controls', style: text.style),
@@ -48,11 +40,8 @@ void main() {
     final box = tester.getRect(find.text('Privacy Controls'));
     expect(box.width, closeTo(painter.width, 0.5));
     expect(painter.didExceedMaxLines, isFalse);
-    // Figma: the text of this button is 114 pixels wide.
     expect(box.width, closeTo(114, 3));
 
-    // The icon, the gap of 6 and the text are centered, and there are 8 pixels
-    // (at least) between them and the edges.
     final button = tester.getRect(find.byType(FilledButton));
     final icon = tester.getRect(find.byType(SvgPicture));
     expect(icon.left - button.left, greaterThanOrEqualTo(8));

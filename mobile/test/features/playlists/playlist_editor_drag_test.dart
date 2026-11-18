@@ -15,10 +15,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The editor lets the user drag a song by its handle (mini phase 5.11): the row follows the
-// finger, the others make room, and the list shows the new order at once. Nothing is sent to
-// the backend yet (5.12 saves the order).
-
 const _id = 'p-drag';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -261,7 +257,6 @@ void main() {
         ),
       );
       expect(lifted, findsOneWidget);
-      // The lifted row brings its own Material (it is drawn over the page).
       expect(
         find.ancestor(of: find.text('Song B'), matching: find.byType(Material)),
         findsWidgets,
@@ -371,7 +366,6 @@ void main() {
       expect(find.byType(SliverReorderableList), findsNothing);
       expect(find.text('Press & drag handles to reorder'), findsNothing);
       expect(rowTitles(tester), ['Song A', 'Song B', 'Song C', 'Song D']);
-      // The rows start 8 from the edge now, and they are still 4 apart.
       final rows = find.byType(EditorTrackRow);
       expect(tester.getRect(rows.first).left, 20);
       expect(
@@ -382,7 +376,6 @@ void main() {
   });
 
   group('a screen reader', () {
-    /// The names of the actions that the row of [title] offers.
     List<String> actionsOf(WidgetTester tester, String title) {
       final node = tester.getSemantics(rowOf(title));
       final data = node.getSemanticsData();

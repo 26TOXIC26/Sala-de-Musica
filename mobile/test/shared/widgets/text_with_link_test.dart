@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the "Copy" text at the end of the Register and Log in
-// pages of Figma (Body/12/Regular — 18, and the link in Body/12/Medium — 18).
-
-/// Puts the widget in a page that is [width] pixels wide.
 Widget _page(Widget child, {double width = 350}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -41,7 +37,6 @@ void main() {
     );
 
     expect(sentence(), findsOneWidget);
-    // One line of 18 pixels, as wide as the space it has, in the middle.
     final box = tester.getRect(sentence());
     expect(box.height, 18);
     expect(box.width, 350);
@@ -73,7 +68,6 @@ void main() {
     expect(pieces.last.style!.color, AppColors.accentCyan);
     expect(pieces.last.style!.fontWeight, FontWeight.w500);
     expect(pieces.last.recognizer, isA<TapGestureRecognizer>());
-    // The first part is not a link.
     expect(pieces.first.recognizer, isNull);
   });
 
@@ -142,7 +136,7 @@ void main() {
     final box = tester.getRect(
       find.text('Already have an account? Log in', findRichText: true),
     );
-    expect(box.height, 36); // 2 lines of 18
+    expect(box.height, 36);
     expect(tester.takeException(), isNull);
   });
 

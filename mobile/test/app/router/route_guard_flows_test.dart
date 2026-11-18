@@ -29,17 +29,10 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The rules of the router at work, in the whole app (mini phase 1.14): who may
-// open which page, the splash page while the saved login is checked, and what
-// happens when the login changes. The rules alone are tried in
-// `route_guard_test.dart`.
-
-/// The address that the app shows now, for example `/events`.
 String _address(GoRouter router) {
   return router.routeInformationProvider.value.uri.toString();
 }
 
-/// The container of the running app: it holds the login.
 ProviderContainer _container(WidgetTester tester) {
   return ProviderScope.containerOf(
     tester.element(find.byType(MusicRoomApp)),
@@ -48,8 +41,6 @@ ProviderContainer _container(WidgetTester tester) {
 }
 
 void main() {
-  // Welcome is the page that a user who is not signed in lands on, and it has long
-  // texts: use the real fonts so that nothing overflows.
   setUpAll(loadAppFonts);
 
   group('a user who is signed out', () {
@@ -67,7 +58,6 @@ void main() {
       expect(find.byType(WelcomePage), findsOneWidget);
       expect(find.byType(SplashPage), findsNothing);
       expect(_address(router), AppRoutes.welcome);
-      // There is no login to check, so the backend is not asked.
       expect(adapter.requests, isEmpty);
     });
 
@@ -123,13 +113,10 @@ void main() {
         AppRoutes.forgotPassword: ForgotPasswordPage,
         AppRoutes.resetPassword: ResetPasswordPage,
         AppRoutes.passwordUpdated: PasswordUpdatedPage,
-        // Settings holds the server address: a user needs it before they can
-        // log in.
         AppRoutes.settings: SettingsPage,
       };
       for (final page in pages.entries) {
         router.go(page.key);
-        // The Verify email page has a countdown that never stops.
         await tester.pump(const Duration(seconds: 1));
 
         expect(find.byType(page.value), findsOneWidget, reason: page.key);
@@ -199,8 +186,6 @@ void main() {
       expect(find.byType(SplashPage), findsNothing);
       expect(_address(router), AppRoutes.home);
 
-      // One check of the login, with the token of the saved login (since 6.1 the Home
-      // page asks for the profile too).
       final request = adapter.requests
           .where((request) => request.path == 'auth/me/')
           .single;
@@ -221,8 +206,6 @@ void main() {
 
       expect(find.byType(PlaylistsPage), findsOneWidget);
       expect(_address(router), AppRoutes.playlists);
-      // The login was checked first, here too; then the page asks for the playlists, and
-      // the header for the picture of the user.
       expect(adapter.requests.map((request) => request.path), [
         'auth/me/',
         'playlists/',
@@ -234,8 +217,6 @@ void main() {
       tester,
     ) async {
       final answer = Completer<ResponseBody>();
-      // The first call (the login check) waits; the picture of the user in the header
-      // is answered at once.
       final adapter = FakeHttpAdapter(
         (options) => options.path == 'auth/me/'
             ? answer.future
@@ -250,7 +231,6 @@ void main() {
         settleTime: const Duration(milliseconds: 500),
       );
 
-      // The page that the user asked for is not shown, and not forgotten.
       expect(find.byType(SplashPage), findsOneWidget);
       expect(find.byType(PlaylistsPage), findsNothing);
       expect(find.byType(AppBottomBar), findsNothing);
@@ -279,7 +259,6 @@ void main() {
 
         expect(find.byType(CantReachServerPage), findsOneWidget);
         expect(find.byType(HomePage), findsNothing);
-        // It keeps the page that the user wanted, for when the server answers.
         expect(_address(router), AppRoutes.cantReachServerFor(AppRoutes.home));
         expect(store.session, fakeLogin);
         expect(store.clears, 0);
@@ -310,7 +289,6 @@ void main() {
 
     testWidgets('a login that the backend refuses sends the user to Welcome, '
         'and is forgotten', (tester) async {
-      // Every answer is 401, the refresh too: the login is dead.
       final store = MemoryTokenStore(fakeLogin);
       final router = await pumpApp(
         tester,
@@ -371,15 +349,11 @@ void main() {
       );
       expect(find.byType(AppBottomBar), findsOneWidget);
 
-      // Later, the backend ends the login: the token is old, and the refresh
-      // token is refused too.
       backend
         ..validAccess = 'access-0'
         ..refreshAnswer = (options) async {
           return jsonAnswer('{"detail": "Token is blacklisted"}', 401);
         };
-      // The fake backend takes a moment to answer the refresh, so we move the
-      // clock of the test forward before we wait for the result.
       final failed = expectLater(
         _container(tester).read(dioProvider).get<void>('things/'),
         throwsA(isA<DioException>()),

@@ -1,8 +1,3 @@
-"""
-The clock of a room (`apps/events/playback.py`): everybody in a room hears the same song at the same
-moment, the room starts and ends with its time window, the songs follow the votes, and the list starts
-again from the top when every song played. The time is given to `advance` (`at`), so no test waits.
-"""
 import json
 from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
@@ -31,8 +26,6 @@ def make_user(name):
 
 
 class ClockTestCase(TestCase):
-    """A room from 5 PM to 7 PM, and a way to put songs in it."""
-
     def setUp(self):
         self.host = make_user('host')
         self.event = self.room()
@@ -62,7 +55,6 @@ class ClockTestCase(TestCase):
 class WhatPlaysTests(ClockTestCase):
     def setUp(self):
         super().setUp()
-        # All the songs are in the room before it starts.
         self.a = self.song('A', score=5, added=at(16))
         self.b = self.song('B', score=2, added=at(16, 1))
         self.c = self.song('C', score=0, added=at(16, 2))
@@ -96,7 +88,6 @@ class WhatPlaysTests(ClockTestCase):
         first = self.playing(at(17, 0, 5))
         second = self.playing(at(17, 0, 31))
 
-        # The second one starts at the very moment that the first one ends, not when somebody asked.
         self.assertEqual(second.started_at, first.ends_at)
         self.assertEqual(second.started_at, at(17, 0, 30))
 
@@ -117,7 +108,6 @@ class WhatPlaysTests(ClockTestCase):
     def test_a_vote_changes_the_next_song_not_the_one_that_plays(self):
         self.assertEqual(self.title_at(at(17, 0, 0)), 'A')
 
-        # C gets many votes while A plays: A goes on, and C comes next (before B).
         EventTrack.objects.filter(pk=self.c.pk).update(score=9)
         self.assertEqual(self.title_at(at(17, 0, 10)), 'A')
         self.assertEqual(self.title_at(at(17, 0, 30)), 'C')
@@ -126,7 +116,6 @@ class WhatPlaysTests(ClockTestCase):
     def test_a_song_that_gets_the_most_votes_after_it_played_waits_for_the_next_turn(self):
         self.playing(at(17, 0, 0))
         self.playing(at(17, 0, 30))
-        # A has the most votes, but it played in this turn: C is next, then the list starts again.
         EventTrack.objects.filter(pk=self.a.pk).update(score=50)
 
         self.assertEqual(self.title_at(at(17, 1, 0)), 'C')
@@ -136,7 +125,6 @@ class WhatPlaysTests(ClockTestCase):
         self.assertEqual(self.title_at(at(17, 0, 0)), 'A')
         self.assertEqual(self.title_at(at(17, 0, 30)), 'B')
 
-        # D comes while B plays, with more votes than C: it is the next one.
         self.song('D', score=1, added=at(17, 0, 40))
 
         self.assertEqual(self.title_at(at(17, 1, 0)), 'D')
@@ -151,7 +139,6 @@ class WhatPlaysTests(ClockTestCase):
         for state in (first, second, late):
             self.assertEqual(state.track.pk, self.b.pk)
             self.assertEqual(state.started_at, at(17, 0, 30))
-        # A phone that comes seven seconds later hears the same song, seven seconds further.
         self.assertEqual(second.payload()['position_ms'], 15000)
         self.assertEqual(late.payload()['position_ms'], 22000)
 
@@ -166,7 +153,6 @@ class WhatPlaysTests(ClockTestCase):
     def test_a_clock_that_nobody_asked_for_an_hour_goes_through_it_at_once(self):
         state = self.playing(at(18, 0, 7))
 
-        # 120 songs of 30 seconds went by: 40 turns of the 3 songs, and the first one plays again.
         self.assertEqual(state.track.title, 'A')
         self.assertEqual(state.started_at, at(18))
         self.assertEqual(state.cycle, 40)
@@ -178,12 +164,10 @@ class WhatPlaysTests(ClockTestCase):
             self.song(title, score=score, added=at(16, number), event=steady)
 
         for offset in (25, 61, 95, 130, 200, 275, 301, 405, 600, 1234, 1835, 3601):
-            # The same room, asked for the first time at this moment...
             fresh = self.room(title=f'Fresh {offset}')
             for number, (title, score) in enumerate([('A', 5), ('B', 2), ('C', 0)]):
                 self.song(title, score=score, added=at(16, number), event=fresh)
             jump = self.playing(at(17, 0, offset), fresh)
-            # ... and the room that was asked every 20 seconds until then.
             moment = 0
             while moment + 20 <= offset:
                 moment += 20
@@ -221,7 +205,6 @@ class WhatPlaysTests(ClockTestCase):
 
         state = self.playing(at(17, 0, 40), short)
 
-        # The second song started at 17:00:30 and would end at 17:01:00, but the room ends at 17:00:45.
         self.assertEqual(state.track.title, 'B')
         self.assertEqual(state.ends_at, at(17, 0, 45))
         self.assertEqual(self.playing(at(17, 0, 45), short).status, playback.ENDED)
@@ -258,7 +241,6 @@ class ASpecialRoomTests(ClockTestCase):
 
         state = self.playing(at(17, 20, 5))
 
-        # The room waited for it: it starts when the song came (17:20), not at 17:00.
         self.assertEqual(state.track.title, 'Late')
         self.assertEqual(state.started_at, at(17, 20))
         self.assertEqual(state.payload()['position_ms'], 5000)
@@ -279,7 +261,6 @@ class ASpecialRoomTests(ClockTestCase):
     def test_a_song_that_cannot_be_played_is_skipped(self):
         self.song('No sound', score=9, preview=None, track_id='abc')
         self.song('Good', score=1)
-        # No preview address, but a Deezer id gives one: the phones can play it.
         self.song('From Deezer', score=0, preview=None, track_id='3135556')
 
         self.assertEqual(self.title_at(at(17, 0, 0)), 'Good')
@@ -317,7 +298,6 @@ class PayloadTests(ClockTestCase):
 
         message = playback.advance(self.event.id, at(17, 0, 12)).payload()
 
-        # The channel layer (msgpack) and the socket (JSON) need plain text, numbers and lists.
         json.dumps(message)
         self.assertEqual(message['type'], 'PLAYBACK')
         self.assertEqual(message['status'], 'LIVE')
@@ -417,7 +397,6 @@ class ThePlaybackCallTests(ClockTestCase):
 
 class AfterASuggestionTests(ClockTestCase):
     def test_a_room_that_waited_starts_with_the_first_song(self):
-        # The room is live now (no window), and has no song.
         live = self.room(title='Now', time_window_start=None, time_window_end=None)
         self.assertFalse(playback.advance(live.id).changed)
         self.song('First', event=live)
@@ -437,7 +416,6 @@ class AfterASuggestionTests(ClockTestCase):
         with patch('apps.events.playback.broadcast_playback') as told:
             playback.after_queue_change(live.id)
 
-        # The song that plays does not change, so nobody is told.
         told.assert_not_called()
 
     def test_a_room_that_did_not_start_says_nothing(self):

@@ -24,11 +24,6 @@ import '../helpers/link_router.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/pump_app.dart';
 
-// The names and the pictures of the hosts and the curators are links to their profile (mini
-// phase 8.5): Home, Events, the live room, the Library and the editor of a playlist. The whole
-// app and a fake backend are used, so the id goes from the answer of the backend to the card
-// and to the router.
-
 const _hanna = 'u-hanna';
 const _photo = 'https://example.com/hanna.png';
 
@@ -38,7 +33,6 @@ FakeAuthBackend _backend() {
     ..validRefresh = fakeLogin.refreshToken;
 }
 
-/// The room of Hanna, a person who is not the user.
 Map<String, Object?> _room({String id = 'e-1', String? avatar = _photo}) {
   return sampleEvent(
     id: id,
@@ -69,7 +63,6 @@ String _where(GoRouter router) {
   return router.routerDelegate.currentConfiguration.last.matchedLocation;
 }
 
-/// The cyan name inside the words of a [text] (the span that is the name), or `null`.
 TextSpan? _nameSpan(WidgetTester tester, Finder text, String name) {
   final widget = tester.widget<Text>(text);
   final root = widget.textSpan;
@@ -155,7 +148,6 @@ void main() {
     testWidgets('a room that the user hosts opens the Profile tab', (
       tester,
     ) async {
-      // The seed event has the id of the user in the fake backend.
       final backend = _backend();
       final router = await _open(tester, backend, AppRoutes.home);
 
@@ -202,7 +194,6 @@ void main() {
         location: AppRoutes.events,
         adapter: backend.adapter,
         settleTime: const Duration(milliseconds: 200),
-        // *Nearby* reads the position; no test asks the real phone. This is the venue.
         overrides: [
           locationServiceProvider.overrideWithValue(
             FakeLocationService(const GeoPoint(48.8966, 2.3184)),
@@ -305,7 +296,6 @@ void main() {
         'is a link', (tester) async {
       final backend = _backend()..playlists = [shared()];
       final router = await _open(tester, backend, AppRoutes.playlists);
-      // The cards of the playlists of other people are under the chip *Shared With You*.
       await tester.tap(find.text('Shared With You'));
       await tester.pumpAndSettle();
 
@@ -314,7 +304,6 @@ void main() {
         matching: find.textContaining('Curated by Bob Dylan'),
       );
       expect(line, findsOneWidget);
-      // The name is cyan (a link); the words around it are the soft ones of the line.
       final pieces = (tester.widget<Text>(line).textSpan! as TextSpan).children!
           .cast<TextSpan>();
       expect(pieces[1].text, 'Bob Dylan');

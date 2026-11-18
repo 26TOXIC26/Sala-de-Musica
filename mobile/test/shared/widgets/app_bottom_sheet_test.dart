@@ -6,15 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers come from the Figma component "Bottom sheet" (`17:52654`, the
-// variant "Change password" in the frame `17:49383`): 390 wide, at least 644
-// high, 12 above the handle, 6 between the parts, 24 under the content.
-
-/// The content of the sheet in most tests: a box that we can find and measure.
 const _contentKey = Key('sheet content');
 
-/// A page with a button *Open* that opens a sheet with [child] in it. What the
-/// sheet closes with goes to [onClosed].
 Widget _host({
   Widget child = const SizedBox(key: _contentKey, height: 100),
   double minHeight = 644,
@@ -53,7 +46,6 @@ Widget _host({
   );
 }
 
-/// A phone window: [width] x [height] logical pixels, one pixel per pixel.
 void _window(WidgetTester tester, {double width = 390, double height = 844}) {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1.0;
@@ -65,7 +57,6 @@ Future<void> _open(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The `Material` that the sheet is drawn on (card color, round corners).
 Material _sheetMaterial(WidgetTester tester) {
   return tester.widget<Material>(
     find
@@ -99,7 +90,6 @@ void main() {
       );
       await _open(tester);
 
-      // 12 + handle 4 + 6 + top bar 64 + 6 + content (24 + 600 + 32) + 24.
       expect(tester.getRect(find.byType(AppBottomSheet)).height, 772);
       expect(tester.getRect(find.byType(AppBottomSheet)).bottom, 844);
     });
@@ -136,7 +126,6 @@ void main() {
         lessThan(before - 100),
         reason: 'the content moved up',
       );
-      // The top bar stays where it is: only the content scrolls.
       expect(tester.getTopLeft(find.byType(AppTopBar)).dy, 22);
     });
 
@@ -152,9 +141,6 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
 
-      // The room is 844 - 300 = 544 (less than 644): the sheet starts at the top
-      // of the screen, 12 + 4 + 6 = 22 above its top bar, and the part of the
-      // sheet that holds the content ends 24 above the keyboard.
       expect(tester.getTopLeft(find.byType(AppTopBar)).dy, 22);
       expect(
         tester.getRect(find.byType(SingleChildScrollView)).bottom,
@@ -173,8 +159,6 @@ void main() {
       );
       await _open(tester);
 
-      // A content that is too tall: the sheet takes all the room under the
-      // status bar (844 - 47), and the content scrolls.
       expect(
         tester.getRect(find.byType(AppBottomSheet)),
         const Rect.fromLTWH(0, 47, 390, 797),
@@ -214,7 +198,6 @@ void main() {
         ),
       );
       expect(sheet.elevation, 0);
-      // The round corners cut what is inside (a field, a picture).
       expect(sheet.clipBehavior, Clip.antiAlias);
     });
 
@@ -259,7 +242,6 @@ void main() {
       await tester.pumpWidget(_host());
       await _open(tester);
 
-      // 200 + 12 + 4 + 6.
       expect(
         tester.getRect(find.byType(AppTopBar)),
         const Rect.fromLTWH(0, 222, 390, 64),
@@ -288,7 +270,6 @@ void main() {
       await tester.pumpWidget(_host());
       await _open(tester);
 
-      // 222 + 64 + 6 + 24.
       expect(
         tester.getRect(find.byKey(_contentKey)),
         const Rect.fromLTWH(20, 316, 350, 100),
@@ -352,7 +333,6 @@ void main() {
       await tester.pumpWidget(_host());
       await _open(tester);
 
-      // On the empty part of the sheet, under the content.
       await tester.drag(find.byType(AppTopBar), const Offset(0, 500));
       await tester.pumpAndSettle();
 
@@ -416,7 +396,7 @@ void main() {
     });
   });
 
-  group('the two options of the track search (3.1)', () {
+  group('the two options of the track search', () {
     testWidgets('contentPadding changes the space around the child: 12 above '
         'it', (tester) async {
       _window(tester);
@@ -443,7 +423,6 @@ void main() {
       );
       await _open(tester);
 
-      // 100 + 12 + 4 + 6 + 64 + 6 + 12.
       expect(tester.getTopLeft(find.byKey(_contentKey)), const Offset(20, 204));
     });
 
@@ -502,7 +481,7 @@ void main() {
     });
   });
 
-  group('the footer (4.18)', () {
+  group('the footer', () {
     const footerKey = Key('sheet footer');
     const footer = SizedBox(key: footerKey, height: 90);
 
@@ -528,7 +507,6 @@ void main() {
 
         final content = tester.getRect(find.byKey(_contentKey));
         final box = tester.getRect(find.byKey(footerKey));
-        // The content has 24 above and 32 under (its padding), then the footer has 8 above.
         expect(box.top, content.bottom + 32 + 8);
         expect(box.height, 90);
         final sheet = tester.getRect(find.byType(AppBottomSheet));
@@ -545,7 +523,6 @@ void main() {
       );
       await _open(tester);
 
-      // A footer that wants more than it has is held in the padding.
       final box = tester.getRect(find.byKey(footerKey));
       expect(box.left, greaterThanOrEqualTo(20));
       expect(box.right, lessThanOrEqualTo(390 - 20));

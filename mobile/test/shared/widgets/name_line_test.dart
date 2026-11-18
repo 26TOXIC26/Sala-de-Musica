@@ -7,8 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/link_router.dart';
 import '../../helpers/load_fonts.dart';
 
-// A line of words with the name of a person as a link (mini phase 8.5).
-
 void main() {
   setUpAll(loadAppFonts);
 
@@ -68,7 +66,6 @@ void main() {
         ),
       );
 
-      // The words are the same.
       expect(find.text('Hosted by Maya tonight'), findsOneWidget);
       final text = tester.widget<Text>(find.byType(Text));
       final spans = (text.textSpan! as TextSpan).children!.cast<TextSpan>();

@@ -7,17 +7,13 @@ from .premium_mark import PremiumMarkField
 
 User = get_user_model()
 
-# The limits of a profile (gap G20): before, `PATCH users/me/` took genres of any kind and number,
-# a picture address of any scheme (`ftp://`) and texts of any length, and the public profile goes to
-# every stranger. The app keeps to them already.
-PUBLIC_BIO_MAX = 300  # the counter of the design
-OTHER_TEXT_MAX = 1000  # the friends-only bio and the private notes
+PUBLIC_BIO_MAX = 300
+OTHER_TEXT_MAX = 1000
 GENRES_MAX = 20
-GENRE_NAME_MAX = 30  # the same as the app (`maxGenreNameLength`)
+GENRE_NAME_MAX = 30
 
 
 class MyProfileSerializer(serializers.ModelSerializer):
-    """Full profile for the currently authenticated user (includes private notes)."""
     music_preferences = serializers.ListField(
         child=serializers.CharField(max_length=GENRE_NAME_MAX), max_length=GENRES_MAX, required=False,
     )
@@ -29,13 +25,6 @@ class MyProfileSerializer(serializers.ModelSerializer):
             'public_bio', 'friends_only_bio', 'private_notes',
             'music_preferences', 'date_joined', 'plan'
         ]
-        # `avatar_url` cannot be written (mini phase 8.8): a picture is only an upload (`PUT users/me/avatar/`) or the
-        # picture of Google at each sign in with Google. Before, any user could write any web address, and the phone of
-        # every person who saw them then loaded it: its owner learned their address (IP), and it could even be an
-        # address of their home network (a router page). A client that sends it gets a 200 and nothing changes,
-        # like for `email`.
-        # `plan` is only changed by `POST users/me/plan/` (bonus VI.3), like the picture: a client that sends it in
-        # `PATCH users/me/` gets a 200 and nothing changes.
         read_only_fields = ['id', 'email', 'date_joined', 'avatar_url', 'plan']
         extra_kwargs = {
             'public_bio': {'max_length': PUBLIC_BIO_MAX},
@@ -45,27 +34,21 @@ class MyProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, user):
         data = super().to_representation(user)
-        # The picture of the user: the uploaded one (its address follows the host of the caller), or the
-        # web address (mini phase 8.1).
         data['avatar_url'] = avatar_address(user, self.context.get('request'))
         return data
 
 
-
 class PlanSerializer(serializers.Serializer):
-    """The body of `POST users/me/plan/`: the offer to switch to."""
     plan = serializers.ChoiceField(choices=list(plans.PLANS), help_text='`FREE` or `PREMIUM`.')
 
 
 class AvatarUploadSerializer(serializers.Serializer):
-    """The body of `PUT users/me/avatar/`: the file of the new picture."""
     avatar = serializers.FileField(help_text='A JPEG, PNG, WebP or GIF picture, 5 MB at most.')
 
     def validate_avatar(self, upload):
         return prepare_avatar(upload)
 
 class PublicProfileSerializer(serializers.ModelSerializer):
-    """Profile visible to strangers (only public bio & music tastes, and whether the account is Premium)."""
     avatar_url = AvatarAddressField()
     is_premium = PremiumMarkField()
 
@@ -74,7 +57,6 @@ class PublicProfileSerializer(serializers.ModelSerializer):
         fields = ['id', 'display_name', 'avatar_url', 'public_bio', 'music_preferences', 'is_premium']
 
 class FriendProfileSerializer(serializers.ModelSerializer):
-    """Profile visible to accepted friends (public + friends-only bio)."""
     avatar_url = AvatarAddressField()
     is_premium = PremiumMarkField()
 

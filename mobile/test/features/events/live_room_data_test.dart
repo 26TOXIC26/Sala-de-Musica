@@ -4,9 +4,6 @@ import 'package:app/features/events/live_room_data.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The data of the live room (mini phases 4.13 and 4.14): what the page shows for an event
-// and its ranked queue.
-
 final _now = DateTime(2026, 10, 25, 20, 30);
 
 EventRoom _event({

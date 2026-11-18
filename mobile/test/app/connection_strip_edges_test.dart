@@ -8,9 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/pump_app.dart';
 
-// Where the red and green strip is, in the real app (bonus VI.4): at the bottom of a phone, and at the
-// top of a tablet and of a computer (a small header under the status bar).
-
 Future<Rect> _stripAfterLosingTheConnection(
   WidgetTester tester,
   Size window,

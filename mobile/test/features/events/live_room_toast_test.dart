@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The small message under the top bar of the live room (mini phase 4.15). The numbers
-// come from the Figma frame `1:1355`, the toast pill `1:1359`: the card color, a light
-// shadow, 12 and 6 inside, a dot of 8, 4, then the words in Inter SemiBold 12.
-
 const _message =
     'You are outside the event perimeter (120m away, max allowed 50m).';
 

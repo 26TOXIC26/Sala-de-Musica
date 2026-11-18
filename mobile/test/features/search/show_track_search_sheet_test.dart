@@ -20,10 +20,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// showTrackSearchSheet (mini phase 3.2): what a page gives to the live search when it
-// opens it: the name of the target, the songs that are there, what *Add* does and
-// what the link of the banner does.
-
 Future<FakeAuthBackend> _open(
   WidgetTester tester, {
   Set<String> addedIds = const {},
@@ -72,7 +68,6 @@ Future<FakeAuthBackend> _open(
         httpClientAdapterProvider.overrideWithValue(backend.adapter),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(fakeLogin)),
         audioEngineProvider.overrideWithValue(FakeAudioEngine()),
-        // The test is about the search: the button *Profile* of the sheet reads a profile that never comes.
         profileNeverComes,
       ],
       child: MaterialApp.router(theme: AppTheme.dark, routerConfig: router),

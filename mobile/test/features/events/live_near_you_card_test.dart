@@ -11,12 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The big card of *Live Near You* (mini phase 4.5). The numbers come from the Figma
-// frame "Music Room — Events Discovery" (`1:502`), card `1:551`: 350 wide, the photo
-// 176 high, the content from y 160 with 16 around it and 16 between its blocks. The
-// card of Figma is 382 high; ours is 380 because the second line of the track
-// (*Playing on Proximity Rig 02*, no API) is left out and the row is 52 high, not 54.
-
 const _cover = AssetImage('assets/images/event_cover_live.jpg');
 const _host = AssetImage('assets/images/event_host_1.jpg');
 
@@ -165,7 +159,6 @@ void main() {
             .first,
       );
       final text = tester.getRect(find.text('Live now · 120 m away'));
-      // 12 + 10 + the dot 8 + 6.
       expect(text.left, 36);
       expect(text.top, 16);
       expect(text.height, 16);
@@ -178,7 +171,6 @@ void main() {
         iconColor(tester, 'signal_14.svg'),
         const ColorFilter.mode(AppColors.statusSuccess, BlendMode.srcIn),
       );
-      // The dot.
       final dot = find.byWidgetPredicate(
         (widget) =>
             widget is DecoratedBox &&
@@ -285,7 +277,6 @@ void main() {
 
       final shadow = decorationAround(tester, find.byType(AppAvatar));
       expect(shadow.boxShadow, AppShadows.subtle);
-      // The shadow is round like the photo.
       expect(shadow.shape, BoxShape.circle);
     });
 
@@ -401,12 +392,9 @@ void main() {
       rects.sort((a, b) => a.left.compareTo(b.left));
       expect(rects.map((rect) => rect.width), [4, 4, 4]);
       expect(rects.map((rect) => rect.height), [12, 16, 8]);
-      // The same bottom, which is the bottom of a box of 16 in the middle of the row
-      // (the row is at y 244 and 52 high: its middle is 270).
       expect(rects.map((rect) => rect.bottom).toSet(), {278});
       expect(rects[1].left - rects[0].right, 2);
       expect(rects[2].left - rects[1].right, 2);
-      // 16 + 318 - 10 - 4.
       expect(rects.last.right, 320);
     });
 
@@ -462,7 +450,6 @@ void main() {
         tester.getRect(text).left - tester.getRect(icon).right,
         closeTo(8, 0.01),
       );
-      // Together they are in the middle of the button.
       final both = tester.getRect(icon).expandToInclude(tester.getRect(text));
       expect(both.center.dx, closeTo(16 + 262 / 2, 0.01));
       final style = styleOf(tester, 'Join Room');
@@ -536,8 +523,6 @@ void main() {
   testWidgets('the card draws only SVG icons of the app', (tester) async {
     await _open(tester, _card());
 
-    // The signal, the note, Join Room, the speaker, and the person (no photo of the
-    // host is an SVG only when it is missing).
     expect(find.byType(SvgPicture), findsNWidgets(4));
   });
 
@@ -590,7 +575,6 @@ void main() {
       final note = iconNamed('music_note_13.svg');
       expect(tester.getCenter(note), tester.getCenter(tile));
       expectSize(tester, note, 40, 60);
-      // The fade and the badge are on it like on a photo.
       expect(find.text('Live now'), findsOneWidget);
     });
 
@@ -612,7 +596,6 @@ void main() {
       expect(badge.left, 12);
       expect(badge.top, 12);
       expect(badge.height, 24);
-      // The signal is still 6 after the text.
       expect(
         tester.getRect(iconNamed('signal_14.svg')).left -
             tester.getRect(find.text('Live now')).right,

@@ -8,18 +8,6 @@ import '../../shared/widgets/app_avatar.dart';
 import 'event_cover_placeholder.dart';
 import 'review_card.dart';
 
-/// The first card of the review page: the cover with two small pills on it, the name
-/// of the room, who hosts it, and the description.
-///
-/// Figma: `1:305`, 350 wide. The cover is 176 high and fades to the card color at the
-/// bottom; the pills are 8 from the top and the sides. Under it, 16 around the content
-/// and 8 between its blocks: the small cyan line and the title (22, a line of 30) on the
-/// left, a tile of 40 with the waveform on the right; the host line (36 high: a face of
-/// 28 with a green check, then *Hosted by Name*); and the quote box.
-///
-/// **Not drawn:** the chip *Master Host* (the backend has no such role) and the photo of
-/// the cover (the form has no cover picker yet): a dark tile with a music note shows.
-/// The line above the title is the weekday and not *Sunday Rooftop Session*.
 class ReviewHeroCard extends StatelessWidget {
   const ReviewHeroCard({
     super.key,
@@ -33,32 +21,22 @@ class ReviewHeroCard extends StatelessWidget {
     this.description = '',
   });
 
-  /// The words of the pill on the left of the cover (`Public Room`).
   final String badge;
 
-  /// The words of the pill on the right (`50 m Perimeter`), or `null` for no pill.
   final String? perimeter;
 
-  /// The small cyan line above the title.
   final String eyebrow;
 
-  /// The name of the room.
   final String title;
 
-  /// The name of the person who hosts it: the user.
   final String hostName;
 
-  /// The picture of the host (the picture of the user: a photo that they chose, or the one of their Google
-  /// account), or `null`: a face with the first letters of the name.
   final ImageProvider? hostPicture;
 
-  /// `true` when the host is on the Premium offer: the ring of the primary color around the picture.
   final bool hostPremium;
 
-  /// What the user wrote about the room. Nothing is drawn when it is empty.
   final String description;
 
-  /// The first letter of the first two words: `Maya Lin` is `ML`.
   static String initialsOf(String name) {
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     return words
@@ -103,7 +81,6 @@ class ReviewHeroCard extends StatelessWidget {
   }
 }
 
-/// The cover, the fade at its bottom and the two pills.
 class _Cover extends StatelessWidget {
   const _Cover({required this.badge, required this.perimeter});
 
@@ -118,8 +95,6 @@ class _Cover extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           const EventCoverPlaceholder(noteHeight: 60),
-          // Figma: from the card color at the bottom, to nothing at the top, with 60
-          // percent in the middle.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -147,7 +122,6 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// The pill on the left of the cover: a green dot and a word, on the page color.
 class _Badge extends StatelessWidget {
   const _Badge({required this.text});
 
@@ -180,7 +154,6 @@ class _Badge extends StatelessWidget {
             Text(
               text,
               maxLines: 1,
-              // Inter Medium 12, a line of 16, tracking 0.24.
               style: AppText.body12Medium.copyWith(
                 height: 16 / 12,
                 letterSpacing: 0.24,
@@ -193,7 +166,6 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// The pill on the right of the cover: the radius of the rule, on the card color.
 class _PerimeterPill extends StatelessWidget {
   const _PerimeterPill({required this.text});
 
@@ -211,7 +183,6 @@ class _PerimeterPill extends StatelessWidget {
         child: Text(
           text,
           maxLines: 1,
-          // Inter SemiBold 14, a line of 16, tracking 0.28, soft.
           style: AppText.body14SemiBold.copyWith(
             color: AppColors.textSoft,
             height: 16 / 14,
@@ -223,7 +194,6 @@ class _PerimeterPill extends StatelessWidget {
   }
 }
 
-/// The small line, the title, and the tile with the waveform.
 class _Heading extends StatelessWidget {
   const _Heading({required this.eyebrow, required this.title});
 
@@ -243,7 +213,6 @@ class _Heading extends StatelessWidget {
                 eyebrow.toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                // Inter Medium 12, a line of 16, tracking 0.3, cyan.
                 style: AppText.body12Medium.copyWith(
                   color: AppColors.actionPrimary,
                   height: 16 / 12,
@@ -253,7 +222,6 @@ class _Heading extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 title,
-                // Plus Jakarta Sans SemiBold 22, a line of 30, tracking -0.55.
                 style: AppText.title22.copyWith(
                   height: 30 / 22,
                   letterSpacing: -0.55,
@@ -274,7 +242,6 @@ class _Heading extends StatelessWidget {
             height: 40,
             child: Center(
               child: SvgPicture.asset(
-                // The same waveform as the heading of the form, a little bigger.
                 'assets/icons/waveform_17.svg',
                 width: 16.5,
                 height: 18.3333,
@@ -291,8 +258,6 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// The host line: the picture of the host, or a face with the first letters of the name, and a green check,
-/// then *Hosted by Name*.
 class _Host extends StatelessWidget {
   const _Host({required this.name, this.picture, this.premium = false});
 
@@ -326,7 +291,6 @@ class _Host extends StatelessWidget {
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              // Inter Regular 14, a line of 22 (the name is SemiBold).
               style: AppText.body14,
             ),
           ),
@@ -336,8 +300,6 @@ class _Host extends StatelessWidget {
   }
 }
 
-/// A round face of 28 and the green check of 12 on its corner: the picture of the host when there is one,
-/// else a cyan circle with letters.
 class _Face extends StatelessWidget {
   const _Face({required this.initials, this.picture, this.premium = false});
 
@@ -354,7 +316,6 @@ class _Face extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           if (picture != null)
-            // The picture of the host (28, the ring of a Premium account inside it), with the same shadow.
             DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
@@ -383,7 +344,6 @@ class _Face extends StatelessWidget {
                     : Text(
                         initials,
                         maxLines: 1,
-                        // Inter Bold 12 in Figma; the app has no Bold file, so SemiBold.
                         style: AppText.body12SemiBold.copyWith(
                           color: AppColors.textOnPrimary,
                           height: 16 / 12,
@@ -423,8 +383,6 @@ class _Face extends StatelessWidget {
   }
 }
 
-/// What the user wrote about the room, in quotes, on a chip-colored box with a cyan
-/// quote mark.
 class _Quote extends StatelessWidget {
   const _Quote({required this.text});
 
@@ -442,8 +400,6 @@ class _Quote extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The mark is 11 high and the first line of the text is 18: 3.5 under the
-            // top of the line puts them on the same middle (Figma: the box is 8 around).
             Padding(
               padding: const EdgeInsets.only(top: 3.5),
               child: SvgPicture.asset(
@@ -460,8 +416,6 @@ class _Quote extends StatelessWidget {
             Expanded(
               child: Text(
                 '“$text”',
-                // Inter Italic 12, a line of 18, tracking 0.12, soft. (The app has no
-                // Italic file: Flutter slants the Regular one.)
                 style: AppText.body12.copyWith(
                   color: AppColors.textSoft,
                   fontStyle: FontStyle.italic,

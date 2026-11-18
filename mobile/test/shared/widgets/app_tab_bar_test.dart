@@ -6,10 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Tabs component of Figma (`17:48989`): 350 wide, 30
-// high, 4 tabs spread over the row (59, 65, 27 and 67 wide for *Friends 12*,
-// *Requests 2*, *Sent* and *Find people*), the open one cyan with a line of 2.
-
 const _labels = ['Friends 12', 'Requests 2', 'Sent', 'Find people'];
 
 Widget _page({
@@ -58,14 +54,11 @@ void main() {
     };
     for (final entry in expected.entries) {
       final box = _tab(tester, entry.key);
-      // Within 1.5 pixels: Figma measures a text a little wider than Flutter
-      // does ("Requests 2" is 65 there and 63.8 here).
       expect(box.left, closeTo(entry.value.$1, 1.5), reason: entry.key);
       expect(box.width, closeTo(entry.value.$2, 1.5), reason: entry.key);
       expect(box.height, 30, reason: entry.key);
       expect(box.top, 0, reason: entry.key);
     }
-    // The last tab ends at the right edge.
     expect(_tab(tester, 'Find people').right, closeTo(350, 0.01));
   });
 

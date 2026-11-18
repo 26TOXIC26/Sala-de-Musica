@@ -6,7 +6,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/track_artwork.dart';
 
-/// The next song of the queue, as the Now Playing page shows it.
 class NowPlayingNext {
   const NowPlayingNext({
     required this.title,
@@ -19,30 +18,18 @@ class NowPlayingNext {
   final String title;
   final String artist;
 
-  /// The address of the cover, or `null` for the music note.
   final String? artworkUrl;
 
-  /// The votes of the song.
   final int votes;
 
-  /// How many songs wait in the queue (the link says *View Queue (14)*).
   final int queueSize;
 }
 
-/// The card *Up next in queue*: the small title with the link *View Queue (14)*, and
-/// under it the next song with its votes.
-///
-/// Figma: `1:2031`, 350 x 88, the chip color, corners of 12, 8 inside, the same two
-/// shadows as a floating card. The song is a row of 334 x 52 in the text field color
-/// (corners of 8): the cover of 40, the title (Inter Semi Bold 14, a line of 20,
-/// spacing 0.14), the artist (Inter Regular 12 in soft), and on the right a pill with a
-/// thumb and the number of votes.
 class UpNextCard extends StatelessWidget {
   const UpNextCard({super.key, required this.next, this.onViewQueue});
 
   final NowPlayingNext next;
 
-  /// What the link *View Queue* does. `null` hides the link.
   final VoidCallback? onViewQueue;
 
   @override
@@ -86,7 +73,6 @@ class UpNextCard extends StatelessWidget {
   }
 }
 
-/// *View Queue (14)* in cyan, with an arrow.
 class _ViewQueueLink extends StatelessWidget {
   const _ViewQueueLink({required this.label, required this.onPressed});
 
@@ -132,7 +118,6 @@ class _ViewQueueLink extends StatelessWidget {
   }
 }
 
-/// The row of the next song: cover, texts, votes.
 class _NextSong extends StatelessWidget {
   const _NextSong({required this.next});
 
@@ -196,7 +181,6 @@ class _NextSong extends StatelessWidget {
   }
 }
 
-/// A pill of 24 with a thumb and the number of votes, cyan on cyan at 20%.
 class _VotesPill extends StatelessWidget {
   const _VotesPill({required this.votes});
 

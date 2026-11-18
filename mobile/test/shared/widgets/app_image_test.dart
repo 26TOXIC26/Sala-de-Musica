@@ -6,15 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Light mode is the dark look seen through one color filter that covers the app (like
-// `MusicRoomApp` does). A picture goes through AppImage, which turns its colors back; a
-// bare Image would show them turned (a blue sky orange, a dark photo bright).
-
 const _cover = AssetImage('assets/images/editor_cover.jpg');
 const _logo = AssetImage('assets/images/event_cover_live.jpg');
 
-/// The app as `MusicRoomApp` builds it: the light theme, and in light mode the filter
-/// over everything.
 Widget _app(ThemeMode mode, Widget child) {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -38,8 +32,6 @@ Widget _app(ThemeMode mode, Widget child) {
   );
 }
 
-/// Draws [child] in [mode] and gives the average color (red, green, blue) of the
-/// middle of the picture, as the screen shows it.
 Future<List<double>> _middleColor(
   WidgetTester tester,
   ThemeMode mode,
@@ -92,7 +84,6 @@ Finder get _filters => find.descendant(
   matching: find.byType(ColorFiltered),
 );
 
-/// A picture that cannot be loaded.
 class _Broken extends ImageProvider<_Broken> {
   const _Broken();
 
@@ -195,7 +186,6 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(const Key('note')), findsOneWidget);
-      // No filter between the picture and the note, so only the filter of the app turns it.
       expect(
         find.descendant(
           of: find.byType(AppImage),

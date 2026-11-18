@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/pump_app.dart';
 
-// What the real backend answers to `POST auth/register/` (checked in 1.7; the secret
-// `wait_token` since 2026-10-29, gap G27).
 const _created = '''
 {
   "message": "Registration successful. A verification email has been sent.",
@@ -24,8 +22,6 @@ const _created = '''
 }
 ''';
 
-// What the real backend answers to `POST auth/verification-status/` once the link of the
-// email was opened (tried on 2026-10-29), and before.
 const _verified = '''
 {
   "verified": true,
@@ -37,7 +33,6 @@ const _verified = '''
 ''';
 const _notYet = '{"verified": false}';
 
-/// An [AuthRepository] that talks to a fake network.
 AuthRepository _repositoryWith(FakeHttpAdapter adapter) {
   final dio = createDio(
     serverAddress: 'http://localhost:8000',
@@ -72,7 +67,6 @@ void main() {
         request.uri.toString(),
         'http://localhost:8000/api/auth/register/',
       );
-      // The names of the fields are the ones of the backend.
       expect(request.data, {
         'email': 'maya@studio.cc',
         'password': 'secret1234',
@@ -99,7 +93,6 @@ void main() {
 
     test('gives back the email as the backend saved it, and the secret of '
         'this phone', () async {
-      // The answer says `Maya@studio.cc`: that one is used, whatever we sent.
       final adapter = FakeHttpAdapter.answers(201, _created);
 
       final pending = await _repositoryWith(adapter).register(
@@ -134,7 +127,6 @@ void main() {
     });
 
     test('an older backend gives no secret: the email is still kept', () async {
-      // The answer of Register before gap G27: no `wait_token`.
       final adapter = FakeHttpAdapter.answers(
         201,
         '{"message": "ok", "user": {"email": "maya@studio.cc"}}',
@@ -169,7 +161,6 @@ void main() {
     test(
       'a 400 throws an ApiException with the problem of each field',
       () async {
-        // What the backend says when the email is already used.
         final adapter = FakeHttpAdapter.answers(
           400,
           '{"email": ["user with this email already exists."]}',
@@ -211,7 +202,6 @@ void main() {
     });
 
     test('a crash of the server: the exception says so', () async {
-      // Django shows an HTML page for a crash.
       final adapter = FakeHttpAdapter.answers(
         500,
         '<html>gaierror</html>',
@@ -249,7 +239,6 @@ void main() {
         request.uri.toString(),
         'http://localhost:8000/api/auth/verification-status/',
       );
-      // The name of the field is the one of the backend.
       expect(request.data, {'wait_token': 'secret-of-this-phone'});
       expect(
         session,
@@ -649,7 +638,6 @@ void main() {
         request.uri.toString(),
         'http://localhost:8000/api/auth/reset-password/',
       );
-      // The password goes as it was typed.
       expect(request.data, {
         'token': 'Xk3-9fT_abc',
         'new_password': ' New Secret 99 ',
@@ -727,30 +715,31 @@ void main() {
         request.uri.toString(),
         'http://localhost:8000/api/auth/change-password/',
       );
-      // The names are the ones of the backend, and nothing is cut.
       expect(request.data, {
         'old_password': ' Old Secret 1 ',
         'new_password': ' New Secret 99 ',
       });
     });
 
-    test('gives the new login of the answer: the change ended every login '
-        '(gap G19)', () async {
-      final adapter = FakeHttpAdapter.answers(
-        200,
-        '{"message": "Password has been successfully updated.", '
-        '"tokens": {"access": "access-9", "refresh": "refresh-9"}, '
-        '"user": {"id": "u-1", "email": "maya@studio.cc"}}',
-      );
+    test(
+      'gives the new login of the answer: the change ended every login',
+      () async {
+        final adapter = FakeHttpAdapter.answers(
+          200,
+          '{"message": "Password has been successfully updated.", '
+          '"tokens": {"access": "access-9", "refresh": "refresh-9"}, '
+          '"user": {"id": "u-1", "email": "maya@studio.cc"}}',
+        );
 
-      final session = await _repositoryWith(adapter)
-          .changePassword(currentPassword: 'x', newPassword: 'abcd1234');
+        final session = await _repositoryWith(adapter)
+            .changePassword(currentPassword: 'x', newPassword: 'abcd1234');
 
-      expect(
-        session,
-        const AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9'),
-      );
-    });
+        expect(
+          session,
+          const AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9'),
+        );
+      },
+    );
 
     test('an answer without a login gives none', () async {
       final adapter = FakeHttpAdapter.answers(
@@ -866,7 +855,6 @@ void main() {
     });
 
     test('an answer without the tokens is an error, not a login', () async {
-      // (The backend answers like this when a signed-in user LINKS an account.)
       final adapter = FakeHttpAdapter.answers(
         200,
         '{"message": "Google account linked successfully.", "user": {}}',

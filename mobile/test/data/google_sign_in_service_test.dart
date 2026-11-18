@@ -5,15 +5,9 @@ import 'package:app/data/social_sign_in_cancelled.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
-// The real Google sign-in (mini phase 1.20), tried on a fake of the plugin
-// underneath. (The real window of Google can only be tried by a person, with a
-// Google account.)
-
-/// What the plugin gives to the app, from a phone or from the web.
 class _FakePlatform extends GoogleSignInPlatform {
   _FakePlatform({required this.phone});
 
-  /// `true`: a phone (our own button works). `false`: the web.
   final bool phone;
 
   final initCalls = <InitParameters>[];
@@ -21,10 +15,8 @@ class _FakePlatform extends GoogleSignInPlatform {
   final authenticateCalls = <AuthenticateParameters>[];
   final events = StreamController<AuthenticationEvent>.broadcast();
 
-  /// What `authenticate` gives: an ID token, or `null` (no token).
   String? idToken = 'id-token-1';
 
-  /// When it is not `null`, `authenticate` throws it.
   Object? error;
 
   @override
@@ -49,7 +41,6 @@ class _FakePlatform extends GoogleSignInPlatform {
   @override
   Stream<AuthenticationEvent>? get authenticationEvents => events.stream;
 
-  // Not used by the app.
   @override
   Future<AuthenticationResults?>? attemptLightweightAuthentication(
     AttemptLightweightAuthenticationParameters params,
@@ -82,7 +73,6 @@ AuthenticationEventSignIn _signedIn(String? idToken) {
   );
 }
 
-/// A service on top of a fake [phone] (or web).
 ({PluginGoogleSignInService service, _FakePlatform platform}) _start({
   bool phone = true,
 }) {
@@ -123,7 +113,6 @@ void main() {
         await app.service.signIn();
 
         expect(app.platform.initCalls, hasLength(1));
-        // (On the web it is `clientId` instead: a test cannot run as the web.)
         expect(
           app.platform.initCalls.single.serverClientId,
           'web-client.example',

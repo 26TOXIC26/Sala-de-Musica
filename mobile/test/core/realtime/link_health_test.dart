@@ -5,9 +5,6 @@ import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The health of the live links (mini phase 6.5): the one Reconnecting… pill of the app
-// shows while at least one link is lost.
-
 void main() {
   late LinkHealth health;
   late int tells;
@@ -98,8 +95,6 @@ void main() {
     final health = container.read(linkHealthProvider);
     container.dispose();
 
-    // A `ChangeNotifier` that is used after `dispose` throws a `FlutterError` (Flutter 3.47) or a
-    // `StateError` (Flutter 3.50): both say that it is disposed.
     expect(
       () => health.addListener(() {}),
       throwsA(anyOf(isA<FlutterError>(), isA<StateError>())),

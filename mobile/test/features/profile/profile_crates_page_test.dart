@@ -21,11 +21,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// Mini phase 6.4: the real numbers of the Profile page (the rooms the user made, their
-// public playlists, their friends) and their crates (*Curated Vinyl Crates*, the bottom of
-// the Figma frame `1:1569`). The user of the tests is Maya ([sampleUserId]).
-
-/// A window as wide as the Figma frame and tall enough for the whole page.
 Future<(FakeAuthBackend, GoRouter)> _open(
   WidgetTester tester, {
   FakeAuthBackend? backend,
@@ -56,8 +51,6 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   );
 }
 
-/// Maya made 3 rooms and 3 playlists (2 public, 1 private); Bob made a room and a
-/// playlist.
 FakeAuthBackend _withCrates() {
   return FakeAuthBackend()
     ..events = [
@@ -178,7 +171,6 @@ void main() {
         expect(row.left, card.left + 16);
         expect(row.size, const Size(318, 50));
         expect(row.top, bio.bottom + 8);
-        // The genres: 8 apart, and 4 above their small title.
         expect(
           tester.getRect(find.text('Signature Genre Palette')).top,
           row.bottom + 8 + 4,
@@ -199,7 +191,6 @@ void main() {
         final cards = tester
             .widgetList<CrateCard>(find.byType(CrateCard))
             .toList();
-        // The first line of the description, else the first two artists.
         expect(cards[0].subtitle, 'Analog Modular & Drone');
         expect(cards[1].subtitle, 'HOME, M83');
         expect(cards[0].tracksCount, 3);

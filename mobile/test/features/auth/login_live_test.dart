@@ -20,11 +20,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Log in page does (mini phase 1.12): it sends the email and the
-// password, signs the user in, and shows the problems. The look is tested in
-// `login_page_test.dart`.
-
-// What the real backend answers.
 const _loggedIn = '''
 {
   "tokens": {"refresh": "refresh-token-1", "access": "access-token-1"},
@@ -36,8 +31,6 @@ const _wrong = '{"error": "Invalid email or password."}';
 const _notVerified =
     '{"error": "Email is not verified. Please check your inbox (Mailhog).", '
     '"needs_verification": true}';
-// The same answer since gap G27 (2026-10-29): after the right password it also gives the
-// secret to wait for the link of the email.
 const _notVerifiedWithSecret =
     '{"error": "Email is not verified. Please check your inbox (Mailhog).", '
     '"needs_verification": true, "wait_token": "secret-of-this-phone"}';
@@ -60,12 +53,10 @@ ResponseBody _json(String body, int status) {
   );
 }
 
-/// A fake backend that answers the login with [body] and [status].
 FakeHttpAdapter _backend([String body = _loggedIn, int status = 200]) {
   return FakeHttpAdapter.answers(status, body);
 }
 
-/// A fake backend that waits until the test says "answer now".
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _slowBackend() {
   final answerNow = Completer<void>();
   final adapter = FakeHttpAdapter((options) async {
@@ -75,7 +66,6 @@ FakeHttpAdapter _backend([String body = _loggedIn, int status = 200]) {
   return (adapter: adapter, answerNow: answerNow);
 }
 
-/// Opens the Log in page in a window of [size] (390 x 844 is the Figma frame).
 Future<GoRouter> _openLogin(
   WidgetTester tester,
   FakeHttpAdapter adapter, {
@@ -94,15 +84,12 @@ Future<GoRouter> _openLogin(
   );
 }
 
-/// Types good values. The spaces and the capital letters are on purpose.
 Future<void> _fill(WidgetTester tester) async {
   await tester.enterText(_emailBox, ' Alice@42.FR ');
   await tester.enterText(_passwordBox, 'Password123!');
   await tester.pumpAndSettle();
 }
 
-/// Taps the big button and lets a few frames pass (not for ever: a spinner never
-/// stops).
 Future<void> _tapLogIn(WidgetTester tester) async {
   await tester.tap(find.byType(PrimaryButton));
   await tester.pump();
@@ -117,7 +104,6 @@ String _address(GoRouter router) {
   return router.routeInformationProvider.value.uri.toString();
 }
 
-/// Do the 2 fields have the error line?
 bool _bothFieldsHaveTheErrorLine(WidgetTester tester) {
   final lines = tester
       .widgetList<DecoratedBox>(
@@ -137,8 +123,6 @@ bool _bothFieldsHaveTheErrorLine(WidgetTester tester) {
       );
 }
 
-/// The calls of the login. (Since 6.1 the Home page that opens after it asks for the
-/// profile too, so the other calls are left out.)
 Iterable<RequestOptions> _logins(FakeHttpAdapter adapter) =>
     adapter.requests.where((request) => request.path == 'auth/login/');
 
@@ -153,9 +137,9 @@ void main() {
 
       await tester.enterText(_emailBox, 'alice@42.fr');
       await tester.pump();
-      expect(_bigButton(tester).onPressed, isNull); // no password yet
+      expect(_bigButton(tester).onPressed, isNull);
 
-      await tester.enterText(_passwordBox, '     '); // only spaces
+      await tester.enterText(_passwordBox, '     ');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNull);
 
@@ -163,7 +147,7 @@ void main() {
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNotNull);
 
-      await tester.enterText(_emailBox, 'alice@42'); // no dot
+      await tester.enterText(_emailBox, 'alice@42');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNull);
     });
@@ -189,12 +173,10 @@ void main() {
       await tester.pump();
       expect(find.text('This is not a valid email address.'), findsNothing);
 
-      // The *next* key takes the cursor out of the email.
       await tester.testTextInput.receiveAction(TextInputAction.next);
       await tester.pumpAndSettle();
       expect(find.text('This is not a valid email address.'), findsOneWidget);
 
-      // And the password, left empty.
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(find.text('Write your password.'), findsOneWidget);
@@ -219,7 +201,6 @@ void main() {
         'email': 'alice@42.fr',
         'password': 'Password123!',
       });
-      // The login is saved on the phone, and the app opens Home.
       expect(store.session, _session);
       expect(_address(router), AppRoutes.home);
       expect(find.byType(LoginPage), findsNothing);
@@ -232,7 +213,6 @@ void main() {
       await tester.enterText(_emailBox, 'alice@42.fr');
       await tester.pump();
 
-      // No password yet: nothing is sent.
       await tester.tap(_passwordBox);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
@@ -243,7 +223,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(_logins(adapter), hasLength(1));
-      // Home opens and asks for the profile (since 6.1): let it finish.
       await tester.pumpAndSettle();
     });
   });
@@ -256,7 +235,6 @@ void main() {
       await _openLogin(tester, backend.adapter);
       await _fill(tester);
 
-      // Two taps with no frame between them (a fast double tap).
       await tester.tap(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
       await tester.pump(const Duration(milliseconds: 50));
@@ -276,7 +254,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(_logins(backend.adapter), hasLength(1));
-      // Home opens and asks for the profile (since 6.1): let it finish.
       await tester.pumpAndSettle();
     });
 
@@ -296,7 +273,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(tester.takeException(), isNull);
-      // The user went away: they are not signed in behind their back.
       expect(store.session, isNull);
       expect(_address(router), AppRoutes.register);
     });
@@ -319,10 +295,8 @@ void main() {
 
       final banner = tester.widget<AppBanner>(find.byType(AppBanner));
       expect(banner.kind, AppBannerKind.error);
-      // Our sentence (the one of Figma), not the one of the server.
       expect(banner.message, 'Wrong email or password.');
       expect(_bothFieldsHaveTheErrorLine(tester), isTrue);
-      // Nothing saved, and we stay here, ready for another try.
       expect(store.session, isNull);
       expect(_address(router), AppRoutes.login);
       expect(_bigButton(tester).onPressed, isNotNull);
@@ -360,13 +334,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AppBanner), findsOneWidget);
 
-      await _tapLogIn(tester); // the same values again
+      await _tapLogIn(tester);
       expect(find.byType(AppBanner), findsNothing);
 
       answerNow.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      // Home opens and asks for the profile (since 6.1): let it finish.
       await tester.pumpAndSettle();
     });
   });
@@ -383,7 +356,6 @@ void main() {
 
       final banner = tester.widget<AppBanner>(find.byType(AppBanner));
       expect(banner.kind, AppBannerKind.warning);
-      // Our sentence, not the one of the server (it talks about Mailhog).
       expect(
         banner.message,
         'Your email is not verified yet. Check your inbox.',
@@ -407,11 +379,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // The email is written in the address, in lower case and without spaces.
       expect(_address(router), '/verify-email?email=alice%4042.fr');
       expect(find.byType(VerifyEmailPage), findsOneWidget);
-      expect(store.session, isNull); // not signed in yet
-      // An older backend gave no secret: the page cannot go on by itself.
+      expect(store.session, isNull);
       expect(find.text('Waiting for you to open the link…'), findsNothing);
     });
 
@@ -427,7 +397,6 @@ void main() {
 
       await tester.tap(find.text('Verify now'));
       await tester.pump();
-      // The page waits and its spinner never stops: no `pumpAndSettle`.
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.byType(VerifyEmailPage), findsOneWidget);
@@ -443,7 +412,6 @@ void main() {
           waitToken: 'secret-of-this-phone',
         ),
       );
-      // The secret is not in the address.
       expect(_address(router), '/verify-email?email=alice%4042.fr');
     });
   });

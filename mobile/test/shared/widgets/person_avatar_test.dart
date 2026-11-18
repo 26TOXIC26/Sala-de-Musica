@@ -9,8 +9,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/premium_ring.dart';
 
-// The round picture of a person that opens their profile (mini phase 8.5).
-
 void main() {
   setUpAll(loadAppFonts);
 

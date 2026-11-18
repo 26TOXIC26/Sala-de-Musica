@@ -24,10 +24,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The sheet *New playlist* (mini phase 5.7). The numbers come from the Figma frame "Music
-// Room — New playlist" (`17:49930`): the sheet starts 100 from the top of an 844 high
-// screen and is 744 high; it opens from the Library.
-
 final _now = DateTime.utc(2026, 10, 27, 12);
 
 Future<FakeAuthBackend> _openLibrary(
@@ -52,7 +48,6 @@ Future<FakeAuthBackend> _openLibrary(
   return fake;
 }
 
-/// Opens the library and taps *New Playlist*.
 Future<FakeAuthBackend> _openSheet(
   WidgetTester tester, {
   FakeAuthBackend? backend,
@@ -157,7 +152,6 @@ void main() {
         expect(_sheet, findsOneWidget);
         expect(find.byType(AppBottomBar), findsOneWidget);
 
-        // Where the label *Events* of the bar is, the sheet is on top: the tab stays.
         await tester.tapAt(tester.getCenter(find.text('Events')));
         await tester.pumpAndSettle();
         expect(_sheet, findsOneWidget);
@@ -193,7 +187,7 @@ void main() {
     });
   });
 
-  group('the look (Figma 17:49930)', () {
+  group('the look', () {
     testWidgets(
       'the sheet is 744 high at the bottom: it starts 100 from the top',
       (tester) async {
@@ -485,7 +479,6 @@ void main() {
         await _create(tester);
 
         expect(_sheet, findsNothing);
-        // The new playlist is the newest: it is the big card.
         expect(
           find.descendant(
             of: find.byType(RecentlyEditedCard),
@@ -496,7 +489,6 @@ void main() {
         expect(find.text('Solo crate'), findsOneWidget);
         expect(find.text('0 tracks'), findsOneWidget);
         expect(backend.playlistsCalls, 1);
-        // The seed playlist is still there, in the grid.
         expect(find.text('2 curated lists · 1 collaborative'), findsOneWidget);
       },
     );
@@ -576,19 +568,15 @@ void main() {
         expect(_button(tester).isLoading, isTrue);
         expect(tester.widget<AppTextField>(_titleField).enabled, isFalse);
         expect(tester.widget<AppTextField>(_descriptionField).enabled, isFalse);
-        // The switches do nothing now.
         await tester.tap(find.text('Public playlist'));
         await tester.pump(const Duration(milliseconds: 300));
         expect(_trackColor(tester, 0), AppColors.actionPrimary);
-        // A second tap on the button sends nothing more.
         await tester.tap(_inSheet(find.byType(PrimaryButton)));
         await tester.pump();
         expect(backend.createdPlaylists, hasLength(1));
-        // The back button does not close the sheet.
         await tester.tap(find.byTooltip('Close'));
         await tester.pump(const Duration(milliseconds: 300));
         expect(_sheet, findsOneWidget);
-        // The profile button does nothing either.
         await tester.tap(
           find.descendant(
             of: find.byType(AppTopBar).last,
@@ -632,7 +620,6 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(AppBanner), findsNothing);
-        // The button is ready again, and the text is kept.
         expect(_button(tester).isLoading, isFalse);
         expect(_button(tester).onPressed, isNotNull);
 
@@ -662,7 +649,6 @@ void main() {
 
       expect(_sheet, findsOneWidget);
       expect(_inSheet(find.byType(AppBanner)), findsOneWidget);
-      // The banner is right above the button (20 between them).
       expect(
         tester.getRect(_inSheet(find.byType(PrimaryButton))).top -
             tester.getRect(_inSheet(find.byType(AppBanner))).bottom,

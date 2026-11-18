@@ -10,10 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// One person on the Members page (mini phase 5.15). Figma *List row* (`17:52472`): a card with
-// 16 inside, a round picture of 44, the name, a pill, and (for the owner, on the others) a
-// round button of 32 with three dots; the menu (`17:50084`) under the row, 236 wide.
-
 Widget _row({
   String name = 'Sara Chen',
   PlaylistRole role = PlaylistRole.editor,
@@ -41,8 +37,6 @@ Finder get _card => find
     .descendant(of: find.byType(MemberRow), matching: find.byType(DecoratedBox))
     .first;
 
-/// [child] inside a parent that has words of its own: a part without `container: true`
-/// would be swallowed by it.
 Widget _underParent(Widget child) => cardPage(
   SizedBox(
     width: 350,
@@ -322,7 +316,6 @@ void main() {
       expect(tester.getRect(menu).left, 350 - 236);
       expect(tester.getRect(menu).right, 350);
       expect(tester.getRect(menu).top, 76 + 8);
-      // 8 + (12 + 18 + 12) + (12 + 18 + 12) + 8.
       expect(tester.getRect(menu).height, 100);
     });
 
@@ -401,7 +394,6 @@ void main() {
           matching: find.byType(InkWell),
         ),
       );
-      // The dots, then the two lines.
       expect(lines.map((line) => line.borderRadius), [
         null,
         BorderRadius.circular(8),

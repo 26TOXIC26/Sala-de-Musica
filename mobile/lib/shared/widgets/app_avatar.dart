@@ -5,20 +5,6 @@ import '../../app/theme/app_colors.dart';
 import 'app_image.dart';
 import 'premium_ring.dart';
 
-/// A round picture of a person.
-///
-/// ```dart
-/// AppAvatar(size: 32, image: AssetImage('assets/images/profile_sample.jpg'))
-/// AppAvatar(size: 32) // no picture: a person on a dark disc
-/// ```
-///
-/// The picture fills the circle (a wide picture is cut at the sides, like
-/// Figma). A person who has no picture, or whose picture cannot be loaded, gets a
-/// small person on a dark disc.
-///
-/// **A Premium account** (bonus VI.3, [premium]) has a ring of the primary color around its picture
-/// ([PremiumRing]), in every list of the app. The ring is **inside** [size]: the picture is that much
-/// smaller, so a page that has a Premium person keeps the sizes of a page that has none.
 class AppAvatar extends StatelessWidget {
   const AppAvatar({
     super.key,
@@ -27,17 +13,12 @@ class AppAvatar extends StatelessWidget {
     this.premium = false,
   });
 
-  /// The width and the height of the circle, in pixels.
   final double size;
 
-  /// The picture, for example `NetworkImage(url)`. `null` means: no picture.
   final ImageProvider? image;
 
-  /// `true` for an account on the Premium offer: the ring of the primary color around the picture.
   final bool premium;
 
-  /// How thick the ring of a Premium account is for a picture of [size] pixels: thin on the tiny
-  /// pictures (a host of 16 or 24), 2 pixels from 32 up (the picture at the top of a page is 34).
   static double premiumRingWidth(double size) {
     if (size < 20) return 1;
     if (size < 32) return 1.5;
@@ -82,8 +63,6 @@ class AppAvatar extends StatelessWidget {
   }
 }
 
-/// What a person without a picture shows: the person of the top bar, on a dark
-/// disc.
 class _NoPicture extends StatelessWidget {
   const _NoPicture({required this.size});
 
@@ -96,7 +75,6 @@ class _NoPicture extends StatelessWidget {
       child: Center(
         child: SvgPicture.asset(
           'assets/icons/user_round.svg',
-          // The person takes about half of the circle.
           width: size / 2,
           height: size / 2,
           colorFilter: const ColorFilter.mode(
@@ -109,9 +87,6 @@ class _NoPicture extends StatelessWidget {
   }
 }
 
-/// The picture to give to an [AppAvatar] for the address [url] of a person (`avatar_url`
-/// of the backend): a network picture, or `null` (the person on a dark disc) when there
-/// is no address.
 ImageProvider? avatarImage(String? url) {
   return url == null || url.isEmpty ? null : NetworkImage(url);
 }

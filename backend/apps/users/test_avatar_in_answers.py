@@ -1,12 +1,3 @@
-"""
-The picture of a user in the answers of the other services (mini phase 8.2): every place that shows a
-person has their picture as a full address (`http://<host of the caller>/media/avatars/...`), and the
-event and the playlist also give the picture of their creator.
-
-A serializer that is built by hand in a view needs `context={'request': request}`; one that is
-forgotten gives only the path (`/media/avatars/x.jpg`), which no phone can load. This file calls every
-answer that carries a picture and checks that it is a full address.
-"""
 import shutil
 import tempfile
 from io import BytesIO
@@ -49,7 +40,6 @@ class PictureInAnswersTests(TestCase):
                 email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True)
 
         self.alice, self.bob, self.cara = make('alice'), make('bob'), make('cara')
-        # Alice has a picture. Bob and Cara look at it.
         alice_client = APIClient()
         alice_client.force_authenticate(user=self.alice)
         self.picture = alice_client.put('/api/users/me/avatar/', {'avatar': a_picture()}, format='multipart').data['avatar_url']
@@ -68,7 +58,6 @@ class PictureInAnswersTests(TestCase):
     def befriend(self, one, other, status_='ACCEPTED'):
         return Friendship.objects.create(sender=one, receiver=other, status=status_)
 
-    # ---- the users app
 
     def test_the_profile_of_a_stranger_and_of_a_friend(self):
         self.assertFull(self.bob_client.get(f'/api/users/{self.alice.id}/').data['avatar_url'], 'stranger')
@@ -87,14 +76,11 @@ class PictureInAnswersTests(TestCase):
 
     def test_the_friendships(self):
         request = self.befriend(self.alice, self.bob, 'PENDING')
-        # Bob received it.
         row = self.bob_client.get('/api/users/friendships/received/').data[0]
         self.assertFull(row['sender_avatar'], 'received')
-        # Alice sent it, and Bob's picture is empty: it is `None`, not an empty text.
         row = self.alice_client.get('/api/users/friendships/sent/').data[0]
         self.assertIsNone(row['receiver_avatar'])
         self.assertFull(row['sender_avatar'], 'sent')
-        # The list, then the accept.
         row = self.bob_client.get('/api/users/friendships/').data[0]
         self.assertFull(row['sender_avatar'], 'list')
         res = self.bob_client.post(f'/api/users/friendships/{request.id}/accept/')
@@ -105,7 +91,6 @@ class PictureInAnswersTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertFull(res.data['sender_avatar'], 'new request')
 
-    # ---- the login
 
     def test_the_login_and_me(self):
         res = APIClient().post('/api/auth/login/', {'email': 'alice@42.fr', 'password': 'Password123!'}, format='json')
@@ -127,7 +112,6 @@ class PictureInAnswersTests(TestCase):
         with patch('apps.authentication.views.verify_google_token', return_value=self.google_profile()):
             res = APIClient().post('/api/auth/social/', {'provider': 'google', 'token': 'fake'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        # The picture of Google does not replace the photo that the user sent.
         self.assertFull(res.data['user']['avatar_url'], 'google login')
 
     def test_linking_google_to_a_user_with_a_picture(self):
@@ -137,7 +121,6 @@ class PictureInAnswersTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertFull(res.data['user']['avatar_url'], 'link google')
 
-    # ---- the events
 
     def event(self, **kwargs):
         return EventRoom.objects.create(title='Rooftop', creator=self.alice, **kwargs)
@@ -159,7 +142,6 @@ class PictureInAnswersTests(TestCase):
         rows = {row['creator_name']: row for row in self.bob_client.get('/api/events/').data}
         self.assertIsNone(rows['Cara']['creator_avatar'])
 
-    # ---- the playlists
 
     def test_the_picture_of_the_creator_of_a_playlist(self):
         playlist = Playlist.objects.create(title='Mix', creator=self.alice)
@@ -172,23 +154,19 @@ class PictureInAnswersTests(TestCase):
         rows = {row['user_name']: row for row in self.bob_client.get(f'/api/playlists/{playlist.id}/members/').data}
         self.assertFull(rows['Alice']['user_avatar'], 'members (the owner)')
         self.assertIsNone(rows['Bob']['user_avatar'])
-        # A change of the role answers with the member.
         res = self.alice_client.patch(
             f'/api/playlists/{playlist.id}/members/{self.bob.id}/', {'role': 'VIEWER'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIsNone(res.data['user_avatar'])
 
-    # ---- the devices
 
     def test_the_pictures_on_the_devices(self):
         self.befriend(self.alice, self.bob)
         device = Device.objects.create(owner=self.alice, client_id='alice-phone', name='Pixel')
         DeviceDelegation.objects.create(device=device, user=self.bob, scope=DeviceDelegation.FULL)
-        # Bob sees the owner in "shared with me" and in the detail of the device.
         shared = self.bob_client.get('/api/devices/shared-with-me/').data[0]
         self.assertFull(shared['owner']['avatar_url'], 'shared with me')
         self.assertFull(self.bob_client.get(f'/api/devices/{device.id}/').data['owner']['avatar_url'], 'device (friend)')
-        # Alice sees Bob (no picture) in the delegations of her device, and the register answer is full too.
         row = self.alice_client.get('/api/devices/').data[0]
         self.assertIsNone(row['delegations'][0]['user']['avatar_url'])
         res = self.alice_client.post(
@@ -199,10 +177,9 @@ class PictureInAnswersTests(TestCase):
         self.cara_client.force_authenticate(user=self.cara)
         cara_device = Device.objects.create(owner=self.cara, client_id='cara-phone', name='Tab')
         DeviceDelegation.objects.create(device=cara_device, user=self.alice, scope=DeviceDelegation.FULL)
-        self.assertFull(self.cara_client.get('/api/devices/')  # Cara lists her device: Alice controls it
+        self.assertFull(self.cara_client.get('/api/devices/')
                         .data[0]['delegations'][0]['user']['avatar_url'], 'delegation of a friend with a picture')
 
-    # ---- the host of the caller
 
     def test_every_answer_follows_the_host_of_the_caller(self):
         self.event()

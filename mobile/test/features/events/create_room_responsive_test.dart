@@ -20,13 +20,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Create Room form on every size of window (bonus VI.1). A phone keeps the Figma
-// frame (`create_room_page_test.dart` checks it at 390). A tablet keeps the same
-// column in the middle, at most AppLayout.formMaxWidth wide; a big tablet or a
-// computer shows two columns (the room and its time | the rules and the button),
-// together at most CreateRoomLayout.twoColumnMaxWidth wide. The page is not in the
-// tabs: its width is the width of the window.
-
 Future<void> _open(WidgetTester tester, Size size) async {
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -45,11 +38,9 @@ Future<void> _open(WidgetTester tester, Size size) async {
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
-/// The side room of a page of [width] whose content is at most [maxWidth] wide.
 double _side(double width, double maxWidth) =>
     AppLayout.sideInset(width, maxWidth: maxWidth);
 
-/// The arrow that closes the page and the profile button, in the top bar.
 Finder get _close => find.byTooltip('Close');
 Finder get _profile => find.byTooltip('Profile');
 
@@ -92,12 +83,10 @@ void main() {
         expect(rect.left, side, reason: '$type');
         expect(rect.width, AppLayout.formMaxWidth, reason: '$type');
       }
-      // One under the other, as on a phone.
       expect(
         _rect(tester, find.byType(VotingRulesSection)).top,
         greaterThan(_rect(tester, find.byType(TimeAndPlaceSection)).bottom),
       );
-      // The two tiles of the time share the column.
       final tiles = find.byType(RoomTimeTile);
       expect(
         _rect(tester, tiles.at(0)).width,
@@ -154,7 +143,6 @@ void main() {
       expect(footer.left, rules.left);
       expect(footer.top, rules.bottom + 32);
       expect(footer.width, column);
-      // Review Room is on the screen without scrolling.
       expect(footer.bottom, lessThan(768));
       expect(_rect(tester, _close).left, side);
       expect(_rect(tester, _profile).right, 1024 - side);
@@ -245,7 +233,6 @@ void main() {
   });
 
   group('a narrow phone (320): the blocks keep their words whole', () {
-    /// Draws [child] [width] wide at the top left (a phone of 320 has 280).
     Future<void> pumpIn(WidgetTester tester, double width, Widget child) {
       return tester.pumpWidget(
         MaterialApp(
@@ -317,7 +304,6 @@ void main() {
         isFalse,
       );
 
-      // From 300 on it is on the right of the sentence again (Figma).
       await pumpIn(tester, RoomPlaceCard.actionBesideMinWidth, section);
       expect(
         _rect(tester, find.text('Use my position')).left,
@@ -365,8 +351,6 @@ void main() {
       );
     });
 
-    // A 360 and a 375 are phones too: they keep the layout of Figma, only the 320
-    // changes (a phone must stay as it was).
     for (final size in const [Size(360, 640), Size(375, 667)]) {
       testWidgets('the page of ${size.width.round()} keeps the layout of '
           'Figma: tiles side by side, the button of the place on the right, '

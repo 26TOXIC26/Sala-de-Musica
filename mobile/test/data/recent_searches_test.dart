@@ -6,9 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/pump_app.dart';
 
-// The recent searches of the track search (mini phase 3.2): newest first, saved on the
-// device, at most 5, the same text only once.
-
 Future<(ProviderContainer, SharedPreferences)> _start([
   Map<String, Object> saved = const {},
 ]) async {

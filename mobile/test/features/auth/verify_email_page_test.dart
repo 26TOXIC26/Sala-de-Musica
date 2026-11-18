@@ -13,18 +13,10 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/pending_verification_override.dart';
 import '../../helpers/pump_app.dart';
 
-// The look of the Verify email page. The numbers come from the Figma frame `17:48746`
-// (mini phase 1.8); since 2026-10-29 (decision D6) the page has no code field, no
-// *Verify email* button and no *Paste*: it waits for the link of the email. What the
-// page does is tested in `verify_email_live_test.dart`.
-
 const _email = 'maya@studio.cc';
 
-/// What Register made: the email and the secret of this phone. With it the page waits.
 const _waiting = PendingVerification(email: _email, waitToken: 'secret');
 
-/// The title and the copy have pieces (`Text.rich`), so we look for them by
-/// their whole text.
 Finder get _title => find.text('Check your inbox.', findRichText: true);
 Finder get _waitingCopy => find.text(
   'We sent a verification link to $_email. Open the link in the email: this '
@@ -38,8 +30,6 @@ Finder get _manualCopy => find.text(
 );
 Finder get _waitingLine => find.text('Waiting for you to open the link…');
 
-/// Opens the page in a window of 390 x 844 (the size of the Figma frame). By default the
-/// page has the secret, so it waits; give `pending: null` for a page that has none.
 Future<void> _openVerify(
   WidgetTester tester, {
   String? email = _email,
@@ -49,8 +39,6 @@ Future<void> _openVerify(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  // The page counts down 30 seconds. `settle: false` and no waiting show it at
-  // the start, like the Figma frame ("You can resend in 0:30.").
   await pumpApp(
     tester,
     location: email == null
@@ -62,7 +50,6 @@ Future<void> _openVerify(
   );
 }
 
-/// Checks the box of a widget. A number that is `null` is not checked.
 void _expectBox(
   String name,
   Rect box, {
@@ -115,21 +102,19 @@ void main() {
 
     expect(find.byType(VerifyEmailPage), findsOneWidget);
     expect(find.text('SALA DE MUSICA'), findsOneWidget);
-    expect(find.text('Verify email'), findsOneWidget); // the top bar only
+    expect(find.text('Verify email'), findsOneWidget);
     expect(_title, findsOneWidget);
     expect(_waitingCopy, findsOneWidget);
     expect(_waitingLine, findsOneWidget);
     expect(find.text('Resend email'), findsOneWidget);
     expect(find.text('You can resend in 0:30.'), findsOneWidget);
     expect(find.text('Use a different email'), findsOneWidget);
-    // A person who has no account yet has no profile.
     expect(find.byTooltip('Profile'), findsNothing);
   });
 
   testWidgets('has no code field, no Paste and no big button', (tester) async {
     await _openVerify(tester);
 
-    // The user does not copy a code any more (decision D6).
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(AppTextField), findsNothing);
     expect(find.byType(PrimaryButton), findsNothing);
@@ -141,8 +126,6 @@ void main() {
   testWidgets('every box is where Figma puts it (390 x 844)', (tester) async {
     await _openVerify(tester);
 
-    // The frame: the top bar is 64 high, then 60 pixels of space, and the
-    // groups are 28 pixels apart.
     final badge = find.byWidgetPredicate(
       (widget) =>
           widget is DecoratedBox &&
@@ -152,7 +135,7 @@ void main() {
     _expectBox(
       'badge',
       tester.getRect(badge),
-      left: 147, // in the middle: (390 - 96) / 2
+      left: 147,
       top: 124,
       width: 96,
       height: 96,
@@ -160,16 +143,13 @@ void main() {
     _expectBox('title', tester.getRect(_title), top: 244, height: 36);
     final copy = tester.getRect(_waitingCopy);
     _expectBox('copy', copy, left: 20, top: 304, width: 350);
-    // Whole lines of 22.
     expect(copy.height % 22, closeTo(0, 0.01));
 
-    // The groups under the copy are 28 pixels apart, like in Figma.
     final waiting = tester.getRect(_waitingLine);
     expect(waiting.top, closeTo(copy.bottom + 28, 0.01));
     final resend = tester.getRect(find.text('Resend email'));
     expect(resend.height, closeTo(18, 0.01));
     expect(resend.top, closeTo(waiting.bottom + 28, 0.01));
-    // The two small texts of the resend frame are 6 pixels apart.
     final countdown = tester.getRect(find.text('You can resend in 0:30.'));
     expect(countdown.height, closeTo(18, 0.01));
     expect(countdown.top, closeTo(resend.bottom + 6, 0.01));
@@ -177,8 +157,6 @@ void main() {
     expect(different.height, closeTo(18, 0.01));
     expect(different.top, closeTo(countdown.bottom + 28, 0.01));
 
-    // The title and the small texts are in the middle (so is the waiting line:
-    // the spinner and its sentence).
     for (final text in [
       find.text('Resend email'),
       find.text('You can resend in 0:30.'),
@@ -200,7 +178,6 @@ void main() {
   ) async {
     await _openVerify(tester);
 
-    // The cyan picture is the mail (the arrow of the top bar is soft grey).
     final mail = find.byWidgetPredicate(
       (widget) =>
           widget is SvgPicture &&
@@ -211,7 +188,6 @@ void main() {
 
     final box = tester.getRect(mail);
     expect(box.size, const Size(40, 40));
-    // In the middle of the circle of 96 (and of the screen).
     expect(box.center.dx, closeTo(195, 0.01));
     expect(box.center.dy, closeTo(124 + 48, 0.01));
   });
@@ -226,14 +202,12 @@ void main() {
       return (text.textSpan! as TextSpan).children!.cast<TextSpan>();
     }
 
-    // "inbox.": italic and cyan.
     final inbox = spansOf(_title).last;
     expect(inbox.text, 'inbox.');
     expect(inbox.style!.fontStyle, FontStyle.italic);
     expect(inbox.style!.fontFamily, AppText.titleFont);
     expect(inbox.style!.color, AppColors.actionPrimary);
 
-    // The email: Medium weight and the main color. The rest is soft.
     final pieces = spansOf(_waitingCopy);
     expect(pieces.map((s) => s.text), [
       'We sent a verification link to ',
@@ -254,7 +228,6 @@ void main() {
       tester.widget<CircularProgressIndicator>(spinner).color,
       AppColors.accentCyan,
     );
-    // The spinner is only a picture.
     expect(
       find.ancestor(of: spinner, matching: find.byType(ExcludeSemantics)),
       findsOneWidget,
@@ -271,7 +244,6 @@ void main() {
       expect(_manualCopy, findsOneWidget);
       expect(_waitingLine, findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      // The same big button as the other pages, 28 pixels under the copy.
       final button = tester.getRect(find.byType(PrimaryButton));
       final copy = tester.getRect(_manualCopy);
       _expectBox('Log in', button, left: 20, width: 350, height: 52);
@@ -340,7 +312,6 @@ void main() {
     );
 
     await tester.ensureVisible(find.text('Use a different email'));
-    // The spinner never stops, so `pumpAndSettle` would wait for ever.
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(tester.takeException(), isNull);

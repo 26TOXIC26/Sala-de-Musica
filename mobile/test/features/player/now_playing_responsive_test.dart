@@ -23,21 +23,8 @@ import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Now Playing page on every size of window (bonus VI.1). The page is not a tab,
-// so its space is the whole window:
-// - a phone keeps the Figma column (now_playing_view_test checks it at 390);
-// - a tablet held upright: the same column in the middle, at most
-//   AppLayout.formMaxWidth wide, with a cover of up to 400;
-// - a big tablet or a computer: the cover (at most 480 with its frame) and the song
-//   with its buttons beside it (400, or 440 on a computer), both in the middle of
-//   the window;
-// - a phone held sideways: the same two parts, the cover as high as the window
-//   allows, so the play button is always in sight.
-
 void _nothing() {}
 
-/// The page as the app shows it ([full] `false`: the title, the line and the play
-/// button), or with every part of Figma ([full] `true`, like the style guide).
 Future<void> _open(
   WidgetTester tester,
   Size window, {
@@ -99,11 +86,9 @@ Future<void> _open(
   );
 }
 
-/// The picture of the big cover (the next song has a small one).
 Rect _cover(WidgetTester tester) =>
     tester.getRect(find.byType(TrackArtwork).first);
 
-/// The player buttons: the last part of the song when the page is not [full].
 Rect _songBottom(WidgetTester tester) =>
     tester.getRect(find.byType(PlaybackControls));
 
@@ -118,7 +103,6 @@ void main() {
         await _open(tester, const Size(768, 1024));
 
         const side = (768 - AppLayout.formMaxWidth) / 2;
-        // 64 for the header, 16, then 4 above the frame and 4 inside it.
         expect(
           _cover(tester),
           const Rect.fromLTWH((768 - 400) / 2, 88, 400, 400),
@@ -130,7 +114,6 @@ void main() {
         }
         expect(_songBottom(tester).bottom, lessThan(1024));
         expect(find.byType(SingleChildScrollView), findsOneWidget);
-        // The arrow and the profile button stand at the edges of the column.
         expect(tester.getRect(find.byTooltip('Close')).left, side);
         expect(
           tester.getRect(find.byType(TopBarProfileButton)).right,
@@ -153,9 +136,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // The windows that are not low (480 high or more) but too low for the cover of
-    // a phone: the cover shrinks below 310 and stays square, so the play button is
-    // never under the foot of the window.
     for (final window in const [
       Size(700, 560),
       Size(760, 600),
@@ -189,7 +169,6 @@ void main() {
 
       const group = 480 + 48 + 400;
       const left = (1024 - group) / 2;
-      // The frame is in the middle of the height under the header (704).
       expect(
         _cover(tester),
         const Rect.fromLTWH(left + 4, 64 + (704 - 480) / 2 + 4, 472, 472),
@@ -199,7 +178,6 @@ void main() {
         expect(rect.left, left + 480 + 48, reason: '$type');
         expect(rect.width, 400, reason: '$type');
       }
-      // The song is in the middle of the height too.
       final top = tester.getRect(find.text('Sunset Flight')).top;
       final bottom = _songBottom(tester).bottom;
       expect((top + bottom) / 2, closeTo(_cover(tester).center.dy, 0.01));
@@ -285,8 +263,6 @@ void main() {
         inset: const EdgeInsets.only(left: 47, right: 47, bottom: 21),
       );
 
-      // 750 between the notches (a side room of 32), and 21 less in height: a frame
-      // of 390 - 21 - 64 - 2 * 16 = 273, and the song takes the rest (389).
       const left = 47 + 32.0;
       expect(_cover(tester).left, left + 4);
       expect(_cover(tester).width, 273 - 8);

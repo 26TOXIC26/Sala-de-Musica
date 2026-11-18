@@ -22,13 +22,8 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The sheet Delegate Control (mini phase 7.4): what the friend may do, the friends of
-// the user, and Give control.
-
 const _login = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
-/// Opens the sheet for the device of [backend] (registered first), on a page with a
-/// button; gives what the sheet closed with when it closes.
 Future<Completer<bool?>> _open(
   WidgetTester tester,
   FakeAuthBackend backend, {
@@ -101,12 +96,10 @@ void main() {
       find.byType(AppSegmentedControl),
     );
     expect(choices.labels, ['Play & pause', 'Songs', 'Full']);
-    // The smallest control first.
     expect(choices.selectedIndex, 0);
     expect(find.text('Play and pause only'), findsOneWidget);
     expect(find.text('WHAT THEY MAY DO'), findsOneWidget);
     expect(find.text('FRIEND'), findsOneWidget);
-    // The accepted friends of the user (not the pending or rejected requests).
     expect(
       tester
           .widgetList<InviteFriendRow>(find.byType(InviteFriendRow))
@@ -129,7 +122,6 @@ void main() {
     addTearDown(tester.view.reset);
     await _open(tester, FakeAuthBackend());
 
-    // Shorter than Figma's sheets: it is 744 high, like them.
     expect(
       tester.getRect(find.byType(DelegateSheet)).height,
       closeTo(744, 0.01),
@@ -166,7 +158,6 @@ void main() {
     );
     expect(tester.getRect(rows.first).left, 20);
     expect(tester.getRect(rows.first).right, 370);
-    // The words are soft, the labels too.
     Color colorOf(String text) =>
         tester.widget<Text>(find.text(text)).style!.color!;
     expect(
@@ -195,7 +186,6 @@ void main() {
       position.jumpTo(position.maxScrollExtent);
       await tester.pump();
 
-      // The last friend, its space of 8, then 20 to the end of the scrolled part.
       final last = tester.getRect(find.byType(InviteFriendRow).last);
       expect(
         last.bottom + 8 + 20,
@@ -408,7 +398,6 @@ void main() {
       isTrue,
     );
     expect(_give(tester).isLoading, isFalse);
-    // The banner is above the sentence.
     expect(
       tester.getRect(find.byType(AppBanner)).bottom,
       lessThan(

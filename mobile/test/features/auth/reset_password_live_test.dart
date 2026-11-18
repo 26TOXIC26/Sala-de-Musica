@@ -18,11 +18,6 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Reset password page does (mini phase 1.16): it sends the code and the
-// new password, opens *Password updated*, and shows what the backend refuses.
-// The look is tested in `reset_password_page_test.dart`.
-
-// What the real backend answers (checked on the real backend in 1.16).
 const _changed = '{"message": "Password has been successfully reset."}';
 const _invalidCode = '{"error": "Invalid reset token."}';
 const _expiredCode = '{"error": "Password reset token expired."}';
@@ -35,7 +30,6 @@ Finder get _passwordBox => find.byType(TextField).at(1);
 Finder get _confirmBox => find.byType(TextField).at(2);
 Finder get _banner => find.byType(AppBanner);
 
-/// A fake backend that waits until the test says "answer now".
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _slowBackend() {
   final answerNow = Completer<void>();
   final adapter = FakeHttpAdapter((options) async {
@@ -56,8 +50,6 @@ Future<GoRouter> _openReset(
   return pumpApp(tester, location: AppRoutes.resetPassword, adapter: adapter);
 }
 
-/// Types good values. The spaces around the code are on purpose (a paste can
-/// bring them).
 Future<void> _fill(
   WidgetTester tester, {
   String code = ' Xk3-9fT_abc ',
@@ -70,8 +62,6 @@ Future<void> _fill(
   await tester.pumpAndSettle();
 }
 
-/// Taps the big button and lets a few frames pass (not for ever: a spinner never
-/// stops).
 Future<void> _tapReset(WidgetTester tester) async {
   await tester.tap(find.byType(PrimaryButton));
   await tester.pump();
@@ -98,29 +88,24 @@ void main() {
       await _openReset(tester, FakeHttpAdapter.answers(200, _changed));
       expect(_bigButton(tester).onPressed, isNull);
 
-      // Only a code.
       await tester.enterText(_codeBox, 'Xk3-9fT_abc');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNull);
 
-      // A password that is too short (7 characters).
       await tester.enterText(_passwordBox, '1234567');
       await tester.enterText(_confirmBox, '1234567');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNull);
 
-      // A good password, and the second one is empty.
       await tester.enterText(_passwordBox, 'NewSecret99');
       await tester.enterText(_confirmBox, '');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNull);
 
-      // A good password, and the second one is different.
       await tester.enterText(_confirmBox, 'NewSecret98');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNull);
 
-      // The same.
       await tester.enterText(_confirmBox, 'NewSecret99');
       await tester.pump();
       expect(_bigButton(tester).onPressed, isNotNull);
@@ -154,7 +139,6 @@ void main() {
       await tester.pump();
       expect(find.text('Use at least 8 characters.'), findsNothing);
 
-      // The *next* key takes the cursor out of the password.
       await tester.testTextInput.receiveAction(TextInputAction.next);
       await tester.pumpAndSettle();
       expect(find.text('Use at least 8 characters.'), findsOneWidget);
@@ -181,7 +165,6 @@ void main() {
       expect(find.text('The passwords do not match.'), findsOneWidget);
       expect(_field(tester, 2).errorText, 'The passwords do not match.');
 
-      // The user changes the FIRST password to be the same.
       await tester.enterText(_passwordBox, 'NewSecret98');
       await tester.pumpAndSettle();
       expect(find.text('The passwords do not match.'), findsNothing);
@@ -268,7 +251,6 @@ void main() {
       await tester.tap(find.text('Paste'));
       await tester.pumpAndSettle();
 
-      // The spaces around are cut: a code never has them.
       expect(codeText(tester), 'Xk3-9fT_abc');
     });
 
@@ -328,8 +310,6 @@ void main() {
       expect(_field(tester, 0).enabled, isFalse);
       expect(_field(tester, 1).enabled, isFalse);
       expect(_field(tester, 2).enabled, isFalse);
-      // A second tap, and the keyboard, send nothing more. (The button ignores
-      // taps by itself while it works, so we also call what the keyboard calls.)
       await tester.tap(find.byType(PrimaryButton), warnIfMissed: false);
       _bigButton(tester).onPressed!();
       await tester.pump();
@@ -356,7 +336,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(tester.takeException(), isNull);
-      // The user went away: the answer does not move them to another page.
       expect(find.byType(ForgotPasswordPage), findsOneWidget);
       expect(_address(router), AppRoutes.forgotPassword);
     });
@@ -379,7 +358,6 @@ void main() {
       expect(_banner, findsNothing);
       expect(find.byType(ResetPasswordPage), findsOneWidget);
       expect(_address(router), AppRoutes.resetPassword);
-      // The user can try again.
       expect(_bigButton(tester).isLoading, isFalse);
       expect(_field(tester, 0).enabled, isTrue);
     });

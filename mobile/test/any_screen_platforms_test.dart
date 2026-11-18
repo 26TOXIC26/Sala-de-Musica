@@ -3,12 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// Bonus VI.1: the app runs on any screen. On every platform nothing may lock it to
-// one shape: the web page fills any window (and an installed page turns), an Android
-// tablet or a foldable resizes it, an iPad runs it in any orientation and in Split
-// View. These are plain text files, so the test only reads them.
-// (`flutter test` runs inside `mobile/`, so the folders are right here.)
-
 String _read(String path) => File(path).readAsStringSync();
 
 void main() {
@@ -101,7 +95,6 @@ void main() {
           ),
         ),
       );
-      // Never every address (that would open the app to any plain http).
       expect(plist, isNot(contains('NSAllowsArbitraryLoads')));
     });
 

@@ -21,11 +21,6 @@ import '../helpers/fake_location_service.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/pump_app.dart';
 
-// The ring of the primary color around the picture of a Premium account (bonus VI.3) is on the picture of
-// that person wherever it is: Home, Events, the Friends tab, the Members page of a playlist and the
-// devices. The whole app and a fake backend are used, so the yes or no goes from the answer of the
-// backend to the card and to the picture. A Free person has no ring, and the sizes do not change.
-
 const _hanna = 'u-hanna';
 
 FakeAuthBackend _backend() {

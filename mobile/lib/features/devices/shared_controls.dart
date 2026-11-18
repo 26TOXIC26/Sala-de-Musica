@@ -7,14 +7,6 @@ import '../../app/theme/app_text.dart';
 import '../../data/device.dart';
 import 'devices_buttons.dart';
 
-/// The last row of the card of a device that a friend gave to the user: what the user
-/// may do on the left, and the buttons of that on the right (*Play* or *Pause* for
-/// `PLAYBACK` and `FULL`, *Choose a song* for `SONGS` and `FULL`).
-///
-/// Not drawn in Figma: the buttons have the look of *Revoke* (`1:2413`), 8 apart; the
-/// words are the small line of the cards (Inter Regular 12, a line of 18, soft). A
-/// button without an action is pale: the device is not connected, or a command is on
-/// its way.
 class SharedControls extends StatelessWidget {
   const SharedControls({
     super.key,
@@ -27,7 +19,6 @@ class SharedControls extends StatelessWidget {
 
   final DeviceScope scope;
 
-  /// The device plays now: the button says *Pause*.
   final bool playing;
 
   final VoidCallback? onPlay;
@@ -79,9 +70,6 @@ class SharedControls extends StatelessWidget {
   }
 }
 
-/// A small button of a card with the look of *Revoke*: the raised color, corners of 8,
-/// 12 at the sides and 6 above and under, a light lift, an icon of 11 (in the light
-/// text color) and the word, 4 apart.
 class DeviceActionButton extends StatelessWidget {
   const DeviceActionButton({
     super.key,

@@ -20,9 +20,6 @@ import '../helpers/fake_room_socket.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The devices that friends gave to the user (mini phase 7.5): the list, the commands,
-// and the socket of each one.
-
 const _login = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 const _song = {
@@ -64,9 +61,7 @@ Future<_App> _start({FakeAuthBackend? backend, FakeWait? wait}) async {
   container.listen(sharedDevicesProvider, (_, _) {});
   try {
     await container.read(sharedDevicesProvider.future);
-  } catch (_) {
-    // A test looks at the problem.
-  }
+  } catch (_) {}
   return _App(container, fake, sockets);
 }
 

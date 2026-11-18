@@ -2,14 +2,14 @@
 
 How many people can use Music Room at the same time? The subject (V.7) asks for *the number of users
 that can simultaneously use your 3 services*. The test has a step for each one: **Music Track Vote**,
-**Music Playlist Editor** and **Music Control Delegation** (added on 2026-11-17). It runs on the real
+**Music Playlist Editor** and **Music Control Delegation**. It runs on the real
 backend, and the report says where the limit comes from.
 
 **Two measures, and what is in each:**
 
 | | Services in the test | Measured | Where |
 |---|---|---|---|
-| **First test** | Vote and Editor (`LOADTEST_SERVICES=vote,editor`) | 2026-10-28 (mini phase 6.9), on the Fedora laptop below | all the tables of this page |
+| **First test** | Vote and Editor (`LOADTEST_SERVICES=vote,editor`) | 2026-10-28, on the Fedora laptop below | all the tables of this page |
 | **All three services** | Vote, Editor and **Delegation** (the default of the script) | **Not run yet** (see *The third service* below) | to add under that title |
 
 ## The machine
@@ -35,7 +35,7 @@ same CPU, so the numbers are a little lower than on a server of its own.
   database and Redis as the normal one. With `DEBUG=True` Django keeps every SQL query in memory, which
   is not a real server.
 - **The data:** `python manage.py loadtest_data` makes 400 users (one login token each), a public room
-  with 20 songs, a public playlist with 20 songs where every user is an editor, and (since 2026-11-17)
+  with 20 songs, a public playlist with 20 songs where every user is an editor, and
   a phone of the first user that every other user controls. The phone is online for the whole test: a
   real phone is heard every 20 seconds, k6 opens no WebSocket, and the backend only asks that it was
   heard in the last 70 seconds, so the test gives it a time in the future. It is all removed at the
@@ -46,7 +46,7 @@ same CPU, so the numbers are a little lower than on a server of its own.
   2. *Music Playlist Editor:* reads the playlist, then moves a song to the top. When somebody moved a
      song first, the answer is **409** (the version changed): this is the normal answer of a shared
      editor, the app then loads the playlist again; it is **not** counted as an error;
-  3. *Music Control Delegation* (added on 2026-11-17; not in the first test): reads the devices that
+  3. *Music Control Delegation* (not in the first test): reads the devices that
      friends gave to the user, then pauses or plays the music of the phone of the first user, who gave
      the **full control** to the 399 others (they are all their accepted friends). The answer must be
      **202** (sent to the phone): a 403, a 409 (phone not connected) or a 429 is an error here;
@@ -100,8 +100,7 @@ inside the throwaway test container; the code and `docker-compose.yml` did not c
 
 **5 times more users within the goal (50), and 7 to 8 times more requests per second.** The errors from
 200 users are still the 100 connections of Postgres: the next step is a connection pool (PgBouncer, or
-the pool of Django 5.1 with the driver psycopg 3). Both changes are a decision of the team (D5 in
-`plan.md`): they change how the backend runs, so the live room and the editor (WebSockets) must be
+the pool of Django 5.1 with the driver psycopg 3). Both changes are a decision of the team: they change how the backend runs, so the live room and the editor (WebSockets) must be
 checked again after them.
 
 ## What it means in real people
@@ -118,9 +117,9 @@ app (an estimate, not a measure), one virtual user of this test is **about 10 to
 
 This fits the machine: a laptop, between *"dozens for a Raspberry"* and *"thousands for a low-end
 server"* of the subject. To go further: more processes, a connection pool, and more backend containers
-behind a proxy that share the same Postgres and Redis (`plan.md`, 2.8).
+behind a proxy that share the same Postgres and Redis.
 
-## The third service: Music Control Delegation (added on 2026-11-17)
+## The third service: Music Control Delegation
 
 **What the step asks of the backend.** `GET devices/shared-with-me/` (the friends of the user, then
 their delegations and the owners: a few small SQL queries) and `POST devices/<id>/command/` (the device

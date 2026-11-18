@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The icon of Android 8 and later: the phone cuts a circle or a square out of it, and moves the
-     front layer a little over the back layer. The pictures are made by tool/make_app_icons.swift. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />

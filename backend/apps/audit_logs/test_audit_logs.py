@@ -7,17 +7,14 @@ class AuditLogMiddlewareTests(TestCase):
         self.client = APIClient()
 
     def test_audit_log_captures_device_headers(self):
-        # Fire an API request with the 3 mandatory headers
         headers = {
             'HTTP_X_CLIENT_PLATFORM': 'iOS',
             'HTTP_X_DEVICE_MODEL': 'iPhone 15 Pro Max',
             'HTTP_X_APP_VERSION': '2.1.0',
         }
 
-        # Any public endpoint
         self.client.get('/api/auth/verify-email/?token=dummy', **headers)
 
-        # Check if an AuditLog row was persisted
         log_entry = AuditLog.objects.filter(device_model='iPhone 15 Pro Max').first()
         self.assertIsNotNone(log_entry)
         self.assertEqual(log_entry.platform, 'iOS')
@@ -26,8 +23,6 @@ class AuditLogMiddlewareTests(TestCase):
 
 
 class OnlyMyLogRowsTests(TestCase):
-    """Gap G4 (fixed in 6.7): `GET logs/` gives only the rows of the user who asks."""
-
     def setUp(self):
         from datetime import timedelta
         from django.contrib.auth import get_user_model
@@ -42,14 +37,12 @@ class OnlyMyLogRowsTests(TestCase):
         self.staff = User.objects.create_user(
             email='staff-logs@42.fr', password='Password123!', display_name='Staff', is_email_verified=True,
             is_staff=True)
-        # All the rows are in the past (the request of a test writes its own row, now).
         self.start = timezone.now() - timedelta(hours=3)
 
         def row(user, minute, ip='10.0.0.1', endpoint='/api/events/'):
             log = AuditLog.objects.create(
                 user=user, platform='Web', device_model='Chrome', app_version='0.1.0', method='GET',
                 endpoint=endpoint, status_code=200, ip_address=ip)
-            # A known time, so the order is sure.
             AuditLog.objects.filter(pk=log.pk).update(timestamp=self.start + timedelta(minutes=minute))
             return log
 
@@ -90,7 +83,6 @@ class OnlyMyLogRowsTests(TestCase):
             self.assertNotIn(self.nobody.id, self._ids(self.client.get('/api/logs/')))
 
     def test_a_staff_user_also_sees_only_their_own_rows_here(self):
-        # The admin reads every row in /admin, not through the API.
         self.client.force_authenticate(user=self.staff)
 
         self.assertEqual(self._ids(self.client.get('/api/logs/')), [])

@@ -1,11 +1,3 @@
-"""
-The text at the top of the API docs (`/api/docs/` and `/api/redoc/`): how to call the API, and the
-**WebSockets**, which the OpenAPI schema cannot describe (it has only HTTP calls). The app relies on both,
-so both are documented at the same address.
-
-Plain text only (no Django import): `core/settings.py` reads it before Django is ready.
-"""
-
 API_DESCRIPTION = """
 The API of **Music Room**: the REST calls below, and the four WebSockets of the live parts (this text).
 Every address of the app is here.

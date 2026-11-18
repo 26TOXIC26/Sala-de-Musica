@@ -19,22 +19,8 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The live room on every size of window (bonus VI.1). The room is not a tab, so its
-// space is the whole window:
-// - a phone keeps the Figma column (live_room_page_test checks it at 390);
-// - a tablet held upright: the same column in the middle, at most
-//   AppLayout.readingMaxWidth wide, and the big card puts its cover beside the song;
-// - a big tablet or a computer: the room on the left (400, or 440 on a computer) and
-//   the queue on the right (at most 640), together in the middle, each pane scrolling
-//   by itself; the floating mini player is under the queue;
-// - a phone held sideways: two panes from 720 wide (a room pane of 340), else one
-//   column; the big card is the low one, and *Suggest a track* comes before it, so
-//   it is in the window.
-
 const _seedId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
-/// Twelve songs; with [previews] the clock of the room says that the top one plays when the room opens
-/// (the mini player shows).
 List<Map<String, Object?>> _queue({int count = 12, bool previews = false}) => [
   for (var i = 0; i < count; i++)
     sampleQueueRow(
@@ -58,8 +44,6 @@ Future<FakeAuthBackend> _open(
     ..validRefresh = fakeLogin.refreshToken;
   if (queue != null) {
     backend.queues[_seedId] = queue;
-    // The clock of the room says that the top song plays, since 5 seconds: the phone plays it, and the mini
-    // player shows (a room plays only what the clock says).
     if (queue.isNotEmpty && queue.first['preview_audio_url'] != null) {
       final now = DateTime.now().millisecondsSinceEpoch;
       backend.playbacks[_seedId] = playbackRow(
@@ -84,7 +68,6 @@ Future<FakeAuthBackend> _open(
 Rect _rect(WidgetTester tester, Type type) =>
     tester.getRect(find.byType(type).first);
 
-/// The cover of the big card (a music note: the songs of the tests have no cover).
 Rect _cover(WidgetTester tester) => tester.getRect(
   find.descendant(
     of: find.byType(LiveRoomNowCard),
@@ -92,7 +75,6 @@ Rect _cover(WidgetTester tester) => tester.getRect(
   ),
 );
 
-/// The round play button of the big card (the last button of the card).
 Rect _playButton(WidgetTester tester) => tester.getRect(
   find
       .descendant(
@@ -128,8 +110,6 @@ void main() {
         greaterThan(_rect(tester, LiveRoomSuggestButton).bottom),
       );
       expect(find.byType(SingleChildScrollView), findsOneWidget);
-      // The arrow of the bar stands at the edge of the column (its round area
-      // starts 8 before it, like the 12 of Figma on a phone).
       expect(tester.getRect(find.byTooltip('Back')).left, side - 8);
       expect(tester.takeException(), isNull);
     });
@@ -145,7 +125,6 @@ void main() {
       expect(card.height, 16 + 192 + 16);
       expect(cover.size, const Size(176, 176));
       expect(cover.topLeft, Offset(card.left + 16, card.top + 16 + 8));
-      // The song starts after the cover and its disc (24), and 24 of space.
       final title = tester.getRect(
         find.descendant(
           of: find.byType(LiveRoomNowCard),
@@ -208,7 +187,6 @@ void main() {
       }
       expect(_rect(tester, LiveRoomHeader).top, 64 + 16);
       expect(_rect(tester, LiveRoomQueueHeading).top, 64 + 16);
-      // The room pane holds the Figma card (the window is high enough for it).
       expect(_rect(tester, LiveRoomNowCard).height, 406);
       expect(find.byType(SingleChildScrollView), findsNWidgets(2));
       expect(tester.takeException(), isNull);
@@ -271,7 +249,6 @@ void main() {
       expect(heading.left, side + 440 + AppLayout.columnGap);
       expect(heading.width, 640);
       expect(heading.right, 1440 - side);
-      // The Figma card, with its cover in the middle of the card.
       final card = _rect(tester, LiveRoomNowCard);
       expect(_cover(tester).center.dx, card.center.dx);
       expect(tester.getRect(find.byTooltip('Back')).left, side - 8);
@@ -294,7 +271,6 @@ void main() {
       final heading = _rect(tester, LiveRoomQueueHeading);
       expect(heading.left, queueLeft);
       expect(heading.right, 1920 - side);
-      // The mini player is 560 wide, in the middle of the queue.
       final mini = _rect(tester, MiniPlayer);
       expect(mini.width, MiniPlayerDock.maxWidth);
       expect(mini.center.dx, heading.center.dx);
@@ -349,8 +325,6 @@ void main() {
       expect(banner.width, AppLayout.formMaxWidth);
       expect(banner.center.dx, 720);
       expect(banner.top, 64 + 16);
-      // The arrow stands at the edge of the sentence, not at the edge of the two
-      // panes that the room would have.
       expect(tester.getRect(find.byTooltip('Back')).left, banner.left - 8);
       expect(tester.takeException(), isNull);
     });
@@ -429,7 +403,6 @@ void main() {
       );
       await _open(tester, const Size(844, 390), queue: _queue(previews: true));
 
-      // 750 between the notches: the side room of a tablet (32) inside them.
       const left = 47 + 32.0;
       expect(_rect(tester, LiveRoomHeader).left, left);
       final heading = _rect(tester, LiveRoomQueueHeading);
@@ -473,7 +446,6 @@ void main() {
       final cover = _cover(tester);
       expect(cover.size, const Size(176, 176));
       expect(cover.center.dx, card.center.dx);
-      // The disc peeks out 24 on the right, inside the 16 of the card.
       expect(cover.right + 24, lessThanOrEqualTo(card.right - 16));
       expect(find.byType(SingleChildScrollView), findsOneWidget);
       expect(tester.takeException(), isNull);

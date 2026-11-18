@@ -13,9 +13,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/live_badge.dart';
 
-// The big card of the live room (mini phase 4.13). The numbers come from the Figma frame
-// `1:1355`, card `1:1398`: 350 wide, 16 inside, 16 between the blocks.
-
 const _cover = AssetImage('assets/images/event_cover_live.jpg');
 
 Widget _card({
@@ -102,9 +99,7 @@ void main() {
         expect(glows, findsNWidgets(2));
         final first = tester.getRect(glows.at(0));
         final second = tester.getRect(glows.at(1));
-        // Cyan: 64 outside of the top and of the right side (350 wide).
         expect(first, const Rect.fromLTWH(350 + 64 - 176, -64, 176, 176));
-        // Light blue: 64 outside of the left side and of the bottom (406 high).
         expect(second, const Rect.fromLTWH(-64, 406 + 64 - 176, 176, 176));
         final colors = [
           for (final index in [0, 1])
@@ -179,7 +174,6 @@ void main() {
               (widget.decoration as BoxDecoration).color ==
                   AppColors.backgroundPage,
         );
-        // The biggest circle in the page color is the disc.
         final outer = tester.getRect(discs.first);
         expect(outer.size, const Size(176, 176));
         expect(outer.center.dx, closeTo(87 + 112, 0.01));
@@ -481,7 +475,7 @@ void main() {
     });
   });
 
-  group('more checks from the break run (4.13)', () {
+  group('more checks from the break run', () {
     testWidgets(
       'with no progress given the line is empty and the times are 0:00 and '
       '0:30',
@@ -655,7 +649,7 @@ void main() {
     });
   });
 
-  group('the play button plays the preview (4.19)', () {
+  group('the play button plays the preview', () {
     testWidgets(
       'while the preview plays the button shows a pause of 14 in the page color, and says Pause',
       (tester) async {
@@ -704,7 +698,6 @@ void main() {
         expect(indicator.color, AppColors.textOnPrimary);
         expect(iconNamed('play_14.svg'), findsNothing);
         expect(iconNamed('pause_14.svg'), findsNothing);
-        // The spinner is in the middle of the round button of 48.
         final button = tester.getRect(
           find.ancestor(of: spinner, matching: find.byType(InkWell)).first,
         );
@@ -748,7 +741,7 @@ void main() {
     },
   );
 
-  group('in a live room (2026-11-18)', () {
+  group('in a live room', () {
     Widget live({bool isLive = true}) => LiveRoomNowCard(
       title: 'Daylight',
       artist: 'Harry Styles',
@@ -767,7 +760,6 @@ void main() {
       expect(find.byType(LiveBadge), findsOneWidget);
       expect(iconNamed('play_14.svg'), findsNothing);
       expect(iconNamed('pause_14.svg'), findsNothing);
-      // The heart is still there, at the right end.
       expect(iconNamed('heart_17.svg'), findsOneWidget);
       final card = tester.getRect(find.byType(LiveRoomNowCard));
       final heart = tester.getRect(iconNamed('heart_17.svg'));

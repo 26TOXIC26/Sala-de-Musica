@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Empty state component of Figma (`17:49185`, variant
-// *No friends yet*): 350 x 336 with a badge of 96 at 44 from the top, the title 20
-// under it, the sentence 10 under the title, and the button 20 under the sentence.
-
 Widget _page({String? actionLabel = 'Find people', VoidCallback? onAction}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -132,7 +128,6 @@ void main() {
     await tester.pumpWidget(_page(actionLabel: null));
 
     expect(find.byType(PrimaryButton), findsNothing);
-    // 44 + 96 + 20 + 28 + 10 + 22 + 44.
     expect(tester.getSize(find.byType(EmptyState)).height, 264);
   });
 

@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The tabs on a computer (bonus VI.1): the Tab key goes from tab to tab, Enter opens
-// the one that is chosen, and a cyan ring shows it while the keyboard is used.
-
 Widget _page({ValueChanged<int>? onSelected}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -29,7 +26,6 @@ Widget _page({ValueChanged<int>? onSelected}) {
   );
 }
 
-/// The rings of the keyboard drawn over the tabs.
 Finder get _rings => find.byWidgetPredicate(
   (widget) =>
       widget is DecoratedBox &&

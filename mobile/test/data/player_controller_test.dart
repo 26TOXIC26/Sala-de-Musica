@@ -11,9 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_audio_engine.dart';
 import '../helpers/recording_action_log.dart';
 
-// The one player of the app (mini phase 3.3): one preview at a time, play, pause and
-// play again, the position, a preview that cannot be played, and the log out.
-
 const _getLucky = Track(
   id: '1',
   title: 'Get Lucky',
@@ -28,7 +25,6 @@ const _oneMoreTime = Track(
 );
 const _noPreview = Track(id: '3', title: 'Digital Love', artist: 'Daft Punk');
 
-/// The login status of the tests: a test changes it to log out.
 class _Status extends Notifier<LoginStatus> {
   @override
   LoginStatus build() => LoginStatus.signedIn;
@@ -38,8 +34,6 @@ class _Status extends Notifier<LoginStatus> {
 
 final _statusProvider = NotifierProvider<_Status, LoginStatus>(_Status.new);
 
-/// The songs of each playlist, as the backend says them now (a test changes them, like a message
-/// `PLAYLIST_SYNCED` of the socket does in the app).
 class _Playlists extends Notifier<Map<String, List<Track>>> {
   @override
   Map<String, List<Track>> build() => const {};
@@ -51,7 +45,6 @@ class _Playlists extends Notifier<Map<String, List<Track>>> {
 final _playlistsProvider =
     NotifierProvider<_Playlists, Map<String, List<Track>>>(_Playlists.new);
 
-/// The player of a test where the songs of the playlists come from [_playlistsProvider] (no backend).
 _App _startWithPlaylists() => _start(
   overrides: [
     playlistQueueProvider.overrideWith(
@@ -95,10 +88,8 @@ class _App {
   PlayerController get controller =>
       container.read(playerControllerProvider.notifier);
 
-  /// The statuses that the player went through, in order.
   final List<PlayStatus> seen = [];
 
-  /// Lets the events of the engine arrive.
   Future<void> settle() => pumpEventQueue();
 }
 
@@ -453,12 +444,10 @@ void main() {
         await app.controller.toggle(_getLucky);
         await app.settle();
 
-        // The old end is heard again, and it is not a new end: no second pause.
         expect(app.engine.pauses, 1);
         expect(app.engine.plays, 2);
         expect(app.engine.isPlaying, isTrue);
 
-        // The platform says that the sound is ready: now it plays.
         app.engine.ready();
         await app.settle();
         expect(app.player.status, PlayStatus.playing);
@@ -466,7 +455,6 @@ void main() {
         await app.settle();
         expect(app.player.position, const Duration(seconds: 3));
 
-        // A real second end counts again.
         app.engine.finish();
         await app.settle();
         expect(app.player.status, PlayStatus.paused);
@@ -616,7 +604,6 @@ void main() {
         await app.controller.seek(const Duration(seconds: 12));
 
         expect(app.player.position, const Duration(seconds: 12));
-        // A cut seek shows the cut place.
         await app.controller.seek(const Duration(seconds: 99));
         expect(app.player.position, const Duration(seconds: 30));
         await app.controller.seek(const Duration(seconds: -5));
@@ -656,10 +643,8 @@ void main() {
       await app.controller.resume();
       await app.settle();
 
-      // No seek to 0: the end was forgotten by the seek.
       expect(app.engine.seeks, [const Duration(seconds: 10)]);
       expect(app.engine.plays, 2);
-      // The engine still says "completed" for a moment: it is not a new end.
       expect(app.engine.pauses, 1);
       app.engine.ready();
       await app.settle();
@@ -864,7 +849,6 @@ void main() {
         expect(at(6).progress, closeTo(0.2, 0.0001));
         expect(at(30).progress, 1);
         expect(at(10, length: 20).progress, 0.5);
-        // Milliseconds count too.
         expect(
           const PlayerState(position: Duration(milliseconds: 7500)).progress,
           0.25,
@@ -900,7 +884,7 @@ void main() {
     });
   });
 
-  group('ensurePlaying (4.19)', () {
+  group('ensurePlaying', () {
     test('starts a song when nothing plays', () async {
       final app = _start();
 
@@ -1042,7 +1026,6 @@ void main() {
           expect(app.player.queue, hasLength(2));
           expect(app.player.hasNext, isTrue);
 
-          // The room starts its top song.
           await app.controller.ensurePlaying(_oneMoreTime);
           await app.settle();
 
@@ -1087,7 +1070,7 @@ void main() {
     });
   });
 
-  group('a live room drives the player (2026-11-18)', () {
+  group('a live room drives the player', () {
     test('playSynced loads the song, starts it at the place of the clock, and the player is synced', () async {
       final app = _start();
 
@@ -1122,7 +1105,6 @@ void main() {
 
       final started = app.controller.playSynced(_getLucky, from: () => place);
       await app.settle();
-      // The loading takes 3 seconds: the clock is at 5 when the sound is there.
       place = const Duration(seconds: 5);
       app.engine.loadGate!.complete();
       await started;
@@ -1350,7 +1332,6 @@ void main() {
   });
 
   group('the queue follows its playlist (the playlist can be played while it is modified)', () {
-    /// Plays [songs] of the playlist `p` from [index], as the editor does.
     Future<_App> playing(List<Track> songs, {int index = 0}) async {
       final app = _startWithPlaylists();
       app.container.read(_playlistsProvider.notifier).set('p', songs);
@@ -1380,7 +1361,6 @@ void main() {
       expect(app.player.queue, [_a, _c, _b]);
       expect(app.player.queueIndex, 0);
       expect(app.player.nextTrack, _c);
-      // What plays is not cut.
       expect(app.player.track, _a);
       expect(app.player.status, PlayStatus.playing);
       expect(app.engine.loads, ['https://example.com/a.mp3']);
@@ -1524,7 +1504,6 @@ void main() {
       final app = await playing([_a, _b, _c]);
       expect(app.container.exists(playlistQueueProvider('p')), isTrue);
 
-      // A friend sends a song to this device (the remote control): the queue goes, and the follow too.
       await app.controller.ensurePlaying(_d);
       await app.settle();
 

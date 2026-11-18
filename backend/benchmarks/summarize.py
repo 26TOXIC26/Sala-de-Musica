@@ -1,22 +1,13 @@
-"""
-Turns the results of run_load_test.sh into one table (Markdown): for each number of users, the
-requests per second, the times (median, 95th percentile), the errors, the conflicts of the
-editor, and the most CPU and memory that the backend and Postgres used.
-
-    python3 backend/benchmarks/summarize.py backend/benchmarks/results 10 25 50
-"""
 import json
 import re
 import sys
 from pathlib import Path
 
-#: The goal of the subject's test (see load_test_k6.js).
 MAX_P95_MS = 400
 MAX_ERRORS = 0.02
 
 
 def peaks(path):
-    """The highest CPU (%) of the test backend (with its memory then) and of Postgres."""
     backend_cpu = postgres_cpu = 0.0
     backend_mem = ''
     lines = path.read_text().splitlines() if path.exists() else []
@@ -33,7 +24,6 @@ def peaks(path):
 
 
 def step(metrics, name):
-    """The 95th percentile (ms) of one service step, or `-` when the run did not do that step."""
     value = metrics.get(name, {}).get('p(95)')
     return '-' if value is None else f'{value:.0f}'
 
@@ -46,7 +36,6 @@ def row(results, users):
     conflicts = metrics.get('editor_conflicts', {}).get('value', 0)
     rps = metrics['http_reqs']['rate']
     steps = metrics['iterations']['count']
-    # A step that the run did not use (SERVICES) has no number: "-".
     vote = step(metrics, 'service_track_vote_ms')
     editor = step(metrics, 'service_playlist_editor_ms')
     delegation = step(metrics, 'service_control_delegation_ms')

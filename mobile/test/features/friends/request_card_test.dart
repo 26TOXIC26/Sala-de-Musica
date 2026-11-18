@@ -10,9 +10,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/premium_ring.dart';
 
-// The card of a request of Figma (`17:49050`): 350 wide, the card color with corners of
-// 12, 16 inside; the person (44 high), and 16 under it the buttons (32 high).
-
 Widget _page({
   Widget? actions,
   Person? person,

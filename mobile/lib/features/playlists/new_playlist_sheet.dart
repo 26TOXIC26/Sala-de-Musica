@@ -17,8 +17,6 @@ import '../auth/form_input.dart';
 import '../profile/my_profile_button.dart';
 import 'playlist_permissions_card.dart';
 
-/// Opens the sheet *New playlist* over the page. It gives back the playlist that was made,
-/// and `null` when the user closed the sheet.
 Future<Playlist?> showNewPlaylistSheet(BuildContext context) {
   return showAppBottomSheet<Playlist>(
     context: context,
@@ -26,20 +24,6 @@ Future<Playlist?> showNewPlaylistSheet(BuildContext context) {
   );
 }
 
-/// The sheet *New playlist*: a title, a description, two switches, and a button that makes
-/// the playlist (`POST playlists/`).
-///
-/// Figma: "Music Room — New playlist" (`17:49930`). It opens from the button *New
-/// Playlist* and from the button *Create Playlist* of the Library.
-///
-/// - The title is needed (the button is pale until it has words; 200 characters at most).
-///   The description is free. *Public playlist* is on at first (`is_public`), and *Only
-///   invited people can edit* is off (`requires_license`).
-/// - The button sends the playlist. A good answer closes the sheet with the new playlist
-///   (the Library then shows it). A refusal of the backend about the title shows under the
-///   title; any other problem (no network, a crash) shows an error banner above the button.
-/// - While we wait for the backend, the sheet cannot be closed with the dimmed page or the
-///   back button, and the fields and the switches do nothing.
 class NewPlaylistSheet extends ConsumerStatefulWidget {
   const NewPlaylistSheet({super.key});
 
@@ -54,14 +38,10 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
   bool _isPublic = true;
   bool _onlyInvitedCanEdit = false;
 
-  /// `true` while we wait for the answer of the backend.
   bool _isLoading = false;
 
-  /// The sentence of a problem that is not about the title. It shows in an error banner.
   String? _problemMessage;
 
-  /// `true` when that problem is *Premium only* (bonus VI.3: *Only invited people can edit*): the
-  /// banner then offers *Switch to Premium*, and the playlist is sent again when it worked.
   bool _premiumNeeded = false;
 
   @override
@@ -78,15 +58,11 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
   }
 
   void _onFocusChanged() {
-    // The user left the title. From now on it shows its message (if it has one).
-    // `mounted` is false when the sheet is closing: then there is nothing to draw.
     if (mounted && !_title.focusNode.hasFocus && !_title.left) {
       setState(() => _title.left = true);
     }
   }
 
-  /// The user wrote in the title: the banner and the message of the backend are not true
-  /// any more, and the big button may change.
   void _onTitleChanged() {
     setState(() {
       _problemMessage = null;
@@ -95,19 +71,14 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
     });
   }
 
-  /// The profile button of the top bar opens the Profile tab. The sheet is over the whole
-  /// app (the root navigator), so it does not go away with the page: it is closed first.
   void _openProfile() {
-    // The same rule as for the back button: nothing while we wait.
     if (_isLoading) return;
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
     router.go(AppRoutes.profile);
   }
 
-  /// What the big button does: sends the playlist.
   Future<void> _create() async {
-    // A second tap while we wait must not send it twice.
     if (_isLoading) return;
     setState(() {
       _isLoading = true;
@@ -129,7 +100,6 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
             ),
           );
     } catch (error) {
-      // (A sheet that is gone cannot use `ref` or `setState`: nothing to do.)
       if (!mounted) return;
       final problem = ApiException.from(error);
       final about = problem.kind == ApiErrorKind.invalid
@@ -154,19 +124,15 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      // The dimmed page and the back button do nothing while we wait.
       canPop: !_isLoading,
       child: AppBottomSheet(
         title: 'New playlist',
-        // Figma: the sheet is 744 high at least.
         minHeight: 744,
         trailing: MyProfileButton(onPressed: _openProfile),
-        // Figma: the content starts 20 under the 6 of the top bar.
         contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // While we wait for the backend the fields are pale.
             AppTextField(
               controller: _title.controller,
               focusNode: _title.focusNode,
@@ -198,21 +164,16 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
                   : (value) => setState(() => _onlyInvitedCanEdit = value),
             ),
             const SizedBox(height: 24),
-            // Figma has no banner in this sheet. Ours sits right above the button, so it
-            // is in sight when the user has just pressed it.
             if (_problemMessage != null) ...[
               if (_premiumNeeded)
                 PremiumBanner(
                   message: _problemMessage!,
-                  // The user is on Premium now: the same playlist is sent again.
                   onSwitched: () => _create(),
                 )
               else
                 AppBanner(kind: AppBannerKind.error, message: _problemMessage!),
               const SizedBox(height: 20),
             ],
-            // `onPressed: null` gives the pale look (Figma draws only the active
-            // button). `isLoading` shows a spinner and ignores taps while we wait.
             PrimaryButton(
               label: 'Create playlist',
               isLoading: _isLoading,

@@ -51,20 +51,15 @@ def command_url(device):
 
 
 class DevicesTestCase(TestCase):
-    """The owner has a phone; `friend` got it with full control; `other` is a friend
-    without control; `stranger` is not a friend."""
-
     def setUp(self):
         self.owner = make_user('owner')
         self.friend = make_user('friend')
         self.other = make_user('other')
         self.stranger = make_user('stranger')
         Friendship.objects.create(sender=self.owner, receiver=self.friend, status='ACCEPTED')
-        # The other direction: the friend sent the request, the owner accepted it.
         Friendship.objects.create(sender=self.other, receiver=self.owner, status='ACCEPTED')
         self.phone = Device.objects.create(owner=self.owner, client_id='owner-phone-0001', name='Pixel 8', platform='android', app_version='1.0.0')
         self.delegation = DeviceDelegation.objects.create(device=self.phone, user=self.friend, scope=DeviceDelegation.FULL)
-        # What goes to the sockets (the sockets themselves are in test_devices_websocket.py).
         patcher = mock.patch('apps.devices.services._send')
         self.sent = patcher.start()
         self.addCleanup(patcher.stop)
@@ -192,7 +187,6 @@ class RegisterTests(DevicesTestCase):
         self.assertEqual(Device.objects.filter(owner=self.friend).count(), 20)
         self.assertFalse(Device.objects.filter(id=never_seen.id).exists())
         self.assertEqual(self.messages(), [(f'device_{never_seen.id}', {'type': 'device.removed'})])
-        # The next one replaces the device heard the longest time ago (the new one was heard now).
         Device.objects.filter(id=response.data['id']).update(last_seen=now)
         self.client_of(self.friend).post(DEVICES, self.body(client_id='browser-new-5678'), format='json')
         self.assertTrue(Device.objects.filter(id=response.data['id']).exists())
@@ -220,7 +214,6 @@ class ListTests(DevicesTestCase):
         tablet = Device.objects.create(owner=self.owner, client_id='owner-tablet-01', name='iPad Air', platform='ios')
         Device.objects.create(owner=self.friend, client_id='friend-phone-01', name='Friend phone')
         self.go_online(self.phone)
-        # A device registered again keeps its place (the order is the first registration).
         self.client_of(self.owner).post(DEVICES, {'client_id': 'owner-phone-0001', 'name': 'Pixel 8', 'platform': 'android',
                                                   'app_version': '1.0.0'}, format='json')
         response = self.client_of(self.owner).get(DEVICES)
@@ -268,7 +261,6 @@ class DetailTests(DevicesTestCase):
         self.assertEqual(self.client_of(self.owner).get('/api/devices/not-a-uuid/').status_code, 404)
 
     def test_a_friend_who_is_not_a_friend_any_more_gets_404(self):
-        # `update` skips the signals: the delegation stays, but the friendship is checked again.
         Friendship.objects.filter(sender=self.owner, receiver=self.friend).update(status='REJECTED')
         self.assertEqual(self.client_of(self.friend).get(detail(self.phone)).status_code, 404)
 
@@ -363,7 +355,6 @@ class SharedWithMeTests(DevicesTestCase):
         other_device = Device.objects.create(owner=self.other, client_id='other-phone-0001', name='Other phone')
         Friendship.objects.create(sender=self.other, receiver=self.friend, status='ACCEPTED')
         DeviceDelegation.objects.create(device=other_device, user=self.friend, scope='PLAYBACK')
-        # A changed scope keeps its place (the order is the day of the delegation).
         self.delegation.save()
         response = self.client_of(self.friend).get(SHARED)
         self.assertEqual(response.status_code, 200)
@@ -495,7 +486,6 @@ class CommandTests(DevicesTestCase):
         for n in range(60):
             self.assertEqual(self.command(self.friend, {'action': 'pause'}).status_code, 202, n)
         self.assertEqual(self.command(self.friend, {'action': 'pause'}).status_code, 429)
-        # Another user has their own count.
         self.assertEqual(self.command(self.owner, {'action': 'pause'}).status_code, 202)
 
     def test_a_command_is_in_the_logs_with_the_platform_the_device_and_the_version(self):
@@ -532,7 +522,6 @@ class RoleTests(DevicesTestCase):
 class FriendshipEndsTests(DevicesTestCase):
     def setUp(self):
         super().setUp()
-        # The friend also gave their own phone to the owner.
         self.friend_phone = Device.objects.create(owner=self.friend, client_id='friend-phone-0001', name='Friend phone')
         DeviceDelegation.objects.create(device=self.friend_phone, user=self.owner, scope='PLAYBACK')
         DeviceDelegation.objects.create(device=self.phone, user=self.other, scope='PLAYBACK')
@@ -569,7 +558,6 @@ class FriendshipEndsTests(DevicesTestCase):
 
 class ModelTests(TestCase):
     def test_the_models_match_their_migrations(self):
-        # A changed field without its migration would fail here (and in `makemigrations --check`).
         call_command('makemigrations', 'devices', '--check', '--dry-run', stdout=StringIO())
 
     def test_the_names_in_the_admin(self):

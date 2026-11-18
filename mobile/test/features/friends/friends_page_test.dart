@@ -29,11 +29,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Friends page (mini phases 2.11 and 2.12): the top bar, the way in and out, and
-// what the page does with the backend: a spinner while it loads, the error with *Try
-// again*, the friends, and the empty state. The places of the tabs, the search box
-// and the rows are in `friends_view_test.dart`.
-
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -217,14 +212,11 @@ void main() {
       router.go(AppRoutes.friends);
       await tester.pump();
 
-      // The list that is in memory is there before any answer.
       expect(find.text('Bob Dylan'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.pumpAndSettle();
 
       expect(find.text('Bob Dylan'), findsOneWidget);
-      // One read the first time, one quiet read when the page opened again: what the
-      // other people did meanwhile (accepted, refused) shows without a restart.
       expect(backend.friendshipsCalls, 2);
     });
   });
@@ -327,7 +319,6 @@ void main() {
       expect(find.byType(SentView), findsOneWidget);
       expect(find.text('1 person has not answered yet.'), findsOneWidget);
       expect(find.text('Finn Hale'), findsOneWidget);
-      // The refused request of Eve is not shown: the sender is not told.
       expect(find.text('Eve Hart'), findsNothing);
       expect(find.byType(SmallPillButton), findsNothing);
     });
@@ -358,7 +349,7 @@ void main() {
     });
   });
 
-  group('Find people (mini phase 2.15)', () {
+  group('Find people', () {
     Future<void> openSearch(
       WidgetTester tester,
       FakeAuthBackend backend,
@@ -368,7 +359,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// Types in the box and waits for the search and its answer.
     Future<void> search(WidgetTester tester, String text) async {
       await tester.enterText(find.byType(TextField), text);
       await tester.pump(const Duration(milliseconds: 450));
@@ -431,15 +421,11 @@ void main() {
       final backend = _backend();
       await openSearch(tester, backend);
 
-      // "a" is in the 5 names Bob Dylan, dina Lopez, Cara Nel, Eve Hart and
-      // Finn Park (Gus Hill has no "a").
       await search(tester, 'a');
 
       expect(find.byType(PersonCard), findsNWidgets(5));
       expect(find.widgetWithText(StatusPill, 'Friends'), findsNWidgets(2));
       expect(find.widgetWithText(SmallPillButton, 'Accept'), findsOneWidget);
-      // Eve refused the request of the user: the user is told, it is not "Request
-      // sent" for ever (and there is no button: the backend refuses a second one).
       expect(find.text('Request sent'), findsNothing);
       expect(
         find.widgetWithText(StatusPill, 'Request declined'),
@@ -576,7 +562,6 @@ void main() {
       );
       expect(spinner.color, AppColors.accentCyan);
       expect(spinner.semanticsLabel, 'Loading your friends');
-      // 64 (the top bar) + 20 + 56, and the spinner is 36 wide, in the middle.
       final rect = tester.getRect(find.byType(CircularProgressIndicator));
       expect(rect.top, 140);
       expect(rect.center.dx, 195);
@@ -654,7 +639,6 @@ void main() {
           return jsonAnswer(jsonEncode(sampleProfile()), 200);
         };
       await _open(tester, backend);
-      // The sentence of the app, not "Something went wrong".
       expect(
         tester.widget<AppBanner>(find.byType(AppBanner)).message,
         "Can't reach the server. Check your connection and the server address.",

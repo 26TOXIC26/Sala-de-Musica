@@ -9,24 +9,13 @@ import '../../data/offline_sync.dart';
 import 'pressable_surface.dart';
 import 'reconnecting_pill.dart';
 
-/// The card that tells the user which of their changes the server **refused** when the phone sent
-/// what it had kept offline (bonus VI.4, *Offline Mode*): *1 change could not be applied*, then one
-/// sentence for each (*Could not add “Blinding Lights” to “Gym”: ...*). The strip at the top of the
-/// app says that the connection is back; this card is for what the user must read, so it stays
-/// until they tap it.
-///
-/// The surface and the colors are the ones of [ReconnectingPill] (the warning tint on the page
-/// color): the app has one language for *the connection is not good*.
 class SyncProblemsCard extends StatelessWidget {
   const SyncProblemsCard({super.key, required this.lines, this.onTap});
 
-  /// The sentences, one under the other. The first one is the main one.
   final List<String> lines;
 
-  /// The tap (it closes the card).
   final VoidCallback? onTap;
 
-  /// The widest the card gets.
   static const double maxWidth = 340;
 
   @override
@@ -102,8 +91,6 @@ class SyncProblemsCard extends StatelessWidget {
   }
 }
 
-/// The sentences of the card, or `null` for no card: only when the last synchronisation had changes
-/// that the server refused. (It watches the synchronisation, so the app keeps it alive.)
 final syncProblemsProvider = Provider<List<String>?>((ref) {
   final report = ref.watch(offlineSyncProvider).report;
   if (report == null || report.clean) return null;
@@ -118,23 +105,15 @@ final syncProblemsProvider = Provider<List<String>?>((ref) {
   ];
 });
 
-/// The layer over every page that shows the [SyncProblemsCard]: in the middle, under the header of
-/// the page, where [ReconnectingLayer] puts its pill (and under that pill when both show).
-///
-/// It is in the `builder` of the app, so it also keeps [offlineSyncProvider] alive: the changes of
-/// the user are sent whatever page is open.
 class SyncProblemsLayer extends ConsumerWidget {
   const SyncProblemsLayer({super.key, required this.child});
 
-  /// The pages of the app.
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lines = ref.watch(syncProblemsProvider);
     final health = ref.watch(linkHealthProvider);
-    // `ListenableBuilder`: the health of the links is a `ChangeNotifier` that tells its
-    // listeners, and `ref.watch` would not draw the layer again when a link is lost.
     return ListenableBuilder(
       listenable: health,
       builder: (context, _) => Stack(
@@ -142,7 +121,6 @@ class SyncProblemsLayer extends ConsumerWidget {
           Positioned.fill(child: child),
           if (lines != null)
             Positioned(
-              // Under the *Reconnecting…* pill (36 high, 8 under it) when it shows.
               top:
                   MediaQuery.paddingOf(context).top +
                   ReconnectingLayer.top +

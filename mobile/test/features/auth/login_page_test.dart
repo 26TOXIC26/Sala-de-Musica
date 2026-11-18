@@ -17,17 +17,10 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Log in page (mini phase 1.11, the look). The numbers come from the 3
-// frames of Figma: "Log in" `17:48605`, "wrong password" `17:48649` and "email
-// not verified" `17:48697`. All 3 are 390 x 844, and the content starts under
-// the top bar (64 pixels) and 44 pixels of space.
-
 Finder get _title => find.text('Welcome back', findRichText: true);
 Finder get _copy => find.text('New here? Create account', findRichText: true);
 Finder get _forgot => find.text('Forgot password?');
 
-/// Opens the Log in page in a window of 390 x 844. [problem] is the debug
-/// address that shows a banner (`wrong-password` or `not-verified`).
 Future<GoRouter> _openLogin(WidgetTester tester, {String? problem}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -41,7 +34,6 @@ Future<GoRouter> _openLogin(WidgetTester tester, {String? problem}) async {
   );
 }
 
-/// Checks the box of a widget. A number that is `null` is not checked.
 void _expectBox(
   String name,
   Rect box, {
@@ -64,10 +56,7 @@ void _expectBox(
   }
 }
 
-/// Where every part of the page must be, for a banner of [bannerHeight] (0 for
-/// no banner). The numbers of Figma, plus 64 for the top bar.
 void _expectLayout(WidgetTester tester, {required double bannerHeight}) {
-  // The banner takes its height and 24 pixels of space, when there is one.
   final shift = bannerHeight == 0 ? 0.0 : bannerHeight + 24;
 
   _expectBox('title', tester.getRect(_title), left: 20, top: 108, height: 36);
@@ -122,8 +111,6 @@ void _expectLayout(WidgetTester tester, {required double bannerHeight}) {
     width: 350,
     height: 15,
   );
-  // Figma has two buttons of 169 pixels; ours is alone, so it has the whole
-  // width.
   final social = find.byType(SocialButton);
   expect(social, findsOneWidget);
   _expectBox(
@@ -178,7 +165,6 @@ void main() {
 
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.text('SALA DE MUSICA'), findsOneWidget);
-      // "Log in" is the title of the top bar and the text of the big button.
       expect(find.text('Log in'), findsNWidgets(2));
       expect(_title, findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
@@ -188,10 +174,8 @@ void main() {
       expect(_forgot, findsOneWidget);
       expect(find.text('OR CONNECT WITH'), findsOneWidget);
       expect(find.text('Google'), findsOneWidget);
-      // The design also has a Facebook button; we dropped it (decision D2).
       expect(find.text('Facebook'), findsNothing);
       expect(_copy, findsOneWidget);
-      // A person who is not signed in has no profile.
       expect(find.byTooltip('Profile'), findsNothing);
       expect(find.byType(AppBanner), findsNothing);
     });
@@ -243,7 +227,7 @@ void main() {
       expect(email.keyboardType, TextInputType.emailAddress);
       expect(email.autocorrect, isFalse);
       expect(email.textInputAction, TextInputAction.next);
-      expect(password.obscureText, isTrue); // hidden, and an eye shows it
+      expect(password.obscureText, isTrue);
       expect(find.bySemanticsLabel('Show password'), findsOneWidget);
       expect(password.textInputAction, TextInputAction.done);
     });
@@ -260,7 +244,6 @@ void main() {
       final text = button.style!.textStyle!.resolve({})!;
       expect(text.fontSize, 12);
       expect(text.fontWeight, FontWeight.w500);
-      // On the left of the page, like in Figma (not in the middle).
       expect(tester.getRect(_forgot).left, 20);
     });
 
@@ -319,8 +302,6 @@ void main() {
         expect(line.top.color, AppColors.textError);
         expect(line.top.width, 1.5);
       }
-      // Only the banner says what is wrong: the text under the fields is not
-      // there (each field is 72 high, see the layout test).
       expect(find.text('Wrong email or password.'), findsOneWidget);
     });
   });
@@ -400,7 +381,6 @@ void main() {
         '`social_login_pages_test`)', (tester) async {
       await _openLogin(tester, problem: 'not-verified');
 
-      // (The big button waits for the values: see `login_live_test.dart`.)
       for (final button in tester.widgetList<SocialButton>(
         find.byType(SocialButton),
       )) {

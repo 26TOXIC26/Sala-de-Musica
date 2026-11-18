@@ -1,7 +1,6 @@
 import 'package:app/app/theme/app_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// What we expect for one color: its red-green-blue value and its opacity.
 class _Expected {
   const _Expected(this.rgb, [this.opacity = 1]);
 
@@ -9,12 +8,6 @@ class _Expected {
   final double opacity;
 }
 
-/// The palette of the app: the Figma variables of the collection "Music Room —
-/// Colors" (read on 2026-10-19), with the refinement of Sala de Musica of 2026-11-17: the
-/// surfaces, the texts and the main teal have new values (see `AppColors`), and there is
-/// one more color, `border/subtle`.
-///
-/// If a color changes, change it here AND in `AppColors`.
 const _figma = <String, _Expected>{
   'background/page': _Expected(0x0D0E11),
   'surface/card': _Expected(0x22252A),
@@ -50,9 +43,7 @@ void main() {
   test('AppColors has exactly the colors of the Figma snapshot', () {
     final names = AppColors.all.map((c) => c.name).toList();
 
-    // No name twice...
     expect(names.toSet().length, names.length);
-    // ...and the same names as in Figma: none missing, none extra.
     expect(names.toSet(), _figma.keys.toSet());
   });
 
@@ -60,7 +51,6 @@ void main() {
     for (final entry in AppColors.all) {
       final expected = _figma[entry.name]!;
 
-      // `& 0xFFFFFF` keeps only red, green and blue (it drops the opacity).
       expect(
         entry.color.toARGB32() & 0xFFFFFF,
         expected.rgb,
@@ -74,19 +64,20 @@ void main() {
     }
   });
 
-  test('the two greens of the Profile frame are plain values, not variables', () {
-    // The Profile frame has them without a variable, so they are not in `all`.
-    expect(AppColors.surfaceSuccessDeep.toARGB32(), 0xFF284F2A);
-    expect(AppColors.textSuccessSoft.toARGB32(), 0xFF94C091);
-    final names = AppColors.all.map((c) => c.color.toARGB32()).toSet();
-    expect(names.contains(0xFF284F2A), isFalse);
-    expect(names.contains(0xFF94C091), isFalse);
-  });
+  test(
+    'the two greens of the Profile frame are plain values, not variables',
+    () {
+      expect(AppColors.surfaceSuccessDeep.toARGB32(), 0xFF284F2A);
+      expect(AppColors.textSuccessSoft.toARGB32(), 0xFF94C091);
+      final names = AppColors.all.map((c) => c.color.toARGB32()).toSet();
+      expect(names.contains(0xFF284F2A), isFalse);
+      expect(names.contains(0xFF94C091), isFalse);
+    },
+  );
 
   test(
     'the two colors of the radio buttons of Create Room are plain values',
     () {
-      // The frame draws the radio buttons of the browser: no variable, so not in `all`.
       expect(AppColors.radioFill.toARGB32(), 0xFFFFFFFF);
       expect(AppColors.radioLine.toARGB32(), 0xFF767676);
       final values = AppColors.all.map((c) => c.color.toARGB32()).toSet();

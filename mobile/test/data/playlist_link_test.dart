@@ -19,12 +19,6 @@ import '../helpers/fake_room_socket.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The live link of a playlist (mini phase 5.13): it opens the socket of the playlist when the
-// playlist is loaded, shows every `PLAYLIST_SYNCED` in the list, pings the server, and when
-// the connection is lost it waits (1, 2, 4, 8, 16, 30 seconds), reads the playlist again and
-// connects again. The socket and the waiting are fakes that the test controls. (The loop
-// itself is the one of the live room, `SocketLink`, which its own tests cover in detail.)
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _seed = 'bc1cc07a-3f31-418b-8019-ea0094138a6c';
 const _rowA = '44367cf3-231f-426b-b85d-ef740149aec4';
@@ -35,7 +29,6 @@ const _ping = '{"action":"ping"}';
 
 Duration _s(int seconds) => Duration(seconds: seconds);
 
-/// What the server sends when the songs change: all of them, in order.
 String _synced(List<Map<String, Object?>> rows, {int version = 1}) =>
     jsonEncode({'type': 'PLAYLIST_SYNCED', 'version': version, 'tracks': rows});
 
@@ -55,7 +48,6 @@ class _Link {
   final FakeWait wait;
   final _Time time;
 
-  /// Every change of the status, in order.
   final List<RoomLinkStatus> statuses = [];
 
   late ProviderSubscription<RoomLinkStatus> subscription;
@@ -68,7 +60,6 @@ class _Link {
   List<String> get titles =>
       detail.value!.playlist.tracks.map((t) => t.title).toList();
 
-  /// Starts the link, like a page that watches it.
   void watch() {
     subscription = container.listen(
       playlistLinkProvider(_seed),
@@ -76,7 +67,6 @@ class _Link {
     );
   }
 
-  /// Waits (in real time, a little) until [ok] is true.
   Future<void> until(bool Function() ok, [String? what]) async {
     final giveUp = DateTime.now().add(const Duration(seconds: 3));
     while (!ok() && DateTime.now().isBefore(giveUp)) {
@@ -187,7 +177,6 @@ void main() {
 
     test('a playlist that is loaded already: the link opens at once', () async {
       final link = await _start();
-      // (Somebody listens to the playlist, so it is not dropped when it is loaded.)
       link.container.listen(playlistDetailProvider(_seed), (_, _) {});
       await link.container.read(playlistDetailProvider(_seed).future);
       expect(link.detail.hasValue, isTrue);

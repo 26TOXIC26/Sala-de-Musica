@@ -13,9 +13,6 @@ import 'my_profile_controller.dart';
 import 'this_device.dart';
 import 'track.dart';
 
-/// The devices that friends gave to the user (*Shared with me*, plan.md 5.11), with
-/// what each one plays. The state is an `AsyncValue` like the other lists; it loads
-/// again for another user. Their sockets ([sharedDeviceLinkProvider]) keep it live.
 class SharedDevicesController extends AsyncNotifier<List<SharedDevice>> {
   @override
   Future<List<SharedDevice>> build() async {
@@ -25,20 +22,13 @@ class SharedDevicesController extends AsyncNotifier<List<SharedDevice>> {
     return ref.watch(devicesRepositoryProvider).fetchShared();
   }
 
-  /// Loads the list again (*Rescan*, *Try again*, and when a socket comes back).
   Future<void> reload() async {
     ref.invalidateSelf();
     try {
       await future;
-    } catch (_) {
-      // The page shows the problem.
-    }
+    } catch (_) {}
   }
 
-  /// Sends [action] to [device]: `play`, `pause`, or `play_track` with [track]. The
-  /// device answers with its new state on its socket. Throws an `ApiException` when
-  /// the backend refuses; when the device is not shared any more (404) the list loads
-  /// again.
   Future<void> command(
     SharedDevice device,
     String action, {
@@ -54,7 +44,6 @@ class SharedDevicesController extends AsyncNotifier<List<SharedDevice>> {
     }
   }
 
-  /// What the socket of [deviceId] said: online or not, and what it plays.
   void apply(
     String deviceId, {
     required bool isOnline,
@@ -70,8 +59,6 @@ class SharedDevicesController extends AsyncNotifier<List<SharedDevice>> {
     ]);
   }
 
-  /// The control of [deviceId] was taken back, or the device was removed: it leaves
-  /// the list.
   void forget(String deviceId) {
     final list = state.value;
     if (list == null) return;
@@ -82,16 +69,12 @@ class SharedDevicesController extends AsyncNotifier<List<SharedDevice>> {
   }
 }
 
-/// The devices that friends gave to the user. `retry: null` as for the other lists.
 final sharedDevicesProvider =
     AsyncNotifierProvider<SharedDevicesController, List<SharedDevice>>(
       SharedDevicesController.new,
       retry: (retryCount, error) => null,
     );
 
-/// The socket of one device of a friend, while the page shows it: its `STATE` keeps
-/// the card live; `REVOKED` (the friend took the control back) and `REMOVED` take it
-/// out of the list. Like the device link, it does not show *Reconnecting…*.
 class SharedDeviceLink extends Notifier<RoomLinkStatus> {
   SharedDeviceLink(this.deviceId);
 
@@ -139,6 +122,5 @@ class SharedDeviceLink extends Notifier<RoomLinkStatus> {
   }
 }
 
-/// The socket of the device [deviceId] of a friend.
 final sharedDeviceLinkProvider = NotifierProvider.autoDispose
     .family<SharedDeviceLink, RoomLinkStatus, String>(SharedDeviceLink.new);

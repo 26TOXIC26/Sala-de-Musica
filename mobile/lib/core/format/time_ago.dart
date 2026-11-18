@@ -1,7 +1,3 @@
-/// How long ago something happened, in a few words: `Just now`, `5m ago`, `2h
-/// ago`, `3d ago`, `2w ago`, `4mo ago`, `1y ago`. [now] is the time to count
-/// from. A time that is not known (`null`) gives an empty text, and a time in the
-/// future (a clock that is a little wrong) is `Just now`.
 String timeAgo(DateTime? time, {required DateTime now}) {
   if (time == null) return '';
   final minutes = now.difference(time).inMinutes;

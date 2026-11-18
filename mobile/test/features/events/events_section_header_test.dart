@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The line above each section of the Events tab (mini phase 4.5). The numbers come
-// from the Figma frame "Music Room — Events Discovery" (`1:502`): 350 wide, 24 high,
-// the title on the left (Plus Jakarta SemiBold 18) and a small word on the right.
-
 Widget _header({
   String title = 'Your Invitations',
   String label = '1 pending',
@@ -140,7 +136,6 @@ void main() {
       iconColor(tester, 'chevron_right_7.svg'),
       const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
     );
-    // In the middle of the line of 24.
     expect(rect.center.dy, 12);
   });
 
@@ -204,7 +199,6 @@ void main() {
 
     expect(find.byType(SvgPicture), findsNothing);
     expect(find.byType(GestureDetector), findsNothing);
-    // The word has the soft color unless it is given another one.
     expect(styleOf(tester, 'Word').color, AppColors.textSoft);
   });
 
@@ -254,7 +248,6 @@ void main() {
       ),
     );
 
-    // The arrow and the tap belong to the word: without the word there is none.
     expect(find.byType(SvgPicture), findsNothing);
     expect(find.byType(GestureDetector), findsNothing);
     expect(find.text('Popular Tonight'), findsOneWidget);

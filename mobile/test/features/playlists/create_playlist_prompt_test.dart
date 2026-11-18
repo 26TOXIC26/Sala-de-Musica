@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card that asks the user to make a playlist (mini phase 5.5): Figma `1:2280`, 350 x 236.
-// 24 inside, 16 between the parts, everything in the middle: the round picture of 56, the
-// title, two lines, and the button of 302 x 36.
-
 Widget _prompt({VoidCallback? onCreate}) {
   return cardPage(
     Align(
@@ -116,7 +112,6 @@ void main() {
             .first,
       );
       expect(stack.clipBehavior, Clip.none);
-      // Its right edge (207) is 4 after the right edge of the big disc (203).
       expect(
         tester.getRect(iconNamed('plus_7.svg')).center.dx + 10,
         closeTo(207, 0.001),
@@ -184,7 +179,6 @@ void main() {
       );
       expect(find.text('Create Playlist'), findsOneWidget);
       expectSize(tester, iconNamed('user_plus_18.svg'), 18, 12);
-      // The icon and the words are in the middle of the button: Figma has the icon at x 90.
       expect(
         tester.getRect(iconNamed('user_plus_18.svg')).left - 24,
         closeTo(90, 1),

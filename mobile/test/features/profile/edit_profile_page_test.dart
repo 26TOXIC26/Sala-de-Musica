@@ -22,12 +22,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Edit profile page and the backend (mini phase 2.9): it starts from the
-// profile that the Profile tab loaded, it asks the backend only when that profile
-// is not there (the page opened by its address), and the arrow goes back to the
-// Profile tab. The places of everything are in `edit_profile_form_test.dart`.
-
-// What the real backend answers for alice (read on 2026-10-23).
 Map<String, Object?> _alice() => {
   'id': '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
   'email': 'alice@42.fr',
@@ -40,14 +34,12 @@ Map<String, Object?> _alice() => {
   'date_joined': '2026-10-18T17:33:58.397506Z',
 };
 
-/// A fake backend that knows the login of the tests.
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
 }
 
-/// The server is off: the call to the profile cannot be made.
 Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   throw DioException.connectionError(
     requestOptions: options,
@@ -55,7 +47,6 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   );
 }
 
-/// Starts the app on [location] (a window tall enough to show the whole form).
 Future<void> _open(
   WidgetTester tester,
   FakeAuthBackend backend, {
@@ -74,7 +65,6 @@ Future<void> _open(
   );
 }
 
-/// The text that is in the field with this label.
 String _textIn(WidgetTester tester, String label) {
   final field = find.widgetWithText(AppTextField, label);
   return tester
@@ -143,7 +133,6 @@ void main() {
       for (final genre in ['Electronic', 'Synthwave', 'French Touch']) {
         expect(find.widgetWithText(StatusPill, genre), findsOneWidget);
       }
-      // "Synthwave" is one of the suggestions, but the user has it.
       expect(find.widgetWithText(StatusPill, 'House'), findsOneWidget);
       expect(find.widgetWithText(StatusPill, 'Synthwave'), findsOneWidget);
       expect(find.text('Maya Lin'), findsNothing);
@@ -223,7 +212,6 @@ void main() {
         };
       await _open(tester, backend, settle: false);
 
-      // 64 (the top bar) + 24 + 56 = 144, and the spinner is 36 wide.
       final spinner = tester.getRect(find.byType(CircularProgressIndicator));
       expect(spinner.center.dx, 195);
       expect(spinner.top, 144);
@@ -266,7 +254,6 @@ void main() {
       expect(banner.linkLabel, 'Try again');
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(EditProfileForm), findsNothing);
-      // The top bar is there, without Save: there is nothing to save.
       expect(find.byType(AppTopBar), findsOneWidget);
       expect(find.byType(TopBarTextAction), findsNothing);
       expect(find.byType(PrimaryButton), findsNothing);
@@ -281,7 +268,6 @@ void main() {
       final banner = tester.getRect(find.byType(AppBanner));
       expect(banner.left, 20);
       expect(banner.right, 370);
-      // 64 (the top bar) + 24.
       expect(banner.top, 88);
     });
 
@@ -378,7 +364,6 @@ void main() {
         ..validAccess = 'other-access'
         ..validRefresh = 'other-refresh';
       await _open(tester, backend, settle: false);
-      // The fake backend takes a moment to refuse the renewal (a timer).
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
 

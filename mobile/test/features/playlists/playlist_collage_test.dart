@@ -11,11 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The picture of a playlist (mini phase 5.4): Figma `1:2136`, the *Collage Artwork Slot*,
-// 80 x 80: the card color, corners of 8, a very light shadow, 2 inside and 2 between the
-// 4 tiles (37 each, corners of 2), and the page color at 10 percent over the pictures.
-
-/// A picture of 1 pixel (a real PNG), so that the tests need no network or file.
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -47,8 +42,6 @@ void main() {
 
     testWidgets('4 tiles of 37, 2 from the edge and 2 apart', (tester) async {
       await tester.pumpWidget(_collage([_pixel, _pixel, _pixel, _pixel]));
-      // Checked at once, while the pictures are still loading: a tile must not wait for
-      // its picture to have a size.
 
       final tiles = tester.widgetList(find.byType(Image)).length;
       expect(tiles, 4);
@@ -110,7 +103,6 @@ void main() {
           )
           .map((clip) => clip.borderRadius)
           .toList();
-      // The collage itself (8), then the 4 tiles (2).
       expect(clips, [
         BorderRadius.circular(8),
         for (var i = 0; i < 4; i++) BorderRadius.circular(2),
@@ -147,14 +139,12 @@ void main() {
     testWidgets('a tile with no cover shows the music note', (tester) async {
       await tester.pumpWidget(_collage([_pixel, null, _pixel]));
 
-      // The second and the fourth tiles have no cover.
       expect(find.byType(Image), findsNWidgets(2));
       expect(find.byType(EventCoverPlaceholder), findsNWidgets(2));
       expect(
         tester.getRect(find.byType(EventCoverPlaceholder).first),
         const Rect.fromLTWH(41, 2, 37, 37),
       );
-      // The note is 15 high (and 10 wide) on a tile of 37.
       expectSize(tester, iconNamed('music_note_13.svg').first, 10, 15);
     });
 
@@ -174,7 +164,6 @@ void main() {
     testWidgets('a cover that cannot be loaded is a music note', (
       tester,
     ) async {
-      // Three bytes that are not a picture: the decoder refuses them.
       await tester.pumpWidget(_collage([MemoryImage(Uint8List(3))]));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -183,7 +172,6 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      // The picture is still there, but it draws the note (and the 3 empty tiles too).
       expect(find.byType(EventCoverPlaceholder), findsNWidgets(4));
       expect(
         tester.getRect(find.byType(EventCoverPlaceholder).first),

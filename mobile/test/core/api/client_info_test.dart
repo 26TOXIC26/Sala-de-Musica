@@ -37,14 +37,12 @@ void main() {
       expect(cleanHeaderValue(null, maxLength: 50), 'Unknown');
       expect(cleanHeaderValue('', maxLength: 50), 'Unknown');
       expect(cleanHeaderValue('   ', maxLength: 50), 'Unknown');
-      // Only characters that are removed: nothing is left.
       expect(cleanHeaderValue('🎵🎵', maxLength: 50), 'Unknown');
     });
 
     test('cuts a text that is too long', () {
       final cut = cleanHeaderValue('a' * 80, maxLength: 50);
       expect(cut.length, 50);
-      // No space is left at the end after the cut.
       expect(cleanHeaderValue('${'a' * 49} bbb', maxLength: 50), 'a' * 49);
     });
   });
@@ -65,7 +63,6 @@ void main() {
     });
 
     test('never goes over what the backend can save (50, 100 and 50)', () {
-      // If a header is longer, the backend loses the whole log line.
       final info = ClientInfo(
         platform: 'p' * 200,
         deviceModel: 'd' * 200,
@@ -191,7 +188,6 @@ void main() {
     );
 
     test('the fallback is the version written in pubspec.yaml', () {
-      // `flutter test` runs inside `mobile/`, so the file is right here.
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final line = RegExp(
         r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)',

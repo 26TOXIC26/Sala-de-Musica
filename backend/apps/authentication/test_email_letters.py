@@ -1,8 +1,3 @@
-"""
-An email is the same whatever its capital letters (gap G18). Before, `Alice@42.fr` made a second
-account next to `alice@42.fr`, `alice@42.FR` crashed (500), and Log in found an account only with
-the same letters.
-"""
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -14,7 +9,6 @@ from rest_framework.test import APIClient
 
 User = get_user_model()
 
-# The calls of the account are limited ("too many tries"): these tests count in memory.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 REGISTER = '/api/auth/register/'
@@ -54,7 +48,6 @@ class EmailLettersTests(TestCase):
         self.assertEqual(res.data['user']['id'], str(self.alice.id))
 
     def test_an_old_account_with_capitals_still_logs_in(self):
-        # Made before the fix, with capitals in the database.
         old = User(email='Old.Friend@42.fr', display_name='Old', is_email_verified=True)
         old.set_password('Password123!')
         old.save()
@@ -91,7 +84,6 @@ class EmailLettersTests(TestCase):
         self.assertEqual(res.data['user']['email'], 'new.person@gmail.com')
 
     def test_two_old_accounts_that_differ_by_capitals_the_oldest_one_wins(self):
-        # Both made before the fix. The newer one has the smaller id, so only the date can choose.
         older = User(id='ffffffff-ffff-4fff-bfff-ffffffffffff', email='Twin@42.fr', display_name='Older',
                      is_email_verified=True, date_joined='2026-01-01T00:00:00Z')
         newer = User(id='00000000-0000-4000-8000-000000000000', email='twin@42.fr', display_name='Newer',

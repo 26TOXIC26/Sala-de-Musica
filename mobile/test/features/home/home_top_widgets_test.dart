@@ -16,10 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The parts of the top of the Home page (mini phase 6.1), 350 wide like in the Figma frame
-// `1:779`: the greeting with the chip *Synced* (`1:783`, 350 x 48), the card of a live room
-// (`1:797`, 350 x 91) and the three buttons (`1:821`, 350 x 81).
-
 Widget _top(Widget child) =>
     cardPage(Align(alignment: Alignment.topLeft, child: child));
 
@@ -45,7 +41,6 @@ Widget _beacon({
 
 Finder _chip() => find.byType(SyncChip);
 
-/// A profile that never comes (the link only needs to build).
 class _Nobody extends MyProfileController {
   @override
   Future<MyProfile> build() => Completer<MyProfile>().future;
@@ -64,7 +59,6 @@ void main() {
         expect(tester.getRect(find.text('TUESDAY · 27 OCTOBER')).top, 0);
         expect(tester.getRect(find.text('Good evening, Maya')).top, 18);
         expect(tester.getRect(find.text('Good evening, Maya')).height, 30);
-        // A short greeting starts at the left edge too.
         expect(tester.getRect(find.text('Good evening, Maya')).left, 0);
       },
     );
@@ -99,7 +93,6 @@ void main() {
           ),
         );
 
-        // It is still one line of text, with the same words.
         final text = tester.widget<Text>(find.text('Good evening, Maya'));
         final root = text.textSpan! as TextSpan;
         expect(root.style!.color, AppColors.textPrimary);
@@ -107,7 +100,6 @@ void main() {
         expect(spans[0].text, 'Good evening, ');
         expect(spans[1].text, 'Maya');
         expect(spans[1].style!.color, AppColors.actionPrimary);
-        // The size does not change.
         expect(root.style!.fontSize, 22);
         expect(tester.getSize(find.byType(HomeGreeting)).height, 48);
       },
@@ -196,7 +188,6 @@ void main() {
       expect(day.maxLines, 1);
       expect(day.overflow, TextOverflow.ellipsis);
       expect(tester.takeException(), isNull);
-      // The chip keeps its place at the right end.
       expect(tester.getRect(_chip()).right, 350);
     });
 
@@ -373,7 +364,6 @@ void main() {
                     .decoration
                 as BoxDecoration;
         expect(discBox.shape, BoxShape.circle);
-        // The card cuts what goes out of it.
         expect(
           find.ancestor(of: blur, matching: find.byType(ClipRRect)),
           findsOneWidget,
@@ -428,7 +418,6 @@ void main() {
         expect(style.letterSpacing, 0.25);
         expect(style.height, closeTo(15 / 10, 0.001));
         expect(style.color, AppColors.textSuccessSoft);
-        // Live Beacon: 6 after the badge, Inter Medium 12, soft.
         final live = tester.getRect(find.text('Live Beacon'));
         expect(live.left - pill.right, 6);
         expect(styleOf(tester, 'Live Beacon').color, AppColors.textSoft);
@@ -585,7 +574,6 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_beacon(onJoin: () {}));
 
-        // The words inside the button are not a second node.
         expect(find.bySemanticsLabel('Join'), findsNothing);
         expect(
           tester.getSemantics(
@@ -602,7 +590,7 @@ void main() {
     );
   });
 
-  group('the host of the card (mini phase 8.5)', () {
+  group('the host of the card', () {
     testWidgets(
       'a host name gives the line Hosted by, in the style of the line '
       'it replaces, and replaces the subtitle',
@@ -624,7 +612,6 @@ void main() {
         expect(text.style!.letterSpacing, 0.12);
         expect(text.maxLines, 1);
         expect(text.overflow, TextOverflow.ellipsis);
-        // Without an id the name is not a link: no cyan, nothing to tap.
         expect(text.textSpan, isNull);
       },
     );
@@ -634,7 +621,6 @@ void main() {
     ) async {
       await tester.pumpWidget(
         ProviderScope(
-          // A link reads who the user is (it opens the Profile tab for the user).
           overrides: [myProfileProvider.overrideWith(_Nobody.new)],
           child: _top(
             const BeaconCard(
@@ -694,7 +680,6 @@ void main() {
     PressableSurface surface(WidgetTester tester, String label) =>
         tester.widget<PressableSurface>(tile(label));
 
-    /// The rounded square of the icon (40 on a phone, 44 on a wide page).
     Finder box(String icon) => find
         .ancestor(of: iconNamed(icon), matching: find.byType(SizedBox))
         .first;
@@ -706,7 +691,6 @@ void main() {
       await tester.pumpWidget(actions());
 
       const width = (350 - 16) / 3;
-      // 1 of line, 14, the icon 40, 8, the word 16, 14, 1 of line.
       const height = 1 + 14 + 40 + 8 + 16 + 14 + 1.0;
       for (final entry in labels.indexed) {
         expect(
@@ -824,7 +808,6 @@ void main() {
       await tester.tap(find.text('Join Event'));
       await tester.tap(find.text('Create Room'));
       await tester.tap(find.text('New Playlist'));
-      // The free part of a tile counts too.
       await tester.tapAt(
         tester.getRect(tile('Join Event')).topLeft + const Offset(4, 4),
       );
@@ -909,7 +892,6 @@ void main() {
           final tileRect = tester.getRect(tile(entry.key));
           final square = tester.getRect(box(entry.value.$1));
           expect(tileRect.width, width, reason: entry.key);
-          // 1 of line, 16, the icon 44, 16, 1 of line.
           expect(tileRect.height, 1 + 16 + 44 + 16 + 1, reason: entry.key);
           expect(square.width, closeTo(44, 0.01), reason: entry.key);
           expect(square.height, closeTo(44, 0.01), reason: entry.key);

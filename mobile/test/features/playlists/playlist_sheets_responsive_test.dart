@@ -13,11 +13,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The sheets of the Playlists tab on a computer and on a phone held sideways (bonus VI.1):
-// `showAppBottomSheet` shows them as a window in the middle of a big screen, and as a low
-// sheet that scrolls as a whole on a low window. Nothing overflows, and the main button of
-// each sheet can be reached.
-
 const _id = 'p-sheets';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -54,14 +49,11 @@ Future<void> _open(WidgetTester tester, Size window, String location) async {
   );
 }
 
-/// Taps [finder] and lets the sheet (or the window) come in.
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
 
-/// The four sheets: where each one opens, what opens it, its widget, and the words of its
-/// main button.
 final _sheets = <String, (String, Finder Function(), Type, String)>{
   'New playlist': (
     AppRoutes.playlists,
@@ -115,7 +107,6 @@ void main() {
       expect(sheet.center.dx, closeTo(1440 / 2, 0.5));
       expect(sheet.top, greaterThanOrEqualTo(24));
       expect(sheet.bottom, lessThanOrEqualTo(900 - 24));
-      // The window is as high as its content: the button is in it.
       expect(tester.getRect(button).bottom, lessThan(sheet.bottom));
     });
 
@@ -129,7 +120,6 @@ void main() {
       expect(find.byType(type), findsOneWidget);
       expect(find.byType(AppSheetDialog), findsNothing);
       expect(find.byType(BottomSheet), findsOneWidget);
-      // The whole sheet scrolls: the button comes into sight.
       await tester.scrollUntilVisible(
         button,
         100,

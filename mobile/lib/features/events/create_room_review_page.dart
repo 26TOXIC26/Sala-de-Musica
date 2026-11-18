@@ -22,40 +22,6 @@ import 'review_window_card.dart';
 import 'room_launcher.dart';
 import 'voting_rule.dart';
 
-/// Step 2 of 2 of Create Room (`/events/create/review`): the user checks what they
-/// filled in on the form, then goes back with *Edit* or goes on with *Launch*.
-///
-/// Figma: "Music Room — Create Room Review" (`1:286`), 390 wide. Like the form it scrolls
-/// **under** the frosted top bar (64 high) and the bar at the bottom: the content starts
-/// 64 down, with 20 on the sides, the blocks are 32 apart (16 of margin and 16 of gap), and
-/// the page ends with 136 (the bar at the bottom is 120 high).
-///
-/// The page shows [createRoomDraftProvider]: nothing is typed here. If the draft has a
-/// problem (the user opened the address by hand, or the app was closed and opened
-/// again), the page goes back to the form, where the sentences say what is missing.
-///
-/// *Edit* goes back to the form (everything is kept). *Launch* sends the room (`POST
-/// events/`, see [RoomLauncher]): while it is on its way both buttons wait and *Launch*
-/// shows a spinner; if the backend says no, its sentence takes the place of the line
-/// above the buttons, in the error color, and nothing is lost (press *Launch* again, or
-/// *Edit*). When the room is made the form is cleared and the Events tab opens (the live
-/// room page, 4.13, will open instead).
-///
-/// **Not drawn, because the backend has nothing for them:** the card *Sound Node Hardware
-/// Anchor* (AirPlay, Sonos), the card *Expected Crowd*, the line *Promotion Mark*, the
-/// line about the crossfade, the line about the *Crate Library*, and the chip *Master
-/// Host*.
-///
-/// **A wide window** (bonus VI.1, see [CreateRoomLayout]): a tablet keeps the column of
-/// the phone in the middle, and the bar at the bottom keeps its blur from edge to edge
-/// with its sentence and buttons over the column. A big tablet or a computer shows the
-/// header over two columns: the hero and, under it, the sentence and the buttons on the
-/// left (where *Review Room* was on the form); the rules and the window on the right.
-/// There the buttons are in the page: a bar over a low window would hide a third of it.
-///
-/// **A low window** (a phone held sideways, [AppLayout.isShort] and 600 or more wide)
-/// keeps the buttons in a bar, so *Launch* is always at hand, but the bar has one row
-/// ([ReviewActionBar.oneRow], 76 high), with two columns from 840 on like any wide window.
 class CreateRoomReviewPage extends ConsumerStatefulWidget {
   const CreateRoomReviewPage({super.key});
 
@@ -65,25 +31,16 @@ class CreateRoomReviewPage extends ConsumerStatefulWidget {
 }
 
 class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
-  /// The end of the page under a bar of one row: the bar and 16 of air, like the 136
-  /// under the bar of 120 of a phone.
   static const double _oneRowBarPageEnd = ReviewActionBar.oneRowHeight + 16;
 
-  /// Is the page already on its way back to the form?
   bool _leaving = false;
 
-  /// Is the room on its way to the backend?
   bool _busy = false;
 
-  /// The sentence of the last problem of *Launch*, or `null`.
   String? _problem;
 
-  /// The draft that was sent. While the room is on its way the page shows this one:
-  /// when the room is made the real draft is cleared, and the page must not turn into
-  /// an empty review (or go back to the form) in the last frame before it closes.
   CreateRoomDraft? _sent;
 
-  /// *Launch*: send the room. A second tap while it is on its way does nothing.
   Future<void> _launch(CreateRoomDraft draft) async {
     if (_busy) return;
     setState(() {
@@ -93,8 +50,6 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
     });
     try {
       final event = await ref.read(roomLauncherProvider).launch(draft);
-      // The room is made. The page stays "busy" until it is gone. The Events tab
-      // goes under the room, so the arrow of the room comes back to it.
       if (mounted) {
         context.go(AppRoutes.events);
         context.push(AppRoutes.eventRoomFor(event.id));
@@ -109,7 +64,6 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
     }
   }
 
-  /// Back to the form.
   void _edit() {
     if (context.canPop()) {
       context.pop();
@@ -118,7 +72,6 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
     }
   }
 
-  /// The arrow of the top bar leaves the whole Create Room flow: the review and the form.
   void _close() {
     final router = GoRouter.of(context);
     if (!router.canPop()) {
@@ -163,7 +116,6 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
       eyebrow: '${weekdayText(draft.start)} Session',
       title: draft.title.trim(),
       hostName: hostName,
-      // The host is the user: the picture they chose, or the one of their Google account.
       hostPicture: avatarImage(profile?.avatarUrl),
       hostPremium: profile?.plan == Plan.premium,
       description: draft.description,
@@ -190,19 +142,13 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
         builder: (context, constraints) {
           final size = WindowSize.forWidth(constraints.maxWidth);
           final columns = CreateRoomLayout.hasColumns(size);
-          // A phone held sideways (the width of a phone upright stays as it is).
           final short =
               !size.isCompact && AppLayout.isShort(constraints.maxHeight);
-          // A big tablet or a computer: the buttons under the hero (no bar over the
-          // bottom of the page). A low window keeps its bar, with one row.
           final inlineActions = columns && !short;
           final maxWidth = CreateRoomLayout.maxWidthFor(size);
-          // The bar at the bottom is 120 high; Figma leaves 136. A bar of one row is 76
-          // high: 92. With the buttons in the page, the page ends like the form: 24.
           final double pageEnd = inlineActions
               ? 24
               : (short ? _oneRowBarPageEnd : 136);
-          // On a wide window the side room of the page (and of a notch on a side).
           final side = maxWidth == null
               ? null
               : AppLayout.sideInset(
@@ -220,9 +166,6 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
                     pageEnd + inset.bottom,
                   ),
                   child: columns
-                      // The header over the two columns, like the step line of the
-                      // form; the buttons end the first column, where Review Room
-                      // was on the form.
                       ? _blocks([
                           header,
                           Row(
@@ -283,7 +226,6 @@ class _CreateRoomReviewPageState extends ConsumerState<CreateRoomReviewPage> {
     );
   }
 
-  /// [blocks] one under the other, 32 apart (16 of margin and 16 of gap in Figma).
   Widget _blocks(List<Widget> blocks) {
     return Column(
       mainAxisSize: MainAxisSize.min,

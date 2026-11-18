@@ -26,14 +26,6 @@ import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Events tab on every size of window (bonus VI.1). A phone keeps the Figma frame
-// (`events_page_test.dart` checks it at 390); a wider page keeps its content in the
-// middle (at most AppLayout.wideMaxWidth), puts the search box in the line of the
-// title when there is room, lays the live card down, and puts the cards in columns.
-// Inside the tabs the page is the window minus the side bar: a rail of 88 below 1200,
-// the wide side bar of 248 from 1200 on (when the window is not low).
-
-/// The point 111 meters to the north of the seed venue: every event is nearby.
 const _closeBy = GeoPoint(48.8976, 2.3184);
 
 FakeAuthBackend _backend({int invitations = 1}) {
@@ -57,8 +49,6 @@ FakeAuthBackend _backend({int invitations = 1}) {
     ];
 }
 
-/// Opens the Events tab in a window of [size]; with [nearby] the chip *Nearby* is
-/// turned on, so *Live Near You* shows.
 Future<void> _open(
   WidgetTester tester,
   Size size, {
@@ -82,7 +72,6 @@ Future<void> _open(
   }
 }
 
-/// The word [label] on a chip of the row.
 Finder _chip(String label) => find.descendant(
   of: find.byType(EventFilterBar),
   matching: find.text(label),
@@ -90,8 +79,6 @@ Finder _chip(String label) => find.descendant(
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
-/// The left edge and the width of the content of a wide page of [pageWidth] that
-/// starts at [pageLeft] (beside the side bar).
 ({double left, double width}) _content(double pageLeft, double pageWidth) {
   final side = AppLayout.sideInset(pageWidth, maxWidth: AppLayout.wideMaxWidth);
   return (left: pageLeft + side, width: pageWidth - 2 * side);
@@ -154,13 +141,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // The end of the row, 20 from the edge, like a finger does.
       expect(tester.getRect(_chip('Invite-only')).right, lessThan(390 - 20));
     });
   });
 
   group('a tablet held upright (768 x 1024)', () {
-    // The rail takes 88: the page is 680 wide, its content 616 (32 on the sides).
     final content = _content(AppLayout.railWidth, 768 - AppLayout.railWidth);
 
     testWidgets('the content keeps 32 on the sides; the search box stays under '
@@ -186,7 +171,6 @@ void main() {
       final header = _rect(tester, find.byType(AppHeader));
       expect(header.left, AppLayout.railWidth);
       expect(header.width, 768 - AppLayout.railWidth);
-      // The avatar of the user ends at the right edge of the content.
       final actions = find.descendant(
         of: find.byType(AppHeader),
         matching: find.byType(Row),
@@ -248,7 +232,6 @@ void main() {
       expect(photo.left, card.left);
       expect(photo.height, card.height);
       expect(photo.width, closeTo(content.width * 0.4, 0.01));
-      // The invitations come under it (the content is too narrow for both).
       final invitation = _rect(tester, find.byType(InvitationCard));
       expect(invitation.top, greaterThan(card.bottom));
       expect(tester.takeException(), isNull);
@@ -256,7 +239,6 @@ void main() {
   });
 
   group('a small window of a computer (1024 x 768)', () {
-    // The rail takes 88: the page is 936 wide, its content 856 (40 on the sides).
     final content = _content(AppLayout.railWidth, 1024 - AppLayout.railWidth);
 
     testWidgets('the search box is in the line of the title, 400 wide, before '
@@ -273,7 +255,6 @@ void main() {
         search.right,
         intro.right - EventsIntro.searchGapAfter - EventsIntro.radarSize,
       );
-      // The chips come right under the line of the title.
       expect(
         tester.getRect(find.byType(EventFilterBar)).top,
         intro.bottom + 16,
@@ -348,8 +329,6 @@ void main() {
   });
 
   group('a computer (1440 x 900)', () {
-    // The wide side bar takes 248: the page is 1192 wide (an expanded page: 40 on
-    // the sides), its content 1112.
     final content = _content(
       AppLayout.sideBarWidth,
       1440 - AppLayout.sideBarWidth,
@@ -421,8 +400,6 @@ void main() {
         _rect(tester, find.byType(EventsIntro)),
         Rect.fromLTWH(content.left, 64, content.width, 66),
       );
-      // The side bar shows the name of the app: the header shows the page name,
-      // at the left edge of the content.
       final title = find.descendant(
         of: find.byType(AppHeader),
         matching: find.text('Events'),
@@ -439,7 +416,6 @@ void main() {
   });
 
   group('a phone held sideways (844 x 390)', () {
-    // The rail takes 88: the page is 756 wide, its content 692.
     final content = _content(AppLayout.railWidth, 844 - AppLayout.railWidth);
 
     testWidgets('the search box goes in the line of the title (the list starts '
@@ -482,7 +458,6 @@ void main() {
       final field = tester.widget<EditableText>(find.byType(EditableText));
       expect(field.focusNode.hasFocus, isTrue);
       expect(field.controller.text, 'jazz');
-      // It is now in the line of the title.
       expect(
         _rect(tester, find.byType(AppTextField)).center.dy,
         _rect(tester, find.byType(EventsIntro)).center.dy,
@@ -492,7 +467,6 @@ void main() {
   });
 
   group('the parts on a wide space', () {
-    /// A test window wide enough for the widest card.
     void wideWindow(WidgetTester tester) {
       tester.view.physicalSize = const Size(1400, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -522,8 +496,6 @@ void main() {
         ),
       );
       expect(tester.getSize(find.byType(LiveNearYouCard)).height, 200);
-      // The photo is on the left and as high as the card; the buttons do not cross
-      // the whole card.
       final photo = tester.getRect(find.byType(EventCoverPlaceholder));
       expect(photo.topLeft, Offset.zero);
       expect(photo.size, const Size(360, 200));
@@ -564,7 +536,6 @@ void main() {
         );
         final title = tester.getRect(find.text('Night'));
         expect(join.left, greaterThan(title.right));
-        // The speaker button ends 24 from the right edge of the card.
         final speaker = tester.getRect(find.bySemanticsLabel('Preview track'));
         expect(speaker.right, AppLayout.wideMaxWidth - 24);
         expect(tester.getSize(find.byType(LiveNearYouCard)).height, 200);
@@ -625,8 +596,6 @@ void main() {
 
       await bar(AppLayout.mediumWidth);
       expect(find.byType(Wrap), findsOneWidget);
-      // The first chip starts at the side space of the page, 2 under the top (a
-      // line is 36 high, like the row of a phone).
       expect(
         tester.getTopLeft(
           find.ancestor(of: _chip('Live now'), matching: find.byType(InkWell)),
@@ -646,7 +615,6 @@ void main() {
   });
 
   group('the banner of a problem', () {
-    /// Opens the page in a window of [size] while the server is off.
     Future<void> openWhileServerIsOff(WidgetTester tester, Size size) {
       final backend = _backend()
         ..eventsAnswer = (options) async {
@@ -668,7 +636,6 @@ void main() {
         'content', (tester) async {
       await openWhileServerIsOff(tester, const Size(1024, 768));
 
-      // The rail takes AppLayout.railWidth on the left of the page.
       const pageLeft = AppLayout.railWidth;
       const pageWidth = 1024 - AppLayout.railWidth;
       final banner = _rect(tester, find.byType(AppBanner));

@@ -20,11 +20,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// Mini phase 6.5: the page *Can't reach the server* (Figma `17:49434`). A user with a
-// saved login lands on it when the backend does not answer the check of the start.
-
-/// The server, which a test turns on and off. While it is off nothing answers; while it
-/// is on the fake backend answers (the login of the tests is good).
 class _Server {
   _Server() {
     backend
@@ -35,7 +30,6 @@ class _Server {
   final backend = FakeAuthBackend();
   bool up = false;
 
-  /// When set, the next answer waits for it.
   Completer<void>? hold;
 
   late final adapter = FakeHttpAdapter((options) async {
@@ -77,7 +71,7 @@ PrimaryButton _tryAgain(WidgetTester tester) =>
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the look (Figma 17:49434)', () {
+  group('the look', () {
     testWidgets(
       'the badge of 96 at 210 from the top, in the middle; a cyan cloud of 40',
       (tester) async {
@@ -121,7 +115,6 @@ void main() {
         expect(rect.top, 210 + 96 + 24);
         expect(rect.height, 36);
         expect(rect.center.dx, closeTo(195, 0.5));
-        // The span that the page wrote (Flutter puts it inside one of its own).
         final span =
             tester
                     .widget<Text>(
@@ -137,7 +130,6 @@ void main() {
         expect(span.style!.fontSize, 28);
         expect(span.style!.fontWeight, FontWeight.w600);
         expect(span.style!.letterSpacing, -0.5);
-        // In the middle also when it takes two lines (a narrow phone, big letters).
         expect(
           tester
               .widget<Text>(
@@ -223,7 +215,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // At the end of the page: 32 under the last button.
       expect(tester.getRect(find.byType(SecondaryButton)).bottom, 500 - 32);
       expect(tester.takeException(), isNull);
     });
@@ -241,7 +232,6 @@ void main() {
 
         expect(_tryAgain(tester).isLoading, isTrue);
         expect(_tryAgain(tester).onPressed, isNull);
-        // No splash page meanwhile: the page stays.
         expect(find.byType(CantReachServerPage), findsOneWidget);
 
         server.hold = null;
@@ -300,8 +290,6 @@ void main() {
         await tester.tap(find.byTooltip('Back'));
         await tester.pumpAndSettle();
         expect(find.byType(CantReachServerPage), findsOneWidget);
-        // Settings was put over the page: it still keeps the page that the user
-        // wanted.
         expect(_address(router), AppRoutes.cantReachServerFor(AppRoutes.home));
       },
     );

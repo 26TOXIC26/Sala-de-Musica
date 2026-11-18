@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The switch *Public (Nearby)* / *Private (Invite)* (mini phase 4.9). The numbers come
-// from the Figma frame "Music Room — Create Room" (`1:1098`), box `1:1238`: the page
-// color, corners of 12, 4 inside, buttons of 40 with corners of 8.
-
 Widget _switch({bool isPublic = true, ValueChanged<bool>? onChanged}) {
   return RoomAccessSwitch(isPublic: isPublic, onChanged: onChanged ?? (_) {});
 }

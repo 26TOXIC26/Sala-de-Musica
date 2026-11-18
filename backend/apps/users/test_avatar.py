@@ -1,7 +1,3 @@
-"""
-The profile photo (mini phase 8.1): `PUT users/me/avatar/` and `DELETE users/me/avatar/`, the picture
-that the backend keeps, and the address of that picture in every answer.
-"""
 import os
 import shutil
 import tempfile
@@ -25,7 +21,6 @@ MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMem
 
 
 def picture(size=(800, 600), color=(200, 30, 30), kind='JPEG', mode='RGB', name='me.jpg', **save_options):
-    """A picture as an uploaded file."""
     buffer = BytesIO()
     Image.new(mode, size, color).save(buffer, kind, **save_options)
     return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/jpeg')
@@ -39,13 +34,11 @@ def open_file(path):
 
 
 class PhotoTestCase(TestCase):
-    """A folder of its own for the pictures: a test never writes in the real one."""
-
     def setUp(self):
         self.media = tempfile.mkdtemp()
         self.settings_override = override_settings(MEDIA_ROOT=self.media, CACHES=MEMORY_CACHE)
         self.settings_override.enable()
-        cache.clear()  # the memory cache of this test, not the Redis of the running backend
+        cache.clear()
         self.client = APIClient()
         self.alice = User.objects.create_user(
             email='alice@42.fr', password='Password123!', display_name='Alice', is_email_verified=True)
@@ -77,7 +70,7 @@ class UploadTests(PhotoTestCase):
 
     def test_the_file_is_sent_at_that_address_for_a_year(self):
         address = self.upload().data['avatar_url']
-        res = APIClient().get(address.replace('http://testserver', ''))  # no login needed: a phone loads it
+        res = APIClient().get(address.replace('http://testserver', ''))
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res['Content-Type'], 'image/jpeg')
         self.assertIn('max-age=31536000', res['Cache-Control'])
@@ -94,22 +87,19 @@ class UploadTests(PhotoTestCase):
 
     def test_the_square_is_cut_from_the_middle(self):
         wide = Image.new('RGB', (200, 100), (255, 0, 0))
-        wide.paste((0, 255, 0), (0, 0, 50, 100))  # the left quarter is green
-        wide.paste((0, 0, 255), (150, 0, 200, 100))  # the right quarter is blue
+        wide.paste((0, 255, 0), (0, 0, 50, 100))
+        wide.paste((0, 0, 255), (150, 0, 200, 100))
         buffer = BytesIO()
         wide.save(buffer, 'PNG')
         self.upload(SimpleUploadedFile('wide.png', buffer.getvalue()))
         self.alice.refresh_from_db()
         kept = open_file(self.alice.avatar.path).convert('RGB')
         self.assertEqual(kept.size, (100, 100))
-        # The square is the middle 100 pixels (x from 50 to 150): all red, no green and no blue.
         for point in ((2, 2), (97, 2), (50, 50), (2, 97), (97, 97)):
             red, green, blue = kept.getpixel(point)
             self.assertTrue(red > 200 and green < 60 and blue < 60, point)
 
     def test_the_exif_goes_away_and_the_turn_is_done(self):
-        # A phone held on its side saves 300 x 200 pixels and writes the turn in the EXIF (6: turn it
-        # a quarter to the right). Raw, left to right: red, green, blue.
         raw = Image.new('RGB', (300, 200), (0, 255, 0))
         raw.paste((255, 0, 0), (0, 0, 100, 200))
         raw.paste((0, 0, 255), (200, 0, 300, 200))
@@ -123,8 +113,6 @@ class UploadTests(PhotoTestCase):
         self.alice.refresh_from_db()
         kept = open_file(self.alice.avatar.path)
         self.assertEqual(dict(kept.getexif()), {})
-        # Turned for real: the red is now on top and the blue at the bottom (the square is the middle 200
-        # of the 300 pixels, so a quarter of it is red, half green and a quarter blue, from top to bottom).
         self.assertEqual(kept.size, (200, 200))
         top, middle, bottom, left = (kept.getpixel(point) for point in ((100, 10), (100, 100), (100, 190), (10, 100)))
         self.assertTrue(top[0] > 200 and top[1] < 60, top)
@@ -148,7 +136,7 @@ class UploadTests(PhotoTestCase):
         first = self.upload().data['avatar_url']
         self.assertEqual(len(self.files()), 1)
         second = self.upload(picture(color=(0, 0, 255))).data['avatar_url']
-        self.assertNotEqual(first, second)  # a phone keeps a picture by its address: it must be new
+        self.assertNotEqual(first, second)
         self.assertEqual(len(self.files()), 1)
         self.assertTrue(second.endswith(self.files()[0]))
 
@@ -210,7 +198,6 @@ class RefusalTests(PhotoTestCase):
         self.assertEqual(res.data['avatar'][0], 'The picture is too big. The most is 5 MB.')
 
     def test_a_picture_with_too_many_pixels_is_refused(self):
-        # 6000 x 6000 pixels of one gray is a small file (a few KB) that is 36 million pixels.
         res = self.upload(picture(size=(6000, 6000), color=128, kind='PNG', mode='L', name='huge.png'))
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('too large', res.data['avatar'][0])
@@ -236,7 +223,6 @@ class RefusalTests(PhotoTestCase):
         self.assertEqual(res.data['avatar'][0], 'The upload has a wrong length.')
 
     def test_only_the_names_that_the_upload_makes_are_sent(self):
-        # Mini phase 8.8: /media/ sends `avatars/<32 hex>.jpg|png` and nothing else.
         address = self.upload().data['avatar_url']
         name = address.rsplit('/', 1)[-1]
         for other_name, content in (('notes.txt', b'secret'), ('page.html', b'<script>x</script>')):
@@ -287,7 +273,6 @@ class RemoveTests(PhotoTestCase):
         self.assertIsNone(res.data['avatar_url'])
 
     def test_a_web_address_does_not_replace_the_upload(self):
-        # `avatar_url` is read-only since mini phase 8.8: only the upload and DELETE change the picture.
         address = self.upload().data['avatar_url']
         res = self.client.patch('/api/users/me/', {'avatar_url': 'https://example.com/new.jpg'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -310,7 +295,6 @@ class RemoveTests(PhotoTestCase):
         self.assertEqual(len(self.files()), 1)
 
     def test_the_photo_is_deleted_with_the_user(self):
-        # Mini phase 8.8: without this the file stayed, and anybody who had its address could still load it.
         address = self.upload().data['avatar_url']
         self.assertEqual(len(self.files()), 1)
         with self.captureOnCommitCallbacks(execute=True):
@@ -337,7 +321,6 @@ class RemoveTests(PhotoTestCase):
         self.assertFalse(User.objects.filter(email='bob@42.fr').exists())
 
     def test_the_admin_cannot_put_a_photo(self):
-        # Mini phase 8.8: a photo comes only through the upload, which checks it and draws it again.
         admin = User.objects.create_superuser(email='admin@42.fr', password='Password123!', display_name='Admin')
         self.client.force_login(admin)
         page = self.client.get(f'/admin/authentication/user/{self.alice.id}/change/')

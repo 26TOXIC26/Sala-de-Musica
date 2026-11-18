@@ -22,25 +22,6 @@ import '../../shared/widgets/text_with_link.dart';
 import 'account_page_frame.dart';
 import 'form_input.dart';
 
-/// The Register page: a new user makes an account.
-///
-/// Figma: "Music Room — Register" (`17:48555`).
-///
-/// The look came in mini phase 1.5, the checks on the phone in 1.6, and the
-/// call to the backend in 1.7:
-///
-/// - A field shows its message after the user *leaves* it (and then keeps it
-///   up to date while the user types). So the page does not shout at someone who
-///   is still writing their first letter.
-/// - The big button is pale, and does nothing, until the 3 values are fine.
-/// - A tap on the big button sends the form (`POST auth/register/`). While the
-///   backend works, the button shows a spinner and the fields are pale. If all
-///   is well, the page opens the Verify email page. If not, the problem shows
-///   under the field that the backend names, or in a banner under the title
-///   when it names none (no network, a crash of the server...).
-///
-/// `ConsumerStatefulWidget` is a `StatefulWidget` that can read providers (the
-/// boxes of Riverpod) with `ref`.
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
@@ -49,31 +30,22 @@ class RegisterPage extends ConsumerStatefulWidget {
 }
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
-  // The 3 fields, each with its rule (the rules are in `field_rules.dart`).
   final _name = FormInput(displayNameError);
   final _email = FormInput(emailError);
   final _password = FormInput(passwordError);
 
-  /// Moves the page up and down. We need it to go back to the top when a
-  /// problem shows (see `_showProblem`).
   final _scroll = ScrollController();
 
-  /// `true` while we wait for the answer of the backend.
   bool _isLoading = false;
 
-  /// A problem that belongs to no field (no network, a crash of the server...),
-  /// shown in a banner. `null` means: nothing to say.
   String? _problem;
 
-  /// `true` while the sign-in with Google works.
   bool _signingIn = false;
 
-  /// Is something at work? The form is pale and the buttons ignore taps.
   bool get _busy => _isLoading || _signingIn;
 
   List<FormInput> get _inputs => [_name, _email, _password];
 
-  /// Can the user press the big button? Only when the 3 values are fine.
   bool get _isValid => _inputs.every((input) => input.isValid);
 
   @override
@@ -94,41 +66,29 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   void _onFocusChanged(FormInput input) {
-    // The user left the field. From now on it shows its message (if it has one).
-    // `mounted` is false when the page is closing: then there is nothing to draw.
     if (mounted && !input.focusNode.hasFocus && !input.left) {
       setState(() => input.left = true);
     }
   }
 
-  /// The text of [input] changed. The old message of the backend is not true
-  /// any more, and a message (or the big button) may change, so draw the page
-  /// again.
   void _onChanged(FormInput input) {
     setState(() => input.serverError = null);
   }
 
-  /// The user pressed *done* (or Enter) in the password field. It is the same
-  /// as the big button, but only when the 3 values are fine.
   void _onPasswordSubmitted(String text) {
     if (_isValid) _createAccount();
   }
 
-  /// What the Google button does: sign in with Google. A user who has no account
-  /// yet gets one (the backend makes it, already verified).
   Future<void> _signInWithGoogle() {
     return _runSignIn((login) => login.run('google', stillHere: () => mounted));
   }
 
-  /// The button that Google draws (the web) gave an ID token by itself.
   Future<void> _signInWithGoogleToken(String token) {
     return _runSignIn(
       (login) => login.runWithToken('google', token, stillHere: () => mounted),
     );
   }
 
-  /// The Google button of the web, or `null` when there is none (a phone, or no
-  /// Google client ID).
   GoogleWebSignIn? _googleWeb() {
     final google = ref.watch(googleSignInServiceProvider);
     if (google == null || !google.needsRenderedButton) return null;
@@ -139,7 +99,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     );
   }
 
-  /// Runs a sign-in ([start]) and shows what came out of it.
   Future<void> _runSignIn(
     Future<SocialLoginResult> Function(SocialLogin login) start,
   ) async {
@@ -151,7 +110,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
     final result = await start(ref.read(socialLoginProvider));
 
-    // The user may have left the page while we waited.
     if (!mounted) return;
     setState(() => _signingIn = false);
 
@@ -168,14 +126,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
   }
 
-  /// What the big button does: sends the form to the backend.
   Future<void> _createAccount() async {
-    // A second tap (or the keyboard) while we wait must not send it twice.
     if (_busy) return;
 
     setState(() {
       _isLoading = true;
-      // A new try: forget the problems of the last one.
       _problem = null;
       for (final input in _inputs) {
         input.serverError = null;
@@ -187,14 +142,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       pending = await ref
           .read(authRepositoryProvider)
           .register(
-            // The repository cuts the spaces and writes the email in lower
-            // case.
             email: _email.controller.text,
             password: _password.controller.text,
             displayName: _name.controller.text,
           );
     } catch (error) {
-      // The user may have left the page while we waited.
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -204,18 +156,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
 
     if (!mounted) return;
-    // The account is made, and the backend sent the email. The secret of this
-    // phone waits in memory for the Verify page, which uses it to go on when the
-    // user opens the link of the email. `go` replaces this page, so a "back" does
-    // not come to a filled form. The page stays in the "loading" look until it is
-    // gone.
     ref.read(pendingVerificationProvider.notifier).set(pending);
     context.go(AppRoutes.verifyEmailFor(pending.email));
   }
 
-  /// Shows what went wrong: under the field that the backend names (for
-  /// example *This email is already used*), or in a banner when the problem
-  /// belongs to no field.
   void _showProblem(ApiException problem) {
     final fields = {
       'display_name': _name,
@@ -228,11 +172,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       if (input != null) {
         input.serverError = _capitalized(entry.value);
       } else {
-        // `non_field_errors`, or a field that this page does not have.
         _problem ??= _capitalized(entry.value);
       }
     }
-    // The backend named no field at all (no network, a crash...).
     if (problem.fieldErrors.isEmpty) {
       _problem = _capitalized(problem.message);
     }
@@ -240,9 +182,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     _scrollToTop();
   }
 
-  /// The problems show in the top part of the page, and the user may have
-  /// scrolled down to press a button. So go back to the top, once the page is
-  /// drawn with the problems.
   void _scrollToTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -257,15 +196,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // `SafeArea` keeps the page away from the notch and the home line.
       body: SafeArea(
-        // Figma: the Top bar, with the back arrow and no profile button (a
-        // person who has no account has no profile). The page scrolls on a
-        // short screen, or when the keyboard is open. On a wide window the form
-        // stays in a column in the middle (see `AccountPageFrame`).
         child: AccountPageFrame(
           title: 'Create account',
-          // Back to the Welcome page, where a user who is not signed in starts.
           onBack: () => context.go(AppRoutes.welcome),
           phoneTopGap: 32,
           controller: _scroll,
@@ -279,16 +212,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     'Create an account to vote on tracks and build '
                     'playlists with friends.',
               ),
-              // Figma (the Log in page): a banner sits under the title, 24
-              // pixels from the title and from the fields.
               if (_problem != null) ...[
                 const SizedBox(height: 24),
                 AppBanner(kind: AppBannerKind.error, message: _problem!),
               ],
               const SizedBox(height: 24),
-              // Figma: the "Account details" group, 16 pixels between the
-              // fields. While we wait for the backend, the fields are pale and
-              // cannot be changed (`enabled: false`).
               AppTextField(
                 controller: _name.controller,
                 focusNode: _name.focusNode,
@@ -309,7 +237,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 hintText: 'you@example.com',
                 errorText: _email.message,
                 keyboardType: TextInputType.emailAddress,
-                // No spelling help for an email address.
                 autocorrect: false,
                 textInputAction: TextInputAction.next,
                 onChanged: (_) => _onChanged(_email),
@@ -321,8 +248,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 enabled: !_busy,
                 label: 'Password',
                 hintText: 'Create a password',
-                // The message takes the place of this helper, so the page does
-                // not move.
                 helperText: 'At least 8 characters',
                 errorText: _password.message,
                 isPassword: true,
@@ -331,10 +256,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 onSubmitted: _onPasswordSubmitted,
               ),
               const SizedBox(height: 24),
-              // `onPressed: null` gives the pale look (Figma draws only the
-              // active button, so the pale one is ours, like for all the
-              // buttons). `isLoading` shows a spinner and ignores taps while we
-              // wait for the backend.
               PrimaryButton(
                 label: 'Create account',
                 isLoading: _isLoading,
@@ -342,7 +263,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               ),
               const SizedBox(height: 24),
               SocialSignIn(
-                // While something works, the button ignores taps.
                 onGoogle: _busy ? null : _signInWithGoogle,
                 isLoading: _signingIn,
                 googleWeb: _googleWeb(),
@@ -363,10 +283,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 }
 
-/// "By continuing, you agree to our Terms and Privacy.", in the middle.
-///
-/// Figma: Body/12/Regular — 18. The words "Terms" and "Privacy." are in the
-/// main text color. The plan has no Terms page, so they are not links.
 class _TermsLine extends StatelessWidget {
   const _TermsLine();
 
@@ -390,8 +306,6 @@ class _TermsLine extends StatelessWidget {
   }
 }
 
-/// The same text, with a capital letter at the start. The backend writes some
-/// messages in lower case ("user with this email already exists.").
 String _capitalized(String text) {
   if (text.isEmpty) return text;
   return text[0].toUpperCase() + text.substring(1);

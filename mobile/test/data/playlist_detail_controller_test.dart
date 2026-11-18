@@ -22,10 +22,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// One playlist for the editor (mini phase 5.9): the playlist and its people load together
-// when the page asks, *Try again* loads them again, a new login starts again, and the data is
-// dropped when the page is closed.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _seed = 'bc1cc07a-3f31-418b-8019-ea0094138a6c';
 
@@ -75,8 +71,6 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   );
 }
 
-/// The backend breaks (a 500): a problem that is **not** the network. (`_serverIsOff` is now the
-/// offline mode, which keeps the change on the phone: see `playlist_detail_offline_test.dart`.)
 Future<ResponseBody> _serverFails(RequestOptions options) async =>
     jsonAnswer('{"detail":"The server broke."}', 500);
 
@@ -248,7 +242,6 @@ void main() {
         final reloading = app.container
             .read(playlistDetailProvider(_seed).notifier)
             .reload();
-        // While it works the state is `loading` (the page shows the spinner).
         expect(app.detail().isLoading, isTrue);
         await reloading;
 
@@ -300,7 +293,6 @@ void main() {
         await reloading;
         await pumpEventQueue();
 
-        // The test fails by itself if an error came out of nowhere.
         expect(app.detail().isLoading, isFalse);
       },
     );
@@ -342,7 +334,6 @@ void main() {
         expect(playlist.tracksCount, 4);
         expect(playlist.tracks.last.position, 4000.0);
         expect(app.backend.addedPlaylistTracks.single['track_id'], '3135556');
-        // The members are not touched, and nothing is loaded again.
         expect(app.detail().value?.members, hasLength(2));
         expect(app.backend.playlistDetailCalls, 1);
       },
@@ -376,7 +367,6 @@ void main() {
       'a song that somebody removed first (404) is gone: no problem',
       () async {
         final app = await loadedApp();
-        // The backend lost the row; the page still shows it.
         app.backend.playlists = [
           samplePlaylist(
             tracks: [
@@ -542,7 +532,6 @@ void main() {
         await adding;
         await pumpEventQueue();
 
-        // The test fails by itself if an error came out of nowhere.
         expect(app.backend.addedPlaylistTracks, hasLength(1));
       },
     );
@@ -813,7 +802,6 @@ void main() {
       notifierOf(app).move(1, 0);
       await settle();
 
-      // A is at the end (4000); C moves to the top, in front of B (2000): half of 2000.
       expect(app.backend.reorders[1]['next_position'], 2000.0);
       expect(ids(app), [rowC, rowB, rowA]);
     });
@@ -833,7 +821,6 @@ void main() {
         'the list is loaded again, the other order wins, the card is told',
         () async {
           final app = await loadedApp();
-          // Somebody puts C first and the version goes to 2; this phone does not know yet.
           app.backend.anotherUserMoves(_seed, rowC, 500.0);
 
           notifierOf(app).move(0, 1);
@@ -1108,7 +1095,6 @@ void main() {
           await removing;
           await pumpEventQueue();
 
-          // The test fails by itself if an error came out of nowhere.
           expect(app.backend.addedPlaylistTracks, hasLength(1));
         },
       );
@@ -1234,7 +1220,6 @@ void main() {
           gate.complete();
           await settle();
 
-          // The reload brought what the backend had (the move was not saved when it looked).
           final playlist = app.detail().value!.playlist;
           expect(playlist.version, 1);
           expect(playlist.tracks.map((t) => t.id), [rowA, rowB, rowC]);
@@ -1261,7 +1246,6 @@ void main() {
           gate.complete();
           await settle();
 
-          // The test fails by itself if an error came out of nowhere.
           expect(app.backend.reorders, hasLength(1));
         },
       );
@@ -1293,7 +1277,7 @@ void main() {
     });
   });
 
-  group('the songs from the socket and the catch up (mini phase 5.13)', () {
+  group('the songs from the socket and the catch up', () {
     const rowA = '44367cf3-231f-426b-b85d-ef740149aec4';
     const rowB = '31d85db2-0639-4edc-863b-329f623c1a43';
     const rowC = '3eddcd93-8c37-495a-8bce-9064163d27d6';
@@ -1496,7 +1480,6 @@ void main() {
         final app = await loadedApp(backend: backend);
         notifierOf(app).move(0, 2);
 
-        // Made before the move (version 1): the move gives the version 2.
         notifierOf(app).applySynced([row('old', 'Old', 1000)], 1);
         gate.complete();
         await settle();
@@ -1647,7 +1630,6 @@ void main() {
         notifier.applySynced([row('early', 'Early', 1000)], 2);
         expect(ids(app), [rowA, rowB, rowC]);
 
-        // Exactly 30 seconds is long enough: the song is not held any more.
         now = noon.add(const Duration(seconds: 30));
         notifier.applySynced([row('late', 'Late', 1000)], 3);
 
@@ -1679,7 +1661,6 @@ void main() {
         notifier.move(1, 0);
         await settle();
 
-        // The drop belongs to the old order: nothing was moved or sent.
         expect(ids(app), [rowC, rowA, rowB]);
         expect(app.backend.reorders, hasLength(1));
       });
@@ -1843,7 +1824,7 @@ void main() {
     });
   });
 
-  group('saveSettings (mini phase 5.14)', () {
+  group('saveSettings', () {
     const rowA = '44367cf3-231f-426b-b85d-ef740149aec4';
     final noon = DateTime.utc(2026, 10, 27, 12);
 
@@ -2015,7 +1996,7 @@ void main() {
     );
   });
 
-  group('the people (mini phase 5.15)', () {
+  group('the people', () {
     const bob = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556';
     const alice = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
 
@@ -2281,7 +2262,7 @@ void main() {
     });
   });
 
-  group('invite (mini phase 5.16)', () {
+  group('invite', () {
     const alice = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
 
     Future<_App> loadedApp({FakeAuthBackend? backend}) async {
@@ -2322,7 +2303,6 @@ void main() {
         ('dina Lopez', PlaylistRole.viewer),
         ('Cara Nel', PlaylistRole.viewer),
       ]);
-      // The first load, and one reading after all the calls (not one after each).
       expect(app.backend.playlistMembersCalls, 2);
       expect(app.backend.playlistDetailCalls, 1);
     });
@@ -2420,7 +2400,6 @@ void main() {
         ),
       );
 
-      // The first person was added; the third was never tried.
       expect(app.backend.invitedMembers.map((body) => body['user_id']), [
         'u-dina',
         'nobody',
@@ -2524,7 +2503,6 @@ void main() {
       var calls = 0;
       app.backend.playlistMembersAnswer = (options) async {
         calls++;
-        // The first reading waits and has three people; the next ones have the two of the seed.
         if (calls == 1) {
           await late.future;
           return jsonAnswer(

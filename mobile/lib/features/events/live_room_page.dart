@@ -35,71 +35,11 @@ import 'live_room_queue.dart';
 import 'live_room_suggest_button.dart';
 import 'live_room_toast.dart';
 
-/// The live room of one event (`/events/<id>`): the name of the room, the song with the
-/// most votes, the button *Suggest a track*, and the queue with the vote buttons.
-///
-/// Figma: "Live Room Session & Live Voting" (`1:1355`), 390 wide. It scrolls **under** the
-/// frosted [BackTopBar] (64 high): the content starts under it, the header and the
-/// two big blocks have 20 on the sides, the blocks are 16 and 24 apart, and the page ends
-/// with 32. It is not a tab (no bottom bar).
-///
-/// **It loads the room each time that it opens** ([liveRoomProvider]: `GET events/{id}/`
-/// and `GET events/{id}/queue/`, so the votes of the user are fresh): a cyan spinner while
-/// the calls run; when they fail, the error banner with *Try again* (a room that does not
-/// exist, or a private room that the user is not invited to, is a 404: the banner says
-/// so); and the room when it is there. A queue with no song shows *No songs yet*.
-///
-/// **The vote buttons work** (4.15, see [LiveRoomController.vote]): a tap votes up at
-/// once and a second tap takes the vote back; the queue is ranked again. When the
-/// backend says no (*You are outside the event perimeter...*), the song goes back to what
-/// it was and the sentence shows in a [LiveRoomToast] under the bar for a few seconds.
-///
-/// **The button *Suggest a track* opens the search** (4.17): the sheet *Add a track* with
-/// *Adding to:* and the name of the room. A song that is chosen goes to the queue and shows
-/// in every phone (the socket tells them); a song that is in the queue already shows as
-/// added, and one that somebody suggested a moment ago gets the warning banner *This track
-/// is already in the queue*.
-///
-/// **Everybody in the room hears the same song at the same moment** (decision D1, changed on
-/// 2026-11-18): the backend keeps the clock of the room (`apps/events/playback.py`) and says
-/// which song plays, since when, and for how long (30 seconds, a preview); this phone plays
-/// that song from that second ([LiveRoomSync], on the clock of the server). The big card shows
-/// **the song that plays**, with the badge *LIVE* where the play button was: **nobody can
-/// pause, move or skip it** (the room goes on until its end, and the list starts again from
-/// the top when every song played). The next song is the one with the most votes among the
-/// songs that did not play yet. The room that did not start, or that is over, plays nothing,
-/// and the sound stops when the user leaves the room. The mini player is at the bottom (its
-/// card opens Now Playing, without buttons to pause). A preview that cannot be played is told
-/// under the bar.
-///
-/// **The host can invite friends** (4.18): in a room that needs invitations (a private room,
-/// or one where only invited people vote) the host sees a second button, *Invite*, next to
-/// *Suggest a track* (Figma has a button of the same size there); it opens the sheet *Invite
-/// friends* ([InviteFriendsHost]), and a message under the bar says how many friends were
-/// invited.
-///
-/// **It follows the other users in real time** (4.16, see [LiveRoomLink]): the page keeps
-/// the socket of the room open, and when somebody votes or suggests a song the queue is
-/// ranked again by itself (the votes of the user are kept). While the socket is lost the
-/// pill *Reconnecting…* shows under the bar, above the toast (if there is one).
-///
-/// **Not drawn, because the backend has nothing for them:** the toast *Julian just voted
-/// for Borderline*, the number of listeners (*34 listening*) and the button with their
-/// faces, the second host, the badge *ON AIR*, the button *Suggest Skip 2/5*, *LIVE
-/// SYNC*, the lines *+3 votes in last 2m* and *Queued by*, and the note *Dynamic Rooftop
-/// Crossfade*.
-///
-/// **It follows the size of the window** (bonus VI.1, see [_RoomLayout]): the Figma
-/// column on a phone, the same column in the middle of a tablet, and on a computer the
-/// room and the queue side by side, each pane scrolling by itself.
 class LiveRoomPage extends ConsumerStatefulWidget {
   const LiveRoomPage({super.key, required this.eventId});
 
-  /// The id of the event.
   final String eventId;
 
-  /// The sentence for a problem. A 404 is the answer for a room that does not exist and
-  /// also for a private room that the user cannot see: the backend does not say which.
   static String problemText(Object error) {
     final problem = ApiException.from(error);
     if (problem.kind == ApiErrorKind.notFound) {
@@ -108,7 +48,6 @@ class LiveRoomPage extends ConsumerStatefulWidget {
     return problem.message;
   }
 
-  /// How long a message stays under the bar.
   static const Duration toastTime = Duration(seconds: 5);
 
   @override
@@ -116,10 +55,8 @@ class LiveRoomPage extends ConsumerStatefulWidget {
 }
 
 class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
-  /// The message under the bar, or `null`.
   String? _toast;
 
-  /// Is the message a problem (a red dot) or good news (a cyan dot)?
   bool _toastIsError = true;
   Timer? _timer;
 
@@ -139,7 +76,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     }
   }
 
-  /// Shows a message for a few seconds (a new one takes the place of the old one).
   void _showToast(String message, {bool isError = true}) {
     _timer?.cancel();
     setState(() {
@@ -154,11 +90,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     if (mounted) setState(() => _toast = null);
   }
 
-  /// *Suggest a track*: the search sheet opens with this room as the target. A song
-  /// that is chosen goes to the queue ([LiveRoomController.suggest]); the songs that are
-  /// in the queue already show as added, and a song that somebody else suggested a
-  /// moment ago gets the warning banner (with a link that closes the sheet and shows the
-  /// queue).
   Future<void> _suggest() async {
     final room = ref.read(liveRoomProvider(eventId)).value;
     if (room == null) return;
@@ -177,8 +108,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     );
   }
 
-  /// *Invite*: the sheet *Invite friends* opens. When invitations were sent, a message
-  /// under the bar says how many.
   Future<void> _invite() async {
     final room = ref.read(liveRoomProvider(eventId)).value;
     if (room == null) return;
@@ -195,7 +124,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     }
   }
 
-  /// A tap on the vote button of a song.
   Future<void> _vote(String rowId) async {
     final message = await ref
         .read(liveRoomProvider(eventId).notifier)
@@ -208,16 +136,12 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     final room = ref.watch(liveRoomProvider(eventId));
     final link = ref.watch(liveRoomLinkProvider(eventId));
     final myId = ref.watch(myProfileProvider.select((p) => p.value?.id));
-    // What plays in this room: the clock of the room says it, and the phone follows it (the sound stops when
-    // this page is closed). Watching the sync starts it.
     ref.watch(liveRoomSyncProvider(eventId));
     final clock = ref.watch(roomPlaybackProvider(eventId));
-    // A room that cannot get its clock plays nothing: say why, once (a silent room looks broken).
     ref.listen(roomClockProblemProvider(eventId), (previous, problem) {
       if (problem != null && previous == null && mounted) _showToast(problem);
     });
     final player = ref.watch(playerControllerProvider);
-    // A preview that cannot be played is told under the bar (the player only says it).
     ref.listen(playerControllerProvider.select((state) => state.problem), (
       previous,
       problem,
@@ -232,8 +156,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     );
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
-      // The room is not a tab: its space is the whole window. Its layout follows that
-      // space (bonus VI.1, see [_RoomLayout]).
       body: LayoutBuilder(
         builder: (context, constraints) {
           final frame = _RoomFrame(constraints.biggest, inset);
@@ -254,7 +176,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
               Positioned.fill(
                 child: room.when(
                   data: (state) {
-                    // The song that plays now, as the clock of the room says it: the big card shows it.
                     final playingRow = clock?.isPlaying == true
                         ? clock!.track!.id
                         : null;
@@ -307,7 +228,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                       ),
                       child: Align(
                         alignment: Alignment.topCenter,
-                        // A wide window keeps the sentence short enough to read.
                         child: phone
                             ? banner
                             : ConstrainedBox(
@@ -321,9 +241,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                   },
                 ),
               ),
-              // The mini player: the same one as in the tabs, so the preview that plays
-              // can be paused or opened (Now Playing) from the room too. It is there only
-              // while a song is loaded.
               if (phone)
                 Positioned(
                   left: 20,
@@ -332,14 +249,11 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                   child: const MiniPlayerBar(),
                 )
               else
-                // A wide window floats the card of the tabs ([MiniPlayerDock]): in the
-                // middle of the column, or under the queue when the room has two panes.
                 Positioned(
                   left: frame.dockLeft,
                   right: frame.dockRight,
                   bottom: 0,
                   child: frame.layout == _RoomLayout.panes
-                      // The place of the queue already keeps the room of a notch.
                       ? MediaQuery.removePadding(
                           context: context,
                           removeLeft: true,
@@ -353,19 +267,14 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                   top: _barHeight + inset.top + 8,
                   left: frame.messageSide,
                   right: frame.messageSide,
-                  // The pill is above the message, 8 apart.
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // The place of the pill of the app (`ReconnectingLayer`), which
-                      // shows while the link is lost: the message goes under it.
                       if (link == RoomLinkStatus.reconnecting)
                         const SizedBox(height: 36),
                       if (link == RoomLinkStatus.reconnecting && toast != null)
                         const SizedBox(height: 8),
                       if (toast != null)
-                        // On a wide window a long message takes a few lines in the
-                        // middle (under the pill) instead of one line across it.
                         phone
                             ? toast
                             : ConstrainedBox(
@@ -385,8 +294,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                   title: 'Live Room Session',
                   onBack: () => _back(context),
                   trailing: const MyAvatar(),
-                  // The arrow and the picture stand at the edges of the content (of
-                  // the sentence, while the room is not there).
                   contentMaxWidth: showsRoom
                       ? frame.contentMaxWidth
                       : frame.messageMaxWidth,
@@ -400,29 +307,10 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   }
 }
 
-/// The height of the frosted bar at the top of the room ([BackTopBar]), under the
-/// notch.
 const double _barHeight = 64;
 
-/// How the room is laid out, from the size of its space (bonus VI.1).
-enum _RoomLayout {
-  /// A phone (under 600 wide): the page of Figma, one column with 20 on the sides.
-  phone,
+enum _RoomLayout { phone, column, panes }
 
-  /// A tablet held upright, a narrow window, or a small phone held sideways: the
-  /// same column, in the middle, at most [AppLayout.readingMaxWidth] wide.
-  column,
-
-  /// A big tablet or a computer (or a phone held sideways that is wide enough):
-  /// the room on the left (the header, the big card and the buttons) and the queue
-  /// on the right. Each pane scrolls by itself, so the song that plays stays in
-  /// sight beside a long queue.
-  panes,
-}
-
-/// Where the parts of the room go in a space of [size] (the window, under a notch
-/// of [inset]): the layout, the side room of the content, and the places of the
-/// overlays (the mini player, the messages).
 class _RoomFrame {
   factory _RoomFrame(Size size, EdgeInsets inset) {
     final width = size.width;
@@ -440,28 +328,21 @@ class _RoomFrame {
     }
     final short = AppLayout.isShort(size.height);
     final panes = width >= (short ? shortPanesWidth : AppLayout.expandedWidth);
-    // The space between the notches; the content is in its middle.
     final usable = width - inset.left - inset.right;
     final contentSize = WindowSize.forWidth(usable);
     final startWidth = short
         ? shortStartWidth
         : (contentSize == WindowSize.large ? largeStartWidth : startPaneWidth);
-    // The two panes are as wide as the room pane, the space between them and the
-    // queue at its widest.
     final maxWidth = panes
         ? startWidth + AppLayout.columnGap + queueMaxWidth
         : AppLayout.readingMaxWidth;
     return _RoomFrame._(
       layout: panes ? _RoomLayout.panes : _RoomLayout.column,
       short: short,
-      // A room pane that is too low for the Figma card (a laptop, with the bars
-      // of the browser) gets the low card too, so *Suggest a track* stays in sight.
       lowCard: short || (panes && size.height < roomyHeight),
       inset: inset,
       side: AppLayout.sideInset(usable, maxWidth: maxWidth),
       startWidth: startWidth,
-      // The messages stay in the middle of the window, under the pill of the
-      // app (which does not know the notches).
       messageSide:
           AppLayout.pagePadding(WindowSize.forWidth(width)) +
           math.max(inset.left, inset.right),
@@ -482,77 +363,46 @@ class _RoomFrame {
 
   final _RoomLayout layout;
 
-  /// `true`: a low window (a phone held sideways). The buttons come before the big
-  /// card, so *Suggest a track* is in sight without a scroll.
   final bool short;
 
-  /// `true`: the big card is the low one ([LiveRoomNowCard.short]): on a low
-  /// window (a phone held sideways), and in a room pane lower than [roomyHeight].
   final bool lowCard;
 
-  /// The notches and the bars of the system.
   final EdgeInsets inset;
 
-  /// The room on each side of the content, inside the notches.
   final double side;
 
-  /// The width of the room pane on the left ([_RoomLayout.panes] only).
   final double startWidth;
 
-  /// The room on each side of the messages under the bar.
   final double messageSide;
 
-  /// The widest that the content gets: the arrow and the picture of the bar stand
-  /// at its edges. `null` on a phone (the bar of Figma).
   final double? contentMaxWidth;
 
-  /// From this width a low window (a phone held sideways) shows the two panes; a
-  /// narrower one keeps one column.
   static const double shortPanesWidth = 720;
 
-  /// The width of the room pane: on a big tablet or a small window of a computer,
-  /// on a big window of a computer ([WindowSize.large]), and on a phone held
-  /// sideways (narrower, so the queue keeps the room for its rows).
   static const double startPaneWidth = 400;
   static const double largeStartWidth = 440;
   static const double shortStartWidth = 340;
 
-  /// The widest that the queue gets. A row that is wider than this puts the vote
-  /// button too far from the title, so a big window keeps the two panes together in
-  /// the middle instead.
   static const double queueMaxWidth = 640;
 
-  /// The lowest window whose room pane holds the bar, the header, the Figma card
-  /// (428 high at most), *Suggest a track* and the gaps without scrolling.
   static const double roomyHeight = 740;
 
-  /// The room that the floating mini player takes at the bottom while a song is
-  /// loaded: the card (64) and the space under it.
   static const double dockHeight = 64 + MiniPlayerDock.bottomPadding;
 
-  /// The width of the content when the room does not show (the spinner and the
-  /// problem): the sentence is a form-wide block, so the bar stands at its edges.
   double? get messageMaxWidth =>
       contentMaxWidth == null ? null : AppLayout.formMaxWidth;
 
-  /// The left and the right edge of the content.
   double get left => inset.left + side;
   double get right => inset.right + side;
 
-  /// Where the queue pane starts ([_RoomLayout.panes]).
   double get queueLeft => left + startWidth + AppLayout.columnGap;
 
-  /// The left and the right of the floating mini player: the whole width in a
-  /// column (the card is in the middle), and the width of the queue with two panes
-  /// (the dock keeps its own room on the sides of the card).
   double get dockLeft =>
       layout == _RoomLayout.panes ? queueLeft - MiniPlayerDock.sidePadding : 0;
   double get dockRight =>
       layout == _RoomLayout.panes ? right - MiniPlayerDock.sidePadding : 0;
 }
 
-/// The room, when it is loaded, laid out by [frame]: the Figma column of a phone,
-/// the same column in the middle of a tablet, or two panes side by side.
 class _Room extends StatelessWidget {
   const _Room({
     required this.frame,
@@ -564,26 +414,18 @@ class _Room extends StatelessWidget {
     this.onInvite,
   });
 
-  /// Where the parts go (the layout of the window).
   final _RoomFrame frame;
 
   final LiveRoomData data;
 
-  /// What the player of the app does now.
   final PlayerState player;
 
-  /// The id of the row of the song that plays now in the room (the clock of the room says it), or `null`
-  /// when nothing plays (the room did not start, it is over, or it has no song). The big card shows it;
-  /// without it the card shows the song with the most votes, and no *LIVE*.
   final String? playingRowId;
 
-  /// A tap on *Invite*. `null`: the user cannot invite, and there is no button.
   final VoidCallback? onInvite;
 
-  /// A tap on *Suggest a track*.
   final VoidCallback onSuggest;
 
-  /// A tap on the vote button of the song with this id.
   final void Function(String rowId) onVote;
 
   @override
@@ -595,7 +437,6 @@ class _Room extends StatelessWidget {
         ? null
         : data.queue.where((t) => t.id == playingRowId).firstOrNull;
     final activeTrack = playing ?? top;
-    // The line and the times follow the sound when it is the song of the card.
     final onActive =
         playing != null &&
         player.track != null &&
@@ -615,8 +456,6 @@ class _Room extends StatelessWidget {
             title: activeTrack.title,
             artist: activeTrack.artist,
             cover: activeTrack.cover,
-            // The line and the times follow the sound of the room. There is no play button: nobody
-            // can stop a room, the badge *LIVE* is where it was.
             progress: onActive ? player.progress : 0,
             elapsed: onActive
                 ? durationText(player.position.inSeconds)
@@ -629,8 +468,6 @@ class _Room extends StatelessWidget {
             onHeart: data.canVote ? () => onVote(activeTrack.id) : null,
             short: frame.lowCard,
           );
-    // Figma: *Suggest a track* and a second button, 8 apart; the second one is
-    // 129.67 wide.
     final actions = onInvite == null
         ? LiveRoomSuggestButton(onPressed: onSuggest)
         : Row(
@@ -643,9 +480,6 @@ class _Room extends StatelessWidget {
               ),
             ],
           );
-    // The room: the header, the big card and the buttons, 16 and 24 apart. A low
-    // window (a phone held sideways) has the buttons before the card, so *Suggest a
-    // track* is in sight without a scroll.
     final roomBlocks = frame.short
         ? [
             header,
@@ -682,10 +516,7 @@ class _Room extends StatelessWidget {
       ],
     );
 
-    // 64 for the bar (and the notch), then a little air; 32 at the end.
     final contentTop = _barHeight + inset.top + 16;
-    // On a wide window the floating mini player hides the end of the queue while a
-    // song is loaded.
     final queueEnd =
         32 + inset.bottom + (player.track == null ? 0 : _RoomFrame.dockHeight);
     switch (frame.layout) {
@@ -693,8 +524,6 @@ class _Room extends StatelessWidget {
         return SingleChildScrollView(
           padding: EdgeInsets.only(
             top: contentTop,
-            // The mini player (64 and 4 under it, 4 above the foot) hides the end of
-            // the page while a song is loaded.
             bottom: 32 + inset.bottom + (player.track == null ? 0 : 76),
           ),
           child: Column(
@@ -726,8 +555,6 @@ class _Room extends StatelessWidget {
           ),
         );
       case _RoomLayout.column:
-        // The same blocks, in a column in the middle of the window. The scroll view
-        // keeps the whole width (the wheel of the mouse works on the sides too).
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             frame.left,
@@ -742,16 +569,12 @@ class _Room extends StatelessWidget {
           ),
         );
       case _RoomLayout.panes:
-        // The room on the left and the queue on the right, each in its own scroll
-        // view: a long queue scrolls while the song that plays stays in sight.
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
               width: frame.left + frame.startWidth,
               child: SingleChildScrollView(
-                // The queue is the main list of the page (a tap on the status bar of
-                // an iPhone scrolls it to the top).
                 primary: false,
                 padding: EdgeInsets.only(
                   left: frame.left,

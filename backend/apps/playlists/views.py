@@ -22,7 +22,6 @@ from core.plans import EDITOR_NEEDS_PREMIUM, LICENSE_NEEDS_PREMIUM, require_prem
 
 User = get_user_model()
 
-# The two things of a playlist that only a Premium owner can switch on (bonus VI.3, core/plans.py).
 _PREMIUM_403 = OpenApiResponse(
     PremiumRequiredAnswer,
     description='The license (`requires_license`) is Premium only: `code` is `premium_required`.')
@@ -36,43 +35,31 @@ _PREMIUM_403 = OpenApiResponse(
 )
 class PlaylistViewSet(viewsets.ModelViewSet):
     serializer_class = PlaylistSerializer
-    # Anybody who can see a playlist reads it; only its creator changes or deletes it (gap G1).
     permission_classes = [permissions.IsAuthenticated, OnlyCreatorChanges]
     creator_change_message = 'Only the playlist creator can change this playlist.'
     creator_delete_message = 'Only the playlist creator can delete this playlist.'
-    # The id of the playlist is `{playlist_id}` in every address (`playlists/{playlist_id}/tracks/`
-    # too), so the API docs give one name to one thing.
     lookup_url_kwarg = 'playlist_id'
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
-            # The API docs are made without a user: an empty list tells them the type of `id`.
             return Playlist.objects.none()
         playlists = playlists_visible_to(self.request.user)
         if self.action in ('list', 'retrieve', 'update', 'partial_update'):
-            # These answers show the songs: they come all at once, with the name of who
-            # added them (no query per song). The calls about members do not need them.
             playlists = playlists.prefetch_related(
                 Prefetch('tracks', queryset=PlaylistTrack.objects.select_related('added_by').order_by('position'))
             )
         return playlists
 
     def perform_create(self, serializer):
-        # "Only invited people can edit" is Premium only (bonus VI.3): a Free user makes playlists, open ones.
         if serializer.validated_data.get('requires_license'):
             require_premium(self.request.user, LICENSE_NEEDS_PREMIUM)
         playlist = serializer.save(creator=self.request.user)
         PlaylistMember.objects.create(playlist=playlist, user=self.request.user, role='OWNER')
 
     def perform_update(self, serializer):
-        # The license goes from off to on: Premium only (bonus VI.3). A playlist that has it already keeps
-        # it, and its owner can still change its title, even after going back to Free.
         if serializer.validated_data.get('requires_license') and not serializer.instance.requires_license:
             require_premium(self.request.user, LICENSE_NEEDS_PREMIUM)
         playlist = serializer.save()
-        # After an update, `UpdateModelMixin` empties the prefetched songs of the playlist that
-        # it loaded, and the answer shows the songs: load the playlist again, with its songs, all
-        # at once (the names of who added them come with them).
         serializer.instance = self.get_queryset().get(pk=playlist.pk)
 
     @extend_schema(methods=['GET'], responses={200: PlaylistMemberSerializer(many=True)})
@@ -84,11 +71,6 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     })
     @action(detail=True, methods=['get', 'post'])
     def members(self, request, playlist_id=None):
-        """
-        `GET`: who is in the playlist (the owner first, then the editors, then the viewers),
-        for anybody who can see the playlist. `POST`: invite somebody (or change their role
-        with the same call), for the creator only.
-        """
         playlist = self.get_object()
         if request.method == 'GET':
             return Response(self._members_of(playlist, request))
@@ -102,14 +84,9 @@ class PlaylistViewSet(viewsets.ModelViewSet):
 
         target_user = get_object_or_404(User, id=serializer.validated_data['user_id'])
         if target_user.id == playlist.creator_id:
-            # `update_or_create` would write EDITOR or VIEWER on the row of the owner.
             return Response({'error': 'The owner is already in the playlist.'}, status=status.HTTP_400_BAD_REQUEST)
-        # Only a friend can be put in a playlist (gap G25): before, anybody could be, without being
-        # a friend of the owner and without having agreed (it showed in their Library).
         if not are_friends(request.user, target_user):
             return Response({'error': 'You can only add your friends.'}, status=status.HTTP_400_BAD_REQUEST)
-        # Making a friend an EDITOR is Premium only (bonus VI.3); a VIEWER is free. A friend who is an editor
-        # already stays one: the same call changes nothing.
         role = serializer.validated_data['role']
         if role == 'EDITOR' and not PlaylistMember.objects.filter(playlist=playlist, user=target_user, role='EDITOR').exists():
             require_premium(request.user, EDITOR_NEEDS_PREMIUM)
@@ -129,12 +106,6 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     @extend_schema(methods=['DELETE'], responses={200: OpenApiResponse(MessageAnswer, description='The member is out of the playlist.')})
     @action(detail=True, methods=['patch', 'delete'], url_path=r'members/(?P<user_id>[0-9a-fA-F-]{36})', url_name='member')
     def member(self, request, playlist_id=None, user_id=None):
-        """
-        One member of the playlist. `PATCH {role}`: change the role to EDITOR or VIEWER (the
-        creator only). `DELETE`: remove the member (the creator can remove anybody, and a
-        member can remove themselves: they leave). The owner can be neither changed nor
-        removed.
-        """
         playlist = self.get_object()
         is_creator = playlist.creator == request.user
         target_is_owner = str(playlist.creator_id) == str(user_id).lower()
@@ -148,7 +119,6 @@ class PlaylistViewSet(viewsets.ModelViewSet):
             if target_is_owner:
                 return Response({'error': 'The role of the owner cannot be changed.'}, status=status.HTTP_400_BAD_REQUEST)
             member = get_object_or_404(PlaylistMember, playlist=playlist, user_id=user_id)
-            # A viewer becomes an EDITOR: Premium only (bonus VI.3).
             if serializer.validated_data['role'] == 'EDITOR' and member.role != 'EDITOR':
                 require_premium(request.user, EDITOR_NEEDS_PREMIUM)
             member.role = serializer.validated_data['role']
@@ -166,13 +136,11 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         return Response({'message': 'You left the playlist.' if leaving else f'{name} removed from the playlist.'})
 
     def _members_of(self, playlist, request):
-        """The members for the list: the owner first, then the editors, then the viewers (the oldest first)."""
         rows = list(playlist.members.select_related('user'))
         for row in rows:
             if row.user_id == playlist.creator_id:
                 row.role = 'OWNER'
         if all(row.user_id != playlist.creator_id for row in rows):
-            # No row for the creator (see `playlist_roles`): the list shows them anyway.
             rows.append(PlaylistMember(id=None, playlist=playlist, user=playlist.creator, role='OWNER', joined_at=playlist.created_at))
         rank = {'OWNER': 0, 'EDITOR': 1, 'VIEWER': 2}
         rows.sort(key=lambda row: (rank.get(row.role, 3), row.joined_at))
@@ -180,20 +148,10 @@ class PlaylistViewSet(viewsets.ModelViewSet):
 
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class AddTrackToPlaylistView(views.APIView):
-    """
-    The songs of a playlist: `GET` lists them in their order, `POST` appends one.
-
-    Both are at the same address, `playlists/{playlist_id}/tracks/`. (The list used to be an
-    `@action` of the viewset at this same address, but this route comes first in
-    `urls.py`, so the `GET` always reached this view, which had no `get`: a 405.)
-    """
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(responses={200: PlaylistTrackSerializer(many=True)})
     def get(self, request, playlist_id):
-        # The same rule as `GET playlists/{playlist_id}/`: a playlist that the user cannot see (a
-        # private one, or one that does not exist) is a 404, so nobody learns that a
-        # private playlist exists.
         playlist = get_object_or_404(playlists_visible_to(request.user), id=playlist_id)
         tracks = playlist.tracks.select_related('added_by').order_by('position')
         return Response(PlaylistTrackSerializer(tracks, many=True).data)
@@ -209,7 +167,6 @@ class AddTrackToPlaylistView(views.APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        # Determine last position
         last_track = playlist.tracks.order_by('-position').first()
         new_pos = (last_track.position + 1000.0) if last_track else 1000.0
 
@@ -225,16 +182,12 @@ class AddTrackToPlaylistView(views.APIView):
             added_by=request.user
         )
 
-        # Broadcast live update
         broadcast_playlist_update(playlist.id)
 
         return Response(PlaylistTrackSerializer(track).data, status=status.HTTP_201_CREATED)
 
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class RemoveTrackFromPlaylistView(views.APIView):
-    """
-    Remove a track from the collaborative playlist.
-    """
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(responses={200: MessageAnswer, 403: ErrorAnswer})
@@ -252,10 +205,6 @@ class RemoveTrackFromPlaylistView(views.APIView):
 
 @extend_schema(tags=['Playlists & Collaborative Editor'])
 class ReorderTrackView(views.APIView):
-    """
-    Collaborative drag-and-drop reorder with Optimistic Concurrency Control (OCC).
-    Returns 409 Conflict if another user reordered first, triggering client resync.
-    """
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(
@@ -267,7 +216,6 @@ class ReorderTrackView(views.APIView):
                 'new_position': serializers.FloatField(),
             }),
             403: ErrorAnswer,
-            # Somebody else moved a song first: the app reads the playlist again.
             409: inline_serializer('ReorderConflictAnswer', {
                 'error': serializers.CharField(),
                 'conflict': serializers.BooleanField(),
@@ -299,7 +247,6 @@ class ReorderTrackView(views.APIView):
                 next_pos=next_pos,
                 expected_version=expected_version
             )
-            # Broadcast updated state to all connected room members
             broadcast_playlist_update(playlist.id, new_version=new_version)
 
             return Response({

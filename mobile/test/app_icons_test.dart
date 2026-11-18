@@ -4,16 +4,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// The icon of the app, its start screens and the icons of the web page all come from one
-// picture, `assets/icons/logo.png`, through `tool/make_app_icons.swift`. These are plain files,
-// so the test only reads them: it catches a file that was not made again, a wrong size (a
-// store refuses it), and an iOS icon with a transparent part (the App Store refuses that too).
-// (`flutter test` runs inside `mobile/`, so the folders are right here.)
-
 String _read(String path) => File(path).readAsStringSync();
 
-/// What the first bytes of a PNG file say: its width, its height, and its color type
-/// (2 = red, green, blue; 6 = the same with a transparent part).
 ({int width, int height, int colorType}) _png(String path) {
   final file = File(path);
   expect(file.existsSync(), isTrue, reason: '$path is missing');
@@ -106,7 +98,6 @@ void main() {
         storyboard,
         contains('<image name="LaunchImage" width="200" height="200"/>'),
       );
-      // #090A0F: red 9, green 10, blue 15 of 255.
       expect(
         storyboard,
         matches(
@@ -137,8 +128,6 @@ void main() {
           '$res/mipmap-$name/ic_launcher.png',
           (48 * scale).round(),
         );
-        // The icon of Android 8 and later is 108 dp, and its front layer has a
-        // transparent part around the logo.
         _expectSquare(
           '$res/mipmap-$name/ic_launcher_foreground.png',
           (108 * scale).round(),
@@ -176,7 +165,6 @@ void main() {
           expect(background, contains('@color/launch_background'));
           expect(background, contains('@drawable/launch_logo'));
         }
-        // Android 12 and later: the color only (the system draws the icon).
         expect(
           _read('$res/drawable-v31/launch_background.xml'),
           isNot(contains('launch_logo')),

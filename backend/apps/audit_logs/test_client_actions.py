@@ -1,8 +1,3 @@
-"""
-`POST /api/logs/`: the actions of the app that make no call of their own (play, pause, the next song,
-the look, the address of the server) are in the log too, with the platform, the device and the version
-of the app (subject V.6: *any action on the mobile application must generate logs on the back-end*).
-"""
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -19,7 +14,6 @@ HEADERS = {
     'HTTP_X_APP_VERSION': '1.0.0+1',
 }
 
-# The actions are limited ("too many"): these tests count in memory, not in the Redis of the backend.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 
@@ -78,7 +72,6 @@ class ClientActionTests(TestCase):
             self.assertEqual(res.status_code, 400, body)
             self.assertIn('action', res.json())
 
-        # The refused calls are logged like any call, but with no action.
         self.assertEqual(set(AuditLog.objects.values_list('action', flat=True)), {''})
 
     def test_a_detail_that_is_too_long_is_refused(self):
@@ -110,7 +103,6 @@ class ClientActionTests(TestCase):
 
         self.assertEqual(answers[:120], [201] * 120)
         self.assertEqual(answers[120], 429)
-        # The list is not limited by the actions.
         self.assertEqual(self.client.get('/api/logs/').status_code, 200)
 
     def test_the_other_calls_have_no_action(self):

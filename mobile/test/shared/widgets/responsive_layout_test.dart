@@ -3,10 +3,6 @@ import 'package:app/shared/widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The building blocks of the wide layouts (bonus VI.1): a page asks the size of
-// its space, keeps its content readable, and puts its cards in columns.
-
-/// Shows [child] in a window [width] x [height] (1 pixel = 1 logical pixel).
 Future<void> _show(
   WidgetTester tester,
   Widget child, {
@@ -132,9 +128,9 @@ void main() {
       );
       expect(columns(350), 1);
       expect(columns(623), 1);
-      expect(columns(624), 2); // 300 + 24 + 300
+      expect(columns(624), 2);
       expect(columns(947), 2);
-      expect(columns(948), 3); // 3 x 300 + 2 x 24
+      expect(columns(948), 3);
       expect(columns(5000), 3);
       expect(columns(5000, max: 5), 5);
       expect(columns(100), 1, reason: 'never less than one column');
@@ -179,7 +175,6 @@ void main() {
         ),
         width: 1000,
       );
-      // (1000 - 2 x 24) / 3 = 317.33 each.
       const w = (1000 - 48) / 3;
       expect(
         tester.getRect(find.byKey(const Key('a'))),
@@ -251,7 +246,6 @@ void main() {
     testWidgets('wide: side by side with the flex shares, gap apart, both at '
         'the top', (tester) async {
       await _show(tester, panes(), width: 1020);
-      // (1020 - 20) = 1000: 2 shares for the start (400), 3 for the end (600).
       expect(
         tester.getRect(find.byKey(const Key('start'))),
         const Rect.fromLTWH(0, 0, 400, 50),

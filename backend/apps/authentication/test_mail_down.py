@@ -1,7 +1,3 @@
-"""
-When the mail server cannot be reached (gap G17). Before, Register answered 500 but kept the account,
-so the next try said that the email was taken; Forgot password and Resend answered 500 too.
-"""
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -18,10 +14,8 @@ from apps.authentication.models import EmailVerificationToken, PasswordResetToke
 
 User = get_user_model()
 
-# The calls of the account are limited ("too many tries"): these tests count in memory.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
-# What sending gives when the mail server is off.
 MAIL_SERVER_OFF = ConnectionRefusedError(111, 'Connection refused')
 SENTENCE = {'error': 'The email could not be sent. Try again in a moment.'}
 NEW_USER = {'email': 'maya@42.fr', 'password': 'Password123!', 'display_name': 'Maya'}

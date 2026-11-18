@@ -6,13 +6,6 @@ import '../../data/user_profile.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/status_pill.dart';
 
-/// A person of the tab *Find people*: the picture, the name and the short bio,
-/// and under them the first genres (left) and the action (right).
-///
-/// Figma: the List row of `17:49097`: 350 wide, the card color, corners of 12, 16
-/// inside. The person (44 high), 12 under it a line of 32 or 26: the genres are
-/// small chips (26 high, 5 apart) and the action is a button of 32 (*Add friend*)
-/// or a pill of 26 (*Request sent*, *Friends*). So the card is 120 or 114 high.
 class PersonCard extends StatelessWidget {
   const PersonCard({
     super.key,
@@ -23,14 +16,10 @@ class PersonCard extends StatelessWidget {
 
   final UserProfile profile;
 
-  /// What is on the right: a [SmallPillButton] or a pill.
   final Widget action;
 
-  /// What happens when the user taps the card (it opens the profile of the
-  /// person). The action keeps its own tap. `null`: the card does nothing.
   final VoidCallback? onTap;
 
-  /// How many genres the card shows.
   static const genresShown = 2;
 
   @override
@@ -72,7 +61,6 @@ class PersonCard extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Figma: Body/14/Semi Bold with a line of 22.
                               Text(
                                 person.name,
                                 maxLines: 1,
@@ -81,7 +69,6 @@ class PersonCard extends StatelessWidget {
                               ),
                               if (profile.publicBio.isNotEmpty) ...[
                                 const SizedBox(height: 2),
-                                // Figma: Body/12/Regular with a line of 18, soft.
                                 Text(
                                   profile.publicBio,
                                   maxLines: 1,
@@ -127,8 +114,6 @@ class PersonCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // Its own stop for a screen reader: with a single button the
-                      // label of the card would be merged into the button.
                       Semantics(container: true, child: action),
                     ],
                   ),

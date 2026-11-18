@@ -1,8 +1,6 @@
 import 'package:app/data/playlist_changes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// What the owner changed in the sheet *Playlist settings* (mini phase 5.14).
-
 void main() {
   test('nothing changed is empty and sends nothing', () {
     const changes = PlaylistChanges();

@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card *Order Conflict Resolved* (mini phase 5.12): Figma `1:188`, 350 wide, 16 inside, the
-// icon of 32, the title with the time at the right end, the text, and the button.
-
 Widget _card({
   String time = 'Just now',
   VoidCallback? onAcknowledge,
@@ -47,7 +44,6 @@ void main() {
         tester.getRect(find.byType(EditorConflictCard)),
         const Rect.fromLTWH(0, 0, 350, 134),
       );
-      // The text takes 2 lines of 18 at the width of 278.
       expect(
         tester.getSize(find.text(EditorConflictCard.message)),
         const Size(278, 36),
@@ -143,7 +139,6 @@ void main() {
       final button = tester.getRect(_button);
       expect(button.height, 28);
       expect(button.right, 334);
-      // 16 + the text column (24 + 2 + 36) + 8 + 4.
       expect(button.top, 90);
       expect(button.width, tester.getSize(find.text('Acknowledge')).width + 16);
     });
@@ -230,7 +225,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Acknowledge'), findsOneWidget);
-      // The backend has no history, so there is no second button.
       expect(find.text('View History'), findsNothing);
     });
   });
@@ -287,7 +281,6 @@ void main() {
       final title = tester.widget<Text>(find.text(EditorConflictCard.title));
       expect(title.maxLines, 1);
       expect(title.overflow, TextOverflow.ellipsis);
-      // The time keeps its place at the right end.
       expect(tester.getRect(find.text('10m ago')).right, 264);
     });
 

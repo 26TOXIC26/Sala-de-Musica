@@ -14,8 +14,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/pump_app.dart';
 
-// The calls about playlists (mini phase 5.6).
-
 PlaylistsRepository _repositoryWith(FakeHttpAdapter adapter) {
   final dio = createDio(
     serverAddress: 'http://localhost:8000',

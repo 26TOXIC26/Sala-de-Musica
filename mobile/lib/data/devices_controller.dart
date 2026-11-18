@@ -5,17 +5,7 @@ import 'devices_repository.dart';
 import 'person.dart';
 import 'this_device.dart';
 
-/// The devices of the user who is logged in, with the friends who control them (the
-/// devices page, plan.md 5.11).
-///
-/// Like the friends, the state is an `AsyncValue` (*loading*, *data*, *error*), it
-/// loads the first time that somebody asks and stays in memory. It registers this
-/// device first ([thisDeviceProvider]), so this device is always in the list, and it
-/// loads again when the user or the server address changes. A change (give, revoke,
-/// remove) is in the list as soon as the backend says yes.
 class DevicesController extends AsyncNotifier<List<Device>> {
-  /// How many times [build] ran: an answer that comes after a new build (another
-  /// user) is not put in the list (see `MyProfileController._builds`).
   int _builds = 0;
 
   @override
@@ -25,8 +15,6 @@ class DevicesController extends AsyncNotifier<List<Device>> {
     return ref.watch(devicesRepositoryProvider).fetchMine();
   }
 
-  /// Loads the list again (*Rescan* and *Try again*). A registration that failed
-  /// is tried again too.
   Future<void> reload() async {
     if (ref.read(thisDeviceProvider).hasError) {
       ref.invalidate(thisDeviceProvider);
@@ -34,13 +22,9 @@ class DevicesController extends AsyncNotifier<List<Device>> {
     ref.invalidateSelf();
     try {
       await future;
-    } catch (_) {
-      // The page shows the problem.
-    }
+    } catch (_) {}
   }
 
-  /// Gives the control of [device] to [friend], or changes their [scope]. Throws an
-  /// `ApiException` when the backend refuses.
   Future<void> delegate(Device device, Person friend, DeviceScope scope) async {
     final build = _builds;
     final delegation = await ref
@@ -60,8 +44,6 @@ class DevicesController extends AsyncNotifier<List<Device>> {
     });
   }
 
-  /// Takes the control of [device] back from [friend]. Throws an `ApiException`
-  /// when the backend refuses.
   Future<void> revoke(Device device, Person friend) async {
     final build = _builds;
     await ref
@@ -77,8 +59,6 @@ class DevicesController extends AsyncNotifier<List<Device>> {
     );
   }
 
-  /// Removes [device] and its friends. Throws an `ApiException` when the backend
-  /// refuses.
   Future<void> remove(Device device) async {
     final build = _builds;
     await ref.read(devicesRepositoryProvider).remove(device.id);
@@ -92,7 +72,6 @@ class DevicesController extends AsyncNotifier<List<Device>> {
   }
 
   void _change(int build, String deviceId, Device Function(Device) change) {
-    // The user may have logged out while we waited (rule 16 of plan 4.4).
     if (!ref.mounted || build != _builds) return;
     final list = state.value;
     if (list == null) return;
@@ -100,8 +79,6 @@ class DevicesController extends AsyncNotifier<List<Device>> {
   }
 }
 
-/// The devices of the user who is logged in. `retry: null` as for the friends: the user
-/// sees the problem at once.
 final devicesProvider = AsyncNotifierProvider<DevicesController, List<Device>>(
   DevicesController.new,
   retry: (retryCount, error) => null,

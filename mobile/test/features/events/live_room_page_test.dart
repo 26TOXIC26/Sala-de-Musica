@@ -41,13 +41,8 @@ import '../../helpers/fake_room_socket.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The live room page (mini phases 4.13 and 4.14). The numbers come from the Figma frame
-// "Live Room Session & Live Voting" (`1:1355`), 390 wide. Since 4.14 the page loads the
-// room and its queue (`GET events/{id}/` and `GET events/{id}/queue/`).
-
 const _seedId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
-/// Sunday 25 October 2026, 8:30 PM.
 final _now = DateTime(2026, 10, 25, 20, 30);
 
 class _Room {
@@ -658,7 +653,7 @@ void main() {
     },
   );
 
-  group('more checks from the break run (4.14)', () {
+  group('more checks from the break run', () {
     testWidgets('the spinner is in the middle of the space under the bar', (
       tester,
     ) async {
@@ -695,7 +690,7 @@ void main() {
     });
   });
 
-  group('the vote buttons (4.15)', () {
+  group('the vote buttons', () {
     const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
 
     List<int> shownScores(WidgetTester tester) => [
@@ -794,7 +789,6 @@ void main() {
           tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title,
           'Beta',
         );
-        // The tag NEXT is on the first row.
         expect(
           tester.getRect(find.text('NEXT')).top,
           lessThan(tester.getRect(find.text('Alpha')).top),
@@ -844,7 +838,6 @@ void main() {
         final toast = tester.getRect(find.byType(LiveRoomToast));
         expect(toast.top, 64 + 8);
         expect(toast.center.dx, 195);
-        // The bar is over it.
         expect(find.byType(BackTopBar), findsOneWidget);
         await tester.pump(LiveRoomPage.toastTime);
         await tester.pumpAndSettle();
@@ -888,33 +881,35 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('a new message takes the place of the old one, and the time starts '
-        'again', (tester) async {
-      var count = 0;
-      await _open(
-        tester,
-        setUp: (backend) =>
-            backend.voteAnswer = (options) async =>
-                jsonAnswer('{"error": "Problem ${++count}."}', 403),
-      );
-      await tester.tap(find.text('12'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Problem 1.'), findsOneWidget);
+    testWidgets(
+      'a new message takes the place of the old one, and the time starts '
+      'again',
+      (tester) async {
+        var count = 0;
+        await _open(
+          tester,
+          setUp: (backend) =>
+              backend.voteAnswer = (options) async =>
+                  jsonAnswer('{"error": "Problem ${++count}."}', 403),
+        );
+        await tester.tap(find.text('12'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Problem 1.'), findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 3));
-      await tester.tap(find.text('12'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 3));
+        await tester.tap(find.text('12'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Problem 1.'), findsNothing);
-      expect(find.text('Problem 2.'), findsOneWidget);
-      // 3 seconds after the first one: the second one still has its 5 seconds.
-      await tester.pump(const Duration(seconds: 3));
-      expect(find.text('Problem 2.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      expect(find.byType(LiveRoomToast), findsNothing);
-    });
+        expect(find.text('Problem 1.'), findsNothing);
+        expect(find.text('Problem 2.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.text('Problem 2.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.byType(LiveRoomToast), findsNothing);
+      },
+    );
 
     testWidgets('a vote that works shows no message', (tester) async {
       await _open(tester);
@@ -1068,7 +1063,7 @@ void main() {
     );
   });
 
-  group('real time (4.16)', () {
+  group('real time', () {
     const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
 
     List<String> shownTitles(WidgetTester tester) => [
@@ -1085,7 +1080,6 @@ void main() {
         row.track.votes,
     ];
 
-    /// The room is open and its socket is accepted.
     Future<(_Room, FakeRoomSockets, FakeWait)> live(
       WidgetTester tester, {
       void Function(FakeAuthBackend backend)? setUp,
@@ -1175,7 +1169,6 @@ void main() {
         'Around the World',
       ]);
       expect(shownScores(tester), [40, 15, 7]);
-      // The big card shows the new first song, and NEXT is on its row.
       expect(
         tester.widget<LiveRoomNowCard>(find.byType(LiveRoomNowCard)).title,
         'One More Time',
@@ -1214,7 +1207,6 @@ void main() {
         isTrue,
       );
 
-      // Somebody else voted too: the socket says 14 and nothing about my vote.
       sockets.last.receive(
         message([
           sampleQueueRow(),
@@ -1248,7 +1240,6 @@ void main() {
 
         final pill = find.byType(ReconnectingPill);
         expect(pill, findsOneWidget);
-        // 64 for the bar, then 8.
         expect(tester.getTopLeft(pill).dy, 64 + 8);
         expect(tester.getCenter(pill).dx, 195);
         expect(tester.getSize(pill), const Size(166, 36));
@@ -1277,7 +1268,6 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(find.byType(ReconnectingPill), findsOneWidget);
-        // While it was lost somebody gave 30 votes to the second song.
         room.backend.queues[_seedId] = [
           sampleQueueRow(id: second, title: 'One More Time', score: 42),
           sampleQueueRow(),
@@ -1313,7 +1303,6 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.text('12'));
-      // `pumpAndSettle` would wait for ever: the loader of the pill turns all the time.
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -1334,8 +1323,6 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        // The pill is drawn by the layer of the app (6.5); the room keeps only its
-        // place (36 high) above where a message would be.
         expect(
           tester.getSize(find.byType(ReconnectingPill)),
           const Size(166, 36),
@@ -1389,7 +1376,7 @@ void main() {
     });
 
     testWidgets(
-      'the page is closed while the link is lost: the pill of the app goes away (6.5)',
+      'the page is closed while the link is lost: the pill of the app goes away',
       (tester) async {
         final (room, sockets, _) = await live(tester);
         sockets.last.lose();
@@ -1405,7 +1392,7 @@ void main() {
     );
   });
 
-  group('suggest a track (4.17)', () {
+  group('suggest a track', () {
     Future<void> openSheet(WidgetTester tester) async {
       await tester.tap(find.text('Suggest a track'));
       await tester.pumpAndSettle();
@@ -1413,12 +1400,10 @@ void main() {
 
     Future<void> search(WidgetTester tester, String text) async {
       await tester.enterText(find.byType(TextField), text);
-      // The search waits 400 ms after the last key.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
     }
 
-    /// A tap on the page above the sheet (the dark part) closes it.
     Future<void> closeSheet(WidgetTester tester) async {
       await tester.tapAt(const Offset(195, 20));
       await tester.pumpAndSettle();
@@ -1497,7 +1482,6 @@ void main() {
       );
       await openSheet(tester);
       await search(tester, 'late');
-      // While the sheet is open somebody else adds the same song.
       room.backend.queues[_seedId]!.add(
         sampleQueueRow(id: 'row-x', trackId: '4242', title: 'Late Song'),
       );
@@ -1512,7 +1496,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Go to the queue'), findsOneWidget);
-      // Nothing was added to the list of the page by this phone.
       await tester.tap(find.text('Go to the queue'));
       await tester.pumpAndSettle();
       expect(find.text('Add a track'), findsNothing);
@@ -1571,10 +1554,9 @@ void main() {
     });
   });
 
-  group('invite friends (4.18)', () {
+  group('invite friends', () {
     const meId = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
 
-    /// A room that the user hosts and that needs invitations (private by default).
     Future<_Room> openHost(
       WidgetTester tester, {
       bool isPublic = false,
@@ -1604,7 +1586,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// A tap on the page above the sheet (the dark part) closes it.
     Future<void> closeSheet(WidgetTester tester) async {
       await tester.tapAt(const Offset(195, 20));
       await tester.pumpAndSettle();
@@ -1814,7 +1795,6 @@ void main() {
           tester.widget<PrimaryButton>(find.byType(PrimaryButton)).isLoading,
           isTrue,
         );
-        // A tap on another friend, or a second tap on the button, does nothing now.
         await tester.tap(find.text('dina Lopez'));
         await tester.pump();
         expect(checks(tester), [true, false]);
@@ -1860,7 +1840,6 @@ void main() {
         );
         expect(find.byType(LiveRoomToast), findsNothing);
 
-        // A tap on a friend takes the banner away; the backend says yes now.
         room.backend.inviteAnswer = null;
         await tester.tap(find.text('dina Lopez'));
         await tester.pump();
@@ -2053,14 +2032,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.getRect(button), before);
-        // The sheet fills the screen under the 100 of the page; 32 and 24 are under the button.
         final sheet = tester.getRect(find.byType(AppBottomSheet));
         expect(sheet.top, 100);
         expect(sheet.bottom - before.bottom, 32 + 24);
         expect(find.text('Friend 13'), findsOneWidget);
         await tester.ensureVisible(find.text('Friend 13'));
         await tester.pump();
-        // The last friend is above the footer, not behind it.
         expect(
           tester.getRect(find.text('Friend 13')).bottom,
           lessThanOrEqualTo(tester.getRect(button).top),
@@ -2072,7 +2049,7 @@ void main() {
     );
   });
 
-  group('the sheet Invite friends: place and spaces (4.18)', () {
+  group('the sheet Invite friends: place and spaces', () {
     const meId = '68b53d36-6477-48ac-b1c1-5bd535e9d10d';
 
     Future<_Room> openSheet(
@@ -2123,7 +2100,6 @@ void main() {
           ),
         );
         expect(sentence.left, 20);
-        // 12 above the handle, the handle 4, 6, the top bar 64, 6, then the 12 of the content.
         expect(sentence.top, sheet.top + 12 + 4 + 6 + 64 + 6 + 12);
         final row = tester.getRect(find.byType(InviteFriendRow).first);
         expect(row.left, 20);
@@ -2139,7 +2115,6 @@ void main() {
       final last = tester.getRect(find.byType(InviteFriendRow).last);
       final note = tester.getRect(find.text('Select the friends to invite.'));
       expect(note.left, 20);
-      // 20 under the list (its padding), 8 above the footer.
       expect(note.top, last.bottom + 20 + 8);
       final button = tester.getRect(find.byType(PrimaryButton));
       expect(button.left, 20);
@@ -2177,7 +2152,7 @@ void main() {
     });
   });
 
-  group('the room plays by its clock: everybody hears the same song (4.19, 2026-11-18)', () {
+  group('the room plays by its clock: everybody hears the same song', () {
     Map<String, Object?> song(
       String id,
       int score, {
@@ -2192,18 +2167,13 @@ void main() {
       addedAt: addedAt,
     );
 
-    /// Two songs with a preview: A (12, added second) and B (11, added first).
     List<Map<String, Object?>> two() => [
       song('a', 12, addedAt: '2026-10-18T10:05:00Z'),
       song('b', 11),
     ];
 
-    /// The time of the server in the tests: the clock of the app is fixed ([_now]), and the server says the same
-    /// time, so the song of the clock is at the same place whenever the test looks.
     final serverNow = _now.millisecondsSinceEpoch;
 
-    /// The room whose clock says that the song [playing] plays now, since 12 seconds. The votes say that the
-    /// song A has the most votes, so a [playing] that is not A is a song that is not the top one.
     Future<_Room> openPlaying(
       WidgetTester tester,
       FakeAudioEngine engine, {
@@ -2229,7 +2199,6 @@ void main() {
       );
     }
 
-    /// A room whose clock says something else than a song: `UPCOMING`, `ENDED`, or `LIVE` with no song.
     Future<_Room> openWithClock(
       WidgetTester tester,
       FakeAudioEngine engine,
@@ -2262,11 +2231,9 @@ void main() {
       'opening the room plays the song of the clock from its place, even when it is not the top song',
       (tester) async {
         final engine = FakeAudioEngine();
-        // B has fewer votes than A, but the clock of the room says that B plays.
         await openPlaying(tester, engine, playing: 'b');
 
         expect(engine.loads, ['https://p.test/b.mp3']);
-        // The clock says that it started 12 seconds ago: the phone starts there, not at the beginning.
         expect(engine.seeks, [const Duration(seconds: 12)]);
         expect(engine.isPlaying, isTrue);
         expect(cardTitle(tester), 'Song b');
@@ -2279,7 +2246,6 @@ void main() {
         final engine = FakeAudioEngine();
         await openPlaying(tester, engine);
 
-        // The loading ended, and the place was read at that moment: 12 seconds.
         expect(engine.seeks, [const Duration(seconds: 12)]);
         expect(engine.plays, 1);
       },
@@ -2356,7 +2322,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(cardTitle(tester), 'Song a');
 
-        // The song ended on the clock of the server, and the next one started: B, now.
         sockets.last.receive(
           jsonEncode(
             playbackRow(
@@ -2370,7 +2335,6 @@ void main() {
 
         expect(engine.loads, ['https://p.test/a.mp3', 'https://p.test/b.mp3']);
         expect(cardTitle(tester), 'Song b');
-        // It started now: the phone starts it from the beginning.
         expect(engine.seeks, [const Duration(seconds: 12)]);
       },
     );
@@ -2382,7 +2346,6 @@ void main() {
         await openPlaying(tester, engine, playing: 'b');
         expect(cardTitle(tester), 'Song b');
 
-        // The vote for B (11) takes it to 12, and it goes first, but A is not the song of the clock.
         await tester.tap(find.text('11'));
         await tester.pumpAndSettle();
 
@@ -2403,7 +2366,6 @@ void main() {
           expect(engine.loads, isEmpty);
           expect(find.byType(MiniPlayer), findsNothing);
           expect(find.byType(LiveBadge), findsNothing);
-          // The card shows the song with the most votes, with no button to play it.
           expect(cardTitle(tester), 'Song a');
           expect(iconNamed('play_14.svg'), findsNothing);
         },
@@ -2572,7 +2534,6 @@ void main() {
 
       final last = tester.getRect(find.byType(LiveRoomTrackRow).last);
       final mini = tester.getRect(find.byType(MiniPlayer));
-      // 32 under the list, and 76 for the mini player (64 and 4 under it, 8 above).
       expect(last.bottom, 620 - 32 - 76);
       expect(last.bottom, lessThanOrEqualTo(mini.top - 16));
     });
@@ -2602,10 +2563,8 @@ void main() {
         );
 
         expect(find.text('Invited guests only'), findsOneWidget);
-        // Tap on the vote button for Song 1
         await tester.tap(find.text('5'));
         await tester.pump();
-        // Since it is not clickable, no vote request is made!
         expect(room.backend.votes, isEmpty);
       },
     );

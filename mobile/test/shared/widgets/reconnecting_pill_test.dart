@@ -7,11 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The pill *Reconnecting…* of the live room (mini phase 4.16). The numbers come from the
-// Figma frame "Music Room — Reconnecting pill" (`17:53682`): 166 x 36, fully round, the
-// warning tint on the page color, 14 on the sides, a loader of 16, 8, then the words in
-// Inter Medium 12, all in the middle.
-
 Widget _pill({bool disableAnimations = false, double textScale = 1}) {
   return MediaQuery(
     data: MediaQueryData(
@@ -110,7 +105,6 @@ void main() {
     expect(_turns(tester), closeTo(0.25, 0.001));
     await tester.pump(const Duration(milliseconds: 250));
     expect(_turns(tester), closeTo(0.5, 0.001));
-    // A second after the start it begins again.
     await tester.pump(const Duration(milliseconds: 750));
     expect(_turns(tester), closeTo(0.25, 0.001));
   });

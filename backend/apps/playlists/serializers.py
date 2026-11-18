@@ -18,8 +18,6 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
 
     @extend_schema_field({'type': 'string', 'nullable': True})
     def get_added_by_name(self, track):
-        """The name of the person who added the song, or null when their account is gone (gap G10).
-        The places that list tracks use `select_related('added_by')`, so this is no query per track."""
         return track.added_by.display_name if track.added_by_id else None
 
 class PlaylistMemberSerializer(serializers.ModelSerializer):
@@ -51,14 +49,12 @@ class PlaylistSerializer(serializers.ModelSerializer):
         read_only_fields = ['creator', 'version', 'created_at', 'updated_at']
 
     def _roles(self, playlist):
-        # One query for both fields of one playlist.
         if not hasattr(playlist, '_roles_cache'):
             playlist._roles_cache = playlist_roles(playlist)
         return playlist._roles_cache
 
     @extend_schema_field({'type': 'string', 'enum': ['OWNER', 'EDITOR', 'VIEWER'], 'nullable': True})
     def get_my_role(self, playlist):
-        """The role of the user who asks: OWNER, EDITOR, VIEWER, or null (not a member: a public playlist that they only see)."""
         request = self.context.get('request')
         if request is None or not request.user.is_authenticated:
             return None
@@ -66,12 +62,9 @@ class PlaylistSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.IntegerField())
     def get_members_count(self, playlist):
-        """How many people are in the playlist, the owner included."""
         return len(self._roles(playlist))
 
 class AddTrackSerializer(serializers.Serializer):
-    # The limits are the ones of the columns of `PlaylistTrack` (gap G24): a longer text
-    # must be a 400 with a sentence, not a 500 from the database.
     track_id = serializers.CharField(max_length=100)
     title = serializers.CharField(max_length=255)
     artist = serializers.CharField(max_length=255)
@@ -90,5 +83,4 @@ class InviteMemberSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=['EDITOR', 'VIEWER'], default='EDITOR')
 
 class ChangeRoleSerializer(serializers.Serializer):
-    # OWNER is not a role that can be given: the owner is the creator.
     role = serializers.ChoiceField(choices=['EDITOR', 'VIEWER'])

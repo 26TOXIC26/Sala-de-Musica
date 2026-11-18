@@ -29,10 +29,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The review page, step 2 of 2 of Create Room (mini phase 4.11). The numbers come from
-// the Figma frame "Music Room — Create Room Review" (`1:286`), 390 wide.
-
-/// Sunday 25 October 2026, 8:30 PM: the room starts at 9:00 PM and closes at 2:00 AM.
 final _now = DateTime(2026, 10, 25, 20, 30);
 
 class _Page {
@@ -46,9 +42,6 @@ class _Page {
       container.read(createRoomDraftProvider.notifier);
 }
 
-/// Opens the Events page, fills the draft, and pushes the review page over it (so the
-/// stack is like the real one: Events, the form, the review is simulated by pushing the
-/// form and then the review).
 Future<_Page> _open(
   WidgetTester tester, {
   Size size = const Size(390, 2000),
@@ -160,7 +153,7 @@ void main() {
       },
     );
 
-    group('the picture of the user (the Google account, 2026-11-18)', () {
+    group('the picture of the user', () {
       const google = 'https://lh3.googleusercontent.com/a/me=s256-c';
 
       void withPicture(FakeAuthBackend backend) {
@@ -236,7 +229,6 @@ void main() {
         expect(bar.left, 0);
         expect(bar.width, 390);
         expect(bar.bottom, 2000);
-        // 12 + the sentence of one line (18) + 8 + 48 + 16.
         expect(bar.height, 12 + 18 + 8 + 48 + 16);
       },
     );
@@ -462,7 +454,7 @@ void main() {
     );
   });
 
-  group('more checks from the break run (4.11)', () {
+  group('more checks from the break run', () {
     testWidgets('the header says what to check', (tester) async {
       await _open(tester);
 
@@ -485,7 +477,7 @@ void main() {
     });
   });
 
-  group('Launch (4.12)', () {
+  group('Launch', () {
     testWidgets('sends the room with POST events/ and opens the Events page', (
       tester,
     ) async {
@@ -507,7 +499,6 @@ void main() {
       expect(find.byType(CreateRoomPage), findsNothing);
       expect(_where(page), AppRoutes.eventRoomFor('new-event-1'));
       expect(find.text('Midnight Grooves & Modular'), findsOneWidget);
-      // The arrow of the room comes back to the Events tab.
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.byType(EventsPage), findsOneWidget);
@@ -515,8 +506,6 @@ void main() {
     });
 
     testWidgets('the new room is in the Events list', (tester) async {
-      // The tab starts with the chip *Live now* on, so the room must be live: it
-      // started at 8:00 PM and it is 8:30 PM.
       await _open(
         tester,
         fill: (draft) => draft.setStart(DateTime(2026, 10, 25, 20)),
@@ -631,8 +620,6 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        // The form was cleared when the room was made, and the review page still shows
-        // the room that was sent (it does not turn into an empty page).
         expect(find.byType(CreateRoomPage), findsNothing);
         await tester.pumpAndSettle();
         expect(find.byType(LiveRoomPage), findsOneWidget);
@@ -665,7 +652,6 @@ void main() {
           find.text('Launching puts the room in Events for everyone.'),
           findsNothing,
         );
-        // Nothing is lost.
         expect(
           page.container.read(createRoomDraftProvider).title,
           'Midnight Grooves & Modular',

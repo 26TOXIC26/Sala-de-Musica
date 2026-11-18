@@ -14,9 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/offline_world.dart';
 
-// The synchronisation of the offline changes (bonus VI.4, *Offline Mode*): in order, one by
-// one, and the server decides what happens to a change that it cannot take.
-
 const _song = Track(
   id: '900',
   title: 'Blinding Lights',
@@ -38,14 +35,12 @@ List<String> _titles(OfflineWorld world) => [
   for (final track in _detail(world).playlist.tracks) track.title,
 ];
 
-/// Lets the answers of the fake network and what they start come through.
 Future<void> _settle() async {
   for (var i = 0; i < 5; i++) {
     await pumpEventQueue();
   }
 }
 
-/// Opens the editor online, then the network goes down.
 Future<OfflineWorld> _editorOffline({DateTime Function()? now}) async {
   final world = await startOfflineWorld(now: now);
   world.container.listen(playlistDetailProvider(seedPlaylistId), (_, _) {});
@@ -55,7 +50,6 @@ Future<OfflineWorld> _editorOffline({DateTime Function()? now}) async {
   return world;
 }
 
-/// The network is back and the app sends what waits.
 Future<void> _comeBack(OfflineWorld world) async {
   world.network.down = false;
   await world.sync.run(refresh: true);
@@ -86,7 +80,6 @@ void main() {
       final report = world.syncState.report!;
       expect(report.sent, 3);
       expect(report.clean, isTrue);
-      // The editor read the server again: the song is a real row now.
       expect(_titles(world), ['Midnight City', 'Resonance', 'Blinding Lights']);
       expect(_detail(world).playlist.tracks.any((t) => t.isPending), isFalse);
     },
@@ -140,7 +133,6 @@ void main() {
       await _settle();
       expect(_titles(world), ['Midnight City', 'Strobe', 'Resonance']);
 
-      // Meanwhile somebody else put Strobe first: the version of the order changed.
       world.backend.anotherUserMoves(seedPlaylistId, _strobe, 500);
       await _comeBack(world);
 
@@ -151,7 +143,6 @@ void main() {
         'The order of “Late Night Coding Radio” changed while you were offline, '
         'so your move was not applied.',
       );
-      // The editor shows the order of the server, and the card of the conflict.
       expect(_titles(world), ['Strobe', 'Resonance', 'Midnight City']);
       expect(_detail(world).conflictAt, isNotNull);
     });
@@ -168,7 +159,6 @@ void main() {
       await _comeBack(world);
 
       expect(world.container.read(pendingQueueProvider), isEmpty);
-      // Only the first move reached the server (and got the 409): the second was not sent.
       expect(world.backend.reorders, hasLength(1));
       expect(
         world.syncState.report!.problems.single,
@@ -185,7 +175,6 @@ void main() {
 
       await _comeBack(world);
 
-      // The second move was sent with the version that the first one gave.
       expect(world.backend.reorders.map((body) => body['expected_version']), [
         1,
         2,
@@ -199,9 +188,7 @@ void main() {
     final world = await _editorOffline();
     await _editor(world).addTrack(_song);
     await _editor(world).removeTrack(_strobe);
-    // The questions that the failed calls started are answered (no network) before it comes back.
     await _settle();
-    // The network comes back for one call, then goes again.
     world.network
       ..down = false
       ..reached = 0
@@ -210,17 +197,14 @@ void main() {
     await world.sync.run();
     await _settle();
 
-    // The add went out, the removal waits (and so would everything behind it).
     expect(world.backend.addedPlaylistTracks, hasLength(1));
     expect(world.backend.removedPlaylistTracks, isEmpty);
     final queue = world.container.read(pendingQueueProvider);
     expect(queue, hasLength(1));
     expect(queue.single.rowId, _strobe);
     expect(world.syncState.report!.problems, isEmpty);
-    // The pages are not told to read the server: it cannot be reached.
     expect(world.syncState.epoch, 0);
 
-    // Later the network is back, and the rest goes out.
     world.network
       ..goesDownAfter = null
       ..down = false;
@@ -248,7 +232,6 @@ void main() {
   test('the first call that is answered after a time offline sends the changes by itself', () async {
     final world = await _editorOffline();
     await _editor(world).addTrack(_song);
-    // One more call fails, so the app knows that it is offline.
     await world.container
         .read(dioProvider)
         .get<Object?>('playlists/')
@@ -256,7 +239,6 @@ void main() {
     expect(world.container.read(serverReachabilityProvider).offline, isTrue);
 
     world.network.down = false;
-    // The user does something that reaches the server: nobody calls the synchronisation.
     await world.container.read(dioProvider).get<Object?>('playlists/');
     await _settle();
 
@@ -278,11 +260,9 @@ void main() {
       world.network.down = true;
       await _editor(world).addTrack(_song);
       expect(world.container.read(pendingQueueProvider), hasLength(1));
-      // The question that the failed call started finds no answer: the app is offline now.
       await _settle();
       expect(world.container.read(serverReachabilityProvider).offline, isTrue);
 
-      // The network comes back. Nobody does anything: the app finds out and sends.
       world.network.down = false;
       final giveUp = DateTime.now().add(const Duration(seconds: 3));
       while (world.container.read(pendingQueueProvider).isNotEmpty &&
@@ -303,7 +283,6 @@ void main() {
     await world.container.read(playlistDetailProvider(seedPlaylistId).future);
     await _settle();
     world.container.read(offlineSyncProvider);
-    // One call is refused (a browser that blinked) and the server is there for everything else.
     world.backend.addPlaylistTrackAnswer = (options) async {
       world.backend.addPlaylistTrackAnswer = null;
       throw DioException.connectionError(
@@ -314,7 +293,6 @@ void main() {
 
     await _editor(world).addTrack(_song);
     await _settle();
-    // The change waits, and the app is not offline: the server answered the question.
     expect(world.container.read(serverReachabilityProvider).online, isTrue);
 
     final giveUp = DateTime.now().add(const Duration(seconds: 3));
@@ -324,8 +302,6 @@ void main() {
     }
 
     expect(world.container.read(pendingQueueProvider), isEmpty);
-    // The fake counts every call that reached it: the one that failed alone, and the one that went
-    // out by itself.
     expect(world.backend.addedPlaylistTracks, hasLength(2));
   });
 
@@ -344,11 +320,9 @@ void main() {
         jsonAnswer('{"detail":"boom"}', 500);
     await _comeBack(world);
     expect(world.container.read(pendingQueueProvider), hasLength(1));
-    // The server said 500 (once, or more: the app tries again every few milliseconds in this test).
     final failedTries = world.backend.addedPlaylistTracks.length;
     expect(failedTries, greaterThanOrEqualTo(1));
 
-    // The server is well again. Nobody does anything.
     world.backend.addPlaylistTrackAnswer = null;
     final giveUp = DateTime.now().add(const Duration(seconds: 3));
     while (world.container.read(pendingQueueProvider).isNotEmpty &&
@@ -357,7 +331,6 @@ void main() {
     }
 
     expect(world.container.read(pendingQueueProvider), isEmpty);
-    // One more call went out, and it was taken: the change is not sent twice.
     expect(world.backend.addedPlaylistTracks, hasLength(failedTries + 1));
   });
 
@@ -368,14 +341,12 @@ void main() {
     expect(before.single.title, 'Late Night Coding Radio');
     await _settle();
     world.network.down = true;
-    // Offline, the page shows the saved copy (a reload still answers).
     await world.container.read(playlistsProvider.notifier).reload();
     expect(
       world.container.read(playlistsProvider).value!.single.title,
       'Late Night Coding Radio',
     );
 
-    // Meanwhile somebody renames the playlist on the server.
     world.backend.playlists = [samplePlaylist(title: 'Renamed by Bob')];
     await _comeBack(world);
 

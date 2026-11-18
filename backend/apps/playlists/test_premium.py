@@ -1,14 +1,3 @@
-"""
-Free and Premium in the Playlist Editor (bonus VI.3, free vs paid; the rule is in `core/plans.py`).
-
-A Free user makes playlists, adds, removes and moves songs, and shares a playlist with a friend as a
-**viewer**. **Choosing who can edit** is Premium only: turning on *Only invited people can edit* (the
-license, `requires_license`) and making a friend an **editor**. A call that a Free user may not make is a
-403 `{"error": "...", "code": "premium_required"}`, checked in the backend (not only in the app).
-
-Going back to Free takes nothing away: the license, the editors and the playlists that exist stay, and Free
-only stops the owner from adding new ones.
-"""
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework import status
@@ -81,7 +70,6 @@ class FreeOwnerTests(TestCase):
     def test_the_refusal_does_not_hide_the_other_changes_of_a_good_call(self):
         playlist = Playlist.objects.create(title='Open', creator=self.owner)
 
-        # Without the license in the body, the same call is fine.
         res = self.client.patch(f'/api/playlists/{playlist.id}/', {'title': 'Renamed'}, format='json')
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -89,7 +77,6 @@ class FreeOwnerTests(TestCase):
         self.assertEqual(playlist.title, 'Renamed')
 
     def test_a_free_owner_whose_playlist_has_the_license_already_can_still_change_it(self):
-        # An owner who went back to Free: nothing is taken away.
         playlist = Playlist.objects.create(title='Locked', creator=self.owner, requires_license=True)
 
         renamed = self.client.patch(
@@ -101,7 +88,6 @@ class FreeOwnerTests(TestCase):
         playlist.refresh_from_db()
         self.assertEqual(playlist.title, 'Locked, renamed')
         self.assertFalse(playlist.requires_license)
-        # And once it is off, turning it on again is Premium only.
         again = self.client.patch(f'/api/playlists/{playlist.id}/', {'requires_license': True}, format='json')
         premium_refusal(self, again, plans.LICENSE_NEEDS_PREMIUM)
 
@@ -134,7 +120,6 @@ class FreeOwnerTests(TestCase):
         self.assertEqual(PlaylistMember.objects.get(playlist=playlist, user=self.friend).role, 'VIEWER')
 
     def test_an_editor_that_exists_stays_one_and_can_be_made_a_viewer(self):
-        # The owner was Premium when they made this friend an editor, and went back to Free.
         playlist = Playlist.objects.create(title='Shared', creator=self.owner)
         PlaylistMember.objects.create(playlist=playlist, user=self.friend, role='EDITOR')
 
@@ -145,7 +130,6 @@ class FreeOwnerTests(TestCase):
         self.assertEqual(same.status_code, status.HTTP_200_OK)
         self.assertEqual(down.status_code, status.HTTP_200_OK)
         self.assertEqual(PlaylistMember.objects.get(playlist=playlist, user=self.friend).role, 'VIEWER')
-        # Once a viewer, making them an editor again is Premium only.
         premium_refusal(self, self.members(playlist, self.friend, 'EDITOR'), plans.EDITOR_NEEDS_PREMIUM)
 
     def test_what_is_wrong_with_the_call_is_told_before_premium(self):
@@ -205,7 +189,6 @@ class PremiumOwnerTests(TestCase):
         self.assertEqual(PlaylistMember.objects.get(playlist=playlist, user=self.friend).role, 'EDITOR')
 
     def test_the_refusal_goes_away_when_the_user_switches_to_premium(self):
-        # The path of the app: the call is refused, the user presses *Switch to Premium*, the call is made again.
         free = make('free')
         befriend(free, self.friend)
         client = client_of(free)
@@ -224,8 +207,6 @@ class PremiumOwnerTests(TestCase):
 
 
 class WhoseOfferCountsTests(TestCase):
-    """The offer of the **owner** decides who can edit; the offer of an editor does not matter."""
-
     def setUp(self):
         self.owner = make('owner', plan='PREMIUM')
         self.free_editor = make('freeeditor')
@@ -245,7 +226,6 @@ class WhoseOfferCountsTests(TestCase):
     def test_the_owner_going_back_to_free_does_not_stop_the_editors(self):
         client_of(self.owner).post('/api/users/me/plan/', {'plan': 'FREE'}, format='json')
 
-        # The license and the editors stay as they were: the editor edits, the viewer still cannot.
         self.assertEqual(self.add(self.free_editor).status_code, status.HTTP_201_CREATED)
         self.assertEqual(self.add(self.viewer).status_code, status.HTTP_403_FORBIDDEN)
         self.playlist.refresh_from_db()

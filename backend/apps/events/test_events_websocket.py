@@ -18,7 +18,6 @@ from core.asgi import application
 
 User = get_user_model()
 
-# Messages stay inside the test process: no Redis is needed.
 IN_MEMORY = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
 
 
@@ -27,8 +26,6 @@ def access_token(user):
 
 
 async def connect(path, token=None, query=''):
-    """Opens a WebSocket on the real ASGI application. Gives (communicator, connected,
-    close code or subprotocol)."""
     parts = []
     if token is not None:
         parts.append(f'token={token}')
@@ -41,7 +38,6 @@ async def connect(path, token=None, query=''):
 
 
 async def drain_playback(communicator):
-    """Reads the first message of an event socket: the clock of the room says what plays now."""
     message = json.loads(await communicator.receive_from())
     assert message['type'] == 'PLAYBACK', message
     return message
@@ -49,9 +45,6 @@ async def drain_playback(communicator):
 
 @override_settings(CHANNEL_LAYERS=IN_MEMORY)
 class EventWebSocketLoginTests(TransactionTestCase):
-    """Gap G3 (mini phase 4.1): the socket of an event needs a login and the right to
-    see the event."""
-
     def setUp(self):
         self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
         self.guest = User.objects.create_user(email='guest@42.fr', password='Password123!', display_name='Guest', is_email_verified=True)
@@ -63,7 +56,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
     def path(self, event):
         return f'/ws/events/{event.id}/'
 
-    # ----------------------------------------------------------- no login, a wrong login
     async def test_no_token_is_refused_with_4401(self):
         communicator, connected, code = await connect(self.path(self.public))
         self.assertFalse(connected)
@@ -87,7 +79,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
         self.assertEqual(code, 4401)
 
     async def test_a_refresh_token_is_not_an_access_token(self):
-        # (A refresh token is also written in the database: a sync call.)
         refresh = str(await sync_to_async(RefreshToken.for_user)(self.host))
         _, connected, code = await connect(self.path(self.public), token=refresh)
         self.assertFalse(connected)
@@ -115,7 +106,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
         self.assertFalse(connected)
         self.assertEqual(code, 4401)
 
-    # ----------------------------------------------------------- who can see the event
     async def test_anybody_logged_in_can_listen_to_a_public_event(self):
         communicator, connected, _ = await connect(self.path(self.public), token=access_token(self.stranger))
         self.assertTrue(connected)
@@ -157,7 +147,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
             self.assertEqual(code, 4404, bad)
 
     async def test_a_session_cookie_is_not_a_login(self):
-        # The old `AuthMiddlewareStack` read the session cookie. The socket now needs the token.
         communicator = WebsocketCommunicator(
             application,
             self.path(self.public),
@@ -175,7 +164,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
         self.assertTrue(connected)
         await communicator.disconnect()
 
-    # ----------------------------------------------------------- what it still does
     async def test_ping_gets_pong(self):
         communicator, connected, _ = await connect(self.path(self.public), token=access_token(self.guest))
         self.assertTrue(connected)
@@ -183,7 +171,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
         await communicator.send_to(text_data=json.dumps({'action': 'ping'}))
         answer = json.loads(await communicator.receive_from())
         self.assertEqual(answer['action'], 'pong')
-        # The time of the server comes with the pong: a phone checks its clock against it.
         self.assertIsInstance(answer['server_time'], int)
         await communicator.disconnect()
 
@@ -221,11 +208,9 @@ class EventWebSocketLoginTests(TransactionTestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(await sync_to_async(EventTrack.objects.filter(event=self.private).count)(), 1)
-        # The channel layer sent to a group that nobody joined: nothing to receive.
         self.assertTrue(await communicator.receive_nothing())
 
     async def test_the_queue_for_the_socket_can_be_sent_by_the_channel_layer(self):
-        # `added_by` is a UUID object in the serializer, and msgpack (Redis) cannot pack it.
         from apps.events.services import get_serialized_queue
         track = await sync_to_async(EventTrack.objects.create)(
             event=self.public, track_id='t1', title='A', artist='B', added_by=self.host,
@@ -239,9 +224,6 @@ class EventWebSocketLoginTests(TransactionTestCase):
 
 
 class EventWebSocketWithRedisTests(TransactionTestCase):
-    """The same flow on the real channel layer of the project (Redis): this is where a
-    suggestion answered 500 as soon as somebody listened."""
-
     def setUp(self):
         self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
         self.guest = User.objects.create_user(email='guest@42.fr', password='Password123!', display_name='Guest', is_email_verified=True)
@@ -254,7 +236,6 @@ class EventWebSocketWithRedisTests(TransactionTestCase):
 
         client = APIClient()
         client.force_authenticate(user=self.host)
-        # A Deezer id: the phones can play it (a song with no preview and no Deezer id cannot start the room).
         suggested = await sync_to_async(client.post)(
             f'/api/events/{self.event.id}/tracks/',
             {'track_id': '3135556', 'title': 'Around the World', 'artist': 'Daft Punk', 'duration_sec': 240},
@@ -264,7 +245,6 @@ class EventWebSocketWithRedisTests(TransactionTestCase):
         self.assertEqual(message['type'], 'QUEUE_UPDATED')
         self.assertEqual(message['queue'][0]['title'], 'Around the World')
         self.assertEqual(message['queue'][0]['added_by'], str(self.host.id))
-        # The room waited for its first song: the clock starts it, and the listener is told.
         started = await drain_playback(listening)
         self.assertEqual(started['track']['title'], 'Around the World')
 
@@ -278,8 +258,6 @@ class EventWebSocketWithRedisTests(TransactionTestCase):
 
 
 class Sleeper:
-    """A wait that the test finishes by hand: the consumer asks it instead of `asyncio.sleep`."""
-
     def __init__(self):
         self.waits = []
 
@@ -302,8 +280,6 @@ class Sleeper:
 
 
 class TheClock:
-    """The time of the server in a test: the test moves it."""
-
     def __init__(self, moment):
         self.moment = moment
 
@@ -313,15 +289,11 @@ class TheClock:
 
 @override_settings(CHANNEL_LAYERS=IN_MEMORY)
 class EventClockSocketTests(TransactionTestCase):
-    """The socket of a room keeps every phone on the clock of the room (`apps/events/playback.py`): the
-    first message says what plays now, and each time the song changes every listener gets the next one."""
-
     def setUp(self):
         self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
         self.alice = User.objects.create_user(email='alice@42.fr', password='Password123!', display_name='Alice', is_email_verified=True)
         self.bob = User.objects.create_user(email='bob@42.fr', password='Password123!', display_name='Bob', is_email_verified=True)
         self.start = datetime(2026, 11, 20, 17, tzinfo=dt_timezone.utc)
-        # The room started 10 seconds ago and lasts an hour.
         self.clock = TheClock(self.start + timedelta(seconds=10))
         self.event = EventRoom.objects.create(
             title='Rooftop', creator=self.host, is_public=True,
@@ -375,7 +347,6 @@ class EventClockSocketTests(TransactionTestCase):
         await drain_playback(communicator)
         await self.sleeper.until_asked(1)
 
-        # The song started 10 seconds ago: 20 seconds to go (and a little more, so the clock has moved).
         self.assertAlmostEqual(self.sleeper.waits[0][0], 20.05, places=2)
         await communicator.disconnect()
 
@@ -433,7 +404,6 @@ class EventClockSocketTests(TransactionTestCase):
 
         self.assertEqual(message['status'], 'UPCOMING')
         self.assertIsNone(message['track'])
-        # The wait is long (5 minutes), but never longer than the limit: the phone corrects its clock.
         self.assertEqual(self.sleeper.waits[0][0], 25.0)
         await communicator.disconnect()
 
@@ -487,7 +457,6 @@ class EventClockSocketTests(TransactionTestCase):
         await communicator.disconnect()
         await asyncio.sleep(0.05)
 
-        # The task that waited for the end of the song was cancelled: nothing keeps running.
         self.assertTrue(all(future.cancelled() for _, future in self.sleeper.waits))
 
     async def test_a_refused_socket_gets_no_clock(self):

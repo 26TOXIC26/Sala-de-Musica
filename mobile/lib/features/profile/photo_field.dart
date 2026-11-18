@@ -4,22 +4,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// The field *Profile photo* of the Edit profile page: it looks like the text fields under
-/// it (a small label, and a box of 48 with round corners; 72 high in all), but it is a
-/// button. A tap opens the *Profile photo* sheet.
-///
-/// It takes the place that the field *Avatar link* had (Figma `17:48887`): a user cannot be
-/// asked to find a web address for a picture, so the page asks for the photo itself. The
-/// box has a camera, [status] (what will happen: *Change photo*, *Add a photo*, *New photo
-/// selected*, *Photo will be removed*) and a chevron. While the page saves ([onPressed] is
-/// `null`) the whole field is pale (40%), like the other fields.
 class PhotoField extends StatelessWidget {
   const PhotoField({super.key, required this.status, required this.onPressed});
 
-  /// What the field says in its box.
   final String status;
 
-  /// What a tap does. `null` turns the field off.
   final VoidCallback? onPressed;
 
   @override
@@ -30,7 +19,6 @@ class PhotoField extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The label of the other fields: Body/12/Medium — 18, soft color, 6 above the box.
           ExcludeSemantics(
             child: Text(
               'Profile photo',
@@ -38,8 +26,6 @@ class PhotoField extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          // One button for a screen reader: the label (with the status) and the tap are here,
-          // and what is drawn under it is hidden from the reader.
           Semantics(
             container: true,
             button: true,

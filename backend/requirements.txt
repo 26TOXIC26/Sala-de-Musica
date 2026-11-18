@@ -1,8 +1,3 @@
-# The packages of the backend, with the exact versions of the image that passed every test on
-# 2026-10-28 (gap C7: with `>=`, a new build could take a new version that breaks the backend).
-# To move to a newer version: change its line, then `make backend-up` and `make backend-test`.
-
-# What the backend uses
 Django==5.1.15
 djangorestframework==3.17.2
 djangorestframework_simplejwt==5.5.1
@@ -16,10 +11,8 @@ redis==8.1.0
 requests==2.34.2
 python-dotenv==1.2.4
 argon2-cffi==25.1.0
-# Reads and re-draws the pictures that the users upload (profile photos, mini phase 8.1)
 Pillow==12.3.0
 
-# What those packages need (exact too, so every build is the same)
 argon2-cffi-bindings==26.1.0
 asgiref==3.13.0
 attrs==26.1.0

@@ -3,14 +3,9 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// A small round label with the name of a music genre ("Soul").
-///
-/// Figma: the chips of the *Signature Genre Palette* on the Profile page: 24
-/// pixels high, 10 pixels at the sides, as wide as the text.
 class GenreChip extends StatelessWidget {
   const GenreChip(this.label, {super.key});
 
-  /// The name of the genre.
   final String label;
 
   @override
@@ -22,7 +17,6 @@ class GenreChip extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        // Figma: Inter Medium 12 — 16, tracking 0.24.
         child: Text(
           label,
           maxLines: 1,
@@ -36,12 +30,9 @@ class GenreChip extends StatelessWidget {
   }
 }
 
-/// Genre chips one after the other, on as many lines as they need (6 pixels
-/// between them, in both directions).
 class GenreChips extends StatelessWidget {
   const GenreChips(this.genres, {super.key});
 
-  /// The names of the genres, in the order to show them.
   final List<String> genres;
 
   @override

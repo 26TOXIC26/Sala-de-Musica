@@ -26,19 +26,14 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The live track search (mini phase 3.2): the box, the wait of 400 ms, the call, the
-// 4 answers (the songs, no song, a problem, the wait), the recent searches and *Add*.
-
 class _Page {
   _Page(this.backend, this.preferences, this.added, this.engine);
 
   final FakeAuthBackend backend;
   final SharedPreferences preferences;
 
-  /// The fake audio engine (no sound).
   final FakeAudioEngine engine;
 
-  /// The songs that `onAdd` received, in order.
   final List<Track> added;
 }
 
@@ -91,21 +86,17 @@ Future<_Page> _open(
       ),
     ),
   );
-  // The saved login is read at the start: wait for it.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
   return _Page(fake, preferences, added, engine);
 }
 
-/// Types in the box, then waits for the 400 ms and for the answer.
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump(const Duration(milliseconds: 450));
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-/// Lets the call and its answer go through (the request reaches the fake network a
-/// few milliseconds after the tap).
 Future<void> _later(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(milliseconds: 50));
@@ -233,7 +224,6 @@ void main() {
     });
 
     testWidgets('the debounce can be changed', (tester) async {
-      // (The default 400 ms is tested above: here only that the parameter is used.)
       final backend = FakeAuthBackend()
         ..validAccess = fakeLogin.accessToken
         ..validRefresh = fakeLogin.refreshToken;
@@ -391,7 +381,6 @@ void main() {
       await _type(tester, 'daft');
       backend.musicAnswer = null;
 
-      // The user types more, and taps Try again before the 400 ms are over.
       await tester.enterText(find.byType(TextField), '  tame impala ');
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Try again'));
@@ -448,7 +437,6 @@ void main() {
         ..validRefresh = fakeLogin.refreshToken;
       backend.musicAnswer = (options) {
         if (options.queryParameters['q'] == 'da') return slow.future;
-        // The others answer like the real fake: look in the list.
         return Future.value(
           jsonAnswer(jsonEncode([sampleTrackRows().last]), 200),
         );
@@ -923,7 +911,7 @@ void main() {
     });
   });
 
-  group('the play button (3.3)', () {
+  group('the play button', () {
     testWidgets('a tap loads the preview of the song, and the button says it '
         'plays: a pause icon', (tester) async {
       final handle = tester.ensureSemantics();

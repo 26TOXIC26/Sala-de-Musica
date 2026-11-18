@@ -2,17 +2,6 @@ import 'package:app/app/theme/app_colors.dart';
 import 'package:app/app/theme/app_shadows.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The shadows of Figma, read from Figma on 2026-10-20:
-//   cards of the Settings frame:  drop shadow 0 4 12, black at 15%
-//   shadow above the bottom bar:  drop shadow 0 -4 20, black at 40%
-//   large primary button:         drop shadow 0 5 14, teal-glow (cyan at 20%)
-//   small controls (Profile):      drop shadow 0 1 2, black at 5%
-//   big avatar (Profile):          drop shadow 0 4 20, cyan at 25%
-//
-// Figma blurs like a web page: sigma = blur / 2. Flutter has another formula
-// (sigma = 0.57735 * blurRadius + 0.5), so `AppShadows` must not copy the Figma
-// number. `blurSigma` is the real width of the blur in Flutter, so we test it.
-
 void main() {
   group('AppShadows', () {
     test('card is Figma 0 4 12 at 15% black', () {
@@ -231,7 +220,7 @@ void main() {
     });
   });
 
-  group('the shadows of the review page (4.11)', () {
+  group('the shadows of the review page', () {
     test('reviewHero is Figma 0 4 20, spread -2, at 50% black', () {
       final shadow = AppShadows.reviewHero.single;
 
@@ -267,7 +256,7 @@ void main() {
     });
   });
 
-  group('the shadows of the live room (4.13)', () {
+  group('the shadows of the live room', () {
     test('liveHeader is Figma 0 1 4 at 4% black', () {
       final shadow = AppShadows.liveHeader.single;
 
@@ -299,7 +288,7 @@ void main() {
     );
   });
 
-  group('the shadows of the playlist editor (5.8)', () {
+  group('the shadows of the playlist editor', () {
     test('addTrackGlow is Figma 0 4 8 in the main cyan at 30%', () {
       final shadow = AppShadows.addTrackGlow.single;
 

@@ -8,20 +8,6 @@ import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/profile_link.dart';
 import '../events/event_cover_placeholder.dart';
 
-/// A playlist of the section *Shared With You*: a wide card with a small picture on the left
-/// (Figma `1:2253`, 350 x 135).
-///
-/// The chip color, corners of 12, 16 inside and 8 between the two parts, a very light
-/// shadow. **Top:** the picture of 64 (the card color, corners of 8, the cyan at 5 percent
-/// over it) and, 16 after it, the title (Plus Jakarta Sans Semi Bold 18, a line of 24,
-/// tracking -0.09) with the round menu button of 32 (three dots) at the right end, the line
-/// *Curated by Julian K. · 3 collaborators* (Inter Regular 12, a line of 18, soft; the name
-/// is Inter Medium in the main color) and, 4 under it, the green pill *Everyone can edit*.
-/// **Foot:** the numbers at the right (Inter Semi Bold 14, a line of 16, tracking 0.28,
-/// soft), 4 from the edge and 4 under the top part.
-///
-/// **Not drawn, because the backend has nothing for it:** *Downloaded for offline* (a green
-/// cloud, on the left of the numbers).
 class SharedPlaylistCard extends StatelessWidget {
   const SharedPlaylistCard({
     super.key,
@@ -39,37 +25,23 @@ class SharedPlaylistCard extends StatelessWidget {
 
   final String title;
 
-  /// The name after *Curated by*.
   final String curatorName;
 
-  /// The id of the curator. With it the line is a link to their profile, and the name is
-  /// cyan (mini phase 8.5); without it the name is white, as Figma has it.
   final String? curatorId;
 
-  /// The number after the name (*3 collaborators*). `null` hides it.
   final int? collaborators;
 
-  /// `true` shows the green pill *Everyone can edit*.
   final bool everyoneCanEdit;
 
-  /// For example *54 tracks · 3h 12m*.
   final String metricsText;
 
-  /// The small picture. `null` shows the music note.
   final ImageProvider? thumbnail;
 
-  /// `true`: the picture and the title start at the top edge of the card. `false`: the
-  /// shorter of the two is in the middle of the other (Figma). Cards side by side in a grid
-  /// use `true`, so that their titles line up whether they have the green pill or not.
   final bool topAligned;
 
-  /// What a tap on the card and on the three dots do. `null` means that it does nothing
-  /// yet.
   final VoidCallback? onTap;
   final VoidCallback? onMenu;
 
-  /// *Curated by Name · 3 collaborators*. With a [curatorId] the whole line is a link and
-  /// the name is cyan.
   Widget _curatedBy(TextStyle soft, int? count) {
     final id = curatorId;
     final isLink = id != null && id.isNotEmpty;
@@ -108,8 +80,6 @@ class SharedPlaylistCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        // A card made higher than its content (in a row of cards of the same height, on a
-        // wide page) keeps the numbers at its foot.
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -132,7 +102,6 @@ class SharedPlaylistCard extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            // Plus Jakarta Sans Semi Bold 18, a line of 24.
                             style: AppText.title18.copyWith(
                               height: 24 / 18,
                               letterSpacing: -0.09,
@@ -252,7 +221,6 @@ class _Thumbnail extends StatelessWidget {
   }
 }
 
-/// The three dots: a round button of 32 with no color.
 class _MenuButton extends StatelessWidget {
   const _MenuButton({required this.title, required this.onPressed});
 
@@ -272,7 +240,6 @@ class _MenuButton extends StatelessWidget {
           type: MaterialType.transparency,
           shape: const CircleBorder(),
           child: InkWell(
-            // A button that does nothing yet still takes the tap: it must not reach the card.
             onTap: onPressed ?? () {},
             customBorder: const CircleBorder(),
             child: SizedBox(

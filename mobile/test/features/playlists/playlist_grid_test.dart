@@ -4,9 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/events_card_helpers.dart';
 
-// The two column grid of cards (mini phase 5.6; Figma `1:2195`): slots of (350 - 8) / 2 =
-// 171, 8 apart, and rows 8 apart. A card is as high as its content.
-
 Widget _box(String label, double height) =>
     SizedBox(key: Key(label), height: height);
 

@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
 
-// A person of a playlist, as `GET playlists/{id}/members/` gives it (mini phase 5.9).
-
 void main() {
   group('PlaylistMember.fromAnswer', () {
     test('reads the owner of the seed playlist of the real backend', () {

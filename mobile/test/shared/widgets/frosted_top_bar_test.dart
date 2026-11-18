@@ -13,12 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
-// The top bar that a page scrolls under (Now Playing and Create Room). The numbers come
-// from the header of Figma `1:2080` and `1:1342`: 390 x 64.
-
 Widget _page(Widget bar) {
   return ProviderScope(
-    // The button *Profile* shows the picture of the user: it reads the profile.
     overrides: noProfile,
     child: MaterialApp(
       theme: AppTheme.dark,

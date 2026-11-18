@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the frame "Add genre" of the Edit profile page of Figma
-// (`17:48943`): 318 x 38, a line of 1 pixel inside the edge, dashes of 4 with 4
-// between them, a fully round pill, the text in cyan (Inter Medium 12).
-
 Widget _page(Widget child, {double width = 318}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -25,7 +21,6 @@ Widget _page(Widget child, {double width = 318}) {
   );
 }
 
-/// The painter that draws the dashes.
 DashedPillPainter _painter(WidgetTester tester) {
   return tester
           .widget<CustomPaint>(
@@ -42,8 +37,6 @@ DashedPillPainter _painter(WidgetTester tester) {
       as DashedPillPainter;
 }
 
-/// Draws [painter] on a picture of [size] and gives the pixels (red, green,
-/// blue, alpha; one row after the other).
 Future<List<int>> _pixels(
   WidgetTester tester,
   DashedPillPainter painter,
@@ -175,15 +168,9 @@ void main() {
       final pixels = await _pixels(tester, painter, size);
 
       int alpha(int x, int y) => pixels[(y * 318 + x) * 4 + 3];
-      // The top edge is a straight line from x = 19.5 to x = 298.5. The path
-      // starts at the right end of the top edge (the path of a round box starts
-      // at the right), so we look for the pattern itself: along y = 0 there are
-      // dashes and holes, and every dash is about 4 long.
       final onTop = [for (var x = 30; x < 290; x++) alpha(x, 0) > 100];
       expect(onTop.where((on) => on).length, greaterThan(60));
       expect(onTop.where((on) => !on).length, greaterThan(60));
-      // The runs: no run of "on" is longer than 5 pixels, none of "off" longer
-      // than 5 (the dashes are 4, and a pixel can get a little color).
       var longest = 0;
       var run = 0;
       bool? last;
@@ -197,8 +184,6 @@ void main() {
         if (run > longest) longest = run;
       }
       expect(longest, lessThanOrEqualTo(5));
-      // The line is not cut at the left end of the pill: at its tip (the first
-      // 2 columns, a little above and under the middle) there is color.
       expect(
         [
           for (var x = 0; x < 2; x++)
@@ -210,8 +195,6 @@ void main() {
 
     test('the dashes close evenly around the pill: all dashes and all holes '
         'are about 4, also the hole where the two ends of the line meet', () {
-      // The line of the 318 x 38 pill, in the middle of the 1 pixel line: about
-      // 676 long (2 x 280 of straight line and a circle of 37 wide).
       final path = Path()
         ..addRRect(
           RRect.fromRectAndRadius(
@@ -228,7 +211,6 @@ void main() {
       for (final (start, end) in dashes) {
         expect(end - start, closeTo(4, 0.1));
       }
-      // The holes between the dashes, and the hole at the end of the line.
       for (var i = 1; i < dashes.length; i++) {
         expect(dashes[i].$1 - dashes[i - 1].$2, closeTo(4, 0.1), reason: '$i');
       }
@@ -239,7 +221,6 @@ void main() {
     test('a line that is too short for 2 dashes still has one', () {
       expect(DashedPillPainter.dashesOn(3, dash: 4, gap: 4), hasLength(1));
       expect(DashedPillPainter.dashesOn(0, dash: 4, gap: 4), hasLength(1));
-      // 12 long: 1 dash and 1 hole, then...  1.5 periods round to 2.
       expect(DashedPillPainter.dashesOn(12, dash: 4, gap: 4), hasLength(2));
     });
 
@@ -268,19 +249,15 @@ void main() {
         ].reduce((a, b) => a > b ? a : b);
       }
 
-      // The 4 middle points of the sides have the full color: the line is 1
-      // pixel, and all of it is inside the box (not half of it outside).
       expect(alpha(159, 0), greaterThan(230), reason: 'top');
       expect(alpha(159, 37), greaterThan(230), reason: 'bottom');
       expect(alpha(0, 19), greaterThan(230), reason: 'left tip');
       expect(alpha(317, 19), greaterThan(230), reason: 'right tip');
-      // The corners are empty (the ends are half circles, not corners)...
       expect(alpha(0, 0), 0);
       expect(alpha(1, 1), 0);
       expect(alpha(316, 1), 0);
       expect(alpha(1, 36), 0);
       expect(alpha(316, 36), 0);
-      // ...and the line goes round them, at 45 degrees of a circle of 18.5.
       expect(around(6, 6), greaterThan(150), reason: 'top left');
       expect(around(311, 6), greaterThan(150), reason: 'top right');
       expect(around(6, 31), greaterThan(150), reason: 'bottom left');
@@ -308,8 +285,6 @@ void main() {
       const painter = DashedPillPainter(color: AppColors.accentCyan);
       final pixels = await _pixels(tester, painter, const Size(100, 38));
 
-      // Find a pixel that has color, and check that it is cyan (the picture
-      // keeps the colors multiplied by the opacity, so we divide by it).
       var found = false;
       for (var i = 0; i < pixels.length; i += 4) {
         final alpha = pixels[i + 3];

@@ -15,12 +15,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Friends page on every size of window (bonus VI.1): a phone keeps Figma; a wide
-// window centers the content (at most 1240), keeps the tabs and the search box about
-// as wide as a phone on the left, and puts the cards in columns (12 between two rows,
-// like the 12 between two cards of a phone).
-
-/// Maya has 9 friends and 4 requests that wait.
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -61,7 +55,6 @@ Future<void> _open(
   );
 }
 
-/// The left and the width of the content in a window of [window].
 (double, double) _content(Size window) {
   final side = AppLayout.sideInset(
     window.width,
@@ -70,11 +63,9 @@ Future<void> _open(
   return (side, window.width - 2 * side);
 }
 
-/// The width of one card when [columns] cards share [width].
 double _cardWidth(double width, int columns) =>
     (width - (columns - 1) * FriendsLayout.columnGap) / columns;
 
-/// The lefts of the cards found by [cards], each one once, from left to right.
 List<double> _columns(WidgetTester tester, Finder cards) {
   final lefts = {
     for (final element in cards.evaluate())
@@ -112,11 +103,9 @@ void main() {
       ]);
       expect(tester.getSize(rows.first).width, closeTo(card, 0.01));
       expect(card, greaterThanOrEqualTo(FriendsLayout.minCardWidth));
-      // 12 between two rows, like the phone.
       final first = tester.getRect(rows.at(0));
       final under = tester.getRect(rows.at(columns));
       expect(under.top - first.bottom, FriendsLayout.rowGap);
-      // The back button of the top bar stands at the edge of the content.
       expect(tester.getRect(find.byTooltip('Back')).left, left);
       expect(tester.takeException(), isNull);
     });

@@ -22,11 +22,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The sheet *Playlist settings* (mini phase 5.14). The numbers come from the Figma frame "Music
-// Room — Playlist settings" (`17:49986`): it is the sheet *New playlist* with the values of the
-// playlist, and the sheet starts 100 from the top of an 844 high screen and is 744 high. It
-// opens from the gear of the header card of the editor, for the owner only.
-
 const _id = 'p-settings';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -203,7 +198,7 @@ void main() {
     });
   });
 
-  group('the look (Figma 17:49986)', () {
+  group('the look', () {
     testWidgets(
       'the sheet is 744 high at the bottom: it starts 100 from the top',
       (tester) async {
@@ -386,7 +381,6 @@ void main() {
       await tester.pump();
 
       await _type(tester, title: 'x' * 201);
-      // The user leaves the field.
       await tester.tap(_box(_descriptionField));
       await tester.pump();
 
@@ -642,7 +636,6 @@ void main() {
         await tester.pumpAndSettle();
         await _save(tester);
 
-        // The owner can always change the songs.
         expect(find.text('Add Track'), findsOneWidget);
       },
     );
@@ -671,7 +664,6 @@ void main() {
         await tester.tap(find.text('Public playlist'));
         await tester.pump();
         expect(_trackColor(tester, 0), AppColors.surfaceRaised);
-        // The arrow and the dimmed page do nothing now.
         await tester.tap(iconNamed('chevron_down.svg'));
         await tester.tapAt(const Offset(195, 20));
         await tester.pump(const Duration(milliseconds: 400));
@@ -766,7 +758,6 @@ void main() {
         );
         expect(_text(tester, _titleField), 'Renamed');
         expect(_button(tester).isLoading, isFalse);
-        // The editor behind still has the old title.
         expect(
           tester.widget<EditorHeaderCard>(find.byType(EditorHeaderCard)).title,
           'Late Night Synthesis',

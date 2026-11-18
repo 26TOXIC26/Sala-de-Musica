@@ -2,23 +2,14 @@ import requests
 
 
 class MusicServiceUnavailable(Exception):
-    """Deezer could not be reached, or it answered an error (gap G22)."""
+    pass
 
 
 class MusicService:
-    """
-    Music Provider Proxy (Deezer API).
-    Provides search, metadata, and 30s audio preview URLs without needing a paid SDK.
-    """
     DEEZER_SEARCH_URL = "https://api.deezer.com/search"
 
     @classmethod
     def search_tracks(cls, query: str, limit: int = 20):
-        """
-        The songs of Deezer for [query]. Raises `MusicServiceUnavailable` when Deezer cannot be
-        reached (5 seconds) or answers an error: before, that was an empty list, and the app said
-        *No songs found* while Deezer was down (gap G22).
-        """
         if not query:
             return []
 
@@ -31,7 +22,6 @@ class MusicService:
             data = response.json() if response.status_code == 200 else None
         except (requests.RequestException, ValueError) as error:
             raise MusicServiceUnavailable() from error
-        # Deezer tells some problems (a quota, a bad call) with a 200 and an `error`.
         if not isinstance(data, dict) or 'error' in data:
             raise MusicServiceUnavailable()
 

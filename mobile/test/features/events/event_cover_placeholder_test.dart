@@ -5,9 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/events_card_helpers.dart';
 
-// What an event shows in place of a photo (mini phase 4.6): a dark tile with a muted
-// music note in the middle. The backend has no picture for an event.
-
 void main() {
   testWidgets('fills the place it is given, in the color of a raised surface', (
     tester,

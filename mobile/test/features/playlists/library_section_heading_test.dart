@@ -6,10 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The small title of a section of the Library (mini phase 5.4): Figma `1:2122`. An icon
-// (here the laptop with a check, 16.5 x 13.5), 4, and the words in capitals (Inter Semi
-// Bold 14, a line of 20, tracking 0.35).
-
 Widget _heading({Widget? trailing, String text = 'RECENTLY EDITED'}) {
   return cardPage(
     LibrarySectionHeading(
@@ -82,7 +78,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.text('View all (10)')).right, 350);
-      // One line, cut with …: the words stay 20 high.
       expect(tester.getSize(find.text('WORD ' * 60)).height, 20);
       expect(
         tester.widget<Text>(find.text('WORD ' * 60)).overflow,

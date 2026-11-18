@@ -14,10 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card at the top of the editor (mini phase 5.8): Figma `1:5`, 350 x 128. Every place
-// below is the one of Figma, inside the card (16 of padding: the cover is at (16, 16), the
-// right part starts at x 128 and is 96 high, so the faces are at y 90).
-
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -64,7 +60,6 @@ Widget _card({
   );
 }
 
-/// The round face (24 x 24) that has the text [letter].
 Finder _face(String letter) {
   return find
       .ancestor(of: find.text(letter), matching: find.byType(SizedBox))
@@ -230,7 +225,6 @@ void main() {
         expect(style.fontWeight, FontWeight.w500);
         expect(style.height, closeTo(16 / 12, 0.0001));
         expect(style.letterSpacing, 0.24);
-        // The dot: 6 x 6, 6 inside the pill, 2 before the word.
         final dot = tester.getRect(
           find.descendant(of: pill, matching: find.byType(SizedBox)).first,
         );
@@ -315,10 +309,7 @@ void main() {
           ),
         ),
       );
-      expect(
-        buttons,
-        hasLength(1),
-      ); // settings (the members button is a pill, not a circle)
+      expect(buttons, hasLength(1));
     });
 
     testWidgets('a long title is cut with … and keeps away from the buttons', (
@@ -330,13 +321,12 @@ void main() {
       final title = find.text('A very long title ' * 10);
       expect(tester.widget<Text>(title).overflow, TextOverflow.ellipsis);
       expect(tester.getSize(title).height, 30);
-      // The title stops 11.52 before the round button (at x 302 of the card).
       expect(tester.getRect(title).right, closeTo(302 - 11.52, 0.01));
       expect(tester.getSize(find.byType(EditorHeaderCard)).height, 128);
     });
   });
 
-  group('the button Playlist settings (mini phase 5.14)', () {
+  group('the button Playlist settings', () {
     testWidgets('a card made with no options has the gear', (tester) async {
       await tester.pumpWidget(
         cardPage(
@@ -420,7 +410,6 @@ void main() {
       final rect = tester.getRect(curated());
       expect(rect.left, 128);
       expect(rect.top, 50);
-      // "Curated by Maya · 28 tracks · 1 hr 54 min" breaks in 2 lines in 206.
       expect(rect.height, 36);
       expect(rect.width, lessThanOrEqualTo(206));
     });
@@ -508,7 +497,6 @@ void main() {
           (widget) => widget is Stack && widget.clipBehavior == Clip.none,
         );
         expect(stack, findsOneWidget);
-        // It is the right part: 206 wide and 96 high, like the cover.
         expect(tester.getRect(stack), const Rect.fromLTWH(128, 16, 206, 96));
       },
     );
@@ -537,7 +525,7 @@ void main() {
     });
   });
 
-  group('a collaborator with a picture (2026-11-18)', () {
+  group('a collaborator with a picture', () {
     testWidgets(
       'shows the picture in place of the letter, 24 wide, in the same place',
       (tester) async {
@@ -551,11 +539,9 @@ void main() {
 
         final pictures = find.byType(AppAvatar);
         expect(pictures, findsNWidgets(2));
-        // M and J have a picture: their letters are gone; S keeps its letter.
         expect(find.text('M'), findsNothing);
         expect(find.text('J'), findsNothing);
         expect(find.text('S'), findsOneWidget);
-        // The places of Figma: 128, 144 (the letter S) and 160, 16 apart, at y 90.
         final first = tester.getRect(pictures.first);
         final last = tester.getRect(pictures.last);
         expect(first, const Rect.fromLTWH(128, 90, 24, 24));
@@ -684,7 +670,6 @@ void main() {
   });
 
   group('the width of the stack of faces', () {
-    // The box of the stack: 24 high and wider than one face.
     Finder stack() => find.byWidgetPredicate(
       (widget) =>
           widget is SizedBox && widget.height == 24 && (widget.width ?? 0) > 24,
@@ -718,7 +703,6 @@ void main() {
       await tester.pumpWidget(_card());
 
       expect(tester.getSize(stack()).width, 88);
-      // The last bubble is not cut: it is inside the box.
       expect(tester.getRect(_face('+2')).right, tester.getRect(stack()).right);
     });
 
@@ -738,7 +722,6 @@ void main() {
     testWidgets('only +5: one bubble, 24 wide', (tester) async {
       await tester.pumpWidget(sized(350, const [], 5));
 
-      // One bubble only: the box is as wide as the bubble itself (24).
       expect(stack(), findsNothing);
       expect(tester.getSize(_face('+5')), const Size(24, 24));
     });
@@ -783,7 +766,6 @@ void main() {
         expect(find.text('S'), findsOneWidget);
         expect(find.text('J'), findsNothing);
         expect(find.text('D'), findsNothing);
-        // Everybody who is hidden is counted: 2 faces and the 2 more.
         expect(find.text('+4'), findsOneWidget);
         expect(find.text('5 Members'), findsOneWidget);
         expect(tester.getSize(find.byType(EditorHeaderCard)).height, 128);

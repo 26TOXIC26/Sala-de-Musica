@@ -9,10 +9,6 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/pump_app.dart';
 
-// The back arrow of Settings (6.5): it goes back to the page under Settings when Settings
-// was put over one (the page Can't reach the server); otherwise to the Profile tab, which
-// sends a user who is not signed in to Welcome.
-
 String _path(GoRouter router) =>
     router.routerDelegate.currentConfiguration.uri.path;
 

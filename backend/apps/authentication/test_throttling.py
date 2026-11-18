@@ -11,8 +11,6 @@ from rest_framework.throttling import SimpleRateThrottle
 
 User = get_user_model()
 
-# The limit counts the calls in the cache. These tests count in memory (not in the
-# Redis of the running backend) and every test starts with empty counts.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 LOGIN = '/api/auth/login/'
@@ -25,9 +23,6 @@ def register_body(n):
     return {'email': f'new{n}@42.fr', 'password': 'SecurePassword123!', 'display_name': f'New {n}'}
 
 
-# The limited calls (gap G6): a name, the address, how many calls a minute are
-# allowed (the numbers of `REST_FRAMEWORK` in settings.py), and a body that the
-# backend understands for the n-th call.
 LIMITED_CALLS = [
     ('login', LOGIN, 5, lambda n: {'email': 'maya@42.fr', 'password': 'wrong-password'}),
     ('register', REGISTER, 5, register_body),
@@ -37,7 +32,6 @@ LIMITED_CALLS = [
 
 
 def after(seconds):
-    """Pretends that `seconds` have passed (the limit reads the clock of DRF)."""
     return mock.patch.object(SimpleRateThrottle, 'timer', return_value=time.time() + seconds)
 
 
@@ -91,18 +85,15 @@ class TooManyTriesTests(TestCase):
         res = self.login()
         self.assertEqual(res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertIn('throttled', res.data['detail'])
-        # At most a minute: the window of the limit.
         self.assertTrue(1 <= int(res['Retry-After']) <= 60)
 
     def test_a_refused_call_does_nothing(self):
-        # register: no account is made
         for n in range(5):
             self.client.post(REGISTER, register_body(n))
         res = self.client.post(REGISTER, register_body(5))
         self.assertEqual(res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertFalse(User.objects.filter(email='new5@42.fr').exists())
 
-        # forgot-password: no email is sent
         mail.outbox.clear()
         for _ in range(3):
             self.client.post(FORGOT_PASSWORD, {'email': 'maya@42.fr'})
@@ -143,7 +134,6 @@ class TooManyTriesTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
     def test_a_fake_forwarded_address_does_not_dodge_the_limit(self):
-        # Nothing stands in front of the backend, so the header can only be a lie.
         for n in range(5):
             self.login(password='wrong-password', HTTP_X_FORWARDED_FOR=f'203.0.113.{n}')
 

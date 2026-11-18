@@ -4,7 +4,6 @@ import '../../core/format/event_time_text.dart';
 import '../../data/event_room.dart';
 import '../../data/queue_track.dart';
 
-/// One song of the queue, as the live room shows it.
 class LiveRoomTrack {
   const LiveRoomTrack({
     this.id = '',
@@ -16,26 +15,20 @@ class LiveRoomTrack {
     this.isMine = false,
   });
 
-  /// The id of the row of the queue (the vote address needs it).
   final String id;
 
-  /// The Deezer id of the track.
   final String trackId;
 
   final String title;
   final String artist;
 
-  /// The cover. `null` shows a music note on a dark tile.
   final ImageProvider? cover;
 
-  /// The score of the song.
   final int votes;
 
-  /// Did the user vote for this song? (The vote button is cyan then.)
   final bool isMine;
 }
 
-/// What the live room shows: the room, the song at the top, and the queue.
 class LiveRoomData {
   const LiveRoomData({
     required this.title,
@@ -52,32 +45,19 @@ class LiveRoomData {
   final String title;
   final String hostName;
 
-  /// The id of the host (the name in the header opens their profile), or `null`.
   final String? hostId;
   final bool isPublic;
 
-  /// The word in the chip above the title (`LIVE ROOM`).
   final String statusLabel;
 
-  /// The line under the meta line (`Voting active`), or `null` for none.
   final String? votingLabel;
 
-  /// Whether the current user is eligible to vote in this room.
   final bool canVote;
 
-  /// The song with the most votes: the big card shows it. `null` hides the card.
   final LiveRoomTrack? top;
 
-  /// The songs of the queue, the best first.
   final List<LiveRoomTrack> queue;
 
-  /// What the page shows for [event] and its ranked [queue], at the time [now].
-  ///
-  /// The chip says *LIVE ROOM* inside the time window (and for an event with no window),
-  /// *UPCOMING* before it and *ENDED* after it; the line under the host says *Voting
-  /// active*, *Starts in 40m* or *Voting closed*. The song with the most votes is the
-  /// big card (the backend has no *playing now*, plan 5.6) and the whole queue is the
-  /// list.
   factory LiveRoomData.fromRoom(
     EventRoom event,
     List<QueueTrack> queue, {

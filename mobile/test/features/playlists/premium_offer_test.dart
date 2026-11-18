@@ -17,11 +17,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// Free and Premium in the Playlist Editor (bonus VI.3, free vs paid). *Choosing who can edit* is
-// Premium only: the switch *Only invited people can edit* and the role *Editor*. The backend refuses
-// with a 403 and the code `premium_required`; the app shows the sentence with the action *Switch to
-// Premium*, and when the switch worked it makes the same call again.
-
 const _id = 'p-offer';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -30,7 +25,6 @@ const _licenseSentence =
 const _editorSentence =
     'Only Premium members can make a friend an editor. A viewer can be added on the Free plan.';
 
-/// A fake backend where the user is on the Free offer (or on Premium).
 FakeAuthBackend _backend({String plan = 'FREE'}) => FakeAuthBackend()
   ..validAccess = fakeLogin.accessToken
   ..validRefresh = fakeLogin.refreshToken
@@ -53,7 +47,6 @@ Future<void> _pump(
   );
 }
 
-/// What a tap that sends something to the fake backend needs: the call, then its answer.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
@@ -101,7 +94,6 @@ void main() {
 
         await fillAndCreate(tester);
 
-        // Refused: the sheet stays, with the sentence of the backend and the way out.
         expect(backend.createdPlaylists, hasLength(1));
         expect(find.byType(NewPlaylistSheet), findsOneWidget);
         expect(find.text(_licenseSentence), findsOneWidget);
@@ -112,7 +104,6 @@ void main() {
         await tester.tap(_switchToPremium);
         await _settle(tester);
 
-        // On Premium now, and the same playlist was sent again: it is made, and the sheet is gone.
         expect(backend.planCalls, ['PREMIUM']);
         expect(backend.profile['plan'], 'PREMIUM');
         expect(backend.createdPlaylists, hasLength(2));
@@ -165,7 +156,6 @@ void main() {
       await tester.tap(_switchToPremium);
       await _settle(tester);
 
-      // Still Free, the sheet is open, and the banner is red now with the way out still there.
       expect(backend.createdPlaylists, hasLength(1));
       expect(find.byType(NewPlaylistSheet), findsOneWidget);
       expect(find.text(_licenseSentence), findsNothing);
@@ -344,7 +334,6 @@ void main() {
         final backend = _backend();
         await openSheet(tester, backend);
 
-        // The role of the sheet is *Editor* at first.
         await add(tester, 'Devon Vance');
 
         expect(backend.invitedMembers, hasLength(1));
@@ -359,7 +348,6 @@ void main() {
         expect(backend.invitedMembers, hasLength(2));
         expect(backend.invitedMembers.last['role'], 'EDITOR');
         expect(backend.invitedMembers.last['user_id'], 'u-devon');
-        // The sheet closed and the page says it.
         expect(find.byType(PlaylistInviteHost), findsNothing);
         expect(find.text('Added 1 collaborator.'), findsOneWidget);
       },

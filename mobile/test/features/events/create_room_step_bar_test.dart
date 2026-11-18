@@ -7,11 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The line at the top of the Create Room page (mini phase 4.7). The numbers come from
-// the Figma frame "Music Room — Create Room" (`1:1098`), block `1:1101`: 350 x 34,
-// 4 above, a line of 16, 8, a bar of 6.
-
-/// The bar: the box of 6 that has a cyan part inside.
 Finder _bar() {
   return find.byWidgetPredicate(
     (widget) =>
@@ -127,7 +122,6 @@ void main() {
       throwsA(isA<AssertionError>()),
     );
     expect(() => CreateRoomStepBar(total: 0), throwsA(isA<AssertionError>()));
-    // No steps at all makes no bar (a division by zero), also at step 0.
     expect(
       () => CreateRoomStepBar(step: 0, total: 0),
       throwsA(isA<AssertionError>()),
@@ -165,7 +159,6 @@ void main() {
     expect(text.maxLines, 1);
     expect(text.overflow, TextOverflow.ellipsis);
     expect(tester.getRect(find.text('STEP 1 OF 2')).left, 0);
-    // At least 12 pixels between the two texts.
     expect(
       tester.getRect(find.textContaining('A very very long')).left -
           tester.getRect(find.text('STEP 1 OF 2')).right,

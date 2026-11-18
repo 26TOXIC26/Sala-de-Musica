@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/offline_world.dart';
 
-// The changes that the user made offline and that wait on the phone (bonus VI.4).
-
 const _song = Track(
   id: '900',
   title: 'Blinding Lights',
@@ -91,7 +89,6 @@ void main() {
       ),
     );
 
-    // A second start of the app, with the same preferences.
     final second = await startOfflineWorld(preferences: first.preferences);
     final back = second.container.read(pendingQueueProvider);
 
@@ -129,7 +126,6 @@ void main() {
         '[{"id":"a"}, 7, {"id":"b","kind":"addTrack","playlistId":"p","createdAt":"2026-11-17T08:00:00.000","data":{"id":"1","title":"T","artist":"A"}}]',
       ),
     );
-    // The two broken rows are gone, the good one is kept.
     expect(
       [
         for (final change in partly.container.read(pendingQueueProvider))

@@ -15,7 +15,6 @@ class AuditLogSerializer(serializers.ModelSerializer):
 
 
 class ClientActionSerializer(serializers.Serializer):
-    """An action of the app that makes no call of its own (see `actions.py`)."""
     action = serializers.ChoiceField(
         choices=sorted(CLIENT_ACTIONS),
         help_text='What the user did: ' + '; '.join(f'`{name}`: {meaning}' for name, meaning in CLIENT_ACTIONS.items()),

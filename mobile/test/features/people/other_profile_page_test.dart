@@ -27,10 +27,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The page of another user (mini phase 2.16): `/profile/<id>`. The look is in
-// `other_profile_view_test.dart`; here the page talks to the fake backend, and the
-// pages that open it (the lists of the Friends page) are tried.
-
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -61,7 +57,6 @@ String _address(GoRouter router) {
   return router.routeInformationProvider.value.uri.path;
 }
 
-/// The address of the page on top, also when it was opened with `push`.
 String _top(GoRouter router) {
   return router.routerDelegate.currentConfiguration.last.matchedLocation;
 }
@@ -170,7 +165,6 @@ void main() {
       await _open(tester, _backend(), AppRoutes.otherProfileOf('u-eve'));
 
       expect(find.text('Eve Hart'), findsOneWidget);
-      // Not "Request sent" for ever: the user is told.
       expect(find.text('Request sent'), findsNothing);
       expect(
         find.widgetWithText(StatusPill, 'Request declined'),
@@ -224,7 +218,6 @@ void main() {
       expect(find.byType(PrimaryButton), findsNothing);
       expect(backend.profilesRead, ['u-finn']);
       expect(backend.friendshipsCalls, 1);
-      // Still a stranger: the lock stays until the person accepts.
       expect(_lock, findsOneWidget);
     });
 
@@ -273,7 +266,6 @@ void main() {
       backend.userAnswer = (options) => answer.future;
 
       await tester.tap(find.text('Accept'));
-      // (With a spinner on the page this would never settle: it turns forever.)
       await tester.pumpAndSettle();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -300,8 +292,6 @@ void main() {
 
       expect(find.text('Finn Park'), findsOneWidget);
       expect(find.byType(PrimaryButton), findsNothing);
-      // The pills: Everyone, Friends only, and the 3 genres (nothing for the
-      // person under the name).
       expect(find.byType(StatusPill), findsNWidgets(5));
     });
 
@@ -501,8 +491,6 @@ void main() {
 
       expect(_address(router), AppRoutes.friends);
       expect(find.byType(PersonRow), findsNWidgets(2));
-      // One read for the list, and one silent read when the profile opened (to show
-      // what the person did since); coming back reads nothing more.
       expect(backend.friendshipsCalls, 2);
     });
 
@@ -540,7 +528,6 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
 
-      // The user accepts Cara on the card, and opens her page again.
       await tester.tap(find.text('Accept'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Friends 3'));

@@ -5,9 +5,6 @@ import 'package:web/web.dart' as web;
 
 import 'device_network_base.dart';
 
-/// The network of a browser: `navigator.onLine`, and the events *online* and *offline* that the
-/// browser sends when the network of the computer comes or goes (the WiFi is turned off, the cable
-/// is pulled). It also says *offline* for the *Offline* choice of the developer tools.
 DeviceNetwork makeDeviceNetwork() => _BrowserNetwork();
 
 class _BrowserNetwork implements DeviceNetwork {

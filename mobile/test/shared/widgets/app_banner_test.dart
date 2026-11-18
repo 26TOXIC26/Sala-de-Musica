@@ -8,11 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Figma component "Banner" (`17:52580`): 350 wide,
-// 12 pixels of space inside, round corners of 12, an icon of 18, 10 pixels
-// between the icon and the text.
-
-/// Puts the banner in a page, in a box 350 pixels wide.
 Widget _page(Widget banner) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -25,7 +20,6 @@ Widget _page(Widget banner) {
   );
 }
 
-/// The colored box of the banner.
 Finder _box() {
   return find.descendant(
     of: find.byType(AppBanner),
@@ -47,10 +41,8 @@ SvgPicture _icon(WidgetTester tester) {
 }
 
 void main() {
-  // The real fonts, so a message has its real width.
   setUpAll(loadAppFonts);
 
-  /// What each kind looks like.
   final looks =
       <
         AppBannerKind,
@@ -98,7 +90,6 @@ void main() {
         expect(decoration.color, look.background);
         expect(decoration.borderRadius, BorderRadius.circular(12));
 
-        // 12 pixels from the edge to the icon, and to the top of the text.
         final box = tester.getRect(_box());
         expect(
           tester.getTopLeft(find.byType(SvgPicture)) - box.topLeft,
@@ -116,7 +107,6 @@ void main() {
         await tester.pumpWidget(
           _page(AppBanner(kind: kind, message: 'A short message.')),
         );
-        // Let the icon file load, so it has its size.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
@@ -158,7 +148,6 @@ void main() {
           _page(AppBanner(kind: kind, message: 'A short message.')),
         );
 
-        // 12 + a line of 18 + 12.
         expect(tester.getSize(find.byType(AppBanner)), const Size(350, 42));
       });
     });
@@ -179,14 +168,12 @@ void main() {
         ),
       );
 
-      // 12 + 18 + 6 + 18 + 12.
       expect(tester.getSize(find.byType(AppBanner)), const Size(350, 66));
       final message = tester.getRect(
         find.text('Your email is not verified yet. Check your inbox.'),
       );
       final link = tester.getRect(find.text('Verify now'));
       expect(link.top - message.bottom, 6);
-      // The link starts where the message starts.
       expect(link.left, message.left);
     });
 
@@ -270,7 +257,6 @@ void main() {
       );
 
       final size = tester.getSize(find.byType(AppBanner));
-      // More than one line: 24 + n * 18.
       expect(size.height, greaterThan(42));
       expect((size.height - 24) % 18, 0);
       expect(find.text(long), findsOneWidget);
@@ -290,8 +276,6 @@ void main() {
         ),
       );
 
-      // Flutter says a live region by its own label: the message must be the
-      // label of the banner itself, not of a node under it.
       expect(
         tester.getSemantics(find.byType(AppBanner)),
         isSemantics(isLiveRegion: true, label: 'Wrong email or password.'),
@@ -352,7 +336,6 @@ void main() {
         isSemantics(isButton: true, label: 'Try again', hasTapAction: true),
       );
 
-      // A screen reader's double tap reaches the link.
       tester.semantics.tap(find.semantics.byLabel('Try again'));
       expect(taps, 1);
       handle.dispose();

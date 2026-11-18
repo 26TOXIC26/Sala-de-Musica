@@ -4,9 +4,6 @@ import 'package:app/shared/widgets/labeled_divider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers come from the "Divider" row of the Register page of Figma
-// (`17:48587`).
-
 Widget _page() {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -22,7 +19,6 @@ Widget _page() {
   );
 }
 
-/// The two lines: boxes with the "raised" color.
 Finder _rules() {
   return find.byWidgetPredicate(
     (widget) => widget is ColoredBox && widget.color == AppColors.surfaceRaised,
@@ -49,14 +45,12 @@ void main() {
 
       expect(tester.getSize(left).height, 1);
       expect(tester.getSize(right).height, 1);
-      // The two lines are equal, and they take the space that the text leaves.
       final lineWidth = tester.getSize(left).width;
       expect(tester.getSize(right).width, lineWidth);
       expect(
         lineWidth * 2 + 28 + tester.getSize(text).width,
         closeTo(350, 0.001),
       );
-      // Left line, 14, text, 14, right line.
       expect(tester.getTopRight(left).dx + 14, tester.getTopLeft(text).dx);
       expect(tester.getTopRight(text).dx + 14, tester.getTopLeft(right).dx);
     },
@@ -73,7 +67,6 @@ void main() {
     expect(style.fontSize, 12);
     expect(style.fontWeight, FontWeight.w500);
     expect(style.letterSpacing, 0.6);
-    // A line of 15 pixels (Figma: "Auto").
     expect(style.height! * style.fontSize!, closeTo(15, 0.001));
   });
 
@@ -112,7 +105,6 @@ void main() {
       tester.widget<Text>(find.text('OR CONNECT WITH')).style!.color,
       AppColors.textMuted,
     );
-    // 16 pixels between the text and each line.
     final text = tester.getRect(find.text('OR CONNECT WITH'));
     final rules = _rules();
     expect(text.left - tester.getRect(rules.at(0)).right, closeTo(16, 0.01));

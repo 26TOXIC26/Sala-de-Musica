@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The card *Up next in queue* (Figma `1:2031`): 350 x 88, 8 inside; the title line is
-// 20 high; the row of the song is 334 x 52 with the cover of 40 and a pill of 24. The
-// card starts at (20, 20) here.
-
 const _borderline = NowPlayingNext(
   title: 'Borderline',
   artist: 'Kadhja Bonet',
@@ -52,7 +48,6 @@ Finder _icon(String file) => find.byWidgetPredicate(
       widget is SvgPicture && widget.bytesLoader.toString().contains(file),
 );
 
-/// The row of the song: 334 wide, in the text field color.
 Finder get _songRow => find.byWidgetPredicate(
   (widget) =>
       widget is DecoratedBox &&
@@ -63,7 +58,7 @@ Finder get _songRow => find.byWidgetPredicate(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the card (Figma 1:2031)', () {
+  group('the card', () {
     testWidgets(
       '350 x 88, the chip color, corners of 12, the floating shadow',
       (tester) async {
@@ -96,7 +91,6 @@ void main() {
         final rect = tester.getRect(find.text('UP NEXT IN QUEUE'));
         expect(rect.left, 20 + 8 + 4);
         expect(rect.height, 16);
-        // The line of 20 starts 8 under the top: the label is in the middle of it.
         expect(rect.center.dy, 28 + 10);
         final style = tester.widget<Text>(find.text('UP NEXT IN QUEUE')).style!;
         expect(style.fontSize, 12);
@@ -208,7 +202,6 @@ void main() {
         );
         final rect = tester.getRect(pill.first);
         expect(rect.height, 24);
-        // 10 + thumb 12.25 + 4 + the number + 10; 8 from the right of the row.
         expect(rect.right, closeTo(28 + 334 - 8, 0.001));
         final decoration =
             tester.widget<DecoratedBox>(pill.first).decoration as BoxDecoration;
@@ -286,7 +279,6 @@ void main() {
       );
 
       expect(tester.getSize(find.byType(UpNextCard)), const Size(350, 88));
-      // The long texts stop 12 before the pill of the votes.
       final pill = tester.getRect(find.text('1234')).left - 10 - 4 - 12.25;
       expect(
         tester.getRect(find.textContaining('Harder, Better')).right,

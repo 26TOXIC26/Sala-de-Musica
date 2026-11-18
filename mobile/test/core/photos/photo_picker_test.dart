@@ -5,10 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
-// The real picker (mini phase 8.2): the gallery and the camera of the phone, through the package
-// `image_picker`. A test puts a fake platform under the package, so no gallery opens.
-
-/// A gallery that gives a chosen file (or nothing, or an error) and remembers what it was asked.
 class _FakeGallery extends ImagePickerPlatform {
   XFile? answer;
   Object? error;
@@ -98,8 +94,6 @@ void main() {
   test(
     'a browser that cannot read the file as a picture says the same',
     () async {
-      // A browser throws a plain Exception (not a PlatformException) for a file that is not
-      // a picture.
       gallery.error = Exception('The file could not be loaded as an image.');
 
       await expectLater(

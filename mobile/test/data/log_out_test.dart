@@ -18,10 +18,6 @@ import '../helpers/fake_http_adapter.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// What the button *Log out* does (mini phase 2.2): cancel the login on the
-// backend (`POST auth/logout/ {refresh}`), forget the Google account, and clear
-// the login of the device. The user is always logged out on the device.
-
 const _session = AuthSession(
   accessToken: 'access-1',
   refreshToken: 'refresh-1',
@@ -60,7 +56,6 @@ void main() {
         expect(result, LogOutResult.done);
         expect(backend.log, ['POST auth/logout/ Bearer access-1']);
         expect(backend.logoutBodies, ['refresh-1']);
-        // The backend blocked it: the same token cannot be used again.
         expect(backend.validRefresh, isNot('refresh-1'));
       },
     );
@@ -167,10 +162,6 @@ void main() {
   group('an access token that is too old', () {
     test('the login is renewed on the way, and the NEW refresh token is the '
         'one that is cancelled', () async {
-      // The backend accepts access-1 and refresh-1; the app has an old access
-      // token. The call fails with 401, the interceptor renews the login
-      // (refresh-1 is blocked, refresh-2 is made), and the repeated call carries
-      // the old refresh token in its body: the backend refuses it.
       final backend = FakeAuthBackend();
       final app = await _start(
         adapter: backend.adapter,

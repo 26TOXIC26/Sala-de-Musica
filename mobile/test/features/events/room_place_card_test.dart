@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card of the place of the event (mini phase 4.7). The numbers come from the Figma
-// frame "Music Room — Create Room" (`1:1098`), card `1:1211`: the chip color, corners
-// of 12, 14 inside, a tile of 30.86 x 32, 10, then two lines of text.
-
 Widget _card({
   bool hasPlace = true,
   String title = 'My position',
@@ -61,7 +57,6 @@ void main() {
           .first;
       final rect = tester.getRect(tile);
       expect(rect.left, 14);
-      // In the middle of the two lines of text (38 high): 14 + 3.
       expect(rect.top, 17);
       expect(rect.width, closeTo(30.86, 0.001));
       expect(rect.height, 32);
@@ -167,7 +162,7 @@ void main() {
     );
   });
 
-  group('the button (4.10)', () {
+  group('the button', () {
     Widget withButton({
       VoidCallback? onAction,
       bool busy = false,
@@ -354,7 +349,7 @@ void main() {
     });
   });
 
-  group('a problem (4.10)', () {
+  group('a problem', () {
     testWidgets(
       'the sentence takes the place of the line, in the error color',
       (tester) async {

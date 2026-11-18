@@ -16,10 +16,6 @@ import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Events tab opens the live room (mini phase 4.14): a tap on a card of *Popular
-// Tonight*, *Join Room* on the card of *Live Near You*, and *Accept* on an invitation
-// (plan 5.3: an invitation already gives access). The arrow of the room comes back.
-
 const _seedId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 final _now = DateTime(2026, 10, 25, 20, 0);
 const _closeBy = GeoPoint(48.8976, 2.3184);

@@ -26,33 +26,6 @@ import 'member_row.dart';
 import 'playlist_invite_sheet.dart';
 import 'playlist_text.dart';
 
-/// The Members page of a playlist (`/playlists/<id>/members`): who is in it and with which
-/// role, and for the owner the way to change a role or to take somebody out.
-///
-/// Figma: "Music Room — Playlist members" (`17:50042`), a page **outside of the tabs** (no
-/// bottom bar; its top bar has the arrow back, *MUSIC ROOM* and *Collaborators*, and the
-/// profile button). From the top, 20 at the sides and 24 between the parts: the summary card
-/// (the cover of 64, the title, and the pills *Private* and *Only invited can edit*), the
-/// button *Invite a friend*, the line *5 MEMBERS* (cyan, tracking 0.8), and a card for each
-/// person, 12 apart. The editor opens it with the button *N Members* and *Collaborator
-/// Settings*.
-///
-/// - **The people are the ones of the editor** ([playlistDetailProvider]): a change here shows
-///   in the faces of the editor and in the Library at once. A page that is opened by its
-///   address loads them.
-/// - Only the **owner** has the three dots, on every person but the owner. *Make viewer* (an
-///   editor) or *Make editor* (a viewer) changes the role (`PATCH`), *Remove from playlist*
-///   takes the person out (`DELETE`). One menu is open at a time; it opens under its row.
-/// - The row of the user says *(You)* after the name.
-/// - *Invite a friend* (the owner only, like the dots) opens the sheet *Invite friends*
-///   ([showPlaylistInviteSheet]); the friends that it adds show in the list at once, and a
-///   green line under the button says how many (*Dismiss* takes it away).
-/// - A problem (a refusal, no network) shows in a red banner under the button *Invite a
-///   friend*, with *Dismiss*; the people stay as they were. A new action takes the green line
-///   and the red banner away.
-///
-/// **A wider window** (bonus VI.1, see [_MembersLayout]) keeps the column in the middle; a
-/// big window puts the playlist on the left and the people on the right.
 class PlaylistMembersPage extends ConsumerStatefulWidget {
   const PlaylistMembersPage({super.key, required this.playlistId});
 
@@ -64,23 +37,16 @@ class PlaylistMembersPage extends ConsumerStatefulWidget {
 }
 
 class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
-  /// The id of the person whose menu is open, or `null`.
   String? _menuOf;
 
-  /// The people for whom a call is on its way: a second tap on them does nothing.
   final Set<String> _busy = {};
 
-  /// The sentence of the last problem, for the red banner.
   String? _problem;
 
-  /// `true` when that problem is *Premium only* (bonus VI.3: making a viewer an editor): the banner
-  /// then offers *Switch to Premium* and the same call is made again when it worked.
   bool _premiumNeeded = false;
 
-  /// The last call that was refused for Premium, to make again.
   Future<void> Function()? _again;
 
-  /// What the last invitation did (*Added 2 collaborators.*), for the green line.
   String? _notice;
 
   PlaylistDetailController get _controller =>
@@ -94,7 +60,6 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     }
   }
 
-  /// Runs [call] for [member], and tells the problem if there is one.
   Future<void> _run(PlaylistMember member, Future<void> Function() call) async {
     if (_busy.contains(member.userId)) return;
     setState(() {
@@ -119,8 +84,6 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     }
   }
 
-  /// *Invite a friend*: the sheet opens; when friends were added, the green line says how
-  /// many.
   Future<void> _invite() async {
     setState(() {
       _menuOf = null;
@@ -143,12 +106,9 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(playlistDetailProvider(widget.playlistId));
-    // The user, for *(You)*. It is watched here: `ref.watch` belongs to `build`, not to the
-    // builder of the layout below.
     final myId = ref.watch(myProfileProvider).value?.id;
     return Scaffold(
       body: SafeArea(
-        // The width of the window chooses the layout (this page is outside of the tabs).
         child: LayoutBuilder(
           builder: (context, constraints) {
             final layout = _MembersLayout.of(constraints.maxWidth);
@@ -164,7 +124,6 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    // Figma: 20 above and at the sides, 32 under.
                     padding: EdgeInsets.fromLTRB(
                       layout.side,
                       20,
@@ -202,22 +161,17 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
     );
   }
 
-  /// [child] as wide as the one column of a tablet, in the middle: a banner alone does not
-  /// stretch over the two columns of a big window. On a phone it is only [child].
   Widget _narrow(_MembersLayout layout, Widget child) {
     if (!layout.twoColumns) return child;
     return ContentWidth(maxWidth: _MembersLayout.columnMaxWidth, child: child);
   }
 
-  /// The page of the playlist [data], for the user [myId].
   Widget _content(PlaylistDetail data, _MembersLayout layout, String? myId) {
     final playlist = data.playlist;
     final members = data.members;
     final iAmOwner = playlist.isMine;
-    // The playlist and what the owner does with it.
     final about = [
       _SummaryCard(playlist: playlist),
-      // Only the owner may invite: the backend refuses the others.
       if (iAmOwner) ...[
         const SizedBox(height: 24),
         PrimaryButton(
@@ -238,11 +192,7 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
       if (_problem != null) ...[
         const SizedBox(height: 24),
         if (_premiumNeeded)
-          PremiumBanner(
-            message: _problem!,
-            // The user is on Premium now: the same change is made again.
-            onSwitched: () => _again?.call(),
-          )
+          PremiumBanner(message: _problem!, onSwitched: () => _again?.call())
         else
           AppBanner(
             kind: AppBannerKind.error,
@@ -252,7 +202,6 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
           ),
       ],
     ];
-    // The people.
     final people = [
       Text(
         members.length == 1 ? '1 MEMBER' : '${members.length} MEMBERS',
@@ -274,8 +223,6 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
         children: [...about, const SizedBox(height: 24), ...people],
       );
     }
-    // A big window: the playlist on the left, the people on the right, both from the top.
-    // (Not a grid of people: the menu of a person opens under the row and makes it higher.)
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -332,14 +279,6 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
   }
 }
 
-/// How the Members page uses the width of the window (bonus VI.1).
-///
-/// - **A phone** (under 600): the Figma frame, as it was: 20 at the sides.
-/// - **A tablet** (600 to 839): the same column in the middle, at most [columnMaxWidth]
-///   wide.
-/// - **A big window** (840 and more): two columns in the middle, at most [twoColumnsMaxWidth]
-///   wide together: the playlist and the button *Invite a friend* on the left
-///   ([aboutWidth]), the people on the right. They scroll together, also on a low window.
 class _MembersLayout {
   const _MembersLayout._({
     required this.side,
@@ -347,11 +286,9 @@ class _MembersLayout {
     this.twoColumns = false,
   });
 
-  /// The layout of a window [width] pixels wide.
   factory _MembersLayout.of(double width) {
     final size = WindowSize.forWidth(width);
     if (size.isCompact) {
-      // The 20 of Figma.
       return _MembersLayout._(side: AppLayout.pagePadding(size));
     }
     if (!size.atLeast(WindowSize.expanded)) {
@@ -367,29 +304,21 @@ class _MembersLayout {
     );
   }
 
-  /// The widest that the one column gets (a row of a person keeps its name near its role).
   static const double columnMaxWidth = 600;
 
-  /// The widest that the two columns get together.
   static const double twoColumnsMaxWidth = 1040;
 
-  /// The width of the left column of two.
   static const double aboutWidth = 360;
 
-  /// The space at the sides of the content.
   final double side;
 
-  /// The width of the content for the top bar, or `null` (a phone: the 20 of Figma).
   final double? maxWidth;
 
-  /// `true`: the playlist on the left, the people on the right.
   final bool twoColumns;
 }
 
-/// The cover when the playlist has no picture: the music note on the dark square.
 const _noPicture = EventCoverPlaceholder(noteHeight: 24);
 
-/// The card at the top: the cover (64), the title, and the pills of the rules.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.playlist});
 
@@ -415,7 +344,6 @@ class _SummaryCard extends StatelessWidget {
                   child: SizedBox(
                     width: 64,
                     height: 64,
-                    // A picture that cannot be loaded shows the note, like no picture.
                     child: cover == null
                         ? _noPicture
                         : AppImage(

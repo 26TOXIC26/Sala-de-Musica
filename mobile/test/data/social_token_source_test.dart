@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_google_sign_in_service.dart';
 
-// Where the token of a social sign-in comes from (mini phase 1.18, and the real
-// Google token of 1.20).
-
 void main() {
   group('DevSocialTokenSource', () {
     test(
@@ -27,7 +24,6 @@ void main() {
     });
 
     test('alice is the user of `make backend-seed`', () {
-      // (Without `--dart-define=DEV_SOCIAL_EMAIL=...`.)
       expect(defaultDevSocialEmail, 'alice@42.fr');
     });
   });

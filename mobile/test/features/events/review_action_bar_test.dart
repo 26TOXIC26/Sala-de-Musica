@@ -11,10 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The bar at the bottom of the review page (mini phase 4.11). The numbers come from the
-// Figma frame "Music Room — Create Room Review" (`1:286`), bar `1:473`: 390 wide, 12
-// above, 16 under, 20 on the sides; a sentence, 8, then the buttons of 48.
-
 const _note = 'Launching puts the room in Events for everyone.';
 
 Widget _bar({
@@ -22,7 +18,6 @@ Widget _bar({
   VoidCallback? onEdit,
   VoidCallback? onLaunch,
 }) {
-  // The bar is 390 wide, at the bottom of a phone of 390 x 300.
   return MaterialApp(
     theme: AppTheme.dark,
     home: Scaffold(
@@ -150,7 +145,6 @@ void main() {
         expect(arrow.size, const Size(12, 12));
         expect(word.left - arrow.right, 6);
         expect(rect.right - word.right, 17);
-        // Figma: 77 wide (the word is 25).
         expect(rect.width, closeTo(77, 2));
       },
     );
@@ -219,7 +213,6 @@ void main() {
         expect(launch.right, 390 - 20);
         expect(launch.top, edit.top);
         expect(launch.height, 48);
-        // Figma: 265 wide, from 105.
         expect(launch.width, closeTo(265, 2));
       },
     );
@@ -273,7 +266,6 @@ void main() {
           const ColorFilter.mode(AppColors.textOnPrimary, BlendMode.srcIn),
         );
         final word = tester.getRect(find.text('Launch Room & Open Queue'));
-        // 8 between the words and the arrow; the words have 8 on each side.
         expect(tester.getRect(arrow).left - word.right, 16);
       },
     );
@@ -370,7 +362,7 @@ void main() {
     handle.dispose();
   });
 
-  group('more checks from the break run (4.11)', () {
+  group('more checks from the break run', () {
     testWidgets('a sentence of two lines fills the row: the dot is 4 from the padding, '
         'the text has 9.66 on each side', (tester) async {
       const note =
@@ -466,7 +458,7 @@ void main() {
     });
   });
 
-  group('busy and problem (4.12)', () {
+  group('busy and problem', () {
     Widget busyBar({
       bool busy = true,
       bool error = false,
@@ -508,7 +500,6 @@ void main() {
         expect(indicator.strokeWidth, 2);
         expect(iconNamed('arrow_right_12.svg'), findsNothing);
         expect(find.text('Launch Room & Open Queue'), findsOneWidget);
-        // 8 after the words, at the same place as the arrow was.
         final word = tester.getRect(find.text('Launch Room & Open Queue'));
         expect(tester.getRect(spinner).left - word.right, 16);
       },

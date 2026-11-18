@@ -10,10 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// One song of the editor (mini phase 5.8): Figma `1:89` (a song added a short while ago,
-// 350 x 74) and `1:110` (a song with a plain line, 72 high without the notes). 8 inside and
-// 8 between the parts: the handle (32 x 48), the cover (48), the words, the three dots (40).
-
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -320,9 +316,7 @@ void main() {
           tester.getRect(iconNamed('more_vertical_13.svg')).center.dx,
           closeTo(322, 0.01),
         );
-        // The length keeps its place after the title.
         expect(tester.getRect(find.text('4:18')).right, lessThan(302));
-        // The words end 8 before the three dots (they start at x 302).
         expect(tester.getRect(find.text('Artist ' * 30)).right, 294);
       },
     );
@@ -451,7 +445,6 @@ void main() {
         find.byType(ReorderableDragStartListener),
       );
       expect(listener.index, 3);
-      // The listener is around the box of the handle: 32 x 48, at the left.
       expect(
         tester.getRect(find.byType(ReorderableDragStartListener)),
         const Rect.fromLTWH(8, 13, 32, 48),

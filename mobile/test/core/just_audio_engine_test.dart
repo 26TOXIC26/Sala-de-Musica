@@ -4,9 +4,6 @@ import 'package:app/core/audio/audio_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 
-// The real engine on a fake platform (mini phase 3.3): no sound, no phone. It tests
-// how JustAudioEngine uses just_audio, which is where the web bug was.
-
 class _FakePlayer extends AudioPlayerPlatform {
   _FakePlayer(super.id, this.platform);
 
@@ -65,7 +62,6 @@ class _FakePlayer extends AudioPlayerPlatform {
     return SeekResponse();
   }
 
-  // just_audio sets these when it makes a platform player.
   @override
   Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async =>
       SetVolumeResponse();
@@ -101,11 +97,9 @@ class _FakePlayer extends AudioPlayerPlatform {
 }
 
 class _FakePlatform extends JustAudioPlatform {
-  /// How many platform players were made, and let go.
   int inits = 0;
   int disposedPlayers = 0;
 
-  /// The first address of each load, in order.
   final List<String> loadedAddresses = [];
   int plays = 0;
   int pauses = 0;
@@ -160,7 +154,6 @@ void main() {
       'https://example.com/one.mp3',
       'https://example.com/two.mp3',
     ]);
-    // The platform player of the first song was let go, and a new one was made.
     expect(platform.inits, 2);
   });
 

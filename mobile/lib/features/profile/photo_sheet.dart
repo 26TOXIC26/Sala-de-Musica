@@ -6,24 +6,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 
-/// What the user chose in the *Profile photo* sheet.
-enum PhotoChoice {
-  /// A photo from the gallery of the phone (in Chrome: from the computer).
-  gallery,
+enum PhotoChoice { gallery, camera, remove }
 
-  /// A new photo made with the camera.
-  camera,
-
-  /// No photo at all.
-  remove,
-}
-
-/// Opens the *Profile photo* sheet over the Edit profile page and gives back what the
-/// user chose, or `null` when the sheet was closed.
-///
-/// [hasPhoto] shows the row *Remove photo* (there is nothing to remove otherwise).
-/// [canTakePhoto] shows the row *Take a photo* (a browser has no camera to open: it
-/// shows its file chooser for *Choose a photo*).
 Future<PhotoChoice?> showPhotoSheet(
   BuildContext context, {
   required bool hasPhoto,
@@ -36,13 +20,6 @@ Future<PhotoChoice?> showPhotoSheet(
   );
 }
 
-/// The *Profile photo* sheet: up to three rows, 12 apart. A tap on a row closes the
-/// sheet with the choice (`Navigator.pop`).
-///
-/// Figma has no sheet for this. It is the sheet of the other pages (the handle, the top bar
-/// with the arrow that closes it) with rows that look like the fields of the form: the
-/// field color, corners of 12, 56 high, the icon of 20 at 16 from the edge, and the
-/// words (Inter Medium 14). *Remove photo* is in the error color.
 class PhotoSheet extends StatelessWidget {
   const PhotoSheet({
     super.key,
@@ -57,7 +34,6 @@ class PhotoSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppBottomSheet(
       title: 'Profile photo',
-      // A small sheet: it is as high as its rows need.
       minHeight: 280,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,15 +78,12 @@ class _Choice extends StatelessWidget {
   final String label;
   final PhotoChoice choice;
 
-  /// *Remove photo*: the error color.
   final bool isRemove;
 
   @override
   Widget build(BuildContext context) {
     final color = isRemove ? AppColors.textError : AppColors.textSoft;
     void choose() => Navigator.of(context).pop(choice);
-    // The row is one button for a screen reader: the label and the tap are here, and what
-    // is drawn under it is hidden from the reader.
     return Semantics(
       container: true,
       button: true,

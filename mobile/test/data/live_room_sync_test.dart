@@ -12,13 +12,8 @@ import '../helpers/fake_audio_engine.dart';
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/offline_world.dart';
 
-// The clock of a live room, and the phone that follows it (2026-11-18): everybody in a room hears the same song
-// at the same moment. The backend says which song plays and since when; the phone plays it from that second,
-// on the clock of the server, and nobody can stop it. The audio engine and the time are fakes.
-
 const _eventId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
-/// The time of the phone, and of the server: the test moves it.
 class _Time {
   DateTime now = DateTime.utc(2026, 11, 20, 17);
 
@@ -54,9 +49,7 @@ class _Sync {
   late ProviderSubscription<Object?> _clockSubscription;
   late ProviderSubscription<void> _syncSubscription;
 
-  /// A page of the room: it watches the clock and the sync.
   void open() {
-    // (The page listens to the problem first: a provider with no listener is gone at once.)
     _problemSubscription = container.listen(
       roomClockProblemProvider(_eventId),
       (_, _) {},
@@ -71,18 +64,14 @@ class _Sync {
     );
   }
 
-  /// The page is closed: the user left the room.
   void leave() {
     _syncSubscription.close();
     _clockSubscription.close();
     _problemSubscription.close();
   }
 
-  /// What the page would tell about the clock of the room now (`null`: nothing).
   String? get problem => container.read(roomClockProblemProvider(_eventId));
 
-  /// What the server says now, as a message of the socket: the song [id] plays, since [ago] before the time
-  /// of the test.
   RoomPlayback says(
     String id, {
     Duration ago = Duration.zero,
@@ -110,7 +99,6 @@ class _Sync {
 Future<_Sync> _start({bool openNow = true, FakeAuthBackend? given}) async {
   final time = _Time();
   final engine = FakeAudioEngine();
-  // The room of the backend is live and has no song to play yet, at the time of the test.
   final backend = given ?? FakeAuthBackend()
     ..playbacks[_eventId] = playbackRow(serverTime: time.ms);
   final world = await startOfflineWorld(
@@ -118,7 +106,6 @@ Future<_Sync> _start({bool openNow = true, FakeAuthBackend? given}) async {
     backend: backend,
     overrides: [
       audioEngineProvider.overrideWithValue(engine),
-      // The test looks at the phone by hand (`watchOver`): the timer never fires.
       liveRoomWatchIntervalProvider.overrideWithValue(const Duration(days: 1)),
     ],
   );
@@ -136,7 +123,6 @@ void main() {
       final app = await _start();
 
       expect(app.backend.playbackCalls, 1);
-      // The room of the fake backend is live and has no song to play.
       expect(app.clock!.status, RoomStatus.live);
       expect(app.clock!.track, isNull);
     });
@@ -172,7 +158,6 @@ void main() {
       final app = await _start();
       final clock = app.container.read(serverClockProvider);
 
-      // The server is 3 seconds ahead of the phone.
       app.controller.apply(
         RoomPlayback(status: RoomStatus.live, serverTimeMs: app.time.ms + 3000),
       );
@@ -186,7 +171,6 @@ void main() {
 
       app.controller.observeServerTime(app.time.ms - 2000);
 
-      // The quickest message wins: the first answer of the backend said 0, which is more than -2000.
       expect(app.container.read(serverClockProvider).differenceMs, 0);
       app.controller.observeServerTime(app.time.ms + 700);
       expect(app.container.read(serverClockProvider).differenceMs, 700);
@@ -200,7 +184,6 @@ void main() {
         app.time.pass(const Duration(seconds: 5));
         final newer = app.says('b');
 
-        // A slow message (from the call, say) that was written before: it does not replace the newer one.
         app.controller.apply(
           RoomPlayback.fromAnswer(
             playbackRow(
@@ -270,7 +253,6 @@ void main() {
 
       app.says('a', ago: const Duration(seconds: 2));
       await app.settle();
-      // The song takes 3 seconds to load: when it is there, the clock is at 5 seconds.
       app.time.pass(const Duration(seconds: 3));
       app.engine.loadGate!.complete();
       await app.settle();
@@ -283,7 +265,6 @@ void main() {
       final playback = app.says('a');
       await app.settle();
 
-      // The socket and the call may both say it.
       app.time.pass(const Duration(seconds: 1));
       app.controller.apply(
         RoomPlayback.fromAnswer(
@@ -349,7 +330,6 @@ void main() {
       final app = await _start();
       final asked = app.backend.playbackCalls;
 
-      // The song of this answer ended 10 seconds ago.
       app.says('a', ago: const Duration(seconds: 40));
       await app.settle();
 
@@ -397,7 +377,6 @@ void main() {
       await app.settle();
       final plays = app.engine.plays;
 
-      // A preview of 20 seconds, say: the room goes on for 10 seconds more.
       app.engine.finish();
       await app.settle();
       app.time.pass(const Duration(seconds: 25));
@@ -414,7 +393,6 @@ void main() {
       app.engine.emitPosition(Duration.zero);
       await app.settle();
 
-      // 5 seconds went by on the clock, and the sound is still at the start (it waited to fetch more data).
       app.time.pass(const Duration(seconds: 5));
       app.sync.watchOver();
       await app.settle();
@@ -466,7 +444,6 @@ void main() {
       await app.settle();
       final asked = app.backend.playbackCalls;
 
-      // The song ended 0.5 seconds ago: the message is on its way.
       app.time.pass(const Duration(milliseconds: 30500));
       app.sync.watchOver();
       await app.settle();
@@ -482,7 +459,6 @@ void main() {
         await app.settle();
         final asked = app.backend.playbackCalls;
 
-        // The next song started when the first ended, 31.6 seconds ago... and the socket said nothing.
         app.time.pass(const Duration(milliseconds: 31600));
         app.backend.playbacks[_eventId] = playbackRow(
           track: _song('b'),
@@ -551,7 +527,6 @@ void main() {
         expect(app.player.problem, isNull);
         expect(app.engine.loads, hasLength(1));
 
-        // Too soon: nothing happens.
         app.time.pass(const Duration(seconds: 1));
         app.sync.watchOver();
         await app.settle();
@@ -602,7 +577,6 @@ void main() {
         }
       }
 
-      // 3 s after the start, then 6 s later, 12, 24, 30, 30...
       expect(asked.take(5).toList(), [3, 9, 21, 45, 75]);
       expect(asked.length, 6);
     });

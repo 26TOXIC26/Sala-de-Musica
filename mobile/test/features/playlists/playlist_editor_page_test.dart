@@ -18,20 +18,11 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The editor of a playlist (mini phases 5.8 and 5.9), with the playlist of the Figma frame
-// "Collaborative Playlist Editor" (`1:2`), 390 wide, loaded from the fake backend. The frame has
-// more than the app can fill (*Sara is editing*, the bar of the pending sync, the notes on two
-// songs): the page does not draw them, so the songs are higher in the page than in the frame
-// (the bar of the live link, 5.13, is there: it is the frame without the bar of the pending
-// sync, so the heading is where Figma has it and everything under the last song too).
-
 const _id = 'figma-playlist';
 const _address = '/playlists/$_id';
 
-/// The time of the tests: the first song was added 2 minutes before.
 final _now = DateTime.utc(2026, 10, 27, 12);
 
-/// The playlist of the Figma frame, as the backend gives it (6 people: 4 faces and +2).
 Map<String, Object?> figmaPlaylist(String myId) => samplePlaylist(
   id: _id,
   title: 'Late Night Synthesis',
@@ -85,7 +76,6 @@ Map<String, Object?> figmaPlaylist(String myId) => samplePlaylist(
   ],
 );
 
-/// The six people of the playlist.
 List<Map<String, Object?>> figmaMembers() => [
   samplePlaylistMember(id: 'm1', user: 'u-maya', userName: 'Maya'),
   samplePlaylistMember(
@@ -158,7 +148,6 @@ void main() {
       await _open(tester);
 
       expect(find.byType(PlaylistEditorPage), findsOneWidget);
-      // The Library page is under it, in the same tab.
       expect(find.byType(PlaylistsPage), findsNothing);
       expect(
         tester.widget<AppBottomBar>(find.byType(AppBottomBar)).currentIndex,
@@ -322,7 +311,6 @@ void main() {
         ]) {
           expect(find.text(text), findsOneWidget, reason: text);
         }
-        // 258 + 212 + 243 + 283 = 996 seconds: 17 minutes.
         expect(
           tester
               .widget<RichText>(

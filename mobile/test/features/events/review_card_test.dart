@@ -5,10 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/events_card_helpers.dart';
 
-// The frame of the cards of the review page (mini phase 4.11). Figma: the cards `1:305`,
-// `1:345` and `1:393`: the text-field color, corners of 12, a line of 1 in the raised
-// color at 40 percent that is drawn over the card (it takes no room).
-
 void main() {
   const shadow = BoxShadow(color: Color(0xFF123456), blurRadius: 3);
 

@@ -22,22 +22,13 @@ import '../../shared/widgets/text_with_link.dart';
 import 'account_page_frame.dart';
 import 'form_input.dart';
 
-/// What can go wrong when a user logs in. The page shows a banner for it.
 enum LoginProblem {
-  /// The backend said: wrong email or password. The banner is an error, and
-  /// the two fields get the error line.
   wrongPassword,
 
-  /// The backend said: the email is not verified yet. The banner is a warning
-  /// with the link *Verify now*.
   notVerified,
 
-  /// Something else went wrong (no network, a crash of the server, too slow...).
-  /// The banner is an error with its own sentence.
   other;
 
-  /// Reads the name that a debug address uses: `/login?problem=wrong-password`
-  /// or `/login?problem=not-verified`. Anything else gives `null`.
   static LoginProblem? fromAddressName(String? name) {
     switch (name) {
       case 'wrong-password':
@@ -49,26 +40,9 @@ enum LoginProblem {
   }
 }
 
-/// The Log in page: a user with an account comes back.
-///
-/// Figma: "Music Room — Log in" (`17:48605`), with the variants "wrong
-/// password" (`17:48649`) and "email not verified" (`17:48697`).
-///
-/// The look came in mini phase 1.11, and the real work in 1.12:
-///
-/// - The big button is pale until the email looks like an email and a password
-///   is written. A tap sends them (`POST auth/login/`).
-/// - A good answer signs the user in (the login is saved) and opens Home.
-/// - A wrong email or password (401) shows the error banner, and gives both
-///   fields the error line. An email that is not verified (403) shows the warning
-///   banner, and *Verify now* opens the Verify page with the email. Any other
-///   problem (no network...) shows an error banner with its sentence.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key, this.problem});
 
-  /// The banner to show when the page opens. Only for looking at the frames of
-  /// Figma in a debug build (the address `/login?problem=...`): in real use the
-  /// answer of the backend decides.
   final LoginProblem? problem;
 
   @override
@@ -76,38 +50,25 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  // The 2 fields, each with its rule (the rules are in `field_rules.dart`). The
-  // password only has to be written: the backend knows if it is right.
   final _email = FormInput(emailError);
   final _password = FormInput(loginPasswordError);
 
-  /// Moves the page up and down. We need it to go back to the top when a banner
-  /// shows.
   final _scroll = ScrollController();
 
-  /// `true` while we wait for the answer of the backend.
   bool _isLoading = false;
 
-  /// What went wrong, for the banner. `null` means: nothing to say.
   LoginProblem? _problem;
 
-  /// The sentence of a [LoginProblem.other].
   String? _problemMessage;
 
-  /// The secret that the backend gave with the answer *email not verified* (only
-  /// after the right password). *Verify now* hands it to the Verify page, which
-  /// waits for the link of the email with it.
   String? _waitToken;
 
-  /// `true` while the sign-in with Google works.
   bool _signingIn = false;
 
-  /// Is something at work? The form is pale and the buttons ignore taps.
   bool get _busy => _isLoading || _signingIn;
 
   List<FormInput> get _inputs => [_email, _password];
 
-  /// Can the user press the big button? Only when the 2 values are fine.
   bool get _isValid => _inputs.every((input) => input.isValid);
 
   @override
@@ -129,15 +90,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _onFocusChanged(FormInput input) {
-    // The user left the field. From now on it shows its message (if it has one).
-    // `mounted` is false when the page is closing: then there is nothing to draw.
     if (mounted && !input.focusNode.hasFocus && !input.left) {
       setState(() => input.left = true);
     }
   }
 
-  /// The user wrote in a field: the banner and the error lines are not true any
-  /// more, and the big button may change.
   void _onChanged() {
     setState(() {
       _problem = null;
@@ -146,26 +103,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
   }
 
-  /// The user pressed *done* (or Enter) in the password field. It is the same
-  /// as the big button, but only when the 2 values are fine.
   void _onPasswordSubmitted(String text) {
     if (_isValid) _logIn();
   }
 
-  /// What the Google button does: sign in with Google.
   Future<void> _signInWithGoogle() {
     return _runSignIn((login) => login.run('google', stillHere: () => mounted));
   }
 
-  /// The button that Google draws (the web) gave an ID token by itself.
   Future<void> _signInWithGoogleToken(String token) {
     return _runSignIn(
       (login) => login.runWithToken('google', token, stillHere: () => mounted),
     );
   }
 
-  /// The Google button of the web, or `null` when there is none (a phone, or no
-  /// Google client ID).
   GoogleWebSignIn? _googleWeb() {
     final google = ref.watch(googleSignInServiceProvider);
     if (google == null || !google.needsRenderedButton) return null;
@@ -176,7 +127,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// Runs a sign-in ([start]) and shows what came out of it.
   Future<void> _runSignIn(
     Future<SocialLoginResult> Function(SocialLogin login) start,
   ) async {
@@ -189,7 +139,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     final result = await start(ref.read(socialLoginProvider));
 
-    // The user may have left the page while we waited.
     if (!mounted) return;
     setState(() => _signingIn = false);
 
@@ -209,9 +158,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-  /// What the big button does: sends the email and the password.
   Future<void> _logIn() async {
-    // A second tap (or the keyboard) while we wait must not send it twice.
     if (_busy) return;
 
     setState(() {
@@ -229,7 +176,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             password: _password.controller.text,
           );
     } catch (error) {
-      // The user may have left the page while we waited.
       if (!mounted) return;
       final problem = ApiException.from(error);
       setState(() {
@@ -249,19 +195,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
 
-    // The user may have left the page while we waited. Then we do nothing: the
-    // answer is not for anybody. (A page that is gone cannot use `ref`.)
     if (!mounted) return;
 
-    // The password is right and the email is verified: save the login.
     await ref.read(authControllerProvider.notifier).signIn(session);
     if (!mounted) return;
     context.go(AppRoutes.home);
   }
 
-  /// *Verify now*: opens the Verify page with the email that was written, and
-  /// with the secret to wait for its link (the banner of a debug address has none:
-  /// then the page asks the user to log in after the link).
   void _openVerify() {
     final email = cleanEmail(_email.controller.text);
     if (email.isEmpty) {
@@ -274,9 +214,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     context.go(AppRoutes.verifyEmailFor(email));
   }
 
-  /// The banner is in the top part of the page, and the user may have scrolled
-  /// down to press the big button. So go back to the top, once the page is drawn
-  /// with the banner.
   void _showBanner() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -292,31 +229,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        // Figma: the Top bar, with the back arrow and no profile button. On a
-        // wide window the form stays in a column in the middle (see
-        // `AccountPageFrame`).
         child: AccountPageFrame(
           title: 'Log in',
-          // Back to the Welcome page, where a user who is not signed in starts.
           onBack: () => context.go(AppRoutes.welcome),
-          // Figma: 44 pixels under the top bar, 24 pixels between the groups.
           phoneTopGap: 44,
           controller: _scroll,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const PageIntroduction(title: 'Welcome ', accent: 'back'),
-              // The banner sits under the title, 24 pixels from it and from
-              // the fields.
               if (_problem != null) ...[
                 const SizedBox(height: 24),
                 _banner(_problem!),
               ],
               const SizedBox(height: 24),
-              // Figma: the "Credentials" group, 16 pixels between its parts.
-              // For a wrong password both fields have the error line (and no
-              // message: the banner says it). While we wait for the backend the
-              // fields are pale.
               AppTextField(
                 controller: _email.controller,
                 focusNode: _email.focusNode,
@@ -326,7 +252,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 errorText: _email.message,
                 hasError: _problem == LoginProblem.wrongPassword,
                 keyboardType: TextInputType.emailAddress,
-                // No spelling help for an email address.
                 autocorrect: false,
                 textInputAction: TextInputAction.next,
                 onChanged: (_) => _onChanged(),
@@ -346,7 +271,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 onSubmitted: _onPasswordSubmitted,
               ),
               const SizedBox(height: 16),
-              // Figma: the link is on the left.
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
@@ -356,9 +280,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              // `onPressed: null` gives the pale look (Figma draws only the
-              // active button). `isLoading` shows a spinner and ignores taps
-              // while we wait for the backend.
               PrimaryButton(
                 label: 'Log in',
                 isLoading: _isLoading,
@@ -366,7 +287,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
               const SizedBox(height: 24),
               SocialSignIn(
-                // While something works, the button ignores taps.
                 onGoogle: _busy ? null : _signInWithGoogle,
                 isLoading: _signingIn,
                 googleWeb: _googleWeb(),
@@ -384,7 +304,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// The banner of a problem.
   Widget _banner(LoginProblem problem) {
     switch (problem) {
       case LoginProblem.wrongPassword:

@@ -12,10 +12,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Library opens the editor (mini phase 5.9): a tap on a card of the grid, on a wide card
-// and on *Edit Tracks* opens `/playlists/<id>` over the Library, in the same tab (the address
-// of the router is `/playlists/<id>`, so a browser shows it too).
-
 final _now = DateTime.utc(2026, 10, 27, 12);
 
 List<Map<String, Object?>> _playlists() => [
@@ -68,12 +64,10 @@ Future<(FakeAuthBackend, GoRouter)> _open(WidgetTester tester) async {
   return (backend, router);
 }
 
-/// The address of the router now.
 String _address(GoRouter router) {
   return router.routerDelegate.currentConfiguration.uri.path;
 }
 
-/// The id of the playlist of the editor that is open, or `null` when no editor is open.
 String? _openEditor(WidgetTester tester) {
   final pages = find.byType(PlaylistEditorPage);
   return pages.evaluate().isEmpty
@@ -177,7 +171,6 @@ void main() {
 
         expect(_openEditor(tester), isNull);
         expect(_address(router), '/playlists');
-        // The Library was kept: its list was not asked for again.
         expect(
           backend.log.where((line) => line.startsWith('GET playlists/ ')),
           hasLength(1),

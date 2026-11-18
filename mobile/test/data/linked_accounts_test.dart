@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_http_adapter.dart';
 
-// What the backend says about the linked social accounts (`linked_providers`, `linked_accounts`), and the
-// call that links Google (subject V.1).
-
 AuthRepository _repository(FakeHttpAdapter adapter) => AuthRepository(
   Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/'))
     ..httpClientAdapter = adapter,

@@ -9,8 +9,6 @@ from .models import Device, DeviceDelegation
 
 User = get_user_model()
 
-# The addresses of a song must be the ones of Deezer (the search of apps/music gives
-# them): a friend who chooses the song makes the phone of the owner load them.
 DEEZER_HOSTS = ('dzcdn.net', 'deezer.com')
 
 
@@ -24,7 +22,6 @@ def deezer_address(value):
 
 
 class TrackSerializer(serializers.Serializer):
-    """A song with its preview, with the names of a suggestion in a room (apps/events)."""
     track_id = serializers.CharField(max_length=100)
     title = serializers.CharField(max_length=255)
     artist = serializers.CharField(max_length=255)
@@ -34,7 +31,6 @@ class TrackSerializer(serializers.Serializer):
 
 
 class NowPlayingSerializer(serializers.Serializer):
-    """What a device plays, as its player socket sends it."""
     track = TrackSerializer(allow_null=True)
     playing = serializers.BooleanField()
 
@@ -49,7 +45,6 @@ class PersonSerializer(serializers.ModelSerializer):
 
 
 class DelegationSerializer(serializers.ModelSerializer):
-    """A friend who controls a device of mine, and how (only sent, never read)."""
     user = PersonSerializer()
 
     class Meta:
@@ -58,7 +53,6 @@ class DelegationSerializer(serializers.ModelSerializer):
 
 
 class DeviceSerializer(serializers.ModelSerializer):
-    """A device of mine, with the friends who control it (only sent, never read)."""
     is_online = serializers.BooleanField()
     delegations = DelegationSerializer(many=True)
 
@@ -78,10 +72,6 @@ class RegisterDeviceSerializer(serializers.Serializer):
 
 
 class SharedDeviceSerializer(serializers.ModelSerializer):
-    """
-    A device that a friend gave me (read from my delegation): its owner and my scope.
-    Only sent, never read.
-    """
     id = serializers.UUIDField(source='device.id')
     name = serializers.CharField(source='device.name')
     platform = serializers.CharField(source='device.platform')

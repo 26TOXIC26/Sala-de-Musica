@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The second block of the Create Room form (mini phase 4.7). The numbers come from the
-// Figma frame "Music Room — Create Room" (`1:1098`), block `1:1183`: a heading of 24,
-// 16, two tiles of 68 that are 12 apart, 16, the card of the place.
-
 final _now = DateTime(2026, 10, 25, 20, 30);
 
 Widget _section({DateTime? start, DateTime? end, bool hasPlace = false}) {
@@ -153,7 +149,7 @@ void main() {
     );
   });
 
-  group('the buttons and the problems (4.10)', () {
+  group('the buttons and the problems', () {
     Widget section({
       VoidCallback? onStartTap,
       VoidCallback? onEndTap,

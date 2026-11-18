@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Pill component of Figma (`17:50961`, `17:52087`,
-// `17:50969`): 26 pixels high, and 101, 75 and 115 wide for "Connected",
-// "Linked" and "Email verified".
-
 Widget _page(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -35,8 +31,6 @@ void main() {
 
       final size = tester.getSize(find.byType(StatusPill));
       expect(size.height, 26, reason: text);
-      // Within 1.5 pixels: Figma measures a text a little wider ("Connected"
-      // is 1.1 pixels wider there).
       expect(size.width, closeTo(width, 1.5), reason: text);
     }
   });
@@ -135,8 +129,6 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    // The pill fills the 200 pixels it has, with the icon, 10 + 12 + 5 on the
-    // left, and 10 on the right.
     final pill = tester.getRect(find.byType(StatusPill));
     expect(pill.width, 200);
     expect(pill.height, 26);

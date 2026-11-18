@@ -21,10 +21,6 @@ import '../helpers/fake_location_service.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The live room of one event (mini phase 4.14): the event and its queue load together
-// when a page asks for them, a problem is the problem of either call, *Try again*
-// loads them again, the rooms do not mix, and the room is dropped when nobody watches.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _seedId = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
@@ -34,7 +30,6 @@ class _App {
   final ProviderContainer container;
   final FakeAuthBackend backend;
 
-  /// Keeps the room alive (it is dropped when nobody listens).
   ProviderSubscription<AsyncValue<LiveRoomState>> watch(String id) {
     return container.listen(liveRoomProvider(id), (_, _) {});
   }
@@ -277,7 +272,7 @@ void main() {
     });
   });
 
-  group('vote (4.15)', () {
+  group('vote', () {
     const first = 'ce69a2ce-b929-47f5-9fcd-471153bee40a';
     const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
     const third = 'e22ca825-aff9-4d9f-8457-e8a2df094e8a';
@@ -881,7 +876,7 @@ void main() {
     );
   });
 
-  group('a queue from the socket, and the catch-up (4.16)', () {
+  group('a queue from the socket, and the catch-up', () {
     const first = 'ce69a2ce-b929-47f5-9fcd-471153bee40a';
     const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
     const third = 'e22ca825-aff9-4d9f-8457-e8a2df094e8a';
@@ -902,7 +897,6 @@ void main() {
     List<int> mine(_App app) =>
         app.room(_seedId).value!.queue.map((t) => t.myVote).toList();
 
-    /// A row of the queue, as the socket sends it (the same for everybody, so no vote).
     QueueTrack row(String id, int score, {int myVote = 0, String? at}) {
       return QueueTrack.fromAnswer(
         sampleQueueRow(
@@ -990,8 +984,6 @@ void main() {
           await pumpEventQueue();
           expect(scores(app), [15, 13, 7]);
 
-          // Somebody else voted for the first song; the second one shows 99 in the
-          // queue of the socket, which has not seen the vote of this phone yet.
           notifier(app)
               .applyQueue([row(first, 16), row(second, 99), row(third, 7)]);
 
@@ -1029,7 +1021,6 @@ void main() {
           ),
         );
         await pending;
-        // The song of the vote is not in the queue any more: the answer changes nothing.
         expect(ids(app), [first, 'new-one']);
       });
 
@@ -1223,7 +1214,7 @@ void main() {
     });
   });
 
-  group('suggest (4.17)', () {
+  group('suggest', () {
     const first = 'ce69a2ce-b929-47f5-9fcd-471153bee40a';
     const second = '804baef8-ed1e-4836-a5bd-7f51afa55ecc';
     const third = 'e22ca825-aff9-4d9f-8457-e8a2df094e8a';
@@ -1388,7 +1379,6 @@ void main() {
         final pending = notifier(app).suggest(fresh);
         await pumpEventQueue();
 
-        // The socket tells the new row before the answer of the POST comes.
         final row = sampleQueueRow(
           id: 'row-new',
           trackId: '5555',

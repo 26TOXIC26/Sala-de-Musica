@@ -3,10 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
 
-// What plays in a room, as the clock of the room says it (the answer of `GET events/{id}/playback/` and the
-// message `PLAYBACK` of the socket), and the clock of the server as a phone knows it.
-
-const _start = 1795132800000; // 2026-11-20 00:00:00 UTC
+const _start = 1795132800000;
 
 Map<String, Object?> _answer({
   String status = 'LIVE',
@@ -175,7 +172,6 @@ void main() {
     test(
       'a message of the server gives the difference between the two clocks',
       () {
-        // The server is 2 seconds ahead of the phone.
         clock.observe(_start + 102000);
 
         expect(clock.known, isTrue);
@@ -193,16 +189,15 @@ void main() {
     });
 
     test('it keeps the biggest difference of the last messages: the quickest message is the truest', () {
-      // The truth is +2000. The messages that came slowly say less (they lost the time of the road).
-      clock.observe(_start + 101700); // +1700 (300 ms on the road)
-      clock.observe(_start + 102000); // +2000 (no time on the road)
-      clock.observe(_start + 101200); // +1200 (800 ms on the road)
+      clock.observe(_start + 101700);
+      clock.observe(_start + 102000);
+      clock.observe(_start + 101200);
 
       expect(clock.differenceMs, 2000);
     });
 
     test('it forgets the old messages: only the last 8 count', () {
-      clock.observe(_start + 150000); // +50000, a wrong one
+      clock.observe(_start + 150000);
       for (var i = 0; i < ServerClock.kept; i++) {
         clock.observe(_start + 102000);
       }

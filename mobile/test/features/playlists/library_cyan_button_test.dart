@@ -7,11 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The cyan button of the Library (mini phase 5.5): Figma `1:2103` (*New Playlist*) and
-// `1:2292` (*Create Playlist*): 36 high, corners of 12, 8 above and under, the icon and the
-// words 4 apart. *New Playlist* has 16 at the sides; *Create Playlist* has 24 and is as
-// wide as the card.
-
 Widget _button({
   double horizontalPadding = 16,
   bool expanded = false,
@@ -47,7 +42,6 @@ void main() {
       final words = tester.getRect(find.text('Create Playlist'));
       expect(icon.left, 16);
       expect(words.left - icon.right, closeTo(4, 0.001));
-      // 16 after the words, too.
       expect(size.width, closeTo(words.right + 16, 0.001));
     });
 
@@ -69,8 +63,6 @@ void main() {
       final icon = tester.getRect(iconNamed('user_plus_18.svg'));
       final words = tester.getRect(find.text('Create Playlist'));
       expect((icon.left + words.right) / 2, closeTo(175, 0.01));
-      // Figma: in a card of 302 the icon starts at x 90; the words are 100 wide, so the
-      // content (18 + 4 + 100) is in the middle: (302 - 122) / 2 = 90.
       expect(words.width, closeTo(100, 1.5));
       expect(icon.left, closeTo((350 - (18 + 4 + words.width)) / 2, 0.01));
     });

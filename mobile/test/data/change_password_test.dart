@@ -13,9 +13,6 @@ import '../helpers/fake_http_adapter.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// What the sheet *Change password* does: the change on the backend, then the new
-// login of the answer (gap G19: a good change ends every login of the user).
-
 const _oldLogin = AuthSession(
   accessToken: 'access-1',
   refreshToken: 'refresh-1',

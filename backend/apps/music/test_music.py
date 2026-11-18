@@ -55,9 +55,6 @@ class MusicSearchTests(TestCase):
 
 
 class MusicServiceDownTests(TestCase):
-    """When Deezer fails, the search says so (gap G22): before, it answered 200 with no songs, and
-    the app said *No songs found* while Deezer was down. And `limit` is checked."""
-
     def setUp(self):
         self.client = APIClient()
         self.client.force_authenticate(user=User.objects.create_user(
@@ -87,7 +84,6 @@ class MusicServiceDownTests(TestCase):
 
     @patch('apps.music.services.requests.get')
     def test_deezer_answers_200_with_an_error_inside(self, mock_get):
-        # Deezer tells a quota this way.
         mock_get.return_value.status_code = 200
         mock_get.return_value.json.return_value = {'error': {'type': 'Exception', 'message': 'Quota limit exceeded', 'code': 4}}
         self.assert_unavailable(self.search())

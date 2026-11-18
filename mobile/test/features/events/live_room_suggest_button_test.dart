@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The button *Suggest a track* of the live room (mini phase 4.13). Figma `1:1456`: 48
-// high, corners of 12, a plus of 11.7 and the words, 8 apart, in the middle.
-
 void main() {
   setUpAll(loadAppFonts);
 

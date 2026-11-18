@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/recording_action_log.dart';
 
-// The actions of the app that make no call of their own are written in the log of the backend
-// (`POST logs/`, subject V.6: *any action on the mobile application must generate logs*).
-
-/// A server that keeps every call (or fails, like a server that cannot be reached).
 class _Server implements HttpClientAdapter {
   final List<RequestOptions> calls = [];
   bool down = false;

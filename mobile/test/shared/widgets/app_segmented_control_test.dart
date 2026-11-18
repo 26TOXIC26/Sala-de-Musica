@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Tabs component of Figma (`17:51395`, the variant *04 Editor*): 350
-// wide and 48 high, the page color with corners of 12, 4 inside, two options 4 apart (169 wide
-// and 40 high each, corners of 8). The open one has the raised color and cyan words.
-
 Widget _page({
   int selected = 0,
   ValueChanged<int>? onSelected,
@@ -87,7 +83,6 @@ void main() {
     testWidgets('three options share the space the same way', (tester) async {
       await tester.pumpWidget(_page(labels: const ['One', 'Two', 'Three']));
 
-      // 350 - 8 inside - 2 x 4 between = 334, a third each.
       final width = 334 / 3;
       expect(_option(tester, 'One').width, closeTo(width, 0.001));
       expect(_option(tester, 'Two').left, closeTo(4 + width + 4, 0.001));

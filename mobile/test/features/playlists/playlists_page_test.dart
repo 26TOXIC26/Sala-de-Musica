@@ -22,16 +22,8 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Library, the Playlists tab, with the playlists that `GET playlists/` gives (mini
-// phases 5.4 to 5.6). The numbers of the places come from the Figma frame "Music Room —
-// Playlists Library" (`1:2093`), 390 wide; the playlists below are the ones of that frame,
-// so every word and every place is the one of Figma.
-
-/// The time of the tests: the big card was edited 2 minutes before.
 final _now = DateTime.utc(2026, 10, 26, 12);
 
-/// The playlists of the Figma frame, as the backend would give them: the big card, the two
-/// cards of the grid, and the wide card of *Shared With You*.
 List<Map<String, Object?>> _figmaPlaylists() => [
   samplePlaylist(
     id: 'late',
@@ -113,7 +105,6 @@ void main() {
 
       expect(find.byType(PlaylistsPage), findsOneWidget);
       expect(find.byType(AppBottomBar), findsOneWidget);
-      // It is not the empty page of the first steps any more.
       expect(find.byType(PlaceholderPage), findsNothing);
     });
 
@@ -145,7 +136,6 @@ void main() {
         const Rect.fromLTWH(20, 80, 350, 42),
       );
       expect(find.text('Crate Library'), findsOneWidget);
-      // 4 playlists are the user's (3 made, 1 shared); 2 have other people in them.
       expect(find.text('4 curated lists · 2 collaborative'), findsOneWidget);
       expect(find.byType(NewPlaylistButton), findsOneWidget);
     });
@@ -191,7 +181,6 @@ void main() {
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      // Nobody needs a license to edit it: the padlock is open.
       expect(iconNamed('lock_open_14.svg'), findsOneWidget);
     });
 
@@ -215,7 +204,6 @@ void main() {
       expect(heading.left, 20);
       expect(heading.top, 478);
       expect(heading.height, 20);
-      // Two playlists are in the grid (the third is the big card): no *View all*.
       expect(find.byType(LibraryViewAll), findsNothing);
     });
 
@@ -290,7 +278,6 @@ void main() {
       expect(find.text('Brooklyn Loft Crate'), findsOneWidget);
       expect(find.text('Everyone can edit'), findsOneWidget);
       expect(find.text('54 tracks · 3h 12m'), findsOneWidget);
-      // The creator is not a collaborator of their own playlist: 4 members, 3 helpers.
       expect(
         find.textContaining(
           'Curated by Julian K. · 3 collaborators',
@@ -380,7 +367,6 @@ void main() {
         tester.widget<Image>(image).image,
         const NetworkImage('https://img.test/p2.jpg'),
       );
-      // The second playlist has no cover: the music note.
       expect(
         find.descendant(
           of: find.byType(PlaylistGridCard).last,
@@ -473,9 +459,6 @@ void main() {
       (tester) async {
         await _open(tester, size: const Size(390, 1300));
 
-        // (*New Playlist* and *Create Playlist* open the sheet: see
-        // `new_playlist_sheet_test.dart`; the cards and *Edit Tracks* open the editor: see
-        // `library_opens_editor_test.dart`.)
         for (final target in [
           find.text('Play Crate'),
           iconNamed('play_9.svg').first,
@@ -501,7 +484,6 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      // The header stays; the title block went up.
       expect(
         tester.getRect(find.byType(AppHeader)),
         const Rect.fromLTWH(0, 0, 390, 64),
@@ -528,7 +510,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.byType(RecentlyEditedCard)).width, 280);
-      // The two cards of the grid share the 280 (136 each).
       expect(tester.getRect(find.byType(PlaylistGridCard).first).width, 136);
     });
   });

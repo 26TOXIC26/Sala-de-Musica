@@ -1,8 +1,6 @@
 import 'package:app/features/events/live_room_data.dart';
 import 'package:flutter/painting.dart';
 
-/// The room of the Figma frame `1:1355` (the numbers and the names of the frame), for the
-/// tests of the live room widgets. The pictures are pictures that the app already has.
 const liveRoomSample = LiveRoomData(
   title: 'Sunday Rooftop Session',
   hostName: 'Maya Lin',

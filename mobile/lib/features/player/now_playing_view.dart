@@ -14,26 +14,6 @@ import 'playback_timeline.dart';
 import 'room_context_bar.dart';
 import 'up_next_card.dart';
 
-/// The Now Playing page: the header, the room, a big cover, the song, the progress
-/// line, the player buttons, and the actions around them.
-///
-/// Figma: the frame "Music Room — Now Playing" (`1:1906`, 390 wide). It only draws:
-/// the page that owns it gives it the numbers and what each button does.
-///
-/// **A part is drawn only when it is given** (a button with no `onXxx`, a card with no
-/// data are not there), so the page shows what the app has. Figma also has a pill of
-/// skip votes, the tags *Master Lossless* and *Proximity Rig*, a chip *Vinyl Groove* on
-/// the cover, the word *Synchronized* and the output device: the API has nothing for
-/// them, so they are never drawn.
-///
-/// **It follows the size of its space** (bonus VI.1; the page is not a tab, so that
-/// space is the window):
-/// - a phone (under 600 wide): the Figma column;
-/// - a tablet held upright: the same column in the middle, at most
-///   [AppLayout.formMaxWidth] wide, with a bigger cover;
-/// - a big tablet or a computer, and a phone held sideways: the cover on the left and
-///   the song with its buttons beside it, both in the middle of the height, so the
-///   play button is always in the window.
 class NowPlayingView extends StatelessWidget {
   const NowPlayingView({
     super.key,
@@ -64,80 +44,51 @@ class NowPlayingView extends StatelessWidget {
   final String title;
   final String artist;
 
-  /// The address of the cover, or `null` for the music note.
   final String? artworkUrl;
 
-  /// How far the preview is, and how long it is.
   final Duration position;
   final Duration duration;
 
-  /// `true`: the sound plays. `isPreparing`: the preview is being fetched.
   final bool isPlaying;
   final bool isPreparing;
 
-  /// The arrow of the header (it closes the page), and the round profile button.
-  /// `onProfile: null` leaves that place empty.
   final VoidCallback onClose;
   final VoidCallback? onProfile;
 
   final VoidCallback onPlayPause;
 
-  /// `true`: the song is the one of a live room, which nobody can stop: the player buttons are replaced by
-  /// the badge *LIVE*.
   final bool live;
 
-  /// What a tap or a drag on the progress line does, with the place that the user
-  /// chose. `null` makes the line only show.
   final ValueChanged<Duration>? onSeek;
 
-  /// The room that plays, or `null`: no bar under the header.
   final NowPlayingRoom? room;
 
-  /// The heart next to the title (a vote for the song in an event).
   final VoidCallback? onVote;
 
-  /// The queue buttons of the player row.
   final VoidCallback? onShuffle;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback? onRepeat;
 
-  /// *Save to Crate*.
   final VoidCallback? onSave;
 
-  /// The card *Up next in queue*, and what its link does.
   final NowPlayingNext? upNext;
   final VoidCallback? onViewQueue;
 
-  /// *Suggest a Track for Room*.
   final VoidCallback? onSuggest;
 
-  /// The height of the frosted header (under the notch).
   static const double _barHeight = 64;
 
-  /// The frame of the cover in the column of a tablet: at most 408 (a picture of
-  /// 400), and at least 160. On a low window the cover shrinks down to that, so the
-  /// play button is in sight from 480 high, where the window stops being a low one.
-  /// On a computer the cover is at most [_panesMaxFrame] beside the song. The covers
-  /// of Deezer are 250 pixels: a bigger cover would only be more blurry.
   static const double _columnMaxFrame = 408;
   static const double _columnMinFrame = 160;
   static const double _panesMaxFrame = 480;
 
-  /// What the column of a tablet keeps in the window under its cover, so the play
-  /// button is not pushed out of a low window: the header, the gaps, a title of one
-  /// line, the progress line and the buttons (304), and 24 of air.
   static const double _columnBelowCover = 328;
 
-  /// The width of the song beside the cover (on a computer, [WindowSize.large]:
-  /// [_largePaneWidth]), and the narrowest that it gets on a phone held sideways:
-  /// the row of five player buttons needs 350.
   static const double _paneWidth = 400;
   static const double _largePaneWidth = 440;
   static const double _minPaneWidth = 360;
 
-  /// The space between the cover and the song, and the space above and under them,
-  /// on a tall window; a low window (a phone held sideways) has less of both.
   static const double _paneGap = 48;
   static const double _paneMargin = 24;
   static const double _shortPaneMargin = 16;
@@ -171,7 +122,6 @@ class NowPlayingView extends StatelessWidget {
     );
   }
 
-  /// A phone: the Figma column, which scrolls under the header.
   Widget _phone(EdgeInsets inset, List<Widget> actions) {
     return ColoredBox(
       color: AppColors.backgroundPage,
@@ -179,7 +129,6 @@ class NowPlayingView extends StatelessWidget {
         children: [
           Positioned.fill(
             child: SingleChildScrollView(
-              // The header covers the top 64 (and the notch): the page starts under it.
               padding: EdgeInsets.fromLTRB(
                 20,
                 inset.top + 64,
@@ -204,8 +153,6 @@ class NowPlayingView extends StatelessWidget {
     );
   }
 
-  /// A tablet held upright: the column of the phone in the middle of the window,
-  /// with a cover that grows as far as the column and the height allow.
   Widget _column(Size size, EdgeInsets inset, List<Widget> actions) {
     final usable = size.width - inset.left - inset.right;
     final side = AppLayout.sideInset(usable, maxWidth: AppLayout.formMaxWidth);
@@ -222,8 +169,6 @@ class NowPlayingView extends StatelessWidget {
         children: [
           Positioned.fill(
             child: SingleChildScrollView(
-              // The scroll view keeps the whole width (the wheel of the mouse works
-              // on the sides too); the column is in its middle.
               padding: EdgeInsets.fromLTRB(
                 inset.left + side,
                 inset.top + _barHeight,
@@ -256,10 +201,6 @@ class NowPlayingView extends StatelessWidget {
     );
   }
 
-  /// A big tablet or a computer, and a phone held sideways: the cover on the left
-  /// and the song with its buttons on the right, side by side in the middle of the
-  /// window. The song scrolls by itself when the window is too low for it (the
-  /// buttons come first, so the play button stays in sight).
   Widget _panes(Size size, EdgeInsets inset, List<Widget> actions) {
     final short = AppLayout.isShort(size.height);
     final usable = size.width - inset.left - inset.right;
@@ -270,14 +211,10 @@ class NowPlayingView extends StatelessWidget {
     final widestPane = windowSize == WindowSize.large
         ? _largePaneWidth
         : _paneWidth;
-    // The height under the header that the cover and the song share.
     final height = math.max(
       0.0,
       size.height - inset.vertical - _barHeight - 2 * margin,
     );
-    // The cover is square: as high as the space (at most [_panesMaxFrame]), but it
-    // leaves the song its width (a phone held sideways lets the song shrink to
-    // [_minPaneWidth], the cover takes the rest).
     final frame = math.max(
       2 * _CoverFrame.padding,
       math.min(
@@ -312,13 +249,11 @@ class NowPlayingView extends StatelessWidget {
             top: 0,
             bottom: 0,
             child: SingleChildScrollView(
-              // It scrolls under the header, like the page of a phone.
               padding: EdgeInsets.only(
                 top: inset.top + _barHeight + margin,
                 bottom: inset.bottom + margin,
               ),
               child: ConstrainedBox(
-                // In the middle of the height when it is lower than the window.
                 constraints: BoxConstraints(minHeight: height),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -338,7 +273,6 @@ class NowPlayingView extends StatelessWidget {
             top: 0,
             left: 0,
             right: 0,
-            // The arrow and the profile button stand at the edges of the two parts.
             child: _topBar(contentMaxWidth: group),
           ),
         ],
@@ -346,9 +280,6 @@ class NowPlayingView extends StatelessWidget {
     );
   }
 
-  /// The song and what comes under it: the title, the progress line, the player
-  /// buttons, *Save*, the next song and *Suggest*, with the gaps of
-  /// Figma.
   List<Widget> _songParts(List<Widget> actions) {
     return [
       _TitleRow(title: title, artist: artist, onVote: onVote),
@@ -403,8 +334,6 @@ class NowPlayingView extends StatelessWidget {
     ];
   }
 
-  /// The frosted header. [contentMaxWidth]: the width of the content on a wide
-  /// window (`null` on a phone).
   Widget _topBar({double? contentMaxWidth}) {
     return FrostedTopBar(
       title: 'Now Playing',
@@ -415,8 +344,6 @@ class NowPlayingView extends StatelessWidget {
   }
 }
 
-/// The big cover in its frame, in the column. Figma: `1:1989`, 310 square, the
-/// picture is 302 ([size]; a tablet makes it bigger). 4 over it and 8 under it.
 class _Cover extends StatelessWidget {
   const _Cover({required this.url, this.size = 302});
 
@@ -436,15 +363,12 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// The frame of the big cover: the chip color, corners of 16, [padding] inside, a
-/// deep shadow; the picture is [size] square with corners of 12.
 class _CoverFrame extends StatelessWidget {
   const _CoverFrame({required this.url, required this.size});
 
   final String? url;
   final double size;
 
-  /// The room between the frame and the picture.
   static const double padding = 4;
 
   @override
@@ -463,7 +387,6 @@ class _CoverFrame extends StatelessWidget {
   }
 }
 
-/// The title and the artist on the left, the heart on the right. Figma: `1:1943`.
 class _TitleRow extends StatelessWidget {
   const _TitleRow({
     required this.title,
@@ -488,7 +411,6 @@ class _TitleRow extends StatelessWidget {
                 title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                // Figma: Plus Jakarta Sans SemiBold 22, a line of 30, spacing -0.55.
                 style: AppText.title22.copyWith(
                   height: 30 / 22,
                   letterSpacing: -0.55,
@@ -504,7 +426,6 @@ class _TitleRow extends StatelessWidget {
           ),
         ),
         if (onVote != null)
-          // 4 under the top, 4 from the title.
           Padding(
             padding: const EdgeInsets.only(left: 8, top: 4),
             child: _HeartButton(onPressed: onVote!),
@@ -514,7 +435,6 @@ class _TitleRow extends StatelessWidget {
   }
 }
 
-/// The heart: 40 round, the chip color, a cyan heart of 17.
 class _HeartButton extends StatelessWidget {
   const _HeartButton({required this.onPressed});
 
@@ -553,10 +473,6 @@ class _HeartButton extends StatelessWidget {
   }
 }
 
-/// A button with an icon and a word: *Save to Crate* (44 high, the
-/// text field color) and *Suggest a Track for Room* (48 high, the chip color, the width
-/// of the page). Figma: Inter Semi Bold 14 with a line of 20 and spacing 0.14; 24 on
-/// the sides, 8 between the icon and the word, corners of 12.
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.label,

@@ -4,8 +4,6 @@ import 'package:app/shared/widgets/logo_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The logo of Sala de Musica in a tile: the splash page, the Welcome page and the side bar.
-
 Widget _app(Widget child) => MaterialApp(
   home: Scaffold(
     body: Align(alignment: Alignment.topLeft, child: child),

@@ -1,4 +1,3 @@
-"""The data of the load test (6.9): `loadtest_data` makes it, and `--clean` removes only it."""
 import io
 import json
 
@@ -26,7 +25,6 @@ def run(*args):
 
 class LoadTestDataTests(TestCase):
     def setUp(self):
-        # Demo data that must never be touched.
         self.maya = User.objects.create_user(
             email='maya@42.fr', password='Password123!', display_name='Maya', is_email_verified=True)
         self.room = EventRoom.objects.create(title='Rooftop', creator=self.maya)
@@ -58,9 +56,7 @@ class LoadTestDataTests(TestCase):
         owner = User.objects.get(email='k6-load-000@42.fr')
         self.assertEqual(phone.owner, owner)
         self.assertTrue(phone.name.startswith('K6 Load '))
-        # It is online now, and it will be for the whole test (k6 opens no WebSocket).
         self.assertTrue(phone.is_online)
-        # The three other users are accepted friends of the owner, with the full control.
         friends = User.objects.filter(email__startswith='k6-load-').exclude(pk=owner.pk)
         self.assertEqual(friends.count(), 3)
         delegations = DeviceDelegation.objects.filter(device=phone)
@@ -80,7 +76,6 @@ class LoadTestDataTests(TestCase):
         self.assertEqual(shared.status_code, 200)
         self.assertEqual([row['id'] for row in shared.json()], [data['device_id']])
         self.assertEqual(command.status_code, 202)
-        # The owner (the first token) controls their own phone too.
         owner = APIClient()
         owner.credentials(HTTP_AUTHORIZATION=f"Bearer {data['tokens'][0]}")
         self.assertEqual(owner.post(f"/api/devices/{data['device_id']}/command/", {'action': 'play'}, format='json').status_code, 202)
@@ -105,7 +100,6 @@ class LoadTestDataTests(TestCase):
         self.assertFalse(EventRoom.objects.filter(title__startswith='K6 Load ').exists())
         self.assertFalse(Playlist.objects.filter(title__startswith='K6 Load ').exists())
         self.assertFalse(AuditLog.objects.filter(device_model='Pixel 8 K6 Benchmark Worker').exists())
-        # The demo data is still there.
         self.assertTrue(User.objects.filter(pk=self.maya.pk).exists())
         self.assertTrue(EventRoom.objects.filter(pk=self.room.pk).exists())
         self.assertTrue(Playlist.objects.filter(pk=self.playlist.pk).exists())
@@ -118,7 +112,7 @@ class LoadTestDataTests(TestCase):
 
         data = run('--clean')
 
-        self.assertEqual(data['removed']['devices'], 3)  # the phone and its two delegations
+        self.assertEqual(data['removed']['devices'], 3)
         self.assertFalse(Device.objects.filter(name__startswith='K6 Load ').exists())
         self.assertEqual(DeviceDelegation.objects.count(), 0)
         self.assertEqual(Friendship.objects.count(), 0)

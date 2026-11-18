@@ -20,11 +20,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The mark of a Premium account (bonus VI.3, free vs paid): the badge *Premium account* under the name
-// and a ring of the primary color around the picture, on the Profile tab and in the header of every
-// tab. A Free account has neither, and a backend that says nothing about the offer gives the card as
-// it was.
-
 const _badgeText = 'Premium account';
 
 Future<void> _openProfile(WidgetTester tester, {String? plan}) async {
@@ -38,7 +33,6 @@ Future<void> _openProfile(WidgetTester tester, {String? plan}) async {
   await pumpApp(tester, location: AppRoutes.profile, adapter: backend.adapter);
 }
 
-/// The decoration of the ring of the primary color of a Premium account.
 BoxDecoration _ringOf(WidgetTester tester, Finder ring) {
   final box = tester.widget<DecoratedBox>(
     find.descendant(of: ring, matching: find.byType(DecoratedBox)).first,
@@ -64,7 +58,6 @@ void main() {
         expect(pill.background, AppColors.actionPrimary);
         expect(pill.color, AppColors.textOnPrimary);
         expect(pill.leading, isA<StatusPillIcon>());
-        // Dark words on the primary color, like the big buttons: easy to read (4.5 to 1 at least).
         final text = tester.widget<Text>(find.text(_badgeText));
         expect(text.style!.color, AppColors.textOnPrimary);
       },
@@ -85,7 +78,6 @@ void main() {
           ),
         );
 
-        // The ring is 4 on each side of the picture of 88.
         expect(tester.getSize(find.byType(PremiumRing)), const Size(96, 96));
         final decoration = _ringOf(tester, find.byType(PremiumRing));
         expect(decoration.shape, BoxShape.circle);
@@ -137,13 +129,11 @@ void main() {
       await pumpCard(tester, premium: true);
 
       expect(find.text(_badgeText), findsOneWidget);
-      // Under the name, above the button.
       final name = tester.getRect(find.text('Maya Lin'));
       final label = tester.getRect(find.text(_badgeText));
       final button = tester.getRect(find.text('Edit Profile'));
       expect(label.top, greaterThanOrEqualTo(name.bottom));
       expect(label.bottom, lessThanOrEqualTo(button.top));
-      // The pill is in the middle (its text is a little to the right of it: the icon is on its left).
       expect(
         tester.getCenter(find.byType(StatusPill)).dx,
         closeTo(tester.getCenter(find.text('Maya Lin')).dx, 0.5),
@@ -226,7 +216,6 @@ void main() {
           tester.element(find.byType(ProfilePage)),
         );
 
-        // The call runs while the test pumps (it is not awaited: its timers are in fake time).
         unawaited(
           container.read(myProfileProvider.notifier).switchPlan(Plan.premium),
         );
@@ -279,8 +268,6 @@ void main() {
           matching: find.byType(PremiumRing),
         );
         expect(ring, findsOneWidget);
-        // The ring is inside the 36 of the button (34 inside its thin line), the picture is 30, and no halo
-        // (it would fall on the buttons next to it).
         expect(tester.getSize(ring), const Size(34, 34));
         expect(
           tester.getSize(

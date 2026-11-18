@@ -14,7 +14,6 @@ const _session = AuthSession(
 );
 const _other = AuthSession(accessToken: 'access-2', refreshToken: 'refresh-2');
 
-/// A container (the box that holds the providers) that uses [store].
 ProviderContainer _container(TokenStore store) {
   final container = ProviderContainer(
     overrides: [tokenStoreProvider.overrideWithValue(store)],
@@ -23,7 +22,6 @@ ProviderContainer _container(TokenStore store) {
   return container;
 }
 
-/// A store that holds the answer of `read` until [_gate] is open.
 class _SlowStore extends MemoryTokenStore {
   _SlowStore(this._gate, AuthSession? saved) : super(saved);
 
@@ -92,19 +90,16 @@ void main() {
     });
 
     test('a sign in while the saved login is still being read wins', () async {
-      // The store answers when we say so. The saved login is old news.
       final gate = Completer<void>();
       final store = _SlowStore(gate.future, _other);
       final container = _container(store);
 
-      // This starts the read, and it is not finished.
       final controller = container.read(authControllerProvider.notifier);
       await controller.signIn(_session);
       gate.complete();
       await container.read(authControllerProvider.future);
       await pumpEventQueue();
 
-      // The new login was not replaced by the old one that came late.
       expect(container.read(authControllerProvider).value, _session);
     });
 
@@ -159,15 +154,13 @@ void main() {
     test('reads back the login that was saved before', () async {
       final store = MemoryTokenStore();
 
-      // The first run: the user signs in.
       final first = ProviderContainer(
         overrides: [tokenStoreProvider.overrideWithValue(store)],
       );
       await first.read(authControllerProvider.future);
       await first.read(authControllerProvider.notifier).signIn(_session);
-      first.dispose(); // the app is closed
+      first.dispose();
 
-      // The second run: a new container, the same storage.
       final second = _container(store);
       expect(await second.read(authControllerProvider.future), _session);
     });
@@ -224,7 +217,6 @@ void main() {
       final container = _container(HangingTokenStore());
 
       final login = container.read(authControllerProvider.future);
-      // `testWidgets` has a fake clock: we move it forward.
       await tester.pump(savedLoginTimeout + const Duration(seconds: 1));
 
       expect(await login, isNull);

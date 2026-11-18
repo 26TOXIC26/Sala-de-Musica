@@ -9,9 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_connection.dart';
 import '../../helpers/pump_app.dart';
 
-// The question that settles a doubt (bonus VI.4, *Offline Mode*): one `GET /api/health/`, and only a
-// question with no answer puts the app offline.
-
 class _World {
   _World(this.container, this.server);
 
@@ -109,7 +106,6 @@ void main() {
       expect(results, everyElement(isTrue));
       expect(world.server.asked, hasLength(1));
 
-      // Later it is asked again.
       world.server.holdAnswers = null;
       await world.checker.check();
       expect(world.server.asked, hasLength(2));

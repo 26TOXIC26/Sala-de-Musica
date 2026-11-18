@@ -15,10 +15,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The editor changes the playlist (mini phase 5.10): *Add Track* opens the search sheet and
-// the song goes to the end of the list; the three dots of a song open the sheet *Remove
-// song*; the users who may not change the songs see neither.
-
 const _id = 'p-changes';
 final _now = DateTime.utc(2026, 10, 27, 12);
 
@@ -90,12 +86,10 @@ Future<void> _openSearch(WidgetTester tester) async {
 
 Future<void> _search(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
-  // The search waits 400 ms after the last key.
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pumpAndSettle();
 }
 
-/// A tap on the page above the sheet (the dark part) closes it.
 Future<void> _closeSheet(WidgetTester tester) async {
   await tester.tapAt(const Offset(195, 20));
   await tester.pumpAndSettle();
@@ -113,8 +107,6 @@ String _cardLine(WidgetTester tester) => tester
     .text
     .toPlainText();
 
-/// The backend breaks (a 500): a problem that is **not** the network. (A server that cannot be reached
-/// is the offline mode now, which keeps the change on the phone: see `playlist_editor_offline_test.dart`.)
 Future<ResponseBody> _serverFails(RequestOptions options) async =>
     jsonAnswer('{"detail":"The server broke."}', 500);
 
@@ -192,7 +184,6 @@ void main() {
       await _openSearch(tester);
       await _search(tester, 'resonance');
 
-      // One *Added* (the song that is there) and one *Add* (the other one).
       expect(find.text('Added'), findsOneWidget);
       expect(find.text('Add'), findsOneWidget);
     });
@@ -292,7 +283,6 @@ void main() {
         expect(backend.removedPlaylistTracks, ['row-b']);
         expect(_titles(tester), ['Resonance', 'Strobe']);
         expect(_cardLine(tester), 'Curated by Maya · 2 tracks · 8 min');
-        // The rows are still 4 apart.
         final rows = find.byType(EditorTrackRow);
         expect(
           tester.getRect(rows.at(1)).top - tester.getRect(rows.at(0)).bottom,
@@ -410,7 +400,6 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       final backend = await _open(tester, location: '/playlists');
-      // (The only playlist is the big card: the count and the length are two texts.)
       expect(find.text('3 tracks'), findsOneWidget);
       expect(find.text('12 min'), findsOneWidget);
       await tester.tap(find.text('Edit Tracks'));

@@ -1,13 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:app/data/track.dart';
 
-import '../../data/track.dart';
-import '../search/track_search_host.dart';
-import '../search/track_search_sheet.dart';
-
-/// The songs of the Figma frames (the covers are not drawn: the app shows a music
-/// note). For us (the developers) only: the tests of the track search look use
-/// them to compare the rows with Figma. (Since 3.2 the style guide opens the live
-/// search, with the real songs.)
+/// Songs for the tests of the search: what the backend could answer.
 const sampleTracks = [
   Track(
     id: 'get-lucky',
@@ -66,17 +59,3 @@ const sampleTracks = [
     previewUrl: 'https://example.com/lose-yourself.mp3',
   ),
 ];
-
-/// Opens the live track search from the style guide (the real backend and Deezer).
-/// *Add* only pretends: it waits a moment and says that the song was added (no
-/// event or playlist exists yet).
-Future<void> showTrackSearchDemo(BuildContext context) {
-  return showTrackSearchSheet(
-    context,
-    targetName: 'Sunday Rooftop Session',
-    onAdd: (track) async {
-      await Future<void>.delayed(const Duration(milliseconds: 400));
-      return AddOutcome.added;
-    },
-  );
-}

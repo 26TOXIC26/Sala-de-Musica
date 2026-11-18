@@ -2,8 +2,6 @@ import 'package:app/data/pending_verification.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// What waits for the link of the email: the email and the secret of this phone (gap G27).
-
 void main() {
   const maya = PendingVerification(
     email: 'maya@studio.cc',

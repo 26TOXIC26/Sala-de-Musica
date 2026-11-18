@@ -7,17 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_room_socket.dart';
 import '../../helpers/pump_app.dart';
 
-// The live link tells the health of the links of the app when it is lost and when it is
-// live again or ends (mini phase 6.5): the one Reconnecting… pill follows it.
-
-/// The access token that the link reads (a test sets it to `null`: nobody is logged in).
 String? _token = 'access';
 
-/// Does the link of the test tell its health? (7.5: the player socket of this device
-/// does not.)
 bool _reports = true;
 
-/// A notifier that owns a link, like the one of a room or of a playlist.
 class _Owner extends Notifier<RoomLinkStatus> {
   late SocketLink link;
 
@@ -39,7 +32,6 @@ class _Owner extends Notifier<RoomLinkStatus> {
 
 final _owner = NotifierProvider<_Owner, RoomLinkStatus>(_Owner.new);
 
-/// A link made with the defaults.
 class _PlainOwner extends Notifier<RoomLinkStatus> {
   late SocketLink link;
 
@@ -72,7 +64,6 @@ class _Setup {
   LinkHealth get health => container.read(linkHealthProvider);
   RoomLinkStatus get status => container.read(_owner);
 
-  /// Starts the link and opens its first connection.
   Future<void> live() async {
     container.read(_owner.notifier).link.start();
     await pumpEventQueue();
@@ -154,11 +145,10 @@ void main() {
     await pumpEventQueue();
 
     expect(s.health.anyLost, isFalse);
-    // No new connection.
     expect(s.sockets.sockets, hasLength(1));
   });
 
-  group('send (7.5)', () {
+  group('send', () {
     test('sends on the live connection only, and says if it did', () async {
       final s = await _setUp();
       final link = s.container.read(_owner.notifier).link;
@@ -182,7 +172,6 @@ void main() {
       final s = await _setUp();
       await s.live();
       final link = s.container.read(_owner.notifier).link;
-      // Closed, but its end has not reached the link yet: the send fails inside.
       s.sockets.last.close();
       expect(link.send('late'), isFalse);
       expect(s.sockets.last.sent, isEmpty);

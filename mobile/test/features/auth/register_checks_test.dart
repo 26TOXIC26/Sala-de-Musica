@@ -8,26 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The checks of the Register page (mini phase 1.6): a message under a field
-// after the user leaves it, and a big button that waits until the 3 values are
-// fine. The rules themselves are tested in `field_rules_test.dart`. What
-// happens when the button sends the form is tested in `register_live_test.dart`.
-
-// The messages of the 3 rules.
 const _nameMessage = 'Write your name.';
 const _emailEmptyMessage = 'Write your email address.';
 const _emailMessage = 'This is not a valid email address.';
 const _passwordMessage = 'Use at least 8 characters.';
-// The quiet text under the password box. A message takes its place.
 const _passwordHelper = 'At least 8 characters';
 
-// The 3 boxes, in the order of the page.
 Finder get _name => find.byType(TextField).at(0);
 Finder get _email => find.byType(TextField).at(1);
 Finder get _password => find.byType(TextField).at(2);
 
-/// Opens the Register page in a window of 390 x 844 (the size of the Figma
-/// frame).
 Future<void> _openRegister(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -36,8 +26,6 @@ Future<void> _openRegister(WidgetTester tester) async {
   await pumpApp(tester, location: AppRoutes.register);
 }
 
-/// Types [text] in [field], and then presses the *next* key of the keyboard
-/// (or [action]): the cursor leaves the field.
 Future<void> _typeAndLeave(
   WidgetTester tester,
   Finder field,
@@ -49,23 +37,19 @@ Future<void> _typeAndLeave(
   await tester.pumpAndSettle();
 }
 
-/// Types [text] in [field] and stays in it.
 Future<void> _type(WidgetTester tester, Finder field, String text) async {
   await tester.enterText(field, text);
   await tester.pumpAndSettle();
 }
 
-/// The big "Create account" button.
 PrimaryButton _bigButton(WidgetTester tester) {
   return tester.widget<PrimaryButton>(find.byType(PrimaryButton));
 }
 
-/// Where the big button is, from the top of the window.
 double _bigButtonTop(WidgetTester tester) {
   return tester.getTopLeft(find.byType(PrimaryButton)).dy;
 }
 
-/// Types 3 good values.
 Future<void> _fillAllFine(WidgetTester tester) async {
   await _type(tester, _name, 'Maya');
   await _type(tester, _email, 'maya@studio.cc');
@@ -73,7 +57,6 @@ Future<void> _fillAllFine(WidgetTester tester) async {
 }
 
 void main() {
-  // The real width of the letters, so the page has the same height as on a phone.
   setUpAll(loadAppFonts);
 
   group('at first', () {
@@ -90,10 +73,8 @@ void main() {
       ]) {
         expect(find.text(message), findsNothing, reason: message);
       }
-      // The quiet helper is there.
       expect(find.text(_passwordHelper), findsOneWidget);
 
-      // `null` is how Flutter says "disabled".
       expect(_bigButton(tester).onPressed, isNull);
     });
 
@@ -131,8 +112,6 @@ void main() {
     testWidgets('leaving an empty field is enough', (tester) async {
       await _openRegister(tester);
 
-      // A tap puts the cursor in the field, and *next* takes it out. Nothing
-      // was written.
       await tester.tap(_name);
       await tester.testTextInput.receiveAction(TextInputAction.next);
       await tester.pumpAndSettle();
@@ -172,8 +151,6 @@ void main() {
     ) async {
       await _openRegister(tester);
 
-      // The email is wrong, and the user leaves it. The name and the password
-      // are empty (so wrong), but the user was never in them.
       await _typeAndLeave(tester, _email, 'abc');
 
       expect(find.text(_emailMessage), findsOneWidget);
@@ -203,11 +180,9 @@ void main() {
       await _typeAndLeave(tester, _email, 'abc');
       expect(find.text(_emailMessage), findsOneWidget);
 
-      // The user comes back and writes a good email: the message goes at once.
       await _type(tester, _email, 'maya@studio.cc');
       expect(find.text(_emailMessage), findsNothing);
 
-      // And if the email gets wrong again, the message is back at once.
       await _type(tester, _email, 'maya@');
       expect(find.text(_emailMessage), findsOneWidget);
     });
@@ -237,17 +212,14 @@ void main() {
     testWidgets('a message under the name or the email moves the rest down by '
         '24, and the password message does not move it', (tester) async {
       await _openRegister(tester);
-      expect(_bigButtonTop(tester), closeTo(506, 0.01)); // Figma
+      expect(_bigButtonTop(tester), closeTo(506, 0.01));
 
-      // A message is 6 pixels of space and a line of 18.
       await _typeAndLeave(tester, _name, '');
       expect(_bigButtonTop(tester), closeTo(506 + 24, 0.01));
 
       await _typeAndLeave(tester, _email, 'abc');
       expect(_bigButtonTop(tester), closeTo(506 + 48, 0.01));
 
-      // The helper of the password was already 24 high. The message replaces
-      // it, so nothing moves.
       await _typeAndLeave(
         tester,
         _password,
@@ -266,7 +238,6 @@ void main() {
       await _fillAllFine(tester);
 
       expect(_bigButton(tester).onPressed, isNotNull);
-      // And no message anywhere.
       expect(find.text(_nameMessage), findsNothing);
       expect(find.text(_emailMessage), findsNothing);
       expect(find.text(_passwordMessage), findsNothing);
@@ -279,10 +250,10 @@ void main() {
       await _fillAllFine(tester);
       expect(_bigButton(tester).onPressed, isNotNull);
 
-      await _type(tester, _password, '1234567'); // 7 characters
+      await _type(tester, _password, '1234567');
       expect(_bigButton(tester).onPressed, isNull);
 
-      await _type(tester, _password, '12345678'); // 8 characters
+      await _type(tester, _password, '12345678');
       expect(_bigButton(tester).onPressed, isNotNull);
 
       await _type(tester, _name, '   ');
@@ -320,8 +291,6 @@ void main() {
     await tester.tap(_name);
     await tester.pumpAndSettle();
 
-    // The back arrow closes the page. The field loses its cursor at the same
-    // time, and the page must not try to draw itself again.
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 

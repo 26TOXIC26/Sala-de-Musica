@@ -5,8 +5,6 @@ import 'package:app/features/devices/device_card.dart';
 import 'package:app/features/devices/device_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The words and the look of a device card, from the data of a device (mini phase 7.4).
-
 final _now = DateTime.utc(2026, 10, 28, 12);
 const _song = Track(id: '1', title: 'Midnight City', artist: 'M83');
 const _bob = DeviceDelegation(

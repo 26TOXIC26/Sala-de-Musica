@@ -5,15 +5,10 @@ import 'package:app/features/events/event_filter_bar.dart';
 import 'package:app/features/events/events_sections.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The rules of the Events tab (mini phase 4.6): which events pass the search and the
-// chips, and how they are sorted into the three sections.
-
 final _now = DateTime.utc(2026, 10, 25, 20);
 
-/// The venue of the tests.
 const _venue = GeoPoint(48.8966, 2.3184);
 
-/// 0.01 degree of latitude is about 1.1 km; 0.03 is about 3.3 km.
 const _near = GeoPoint(48.9066, 2.3184);
 const _far = GeoPoint(48.9266, 2.3184);
 
@@ -160,7 +155,6 @@ void main() {
         ),
         isFalse,
       );
-      // No window: it is live, it does not start.
       expect(matchesFilters(_event(), query), isFalse);
     });
 
@@ -319,7 +313,6 @@ void main() {
 
         expect(sections.live?.id, 'close');
         expect(sections.liveDistance, closeTo(333.6, 1));
-        // The others are popular; the live one is not there twice.
         expect(_ids(sections.popular), unorderedEquals(['far', 'middle']));
       },
     );

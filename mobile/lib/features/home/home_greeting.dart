@@ -6,16 +6,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/responsive_layout.dart';
 
-/// The first row of the Home page: the day in small capital letters (*TUESDAY · 27
-/// OCTOBER*), the greeting under it (*Good evening, Maya*) with the first name in teal, and
-/// the chip *Synced* on the right.
-///
-/// Figma: the first *Container* of `1:782`. The day is Inter Medium 12 (a line of 16, tracking
-/// 1.2, soft); the greeting is 2 under it, Plus Jakarta Sans Semi Bold 22 (a line of 30,
-/// tracking -0.55). The chip is in the middle of the height. Refined for Sala de Musica: the
-/// day is a calm label with no dot (the chip is the only status), the name of the user is
-/// teal, and **a wide page** (600 and more, by the room of this row) writes the greeting in
-/// Plus Jakarta Sans 28.
 class HomeGreeting extends StatelessWidget {
   const HomeGreeting({
     super.key,
@@ -25,20 +15,14 @@ class HomeGreeting extends StatelessWidget {
     this.status,
   });
 
-  /// The small line, already in capital letters.
   final String day;
 
-  /// *Good evening, Maya*.
   final String greeting;
 
-  /// The part of [greeting] that is teal (the first name), or `null`: all the greeting has
-  /// the main text color. It must be the end of [greeting].
   final String? highlight;
 
-  /// The chip on the right ([SyncChip]). `null`: nothing.
   final Widget? status;
 
-  /// The room that a row needs to write the greeting in the big size.
   static const double wideMinWidth = 600;
 
   @override
@@ -109,25 +93,8 @@ class HomeGreeting extends StatelessWidget {
   }
 }
 
-/// What the chip of the Home page says about the link with the backend.
-enum SyncState {
-  /// The data came: *Synced*, with the green signal.
-  synced,
+enum SyncState { synced, syncing, offline }
 
-  /// The data is on its way: *Syncing*, with the signal in the muted color.
-  syncing,
-
-  /// The data could not be read: *Offline*, with the signal in the muted color.
-  offline,
-}
-
-/// The small round chip *Synced* of the Home page: a dot and the word, on the chip color with
-/// a thin line. The dot is green with a soft halo when the data came, and muted otherwise.
-///
-/// Figma: `1:791`, fully round, 10 at the sides and 4 above and under, the word Inter Medium
-/// 12 (a line of 16, tracking 0.24). Refined for Sala de Musica: a dot of 8 with a halo in
-/// place of the signal icon, and the thin line of the surfaces. It is 24 high and about 75
-/// wide, so on a phone of 320 the greeting still has the room for a first name.
 class SyncChip extends StatelessWidget {
   const SyncChip({super.key, this.state = SyncState.synced});
 
@@ -157,7 +124,6 @@ class SyncChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The dot, with a soft halo of the same color around it.
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: dot,

@@ -8,19 +8,6 @@ import '../../shared/widgets/app_image.dart';
 import '../events/event_cover_placeholder.dart';
 import 'playlist_badge.dart';
 
-/// A playlist of the two column grid of *Your Playlists* (Figma `1:2196` and `1:2217`).
-///
-/// The chip color, corners of 12, 8 inside and 8 between the parts, a very light shadow.
-/// **The cover** is a square as wide as the card (155 in a card of 171): corners of 8, the
-/// raised color under the picture, the badge [PlaylistBadge] at 8 from the top left and the
-/// round play button of 32 at 8 from the bottom right. **Under it:** the title (Inter Semi
-/// Bold 14, a line of 20, tracking 0.14; **2 lines at most**), 2 under it the line (Inter
-/// Regular 12, a line of 18, soft), and 4 under that the numbers (Inter Semi Bold 14, a line
-/// of 16, tracking 0.28, soft). The card is as high as its content: two cards side by side
-/// can have two different heights (Figma: 239 and 259).
-///
-/// **Not drawn, because the backend has nothing for it:** the pill with the likes (*128*)
-/// on the top right of the cover.
 class PlaylistGridCard extends StatelessWidget {
   const PlaylistGridCard({
     super.key,
@@ -35,19 +22,14 @@ class PlaylistGridCard extends StatelessWidget {
 
   final String title;
 
-  /// The line under the title. `null` or empty hides it.
   final String? subtitle;
 
-  /// For example *42 tracks · 2h 10m*.
   final String metricsText;
 
   final bool isPublic;
 
-  /// The picture of the cover. `null` shows the music note.
   final ImageProvider? cover;
 
-  /// What a tap on the card and on the round button do. `null` means that it does
-  /// nothing yet.
   final VoidCallback? onTap;
   final VoidCallback? onPlay;
 
@@ -74,7 +56,6 @@ class PlaylistGridCard extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            // Inter Semi Bold 14, a line of 20, tracking 0.14.
             style: AppText.body14SemiBold.copyWith(
               height: 20 / 14,
               letterSpacing: 0.14,
@@ -118,8 +99,6 @@ class PlaylistGridCard extends StatelessWidget {
       ),
       child: onTap == null
           ? content
-          // A screen reader hears a button with the texts of the card; the round play
-          // button stays a node of its own.
           : Semantics(
               button: true,
               child: Material(
@@ -164,7 +143,6 @@ class _Cover extends StatelessWidget {
               AppImage(
                 image: cover!,
                 fit: BoxFit.cover,
-                // A cover that cannot be loaded is the same as no cover.
                 errorBuilder: (context, error, stackTrace) => note,
               ),
             Positioned(
@@ -184,7 +162,6 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// The round cyan button on the cover: 32, a dark play of 7.3 x 9.3, the floating shadow.
 class _PlayButton extends StatelessWidget {
   const _PlayButton({required this.title, required this.onPressed});
 
@@ -209,7 +186,6 @@ class _PlayButton extends StatelessWidget {
             color: AppColors.actionPrimary,
             shape: const CircleBorder(),
             child: InkWell(
-              // A button that does nothing yet still takes the tap: it must not reach the card.
               onTap: onPressed ?? () {},
               customBorder: const CircleBorder(),
               child: SizedBox(

@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// One tile of the time of the event (mini phase 4.7). The numbers come from the Figma
-// frame "Music Room — Create Room" (`1:1098`), tiles `1:1192` and `1:1201`: 169 x 68,
-// 12 inside, a label of 16, 4, the hour of 24 and the pill of 20.
-
 Widget _tile({
   String label = 'Starts',
   String time = '8:00 PM',
@@ -31,7 +27,6 @@ Widget _tile({
   );
 }
 
-/// The pill around the day.
 Finder _pill(String day) => find
     .ancestor(of: find.text(day), matching: find.byType(DecoratedBox))
     .first;
@@ -246,7 +241,7 @@ void main() {
     },
   );
 
-  group('a tile that can be tapped (4.10)', () {
+  group('a tile that can be tapped', () {
     Widget tappable({VoidCallback? onTap, bool problem = false}) {
       return Align(
         alignment: Alignment.topLeft,

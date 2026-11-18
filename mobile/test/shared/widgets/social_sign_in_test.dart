@@ -11,10 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_google_sign_in_service.dart';
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the "Social sign in" frame of Figma (350 x 83). Figma has
-// a Google and a Facebook button side by side (169 pixels each); we dropped the
-// Facebook one (decision D2), so the Google button has the whole width.
-
 Widget _page(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -40,8 +36,6 @@ void main() {
       tester.getRect(find.byType(LabeledDivider)),
       const Rect.fromLTWH(0, 0, 350, 15),
     );
-    // 20 pixels under the line, and as wide as the block (Figma: 169, next to
-    // the Facebook button that we dropped).
     expect(
       tester.getRect(find.byType(SocialButton)),
       const Rect.fromLTWH(0, 35, 350, 48),
@@ -140,7 +134,6 @@ void main() {
         tester.getRect(find.byType(GoogleWebButton)),
         const Rect.fromLTWH(0, 35, 350, 48),
       );
-      // Google draws it as wide as the block.
       expect(tester.getSize(googleButton).width, 350);
     });
 
@@ -201,27 +194,29 @@ void main() {
     });
   });
 
-  testWidgets('`isLoading` puts a spinner on the button, in place of its text', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _page(SocialSignIn(onGoogle: null, isLoading: true)),
-    );
+  testWidgets(
+    '`isLoading` puts a spinner on the button, in place of its text',
+    (tester) async {
+      await tester.pumpWidget(
+        _page(SocialSignIn(onGoogle: null, isLoading: true)),
+      );
 
-    expect(
-      tester.widget<SocialButton>(find.byType(SocialButton)).isLoading,
-      isTrue,
-    );
-    // The spinner takes the place of the text: the text is still there (so the
-    // button keeps its size) but it is not seen.
-    final opacity = tester
-        .widget<Opacity>(
-          find
-              .ancestor(of: find.text('Google'), matching: find.byType(Opacity))
-              .first,
-        )
-        .opacity;
-    expect(opacity, 0);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-  });
+      expect(
+        tester.widget<SocialButton>(find.byType(SocialButton)).isLoading,
+        isTrue,
+      );
+      final opacity = tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.text('Google'),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity;
+      expect(opacity, 0);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    },
+  );
 }

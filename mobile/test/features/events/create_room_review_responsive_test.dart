@@ -19,18 +19,8 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The review page (step 2 of Create Room) on every size of window (bonus VI.1). A
-// phone keeps the Figma frame (`create_room_review_page_test.dart` checks it at 390).
-// A tablet keeps the same column in the middle with the bar at the bottom (its blur
-// from edge to edge, its sentence and buttons over the column). A big tablet or a
-// computer shows the header over two columns and puts the sentence and the buttons
-// under the hero, in the left column: no bar over the page. A low window (a phone
-// held sideways) keeps its bar, with one row, so Launch is always at hand.
-
 const _note = 'Launching puts the room in Events for everyone.';
 
-/// Opens the Events tab in a window of [size], fills the draft, then opens the form
-/// and the review page over it (the stack of the real app).
 Future<FakeAuthBackend> _open(WidgetTester tester, Size size) async {
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -163,7 +153,6 @@ void main() {
         hero,
         Rect.fromLTWH(side, header.bottom + 32, column, hero.height),
       );
-      // The buttons are under the hero, in the same column.
       expect(actions.left, side);
       expect(actions.top, hero.bottom + 32);
       expect(actions.width, column);
@@ -175,13 +164,11 @@ void main() {
       expect(window.left, right);
       expect(window.top, governance.bottom + 32);
       expect(window.width, column);
-      // The two columns are about as high as each other (no empty block).
       expect(
         (window.bottom - actions.bottom).abs(),
         lessThan(120),
         reason: 'the columns end near each other',
       );
-      // The sentence is on the left of the column, over the buttons.
       expect(tester.widget<Text>(find.text(_note)).textAlign, TextAlign.start);
       expect(_rect(tester, _edit).left, side);
       expect(_rect(tester, _launch).right, side + column);
@@ -257,7 +244,6 @@ void main() {
         expect(_rect(tester, _edit).top, _rect(tester, _launch).top);
         expect(_rect(tester, _launch).right, 844 - side);
         expect(_rect(tester, _launch).bottom, lessThan(390));
-        // The end of the page is the bar and 16 of air.
         await tester.drag(
           find.byType(SingleChildScrollView),
           const Offset(0, -3000),
@@ -291,7 +277,6 @@ void main() {
         _rect(tester, find.byType(ReviewHeroCard)).width,
         AppLayout.formMaxWidth,
       );
-      // 360 - 64 (top bar) - 76 (bar) leaves room for the page to be read.
       await tester.drag(
         find.byType(SingleChildScrollView),
         const Offset(0, -3000),

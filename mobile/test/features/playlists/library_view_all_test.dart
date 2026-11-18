@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The link *View all (10)* at the right of a heading (mini phase 5.5): Figma `1:2190`, 16
-// high: the words (Inter Medium 12, a line of 16, tracking 0.24), 2, and an arrow of 4.3 x 7.
-
 Widget _link({VoidCallback? onTap}) {
   return cardPage(
     Align(
@@ -31,7 +28,6 @@ void main() {
       expect(arrow.left - words.right, closeTo(2, 0.001));
       expect(arrow.height, closeTo(7, 0.001));
       expect(arrow.width, closeTo(4.31667, 0.001));
-      // Figma: the link is 79.3 wide (73 + 2 + 4.3).
       expect(
         tester.getSize(find.byType(LibraryViewAll)).width,
         closeTo(79.3, 1.5),

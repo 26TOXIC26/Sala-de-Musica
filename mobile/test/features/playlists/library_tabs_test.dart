@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The tabs of the Library (mini phase 5.4): Figma `1:2110`, 36 high and as wide as the
-// phone (390). The first word starts 20 from the edge, the words are 16 apart, each tab is
-// 28 high, and the open one has a round line of 2 at its foot.
-
 const _labels = [
   'Your Playlists',
   'Shared With You',
@@ -40,7 +36,6 @@ Widget _tabs({int selected = 0, ValueChanged<int>? onSelected}) {
   );
 }
 
-/// The line of 2 under the open tab.
 Finder _underline() {
   return find.byWidgetPredicate(
     (widget) =>
@@ -106,8 +101,6 @@ void main() {
       expect(line.height, 2);
       expect(line.left, word.left);
       expect(line.width, word.width);
-      // The tab is 28 high from y 4: the word (20), 8 of space, and the line at the foot
-      // of the 28 (so 2 under the 8 of space... the line sits in the last 2 of it).
       expect(line.bottom, 32);
     });
 
@@ -156,7 +149,6 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_tabs());
-      // The last word is cut by the edge of the phone.
       expect(
         tester.getRect(find.text('Public Crates')).right,
         greaterThan(390),
@@ -167,7 +159,6 @@ void main() {
 
       final last = tester.getRect(find.text('Public Crates'));
       expect(last.right, lessThanOrEqualTo(390));
-      // It ends 20 from the edge, like the first one started.
       expect(last.right, 370);
     });
 

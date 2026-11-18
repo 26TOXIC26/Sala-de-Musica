@@ -15,8 +15,6 @@ import '../../shared/widgets/list_states.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../events/invite_friend_row.dart';
 
-/// Opens the sheet *Delegate Control* for [device] and waits until it is closed. Gives
-/// `true` when a friend got the control.
 Future<bool?> showDelegateSheet(BuildContext context, Device device) {
   return showAppBottomSheet<bool>(
     context: context,
@@ -24,17 +22,6 @@ Future<bool?> showDelegateSheet(BuildContext context, Device device) {
   );
 }
 
-/// The sheet *Delegate Control* (not drawn in Figma: it is made of the parts of the
-/// sheet *Invite friends*): what the friend may do (three choices), the friends of the
-/// user (one of them is chosen), and *Give control* at the bottom.
-///
-/// - What the friend may do starts on *Play & pause*, the smallest control.
-/// - A friend who has the control already shows it under the choices: choosing them
-///   again changes what they may do.
-/// - The friends come from `friendsProvider`: a spinner while they load, the red banner
-///   with *Try again* when they cannot be loaded, *No friends yet* without friends.
-/// - *Give control* calls `POST devices/{id}/delegate/` and closes the sheet; when the
-///   backend says no, its sentence is in a red banner at the top and nothing is lost.
 class DelegateSheet extends ConsumerStatefulWidget {
   const DelegateSheet({super.key, required this.device});
 
@@ -45,7 +32,6 @@ class DelegateSheet extends ConsumerStatefulWidget {
 }
 
 class _DelegateSheetState extends ConsumerState<DelegateSheet> {
-  /// The three choices, in the order of the control.
   static const _scopes = [
     DeviceScope.playback,
     DeviceScope.songs,
@@ -161,6 +147,5 @@ class _DelegateSheetState extends ConsumerState<DelegateSheet> {
     );
   }
 
-  /// The small labels of the sheet (Figma: Label/12/Medium, soft).
   TextStyle get _label => AppText.label.copyWith(color: AppColors.textSoft);
 }

@@ -5,14 +5,10 @@ import 'package:app/core/realtime/room_socket.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-// The address of the socket of a room, and the real connection (mini phase 4.16). The real
-// connection is tried on a small server that lives inside the test (the loopback address
-// of this computer): nothing goes out on the internet.
-
 const _id = '1e684429-2d40-4da5-8f23-37ad4b691cf7';
 
 void main() {
-  group('deviceSocketAddress (mini phase 7.5)', () {
+  group('deviceSocketAddress', () {
     test('the socket of a device, with player=1 for the device itself', () {
       expect(
         deviceSocketAddress(
@@ -34,7 +30,7 @@ void main() {
     });
   });
 
-  group('playlistSocketAddress (mini phase 5.13)', () {
+  group('playlistSocketAddress', () {
     test('the path is /ws/playlists/<id>/ with the slash at the end', () {
       final address = playlistSocketAddress(
         serverAddress: 'http://localhost:8000',

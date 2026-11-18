@@ -10,11 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The frame of the 3 cards of the Edit profile page (Figma `17:48919`, `17:48959`
-// and `17:48972`): 350 wide, 16 inside, the heading (the icon, the pill and the
-// title), and the parts under it 16 apart. What is inside the cards is tested in
-// `edit_profile_form_test.dart`.
-
 final _pill = StatusPill(
   text: 'Pill',
   background: AppColors.surfaceTealTint,
@@ -82,7 +77,6 @@ void main() {
       icon.colorFilter,
       const ColorFilter.mode(AppColors.statusWarning, BlendMode.srcIn),
     );
-    // The line is 26 high (the pill), so the icon of 20 is 3 under its top.
     expect(
       tester.getRect(find.byType(SvgPicture)),
       const Rect.fromLTWH(16, 19, 20, 20),
@@ -133,7 +127,6 @@ void main() {
       ),
     );
 
-    // 16 + 26 + 8 + 28 = 78, then 16 and the first part.
     expect(
       tester.getRect(find.byKey(const Key('one'))),
       const Rect.fromLTWH(16, 94, 318, 40),
@@ -142,7 +135,6 @@ void main() {
       tester.getRect(find.byKey(const Key('two'))),
       const Rect.fromLTWH(16, 150, 318, 20),
     );
-    // The card ends 16 under the last part.
     expect(tester.getSize(_card), const Size(350, 186));
   });
 

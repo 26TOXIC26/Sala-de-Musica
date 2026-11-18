@@ -5,16 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 
-/// The two-part switch *Public (Nearby)* and *Private (Invite)* of the Create Room form
-/// (`is_public` of `POST events/`): a dark box with two buttons, the one that is on is
-/// raised.
-///
-/// Figma: `1:1238`. The box is the page color, corners of 12, 4 inside and 4 between the
-/// buttons; a button is 40 high (10 above and under a line of 20), corners of 8, an icon
-/// (6 before the text) and the text in Inter SemiBold 14 (a line of 20, tracking 0.14). The
-/// button that is on has the chip color, a very light shadow, a cyan icon and white text;
-/// the other one has a soft icon and soft text. Figma gives each button the width of its
-/// content, which leaves a gap on the right; here both are half of the box.
 class RoomAccessSwitch extends StatelessWidget {
   const RoomAccessSwitch({
     super.key,
@@ -22,10 +12,8 @@ class RoomAccessSwitch extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// `true`: *Public (Nearby)* is on. `false`: *Private (Invite)*.
   final bool isPublic;
 
-  /// Called with the new value when the user taps the button that is off.
   final ValueChanged<bool> onChanged;
 
   @override

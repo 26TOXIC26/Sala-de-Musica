@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The two big buttons (mini phase 5.8): Figma `1:209`, 350 x 48: *Collaborator Settings*
-// (172.23 wide) and *Add Track* (169.77 wide), 8 apart, corners of 12.
-
 Widget _bar({
   VoidCallback? onCollaborators,
   VoidCallback? onAddTrack,
@@ -136,7 +133,6 @@ void main() {
       expect(style.fontWeight, FontWeight.w600);
       expect(style.height, closeTo(20 / 14, 0.0001));
       expect(style.letterSpacing, 0.14);
-      // Figma: the plus at x 39.55 of the button, the words at x 59.22 (8 after it).
       final icon = tester.getRect(iconNamed('plus_12.svg'));
       final words = tester.getRect(find.text('Add Track'));
       expect(words.left - icon.right, closeTo(8, 0.01));

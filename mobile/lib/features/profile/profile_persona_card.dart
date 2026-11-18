@@ -9,20 +9,6 @@ import '../../shared/widgets/premium_badge.dart';
 import '../../shared/widgets/secondary_button.dart';
 import 'profile_avatar.dart';
 
-/// The first card of the Profile page: the big picture, the name, and the button
-/// *Edit Profile*.
-///
-/// Figma: "Section - Profile Persona Card" (`1:1593`), 350 wide. The Figma card
-/// also has the handle and the date of joining under the name, and no gap for
-/// them here: the app has no data for them, so they are not drawn and the button
-/// comes up. For an account on the Premium offer it has the label that Figma
-/// calls *Premium Member* as the badge *Premium account* ([PremiumBadge]) under
-/// the name, and the picture has the ring of the primary color. Figma also has a second button,
-/// *Privacy Controls*, but it opened the same page as *Edit Profile* (the 3 privacy
-/// layers are on the Edit page), so it is not drawn: one button, the whole width.
-///
-/// On a wide page the card can be much wider than on a phone: [buttonMaxWidth] then
-/// keeps the button about as wide as on a phone, in the middle under the name.
 class ProfilePersonaCard extends StatelessWidget {
   const ProfilePersonaCard({
     super.key,
@@ -33,22 +19,14 @@ class ProfilePersonaCard extends StatelessWidget {
     this.buttonMaxWidth,
   });
 
-  /// The name of the person.
   final String name;
 
-  /// The picture of the person, or `null` for no picture.
   final ImageProvider? image;
 
-  /// `true`: the badge *Premium account* is drawn under the name and the picture has the ring of the
-  /// primary color (bonus VI.3, the user is on the Premium offer). A Free user has neither: the card is
-  /// as it was.
   final bool premium;
 
-  /// What *Edit Profile* does. `null` makes the button pale.
   final VoidCallback? onEdit;
 
-  /// The widest that *Edit Profile* gets, or `null`: the whole width of the card
-  /// (Figma).
   final double? buttonMaxWidth;
 
   @override
@@ -68,13 +46,10 @@ class ProfilePersonaCard extends StatelessWidget {
         border: Border.all(color: AppColors.borderSubtle),
         boxShadow: AppShadows.floating,
       ),
-      // The glow goes out of the corner: the round corners cut it.
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Stack(
           children: [
-            // Figma: a circle of 176 pixels, 48 pixels out of the top and the
-            // right, with a soft gradient and a blur of 40 (a sigma of 20).
             const Positioned(
               top: -48,
               right: -48,
@@ -91,9 +66,7 @@ class ProfilePersonaCard extends StatelessWidget {
                   Center(
                     child: ProfileAvatar(image: image, premium: premium),
                   ),
-                  // Figma: 8 pixels of space under the picture.
                   const SizedBox(height: 8),
-                  // Figma: Plus Jakarta Sans SemiBold 22 — 30, tracking -0.22.
                   Text(
                     name,
                     textAlign: TextAlign.center,
@@ -128,14 +101,12 @@ class ProfilePersonaCard extends StatelessWidget {
   }
 }
 
-/// The soft light in the top right corner of the card.
 class _Glow extends StatelessWidget {
   const _Glow();
 
   @override
   Widget build(BuildContext context) {
     return ImageFiltered(
-      // `decal`: nothing is drawn outside the circle, so the edge fades away.
       imageFilter: ImageFilter.blur(
         sigmaX: 20,
         sigmaY: 20,
@@ -144,8 +115,6 @@ class _Glow extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          // Figma: from the top left to the bottom right, cyan at 15%, then
-          // light cyan at 10%, then nothing.
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

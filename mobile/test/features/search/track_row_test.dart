@@ -10,10 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The List row of the track search (Figma `17:49452`): 350 wide, 12 inside, the cover
-// of 48, the texts 192 wide, the right column 62 wide. The row starts at (20, 20)
-// here.
-
 const _getLucky = Track(
   id: '1',
   title: 'Get Lucky',
@@ -131,7 +127,6 @@ void main() {
     ) async {
       await _open(tester, _getLucky);
 
-      // (108 - 48) / 2 = 30 under the top of the row.
       expect(
         _rect(tester, find.byType(TrackArtwork)),
         const Rect.fromLTWH(32, 50, 48, 48),
@@ -193,8 +188,6 @@ void main() {
               widget is SizedBox && widget.width == 36 && widget.height == 36,
         ),
       );
-      // The column is 62 wide and ends 12 from the edge: 370 - 12 - 62 = 296; the
-      // button is in its middle: 296 + 13 = 309. 108 - 76 = 32, so 16 under the top.
       expect(_rect(tester, circle), const Rect.fromLTWH(309, 36, 36, 36));
     });
 
@@ -238,7 +231,6 @@ void main() {
       final add = find.widgetWithText(SmallPillButton, 'Add');
       expect(tester.getSize(add).height, 32);
       expect(tester.getSize(add).width, closeTo(48, 1.5));
-      // 36 + 8 under the top of the column (36).
       expect(tester.getTopLeft(add).dy, 80);
       expect(tester.widget<SmallPillButton>(add).kind, SmallPillKind.outline);
     });
@@ -264,7 +256,6 @@ void main() {
         tester.widget<SvgPicture>(check).colorFilter,
         const ColorFilter.mode(AppColors.statusSuccess, BlendMode.srcIn),
       );
-      // The check and the text are 3 apart, and together in the middle of the 62.
       final pill = tester.getRect(check).expandToInclude(tester.getRect(text));
       expect(tester.getRect(text).left - tester.getRect(check).right, 3);
       expect(pill.center.dx, closeTo(20 + 350 - 12 - 31, 0.6));
@@ -360,7 +351,7 @@ void main() {
     });
   });
 
-  group('the play button while a preview plays (3.3)', () {
+  group('the play button while a preview plays', () {
     Finder icon(String file) => find.byWidgetPredicate(
       (widget) =>
           widget is SvgPicture && widget.bytesLoader.toString().contains(file),
@@ -505,8 +496,6 @@ void main() {
           find.bySemanticsLabel('Play preview of Get Lucky'),
           findsOneWidget,
         );
-        // Each button is its own node, with only its own name (not "Get Lucky, ...
-        // Add").
         for (final name in ['Play preview of Get Lucky', 'Add']) {
           final node = tester.getSemantics(find.bySemanticsLabel(name));
           expect(node.label, name);

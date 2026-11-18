@@ -8,13 +8,6 @@ import '../../shared/widgets/app_image.dart';
 import 'event_cover_placeholder.dart';
 import 'live_room_data.dart';
 
-/// The line above the queue: *Up Next*, a chip *Democratic Queue*, and *Top voted plays
-/// next* on the right.
-///
-/// Figma: `1:1475`, 350 x 30: the title in Plus Jakarta Sans SemiBold 22 (a line of 30,
-/// tracking -0.22), 8, the chip (the card color, 8 and 2 inside, Inter Regular 12 in the
-/// soft color), and the sentence on the right (Inter Regular 12, a line of 18, tracking
-/// 0.12, soft).
 class LiveRoomQueueHeading extends StatelessWidget {
   const LiveRoomQueueHeading({super.key});
 
@@ -49,8 +42,6 @@ class LiveRoomQueueHeading extends StatelessWidget {
               ),
             ),
           ),
-          // The sentence takes the room that the title and the chip leave, at the right
-          // edge (a `Spacer` and a `Flexible` would share that room and cut it).
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
@@ -71,19 +62,6 @@ class LiveRoomQueueHeading extends StatelessWidget {
   }
 }
 
-/// One song of the queue.
-///
-/// Figma: `1:1483` and `1:1510`, 350 wide, the chip color, corners of 12, 8 inside and 8
-/// between the parts. From the left: the rank (24 wide: Plus Jakarta Sans 18, cyan and
-/// Bold for the first, soft and SemiBold for the others; the first has a small cyan
-/// triangle under it), the cover (48, corners of 8; the first has a cyan tint on it), the
-/// name (Inter SemiBold 14, a line of 20) with the tag *NEXT* for the first, the artist
-/// (Inter Regular 12, soft), and the vote button on the right: 40 high, corners of 12, a
-/// thumb of 14 and the score (Inter SemiBold 14); it is cyan for the song that the user
-/// voted for, and the card color for the others.
-///
-/// **Not drawn:** the line *+3 votes in last 2m*, and *Queued by Maya Lin* (the backend
-/// gives no names and no times for the votes), so a row is 64 high, not 73.
 class LiveRoomTrackRow extends StatelessWidget {
   const LiveRoomTrackRow({
     super.key,
@@ -92,12 +70,10 @@ class LiveRoomTrackRow extends StatelessWidget {
     this.onVote,
   });
 
-  /// The place in the queue, from 1.
   final int rank;
 
   final LiveRoomTrack track;
 
-  /// The vote button. `null` means that it does nothing yet (4.15).
   final VoidCallback? onVote;
 
   bool get _isFirst => rank == 1;
@@ -146,8 +122,6 @@ class _Rank extends StatelessWidget {
           Text(
             '$rank',
             maxLines: 1,
-            // Plus Jakarta Sans 18, a line of 24, tracking -0.09: Bold and cyan for the
-            // first, SemiBold and soft for the others.
             style: AppText.title18.copyWith(
               fontWeight: first ? FontWeight.w700 : FontWeight.w600,
               color: first ? AppColors.actionPrimary : AppColors.textSoft,
@@ -193,7 +167,6 @@ class _Thumbnail extends StatelessWidget {
               AppImage(
                 image: cover!,
                 fit: BoxFit.cover,
-                // A cover that cannot be loaded is the same as no cover.
                 errorBuilder: (context, error, stackTrace) =>
                     const EventCoverPlaceholder(noteHeight: 18),
               ),
@@ -217,7 +190,6 @@ class _Meta extends StatelessWidget {
       track.title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      // Inter SemiBold 14, a line of 20, tracking 0.14.
       style: AppText.body14SemiBold.copyWith(
         height: 20 / 14,
         letterSpacing: 0.14,
@@ -241,7 +213,6 @@ class _Meta extends StatelessWidget {
           track.artist,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          // Inter Regular 12, a line of 18, tracking 0.12, soft.
           style: AppText.body12.copyWith(
             color: AppColors.textSoft,
             letterSpacing: 0.12,
@@ -252,7 +223,6 @@ class _Meta extends StatelessWidget {
   }
 }
 
-/// The small tag *NEXT*: cyan words on a tint of cyan, corners of 4.
 class _NextTag extends StatelessWidget {
   const _NextTag();
 
@@ -268,7 +238,6 @@ class _NextTag extends StatelessWidget {
         child: Text(
           'NEXT',
           maxLines: 1,
-          // Inter SemiBold 10, a line of 15, tracking 0.5, cyan.
           style: AppText.body10.copyWith(
             fontWeight: FontWeight.w600,
             color: AppColors.actionPrimary,
@@ -327,7 +296,6 @@ class _VoteButton extends StatelessWidget {
                       Text(
                         '${track.votes}',
                         maxLines: 1,
-                        // Inter SemiBold 14, a line of 16, tracking 0.28.
                         style: AppText.body14SemiBold.copyWith(
                           color: ink,
                           height: 16 / 14,

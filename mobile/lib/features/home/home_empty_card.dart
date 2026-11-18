@@ -5,14 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/small_pill_button.dart';
 
-/// What a part of the Home page shows when it has nothing (no live room, no public
-/// playlist): a card with a teal icon in a rounded square, the sentence, a short line that
-/// says what to do, and a small button that does it.
-///
-/// It replaces the plain gray box with one sentence. It is as high as its content (116 on a
-/// phone, the button under the words; 76 on a wide page, the button at the right end),
-/// and the button uses what the app already does (*Create Room*, *New Playlist*): nothing is
-/// made up.
 class HomeEmptyCard extends StatelessWidget {
   const HomeEmptyCard({
     super.key,
@@ -23,21 +15,15 @@ class HomeEmptyCard extends StatelessWidget {
     required this.onAction,
   });
 
-  /// The SVG file of the icon (20 high, teal).
   final String iconAsset;
 
-  /// What is empty, as a sentence (*No rooms are live or coming up right now.*).
   final String message;
 
-  /// What the user can do, as a short line.
   final String hint;
 
-  /// The words of the small button, and what it does.
   final String actionLabel;
   final VoidCallback? onAction;
 
-  /// The width from which the button goes to the right end of the card (a phone keeps it
-  /// under the words).
   static const double wideMinWidth = 560;
 
   @override
@@ -52,8 +38,6 @@ class HomeEmptyCard extends StatelessWidget {
         final wide =
             constraints.hasBoundedWidth && constraints.maxWidth >= wideMinWidth;
         final words = Column(
-          // As high as its words, also in a place with a height (a Column asks for all
-          // the height that it can get).
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -73,7 +57,6 @@ class HomeEmptyCard extends StatelessWidget {
                 color: AppColors.textSoft,
               ),
             ),
-            // On a phone the button is under the words.
             if (!wide) ...[const SizedBox(height: 12), action],
           ],
         );
@@ -103,7 +86,6 @@ class HomeEmptyCard extends StatelessWidget {
   }
 }
 
-/// The icon, in a rounded square with a thin teal line and a teal tint.
 class _IconSquare extends StatelessWidget {
   const _IconSquare({required this.asset});
 

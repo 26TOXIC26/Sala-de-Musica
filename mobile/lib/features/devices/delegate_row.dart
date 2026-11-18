@@ -7,13 +7,6 @@ import '../../shared/widgets/person_avatar.dart';
 import '../../shared/widgets/profile_link.dart';
 import 'devices_buttons.dart';
 
-/// A friend who controls a device, in its card: the picture (32), the name with
-/// *(Delegated)* in light cyan, what the friend may do, and *Revoke* on the right.
-///
-/// Figma: *Delegation Status Badge Card* (`1:2405`): the color of the text fields,
-/// corners of 8, 8 inside, 8 between the picture and the texts. The name is Inter
-/// Medium 12 (a line of 16, tracking 0.24); what the friend may do is Inter Regular 12
-/// (a line of 18, tracking 0.12, soft) and ends with "…" when it is too long.
 class DelegateRow extends StatelessWidget {
   const DelegateRow({
     super.key,
@@ -25,34 +18,24 @@ class DelegateRow extends StatelessWidget {
     this.friendId,
   });
 
-  /// The name of the friend.
   final String name;
 
-  /// What the friend may do, for example *Full playback + song choice*.
   final String scopeText;
 
-  /// The picture of the friend. `null` means: a person on a dark disc.
   final ImageProvider? picture;
 
-  /// `true` for a friend on the Premium offer (bonus VI.3): the ring of the primary color.
   final bool premium;
 
-  /// The id of the friend. With it the picture and the name open their profile (mini phase
-  /// 8.6); without it they are only a picture and words.
   final String? friendId;
 
-  /// What *Revoke* does. `null` makes it pale (while it works, for example).
   final VoidCallback? onRevoke;
 
-  /// The name and *(Delegated)*. With a [friendId] the name is cyan and the line is a link
-  /// to the profile of the friend.
   Widget _nameLine(TextStyle nameStyle) {
     final id = friendId;
     final isLink = id != null && id.isNotEmpty;
     final line = Text.rich(
       TextSpan(
         children: [
-          // Without a link the name and its space are one piece, as they always were.
           if (isLink) ...[
             TextSpan(text: name, style: linkNameStyle(nameStyle)),
             const TextSpan(text: ' '),

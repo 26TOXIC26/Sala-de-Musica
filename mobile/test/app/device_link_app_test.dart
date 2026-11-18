@@ -5,10 +5,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_room_socket.dart';
 import '../helpers/pump_app.dart';
 
-// The app keeps the player socket of this device running on every page (mini phase
-// 7.5): a friend who got the device can play and pause its music while the user is on
-// another page.
-
 void main() {
   testWidgets('signed in: the device registers and its player socket opens, on '
       'the Home page', (tester) async {

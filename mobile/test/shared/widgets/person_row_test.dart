@@ -11,10 +11,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/premium_ring.dart';
 
-// The numbers come from the List row component of Figma (`17:48989`): 350 x 76, the
-// card color with corners of 12, 16 inside, the picture of 44 and the name (Inter
-// Semi Bold 14, a line of 22) 12 apart, and the arrow of 18 at the right edge.
-
 Widget _page({
   String name = 'Julian K.',
   ImageProvider? image,
@@ -97,7 +93,6 @@ void main() {
         home: Scaffold(
           body: Column(
             children: [
-              // No tap: such rows have no action to keep them apart.
               PersonRow(name: 'Julian K.'),
               PersonRow(name: 'Sara Chen'),
             ],
@@ -214,7 +209,6 @@ void main() {
       );
 
       expect(find.byType(PremiumRing), findsOneWidget);
-      // The row and the picture keep their sizes: the ring is inside the 44.
       expect(tester.getSize(find.byType(PersonRow)), const Size(350, 76));
       expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
     },

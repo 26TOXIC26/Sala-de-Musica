@@ -13,12 +13,10 @@ User = get_user_model()
 
 
 def befriend(user_a, user_b):
-    """Makes the two users friends: only a friend can be put in a playlist (gap G25)."""
     Friendship.objects.create(sender=user_a, receiver=user_b, status='ACCEPTED')
 
 class PlaylistEditorTests(TestCase):
     def setUp(self):
-        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
         self.user = User.objects.create_user(email='dj@42.fr', password='Password123!', display_name='DJ 42', is_email_verified=True, plan='PREMIUM')
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
@@ -35,22 +33,18 @@ class PlaylistEditorTests(TestCase):
         self.t3 = PlaylistTrack.objects.create(playlist=self.playlist, track_id='3', title='Track 3', artist='Art 3', position=3000.0, added_by=self.user)
 
     def test_fractional_position_calculation(self):
-        # Moving between 1000.0 and 2000.0 -> 1500.0
         pos = calculate_fractional_position(1000.0, 2000.0)
         self.assertEqual(pos, 1500.0)
 
-        # Moving to beginning before 1000.0 -> 500.0
         pos_start = calculate_fractional_position(None, 1000.0)
         self.assertEqual(pos_start, 500.0)
 
-        # Moving to end after 3000.0 -> 4000.0
         pos_end = calculate_fractional_position(3000.0, None)
         self.assertEqual(pos_end, 4000.0)
 
     def test_occ_concurrency_conflict(self):
         reorder_url = f'/api/playlists/{self.playlist.id}/reorder/'
 
-        # Client sends request with expected_version = 1 (current)
         res = self.client.put(reorder_url, {
             'track_id': str(self.t3.id),
             'prev_position': 1000.0,
@@ -60,12 +54,11 @@ class PlaylistEditorTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['new_version'], 2)
 
-        # Another client attempts reorder with stale expected_version = 1
         conflict_res = self.client.put(reorder_url, {
             'track_id': str(self.t2.id),
             'prev_position': 2000.0,
             'next_position': 3000.0,
-            'expected_version': 1  # STALE VERSION!
+            'expected_version': 1
         })
         self.assertEqual(conflict_res.status_code, status.HTTP_409_CONFLICT)
         self.assertTrue(conflict_res.data['conflict'])
@@ -75,16 +68,13 @@ class PlaylistEditorTests(TestCase):
         other_client = APIClient()
         other_client.force_authenticate(user=other_user)
 
-        # 1. Creator creates a private playlist
         priv = Playlist.objects.create(title='Private VIP Set', creator=self.user, is_public=False)
 
-        # 2. Guest lists playlists -> private playlist is hidden
         res = other_client.get('/api/playlists/')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         ids = [p['id'] for p in res.data]
         self.assertNotIn(str(priv.id), ids)
 
-        # 3. Creator invites Guest as EDITOR (only a friend can be added: gap G25)
         befriend(self.user, other_user)
         invite_res = self.client.post(f'/api/playlists/{priv.id}/members/', {
             'user_id': str(other_user.id),
@@ -92,7 +82,6 @@ class PlaylistEditorTests(TestCase):
         })
         self.assertEqual(invite_res.status_code, status.HTTP_200_OK)
 
-        # 4. Guest lists playlists -> private playlist is now visible
         res_after = other_client.get('/api/playlists/')
         ids_after = [p['id'] for p in res_after.data]
         self.assertIn(str(priv.id), ids_after)
@@ -102,7 +91,6 @@ class PlaylistEditorTests(TestCase):
         spectator_client = APIClient()
         spectator_client.force_authenticate(user=other_user)
 
-        # Playlist is public to listen to, but has license requiring invited editors
         licensed_playlist = Playlist.objects.create(
             title='Licensed Radio',
             creator=self.user,
@@ -110,7 +98,6 @@ class PlaylistEditorTests(TestCase):
             requires_license=True
         )
 
-        # 1. Non-editor spectator tries to add a track -> 403 Forbidden
         add_fail = spectator_client.post(f'/api/playlists/{licensed_playlist.id}/tracks/', {
             'track_id': 'song-spec',
             'title': 'Hacker Track',
@@ -119,14 +106,12 @@ class PlaylistEditorTests(TestCase):
         self.assertEqual(add_fail.status_code, status.HTTP_403_FORBIDDEN)
         self.assertIn('editor permissions', add_fail.data['error'])
 
-        # 2. Creator invites spectator with EDITOR role (only a friend can be added: gap G25)
         befriend(self.user, other_user)
         self.client.post(f'/api/playlists/{licensed_playlist.id}/members/', {
             'user_id': str(other_user.id),
             'role': 'EDITOR'
         })
 
-        # 3. Now the invited editor can add tracks
         add_ok = spectator_client.post(f'/api/playlists/{licensed_playlist.id}/tracks/', {
             'track_id': 'song-spec-ok',
             'title': 'Allowed Track',
@@ -135,7 +120,6 @@ class PlaylistEditorTests(TestCase):
         self.assertEqual(add_ok.status_code, status.HTTP_201_CREATED)
 
     def test_add_and_remove_track(self):
-        # 1. Add track
         add_res = self.client.post(f'/api/playlists/{self.playlist.id}/tracks/', {
             'track_id': 'new-4',
             'title': 'Track 4',
@@ -146,17 +130,12 @@ class PlaylistEditorTests(TestCase):
         new_track_id = add_res.data['id']
         self.assertEqual(add_res.data['position'], 4000.0)
 
-        # 2. Remove track
         del_res = self.client.delete(f'/api/playlists/{self.playlist.id}/tracks/{new_track_id}/')
         self.assertEqual(del_res.status_code, status.HTTP_200_OK)
         self.assertEqual(del_res.data['message'], 'Track removed from playlist.')
 
 
 class PlaylistTracksListTests(TestCase):
-    """Gap G8 (mini phase 5.1): `GET playlists/{id}/tracks/` gave 405. The list was an
-    `@action` of the viewset at the same address as the route that adds a track, and that
-    route is listed first, so the `GET` always reached a view that only had `post`."""
-
     def setUp(self):
         self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
         self.member = User.objects.create_user(email='member@42.fr', password='Password123!', display_name='Member', is_email_verified=True)
@@ -164,7 +143,6 @@ class PlaylistTracksListTests(TestCase):
         self.public = Playlist.objects.create(title='Open Radio', creator=self.host, is_public=True)
         self.private = Playlist.objects.create(title='Private Set', creator=self.host, is_public=False)
         PlaylistMember.objects.create(playlist=self.private, user=self.member, role='VIEWER')
-        # Made in another order than their places: the list follows `position`.
         for position, title in ((3000.0, 'Third'), (1000.0, 'First'), (2000.0, 'Second')):
             PlaylistTrack.objects.create(playlist=self.public, track_id=f't-{title}', title=title, artist='Artist', position=position, added_by=self.host)
         PlaylistTrack.objects.create(playlist=self.private, track_id='secret', title='Secret Song', artist='Nobody', position=1000.0, added_by=self.host)
@@ -231,7 +209,6 @@ class PlaylistTracksListTests(TestCase):
 
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(res.status_code, detail.status_code)
-        # Nothing of the playlist is in the answer.
         self.assertNotIn('Secret', str(res.data))
 
     def test_a_playlist_that_does_not_exist_is_a_404(self):
@@ -272,11 +249,6 @@ class PlaylistTracksListTests(TestCase):
 
 
 class PlaylistTrackLongTextTests(TestCase):
-    """Gap G24 (found in 4.17 for events, fixed here for playlists in 5.1): a real Deezer
-    preview address has about 270 characters and the column held 200, so adding any real
-    song to a playlist was a 500 error (`value too long for type character varying(200)`).
-    The columns hold 1000 now, and a text that is longer than a column is a 400."""
-
     PREVIEW = (
         'https://cdnt-preview.dzcdn.net/api/1/1/d/6/b/0/d6bc80aadfa1d7625d59a6620f229371.mp3'
         '?hdnea=exp=1792970953~acl=/api/1/1/d/6/b/0/d6bc80aadfa1d7625d59a6620f229371.mp3*'
@@ -345,19 +317,12 @@ class PlaylistTrackLongTextTests(TestCase):
 
 
 class PlaylistMembersTests(TestCase):
-    """Gap G9 (mini phase 5.2): the members of a playlist could only be added. Now they can be
-    listed (`GET .../members/`), their role changed (`PATCH .../members/{user_id}/`) and they
-    can be removed (`DELETE .../members/{user_id}/`); the playlist says `my_role` and
-    `members_count`."""
-
     def setUp(self):
-        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
         self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True, plan='PREMIUM')
         self.editor = User.objects.create_user(email='editor@42.fr', password='Password123!', display_name='Editor', is_email_verified=True)
         self.viewer = User.objects.create_user(email='viewer@42.fr', password='Password123!', display_name='Viewer', is_email_verified=True)
         self.stranger = User.objects.create_user(email='stranger@42.fr', password='Password123!', display_name='Stranger', is_email_verified=True)
         self.playlist = Playlist.objects.create(title='Shared Set', creator=self.owner, is_public=True)
-        # The viewer joined before the editor: the list is by role, then by time.
         PlaylistMember.objects.create(playlist=self.playlist, user=self.owner, role='OWNER')
         PlaylistMember.objects.create(playlist=self.playlist, user=self.viewer, role='VIEWER')
         PlaylistMember.objects.create(playlist=self.playlist, user=self.editor, role='EDITOR')
@@ -381,7 +346,6 @@ class PlaylistMembersTests(TestCase):
         row = PlaylistMember.objects.filter(playlist=playlist or self.playlist, user=user).first()
         return row.role if row else None
 
-    # ---- the list
 
     def test_the_list_has_the_owner_first_then_the_editors_then_the_viewers(self):
         res = self.client_of(self.owner).get(self.members_url())
@@ -458,7 +422,6 @@ class PlaylistMembersTests(TestCase):
         res = self.client_of(self.owner).get('/api/playlists/6a2f41a3-c0f3-4e8f-9d3a-1f4f2f8f2a11/members/')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
-    # ---- the invitation (the POST that was already there)
 
     def test_the_owner_cannot_be_invited_again_and_keeps_the_role_owner(self):
         res = self.client_of(self.owner).post(self.members_url(), {'user_id': str(self.owner.id), 'role': 'VIEWER'})
@@ -468,7 +431,7 @@ class PlaylistMembersTests(TestCase):
         self.assertEqual(self.role_of(self.owner), 'OWNER')
 
     def test_an_invitation_still_adds_a_member_and_a_guest_cannot_invite(self):
-        befriend(self.owner, self.stranger)  # only a friend can be added (gap G25)
+        befriend(self.owner, self.stranger)
         ok = self.client_of(self.owner).post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'VIEWER'})
         no = self.client_of(self.editor).post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'EDITOR'})
 
@@ -476,7 +439,6 @@ class PlaylistMembersTests(TestCase):
         self.assertEqual(self.role_of(self.stranger), 'VIEWER')
         self.assertEqual(no.status_code, status.HTTP_403_FORBIDDEN)
 
-    # ---- change a role
 
     def test_the_owner_changes_a_role_and_gets_the_member_back(self):
         res = self.client_of(self.owner).patch(self.member_url(self.editor), {'role': 'VIEWER'})
@@ -522,7 +484,6 @@ class PlaylistMembersTests(TestCase):
         self.client_of(self.owner).patch(self.member_url(self.viewer, licensed), {'role': 'EDITOR'})
         self.assertEqual(add().status_code, status.HTTP_201_CREATED)
 
-    # ---- remove a member
 
     def test_the_owner_removes_a_member(self):
         res = self.client_of(self.owner).delete(self.member_url(self.editor))
@@ -592,7 +553,6 @@ class PlaylistMembersTests(TestCase):
             res = getattr(self.client_of(self.owner), method)(self.member_url(self.editor))
             self.assertEqual(res.status_code, status.HTTP_405_METHOD_NOT_ALLOWED, method)
 
-    # ---- my_role and members_count
 
     def test_each_user_sees_their_own_role_in_the_list_of_playlists(self):
         expected = {self.owner: 'OWNER', self.editor: 'EDITOR', self.viewer: 'VIEWER', self.stranger: None}
@@ -625,7 +585,7 @@ class PlaylistMembersTests(TestCase):
         count = lambda: owner.get(f'/api/playlists/{self.playlist.id}/').data['members_count']
         self.assertEqual(count(), 3)
 
-        befriend(self.owner, self.stranger)  # only a friend can be added (gap G25)
+        befriend(self.owner, self.stranger)
         owner.post(self.members_url(), {'user_id': str(self.stranger.id), 'role': 'VIEWER'})
         self.assertEqual(count(), 4)
         owner.delete(self.member_url(self.stranger))
@@ -646,7 +606,6 @@ class PlaylistMembersTests(TestCase):
 
         self.assertEqual(row['members_count'], 1)
 
-    # ---- Swagger
 
     def test_swagger_shows_the_new_calls_and_fields(self):
         schema = self.client_of(self.owner).get('/api/schema/?format=json').data
@@ -663,10 +622,6 @@ class PlaylistMembersTests(TestCase):
 
 
 class PlaylistTrackAddedByNameTests(TestCase):
-    """Gap G10 (mini phase 5.3): the songs of a playlist said who added them only as an id
-    (`added_by`). They say `added_by_name` now, in the list of songs, in the playlist, in
-    the answer of an add and in the message of the socket, with no query per song."""
-
     def setUp(self):
         self.owner = User.objects.create_user(email='owner@42.fr', password='Password123!', display_name='Owner', is_email_verified=True)
         self.editor = User.objects.create_user(email='editor@42.fr', password='Password123!', display_name='Editor', is_email_verified=True)
@@ -803,16 +758,10 @@ class PlaylistTrackAddedByNameTests(TestCase):
 
 
 class OnlyTheCreatorChangesAPlaylistTests(TestCase):
-    """Gap G1 (mini phase 5.17): anybody who could see a playlist could also change it and delete
-    it (`PUT`, `PATCH`, `DELETE`). Now only the creator can: an editor, a viewer and a stranger who
-    sees a public playlist get a 403 with a sentence, and somebody who cannot see a private one
-    still gets a 404 (the answer does not tell that it exists)."""
-
     CHANGE = 'Only the playlist creator can change this playlist.'
     DELETE = 'Only the playlist creator can delete this playlist.'
 
     def setUp(self):
-        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
         make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True, plan='PREMIUM')
         self.owner, self.editor, self.viewer, self.stranger = make('owner'), make('editor'), make('viewer'), make('stranger')
         self.playlist = Playlist.objects.create(title='Mine', description='Old words', creator=self.owner, is_public=True, requires_license=True)
@@ -839,7 +788,6 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
         playlist.refresh_from_db()
         return (playlist.title, playlist.description, playlist.is_public, playlist.requires_license, playlist.version)
 
-    # ---- the creator
 
     def test_the_creator_can_change_one_setting_with_patch(self):
         res = self.client_of(self.owner).patch(self.url, {'title': 'Renamed'}, format='json')
@@ -861,7 +809,6 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Playlist.objects.filter(id=self.playlist.id).exists())
 
-    # ---- the others
 
     def test_an_editor_a_viewer_and_a_stranger_cannot_change_the_settings(self):
         before = self.settings_of(self.playlist)
@@ -899,7 +846,6 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
         self.assertEqual(self.playlist.updated_at, updated)
         self.assertEqual(self.playlist.version, 1)
 
-    # ---- who cannot see it, and who is not logged in
 
     def test_somebody_who_cannot_see_a_private_playlist_still_gets_a_404(self):
         client = self.client_of(self.stranger)
@@ -928,7 +874,6 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
         self.assertEqual(client.patch(url, {'title': 'x'}, format='json').status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
 
-    # ---- the rest does not change
 
     def test_everybody_who_can_see_it_can_still_read_it(self):
         for user in [self.owner, *self.others()]:
@@ -962,7 +907,7 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
         self.assertEqual(left.status_code, status.HTTP_200_OK)
 
     def test_the_creator_still_invites_and_changes_a_role(self):
-        befriend(self.owner, self.stranger)  # only a friend can be added (gap G25)
+        befriend(self.owner, self.stranger)
         client = self.client_of(self.owner)
 
         invited = client.post(f'/api/playlists/{self.playlist.id}/members/', {'user_id': str(self.stranger.id), 'role': 'VIEWER'}, format='json')
@@ -973,21 +918,12 @@ class OnlyTheCreatorChangesAPlaylistTests(TestCase):
 
 
 class ModelsAndMigrationsAgreeTests(TestCase):
-    """The columns of the tests come from the migrations, so a model that was changed
-    without a migration (for example `max_length=1000` written in `models.py` only) would
-    pass every test above and still be a 500 on the real database. This test fails then."""
-
     def test_no_model_of_events_or_playlists_is_waiting_for_a_migration(self):
-        # `check=True` makes `makemigrations` exit with an error when it has something to do.
         call_command('makemigrations', 'events', 'playlists', check=True, dry_run=True, verbosity=0)
 
 
 class OnlyFriendsInAPlaylistTests(TestCase):
-    """Only a friend of the owner can be put in a playlist (gap G25): before, the owner could put
-    anybody there, without being their friend and without their agreement (it showed in their Library)."""
-
     def setUp(self):
-        # Premium: the license and the editors are Premium only (core/plans.py); test_premium.py has the Free side.
         make = lambda name: User.objects.create_user(email=f'{name}@42.fr', password='Password123!', display_name=name.title(), is_email_verified=True, plan='PREMIUM')
         self.owner, self.friend, self.stranger = make('owner'), make('friend'), make('stranger')
         befriend(self.friend, self.owner)
@@ -1006,7 +942,6 @@ class OnlyFriendsInAPlaylistTests(TestCase):
         self.assertFalse(PlaylistMember.objects.filter(playlist=self.playlist, user=self.stranger).exists())
 
     def test_a_friend_can_be_added_whoever_asked_first(self):
-        # The friend sent the request: the friendship counts in both directions.
         res = self.add(self.friend)
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)

@@ -5,8 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 
-/// A small button of the devices page with the look of Figma: one name for a screen
-/// reader ([label]), a light veil under the finger, and pale (40%) without [onPressed].
 class DevicesTapArea extends StatelessWidget {
   const DevicesTapArea({
     super.key,
@@ -18,19 +16,14 @@ class DevicesTapArea extends StatelessWidget {
     this.shadows = const [],
   });
 
-  /// What a screen reader says, for example *Revoke Sara Chen*.
   final String label;
 
-  /// What a tap does. `null` means: the button cannot be used now.
   final VoidCallback? onPressed;
 
-  /// The roundness of the corners.
   final double radius;
 
-  /// The content: the icon and the word.
   final Widget child;
 
-  /// The color of the button. `null` means: none (only the content).
   final Color? color;
 
   final List<BoxShadow> shadows;
@@ -68,8 +61,6 @@ class DevicesTapArea extends StatelessWidget {
   }
 }
 
-/// *Rescan*: loads the devices again. Figma (`1:2380`): a turning arrow of 10.7 and the
-/// word in cyan (Inter Medium 12, a line of 16, tracking 0.24), 4 apart.
 class RescanButton extends StatelessWidget {
   const RescanButton({super.key, required this.onPressed});
 
@@ -95,14 +86,10 @@ class RescanButton extends StatelessWidget {
     );
   }
 
-  /// Inter Medium 12, a line of 16, tracking 0.24 (the small words of the page).
   static TextStyle get smallMedium =>
       AppText.body12Medium.copyWith(height: 16 / 12, letterSpacing: 0.24);
 }
 
-/// *Revoke*: takes the control back from a friend. Figma (`1:2413`): the raised color,
-/// corners of 8, 12 at the sides and 6 above and under, a light lift, a small crossed
-/// hammer (10.5 x 11.1, light cyan) and the word (Inter Medium 12, light), 4 apart.
 class RevokeButton extends StatelessWidget {
   const RevokeButton({
     super.key,
@@ -110,7 +97,6 @@ class RevokeButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  /// The friend who loses the control (for a screen reader: *Revoke Sara Chen*).
   final String friendName;
 
   final VoidCallback? onPressed;
@@ -143,10 +129,6 @@ class RevokeButton extends StatelessWidget {
   }
 }
 
-/// *Delegate Control*: opens the choice of a friend and of what they may do. Figma
-/// (`1:2445`): the main cyan, corners of 8, 16 at the sides and 8 above and under, the
-/// shadow of a floating card, a person with a plus (14.7 x 10.7, dark) and the word
-/// (Inter Semi Bold 14, a line of 20, tracking 0.14, dark), 6 apart.
 class DelegateControlButton extends StatelessWidget {
   const DelegateControlButton({super.key, required this.onPressed});
 
@@ -182,8 +164,6 @@ class DelegateControlButton extends StatelessWidget {
   }
 }
 
-/// The round button of a device in standby (Figma `1:2465`: the chip color, 37.7 x 40,
-/// a power sign of 16.7 in the soft color). It removes the device from the list.
 class RemoveDeviceButton extends StatelessWidget {
   const RemoveDeviceButton({
     super.key,
@@ -191,7 +171,6 @@ class RemoveDeviceButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  /// For a screen reader: *Remove Kitchen HomePod*.
   final String deviceName;
 
   final VoidCallback? onPressed;

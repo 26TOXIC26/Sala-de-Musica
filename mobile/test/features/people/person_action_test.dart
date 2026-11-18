@@ -13,9 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The button or the pill under the name on the page of another user (mini phase
-// 2.16): one look for each way that the user can stand with the person.
-
 Future<void> _open(
   WidgetTester tester,
   Relation relation, {
@@ -153,7 +150,6 @@ void main() {
       tester.widget<PrimaryButton>(find.byType(PrimaryButton)).isLoading,
       isTrue,
     );
-    // The same button called again (two taps before the redraw) sends nothing.
     final press = tester
         .widget<PrimaryButton>(find.byType(PrimaryButton))
         .onPressed!;

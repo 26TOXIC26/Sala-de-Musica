@@ -14,10 +14,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The draft of the room that the user is making (mini phase 4.10): it starts at the
-// next full hour, it changes through its methods, it is kept while the app runs, and it
-// starts again for another user.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 Future<ProviderContainer> _start({DateTime? now}) async {
@@ -143,7 +139,7 @@ void main() {
     test('a new start when the event had no length: 5 hours', () async {
       final container = await _start();
       final notifier = container.read(createRoomDraftProvider.notifier);
-      notifier.setEnd(DateTime(2026, 10, 25, 20)); // before the start: wrong
+      notifier.setEnd(DateTime(2026, 10, 25, 20));
 
       notifier.setStart(DateTime(2026, 10, 26, 10));
 
@@ -156,7 +152,7 @@ void main() {
     test('a new start when the close is the start itself: 5 hours', () async {
       final container = await _start();
       final notifier = container.read(createRoomDraftProvider.notifier);
-      notifier.setEnd(DateTime(2026, 10, 25, 21)); // the start: length 0
+      notifier.setEnd(DateTime(2026, 10, 25, 21));
 
       notifier.setStart(DateTime(2026, 10, 26, 10));
 

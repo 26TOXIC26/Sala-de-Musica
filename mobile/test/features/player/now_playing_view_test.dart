@@ -20,11 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
-// The Now Playing page (the Figma frame `1:1906`, 390 wide). The numbers are the
-// ones of Figma, but the page is 26 higher from the progress line down: Figma
-// has the tags *Master Lossless* and *Proximity Rig* (26 high) under the artist, and
-// the API has nothing for them. The window is 390 x 980 like the frame.
-
 void _nothing() {}
 
 const _room = NowPlayingRoom(
@@ -115,13 +110,12 @@ Finder _icon(String file) => find.byWidgetPredicate(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the whole page, with everything given (Figma 1:1906)', () {
+  group('the whole page, with everything given', () {
     testWidgets('the parts are where Figma has them (26 higher from the '
         'progress line down: no tags)', (tester) async {
       final handle = tester.ensureSemantics();
       await _open(tester);
 
-      // Figma y of the part + 64 (the header).
       expect(
         tester.getRect(find.byType(RoomContextBar)),
         const Rect.fromLTWH(20, 64, 350, 42),
@@ -158,7 +152,6 @@ void main() {
     ) async {
       await _open(tester, artworkUrl: 'https://example.com/cover.jpg');
 
-      // The first one is the big cover (the next song has a small one).
       final picture = find.byType(TrackArtwork).first;
       expect(tester.getRect(picture), const Rect.fromLTWH(44, 130, 302, 302));
       final art = tester.widget<TrackArtwork>(picture);
@@ -172,7 +165,6 @@ void main() {
       expect(decoration.borderRadius, BorderRadius.circular(16));
       expect(listEquals(decoration.boxShadow, AppShadows.coverCard), isTrue);
       expect(tester.getSize(find.byWidget(frame)), const Size(310, 310));
-      // 16 between the room bar and the frame, plus 4.
       expect(tester.getTopLeft(find.byWidget(frame)).dy, 106 + 16 + 4);
     });
 
@@ -235,7 +227,6 @@ void main() {
       final save = tester.getRect(_button('Save to Crate'));
       expect(save.left, 20);
       expect(save.height, 44);
-      // Figma: 164 wide; the width is the content (24 + icon + 8 + word + 24).
       expect(save.width, closeTo(164, 6));
       final material = tester.widget<Material>(
         find
@@ -253,7 +244,6 @@ void main() {
       expect(style.letterSpacing, 0.14);
       expect(style.color, AppColors.textPrimary);
       expect(tester.getSize(find.text('Save to Crate')).height, 20);
-      // The icon is the light cyan.
       expect(
         tester.widget<SvgPicture>(_icon('list_plus_14.svg')).colorFilter,
         const ColorFilter.mode(AppColors.statusWarning, BlendMode.srcIn),
@@ -262,7 +252,6 @@ void main() {
         tester.getSize(_icon('list_plus_14.svg')),
         const Size(14.25, 10.5),
       );
-      // 8 between the icon and the word.
       expect(
         tester.getTopLeft(find.text('Save to Crate')).dx -
             tester.getRect(_icon('list_plus_14.svg')).right,
@@ -296,7 +285,6 @@ void main() {
         tester.widget<SvgPicture>(_icon('list_music_14.svg')).colorFilter,
         const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
       );
-      // Icon + 8 + word, in the middle of the button.
       final left = tester.getRect(_icon('list_music_14.svg')).left;
       final right = tester.getRect(find.text('Suggest a Track for Room')).right;
       expect((left + right) / 2, closeTo(rect.center.dx, 0.5));
@@ -359,7 +347,6 @@ void main() {
         matching: find.byType(BackdropFilter),
       );
       expect(blur, findsOneWidget);
-      // Figma: a blur of 24, which is a sigma of 12 in Flutter.
       expect(
         tester.widget<BackdropFilter>(blur).filter,
         ImageFilter.blur(sigmaX: 12, sigmaY: 12),
@@ -435,7 +422,6 @@ void main() {
       expect(find.bySemanticsLabel('Shuffle'), findsNothing);
       expect(find.byType(PlaybackTimeline), findsOneWidget);
       expect(find.bySemanticsLabel('Pause preview'), findsOneWidget);
-      // The cover is 16 + 4 under the header (no room bar to push it down).
       expect(tester.getTopLeft(find.byType(TrackArtwork)).dy, 64 + 16 + 4 + 4);
       handle.dispose();
     });
@@ -482,11 +468,9 @@ void main() {
       );
 
       expect(tester.getSize(find.textContaining('Harder')).height, 60);
-      // The artist stays on one line.
       expect(tester.getSize(find.textContaining('Daft Punk')).height, 24);
       final heart = tester.getRect(_button('Vote for this song'));
       expect(heart.right, 370);
-      // The title takes the room that the heart leaves, with 8 between them.
       expect(
         heart.left - tester.getRect(find.textContaining('Harder')).right,
         8,
@@ -524,7 +508,6 @@ void main() {
         final line = tester.getRect(find.byType(PlaybackTimeline));
         await tester.tapAt(Offset(line.center.dx, line.top + 12));
 
-        // The middle of 3:35 (215 seconds) is 107.5.
         expect(places, [const Duration(milliseconds: 107500)]);
       },
     );
@@ -533,7 +516,6 @@ void main() {
       await _open(tester);
 
       final line = tester.getRect(find.byType(PlaybackTimeline));
-      // Nothing throws, nothing reacts.
       await tester.tapAt(Offset(line.center.dx, line.top + 12));
       expect(tester.takeException(), isNull);
       expect(
@@ -594,7 +576,6 @@ void main() {
         tester.getTopLeft(find.text('Suggest a Track for Room')).dy,
         lessThan(suggestBefore.dy - 300),
       );
-      // The room bar went up under the header.
       expect(tester.getRect(find.byType(RoomContextBar)).top, lessThan(64));
       handle.dispose();
     });
@@ -614,7 +595,6 @@ void main() {
       await tester.pumpAndSettle();
 
       final last = tester.getRect(find.text('Suggest a Track for Room'));
-      // The word is in the middle of the button of 48 (14 under the word is its end).
       expect(600 - last.bottom, 24 + 20 + (48 - 20) / 2);
     });
 

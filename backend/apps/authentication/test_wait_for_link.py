@@ -1,12 +1,3 @@
-"""
-The app waits for the link of the email (gap G27). Before, the Verify email page asked for a code that
-the user had to copy from the email. A user who opened the link of the same email instead got a page
-of JSON in the browser, and the app did not know: it stayed on its page for ever.
-
-Now Register gives the app a secret (`wait_token`), the link only verifies the email (and shows a
-page, with no login in it), and the app asks `verification-status/` with its secret: it gets the login
-once the link was opened.
-"""
 import re
 from datetime import timedelta
 from urllib.parse import urlparse
@@ -23,7 +14,6 @@ from apps.authentication.models import EmailVerificationToken, VerificationWait
 
 User = get_user_model()
 
-# The calls of the account are limited ("too many tries"): these tests count in memory.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 REGISTER = '/api/auth/register/'
@@ -44,7 +34,6 @@ class WaitForTheLinkTests(TestCase):
         return res.data['wait_token']
 
     def link_of_last_email(self):
-        """The address of the link in the last email, as the test client wants it (no host)."""
         body = mail.outbox[-1].body
         url = re.search(r'https?://\S+', body).group(0)
         parts = urlparse(url)
@@ -56,7 +45,6 @@ class WaitForTheLinkTests(TestCase):
     def ask(self, wait_token):
         return self.client.post(STATUS, {'wait_token': wait_token})
 
-    # --- Register ------------------------------------------------------------------------------
 
     def test_register_gives_the_app_a_secret_and_the_email_has_only_the_link(self):
         res = self.client.post(REGISTER, {'email': 'maya@42.fr', 'password': PASSWORD, 'display_name': 'Maya'})
@@ -68,18 +56,15 @@ class WaitForTheLinkTests(TestCase):
 
         body = mail.outbox[-1].body
         self.assertIn('/api/auth/verify-email/?token=', body)
-        # No code to copy any more: the app has no field for it.
         self.assertNotIn('Token:', body)
-        # The secret of the app is never in the email: whoever reads the email must not get the login.
         self.assertNotIn(res.data['wait_token'], body)
         self.assertNotEqual(res.data['wait_token'], EmailVerificationToken.objects.get().token)
 
-    # --- The app asks ---------------------------------------------------------------------------
 
     def test_while_the_link_is_not_opened_the_answer_is_not_yet(self):
         wait_token = self.register()
 
-        for _ in range(2):  # the app asks again and again
+        for _ in range(2):
             res = self.ask(wait_token)
             self.assertEqual(res.status_code, status.HTTP_200_OK)
             self.assertEqual(res.data, {'verified': False})
@@ -96,14 +81,12 @@ class WaitForTheLinkTests(TestCase):
         self.assertTrue(res.data['verified'])
         self.assertEqual(res.data['user']['email'], 'maya@42.fr')
         self.assertTrue(res.data['user']['is_email_verified'])
-        # The login is a real one: the access token opens `me`, the refresh token makes a new access.
         client = APIClient()
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['tokens']['access']}")
         self.assertEqual(client.get('/api/auth/me/').data['email'], 'maya@42.fr')
         self.assertEqual(
             APIClient().post('/api/auth/refresh/', {'refresh': res.data['tokens']['refresh']}).status_code,
             status.HTTP_200_OK)
-        # The secret is used up.
         self.assertFalse(VerificationWait.objects.filter(token=wait_token).exists())
         again = self.ask(wait_token)
         self.assertEqual(again.status_code, status.HTTP_400_BAD_REQUEST)
@@ -142,14 +125,13 @@ class WaitForTheLinkTests(TestCase):
 
     def test_a_secret_only_works_for_its_own_user(self):
         maya = self.register('maya@42.fr')
-        self.client.get(self.link_of_last_email())  # Maya opens her link
+        self.client.get(self.link_of_last_email())
         sam = self.register('sam@42.fr')
 
         self.assertEqual(self.ask(sam).data, {'verified': False})
         res = self.ask(maya)
         self.assertEqual(res.data['user']['email'], 'maya@42.fr')
 
-    # --- The link ---------------------------------------------------------------------------------
 
     def test_the_link_shows_a_page_and_no_login(self):
         self.register()
@@ -161,7 +143,6 @@ class WaitForTheLinkTests(TestCase):
         self.assertTrue(res['Content-Type'].startswith('text/html'))
         page = res.content.decode()
         self.assertIn('Email verified', page)
-        # A browser (or a program that opens every link of an email) gets no login.
         for word in ('access', 'refresh', 'tokens', token):
             self.assertNotIn(word, page)
         self.assertTrue(User.objects.get(email='maya@42.fr').is_email_verified)
@@ -193,7 +174,6 @@ class WaitForTheLinkTests(TestCase):
         self.assertIn('too old', res.content.decode())
         self.assertFalse(User.objects.get(email='maya@42.fr').is_email_verified)
 
-    # --- Log in and Resend ------------------------------------------------------------------------
 
     def test_log_in_with_an_email_not_verified_gives_a_secret_only_after_the_right_password(self):
         register_secret = self.register()
@@ -209,7 +189,6 @@ class WaitForTheLinkTests(TestCase):
         self.assertNotIn('tokens', right.data)
         self.assertNotEqual(right.data['wait_token'], register_secret)
 
-        # With this secret a phone that logs in later waits for the link too.
         self.open_link()
         self.assertTrue(self.ask(right.data['wait_token']).data['verified'])
 
@@ -228,7 +207,7 @@ class WaitForTheLinkTests(TestCase):
         res = self.client.post('/api/auth/resend-verification/', {'email': 'maya@42.fr'})
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 2)
-        self.open_link()  # the link of the new email
+        self.open_link()
 
         self.assertTrue(self.ask(wait_token).data['verified'])
 
@@ -241,7 +220,6 @@ class WaitForTheLinkTests(TestCase):
         self.assertEqual(VerificationWait.objects.count(), 1)
         self.assertFalse(VerificationWait.objects.get().is_expired())
 
-    # --- Too many calls ---------------------------------------------------------------------------
 
     def test_the_status_call_takes_120_calls_a_minute(self):
         wait_token = self.register()

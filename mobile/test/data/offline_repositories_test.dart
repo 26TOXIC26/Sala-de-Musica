@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/offline_world.dart';
 
-// The reads of the Library and of the events answer with the saved copy when the server cannot
-// be reached (bonus VI.4, *Offline Mode*).
-
 void main() {
   group('playlists', () {
     test('what the server said is saved, and given again when it cannot be reached', () async {
@@ -47,7 +44,6 @@ void main() {
       await repository.fetchPlaylist(seedPlaylistId);
       await pumpEventQueue();
 
-      // The playlist was deleted: the server answers 404, which is an answer.
       world.backend.playlistDetailAnswer = (options) async =>
           jsonAnswer('{"detail":"Not found."}', 404);
 
@@ -77,7 +73,6 @@ void main() {
 
         expect(playlist.title, 'Late Night Coding Radio');
         expect(playlist.tracks, hasLength(3));
-        // Its people were never saved: the editor opens without faces.
         expect(people, isEmpty);
       },
     );

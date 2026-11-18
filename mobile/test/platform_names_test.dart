@@ -2,13 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// The name that a person sees is "Music Room": under the icon on a phone, in
-// the browser tab, when the page is installed. `flutter create` writes the
-// project name (`app`), so we changed it, and this test keeps it.
-//
-// These are plain text files, so the test only reads them.
-// (`flutter test` runs inside `mobile/`, so the folders are right here.)
-
 String _read(String path) => File(path).readAsStringSync();
 
 void main() {

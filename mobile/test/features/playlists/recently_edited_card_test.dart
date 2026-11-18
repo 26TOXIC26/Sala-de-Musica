@@ -11,10 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The big card of the playlist that was edited last (mini phase 5.4): Figma `1:2133`
-// (the *Active Sync Card*), 350 x 228. 16 inside, 16 between the parts: the collage (80)
-// with the words, the bar of 36, and the two buttons of 44.
-
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -47,7 +43,6 @@ Widget _card({
   );
 }
 
-/// A card with long words in every place (and no `isOpen`: it is false by default).
 Widget _longCard({bool isOpen = true}) {
   final long = 'long ' * 40;
   return cardPage(
@@ -66,7 +61,6 @@ Widget _longCard({bool isOpen = true}) {
   );
 }
 
-/// The part of a button that has the color (the button with the word [label]).
 Material _buttonMaterial(WidgetTester tester, String label) {
   return tester.widget<Material>(
     find.ancestor(of: find.text(label), matching: find.byType(Material)).first,
@@ -175,7 +169,6 @@ void main() {
       );
 
       expect(iconNamed('lock_open_14.svg'), findsNothing);
-      // No bar either: the card is 52 shorter.
       expect(tester.getSize(find.byType(RecentlyEditedCard)).height, 228 - 52);
     });
 
@@ -206,7 +199,6 @@ void main() {
       await tester.pumpWidget(_card(isOpen: false));
 
       expect(iconNamed('lock_open_14.svg'), findsNothing);
-      // The title may use the space.
       expect(tester.getRect(find.text('Late Night Synthesis')).left, 112);
     });
 
@@ -231,7 +223,6 @@ void main() {
       expect(style.height, closeTo(16 / 14, 0.0001));
       expect(style.letterSpacing, 0.28);
       expect(styleOf(tester, '1 hr 42 min').color, AppColors.textSoft);
-      // The line of the card has one more dot ("Collaborative crate · 5 members").
       expect(
         tester.widget<Text>(find.text('·').first).style!.color,
         AppColors.textMuted,
@@ -267,7 +258,6 @@ void main() {
       final cloud = tester.getRect(iconNamed('cloud_check_13.svg'));
       expect(words.right, 326);
       expect(words.height, 16);
-      // The content is 24 high (4 above, 8 under) in the bar of 36 at y 112.
       expect(words.center.dy, closeTo(128, 0.001));
       expect(cloud.center.dy, closeTo(128, 0.001));
       expect(words.left - cloud.right, closeTo(4, 0.001));
@@ -339,7 +329,6 @@ void main() {
         iconColor(tester, 'list_edit_14.svg'),
         const ColorFilter.mode(AppColors.actionPrimary, BlendMode.srcIn),
       );
-      // The icon, 4, and the words, in the middle of the button.
       final icon = tester.getRect(iconNamed('list_edit_14.svg'));
       final words = tester.getRect(find.text('Edit Tracks'));
       expect(words.left - icon.right, closeTo(4, 0.001));
@@ -368,7 +357,6 @@ void main() {
         decorationAround(tester, find.text('Play Crate')).boxShadow,
         AppShadows.createButtonGlow,
       );
-      // Edit Tracks has no glow.
       expect(
         decorationAround(tester, find.text('Edit Tracks')).boxShadow,
         isNull,

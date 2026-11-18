@@ -23,15 +23,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The places of the Profile page (mini phases 2.6 and 2.7). The numbers come from
-// the Figma frame "Music Room — Listener Profile" (`1:1569`), 390 wide. The page
-// of Figma has things that the app does not draw because the backend has nothing
-// for them (the handle, the numbers, Share...). The data comes
-// from a fake backend (`sampleProfile`); what the page does while it loads, when
-// it fails, and with other data is in `profile_live_test.dart`.
-
-/// A window of the size of the Figma frame, but tall enough for the whole top
-/// part.
 Future<FakeAuthBackend> _openProfile(
   WidgetTester tester, {
   Size size = const Size(390, 1000),
@@ -39,7 +30,6 @@ Future<FakeAuthBackend> _openProfile(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  // The backend knows the login of the tests, and gives the sample profile.
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
@@ -47,7 +37,6 @@ Future<FakeAuthBackend> _openProfile(
   return backend;
 }
 
-/// A text of the sample profile.
 String _sample(String key) => sampleProfile()[key]! as String;
 
 void main() {
@@ -79,7 +68,6 @@ void main() {
           ),
         );
         expect(photo.size, 34);
-        // The sample user has no address of a picture.
         expect(photo.image, isNull);
         expect(
           tester.getRect(
@@ -97,11 +85,9 @@ void main() {
         '44 under the header (also on a phone, where Material wants 48)', (
       tester,
     ) async {
-      // The tests run as an Android phone by default.
       expect(defaultTargetPlatform, TargetPlatform.android);
       await _openProfile(tester);
 
-      // 64 + 4 above the button.
       expect(
         tester.getRect(find.byType(IconButton)),
         const Rect.fromLTWH(330, 68, 40, 40),
@@ -113,7 +99,6 @@ void main() {
     ) async {
       await _openProfile(tester);
 
-      // 64 + the row of 44 + 16.
       expect(
         tester.getRect(find.byType(ProfilePersonaCard)),
         const Rect.fromLTWH(20, 124, 350, 222),
@@ -131,7 +116,6 @@ void main() {
     testWidgets('the title of the layers is 16 under the card', (tester) async {
       await _openProfile(tester);
 
-      // 346 + 16 + 4 above the small label.
       expect(
         tester.getTopLeft(find.text('PRIVACY ARCHITECTURE')),
         const Offset(20, 366),
@@ -147,7 +131,6 @@ void main() {
       (tester) async {
         await _openProfile(tester);
 
-        // Figma: Label/12/Medium — 16 tracking 0.6, in cyan.
         final label = tester
             .widget<Text>(find.text('PRIVACY ARCHITECTURE'))
             .style!;
@@ -156,7 +139,6 @@ void main() {
         expect(label.height, closeTo(16 / 12, 0.001));
         expect(label.letterSpacing, 0.6);
         expect(label.color, AppColors.accentCyan);
-        // Figma: Plus Jakarta Sans SemiBold 18 — 24, tracking -0.09.
         final title = tester
             .widget<Text>(find.text('Information Access Layers'))
             .style!;
@@ -191,12 +173,10 @@ void main() {
     ) async {
       await _openProfile(tester);
 
-      // 382 + 24 + 16.
       final card = tester.getRect(find.byType(PublicInformationCard));
       expect(card.left, 20);
       expect(card.top, 422);
       expect(card.width, 350);
-      // Figma: 307.75 with the row of numbers (6.4).
       expect(card.height, closeTo(307.75, 0.01));
       expect(find.text('Public Information'), findsOneWidget);
       expect(find.text(_sample('public_bio')), findsOneWidget);
@@ -204,7 +184,7 @@ void main() {
     });
   });
 
-  group('the two other layers (2.7)', () {
+  group('the two other layers', () {
     testWidgets('the friends-only card is 16 under the public card, and the '
         'private card 16 under it, all 350 wide', (tester) async {
       await _openProfile(tester, size: const Size(390, 1400));
@@ -218,7 +198,6 @@ void main() {
       expect(private.left, 20);
       expect(private.width, 350);
       expect(private.top, friends.bottom + 16);
-      // The public card ends at 422 + 307.75.
       expect(friends.top, closeTo(745.75, 0.01));
     });
 
@@ -248,7 +227,6 @@ void main() {
       ]) {
         expect(find.textContaining(hidden), findsNothing, reason: hidden);
       }
-      // Since 7.3 the devices page exists: its link is in the Private Vault card.
       expect(find.text('Manage Delegated Control'), findsOneWidget);
     });
   });
@@ -265,7 +243,6 @@ void main() {
         expect(find.text(genre! as String), findsOneWidget);
       }
       expect(find.text('Edit Profile'), findsOneWidget);
-      // One button for the Edit page: *Privacy Controls* opened the same page.
       expect(find.text('Privacy Controls'), findsNothing);
     });
 
@@ -281,8 +258,6 @@ void main() {
         expect(find.textContaining(hidden), findsNothing, reason: hidden);
       }
       expect(find.textContaining('Joined'), findsNothing);
-      // No Share button and no cast button: the gear is the only button of the
-      // top (the other buttons are the two of the card and the bottom bar).
       expect(find.byTooltip('Share'), findsNothing);
       expect(find.byType(IconButton), findsOneWidget);
     });
@@ -293,7 +268,6 @@ void main() {
         'page, and its arrow comes back here', (tester) async {
       await _openProfile(tester, size: const Size(390, 1200));
 
-      // The row of the card (the row of numbers says Friends too).
       await tester.tap(
         find.descendant(
           of: find.byType(FriendsOnlyCard),
@@ -323,8 +297,6 @@ void main() {
       expect(find.byType(ProfilePage), findsNothing);
     });
 
-    // *Edit Profile* is the only button of the card: it opens the Edit profile page
-    // (it has the 3 layers on it).
     testWidgets(
       'Edit Profile opens the Edit page, with no new call to the backend',
       (tester) async {
@@ -339,7 +311,6 @@ void main() {
 
         expect(find.byType(EditProfilePage), findsOneWidget);
         expect(find.byType(ProfilePage), findsNothing);
-        // The profile that the tab loaded is used.
         expect(backend.profileCalls, 1);
       },
     );
@@ -388,7 +359,6 @@ void main() {
       await _openProfile(tester, size: const Size(390, 600));
       final bar = tester.getRect(find.byType(AppBottomBar));
 
-      // Before the scroll the end of the last part is under the screen.
       expect(
         tester.getRect(find.widgetWithText(SecondaryButton, 'Sign out')).bottom,
         greaterThan(600),
@@ -403,7 +373,6 @@ void main() {
         find.widgetWithText(SecondaryButton, 'Sign out'),
       );
       expect(last.bottom + 32, closeTo(bar.top, 0.5));
-      // The header did not move: only the page under it scrolls.
       expect(tester.getTopLeft(find.byType(AppHeader)).dy, 0);
     });
   });

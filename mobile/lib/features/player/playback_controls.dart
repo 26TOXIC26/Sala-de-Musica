@@ -5,17 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../shared/widgets/live_badge.dart';
 
-/// The row of the player buttons of the Now Playing page: *shuffle*, *previous*, the
-/// big play / pause button, *next* and *repeat*.
-///
-/// Figma: `1:1972`, 350 x 68 (4 of room on top). The two ends are 40 round with no
-/// background (soft icons), *previous* and *next* are 44 round in the chip color with
-/// a light shadow, and the middle one is 64 round, cyan, with a glow and a dark icon
-/// of 20. Between the buttons there are 25.5 pixels.
-///
-/// A button that has no `onXxx` is not drawn (a single preview has no queue to
-/// shuffle or to go through), and the rest stays in the middle. The play button is
-/// always there.
 class PlaybackControls extends StatelessWidget {
   const PlaybackControls({
     super.key,
@@ -29,16 +18,12 @@ class PlaybackControls extends StatelessWidget {
     this.live = false,
   });
 
-  /// `true`: the sound plays, so the big button shows *pause*.
   final bool isPlaying;
 
-  /// `true`: the preview is being fetched, so the big button shows a spinner.
   final bool isPreparing;
 
   final VoidCallback onPlayPause;
 
-  /// `true`: the song is the one of a live room, which nobody can stop: the row has no buttons, only the
-  /// badge *LIVE* in the middle (the row keeps its height, so the page does not move).
   final bool live;
   final VoidCallback? onShuffle;
   final VoidCallback? onPrevious;
@@ -87,7 +72,6 @@ class PlaybackControls extends StatelessWidget {
     return SizedBox(
       height: 68,
       child: Padding(
-        // 8 on the sides and 4 on top, like Figma.
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -103,7 +87,6 @@ class PlaybackControls extends StatelessWidget {
   }
 }
 
-/// The button of an end: 40 round, no background, a soft icon.
 class _SideButton extends StatelessWidget {
   const _SideButton({
     required this.label,
@@ -149,7 +132,6 @@ class _SideButton extends StatelessWidget {
   }
 }
 
-/// *Previous* and *next*: 44 round, the chip color, a light shadow, a light icon.
 class _StepButton extends StatelessWidget {
   const _StepButton({
     required this.label,
@@ -200,8 +182,6 @@ class _StepButton extends StatelessWidget {
   }
 }
 
-/// The big round button: 64, cyan, a glow, a dark icon of 20 (a small dark spinner
-/// while the preview is fetched).
 class _PlayButton extends StatelessWidget {
   const _PlayButton({
     required this.isPlaying,

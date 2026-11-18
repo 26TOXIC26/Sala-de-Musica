@@ -6,8 +6,6 @@ import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/dashed_button.dart';
 import '../../shared/widgets/status_pill.dart';
 
-/// The genres that the Edit profile page suggests (Figma: the chips under
-/// *Suggestions*). The ones that the user already has are left out.
 const List<String> defaultGenreSuggestions = [
   'House',
   'Jazz',
@@ -17,15 +15,6 @@ const List<String> defaultGenreSuggestions = [
   'Techno',
 ];
 
-/// The block *Music taste* of the public card of the Edit profile page: the
-/// genres of the user as chips with an "x", the dashed button *+ Add genre*, and
-/// *Suggestions* (chips that add a genre with a tap).
-///
-/// Figma: the frames "Music taste", "Add genre" and "Genre suggestions" of the
-/// frame `17:48919`. The parts are 16 pixels apart, the chips 8.
-///
-/// A chip only reacts when its callback is given ([onRemove], [onAdd]); without
-/// them the block is only a picture (the look of mini phase 2.9).
 class GenreEditor extends StatelessWidget {
   const GenreEditor({
     super.key,
@@ -36,20 +25,14 @@ class GenreEditor extends StatelessWidget {
     this.onAddNew,
   });
 
-  /// The genres of the user.
   final List<String> genres;
 
-  /// The genres that the app suggests (the ones that the user has are not in
-  /// this list).
   final List<String> suggestions;
 
-  /// What a tap on the "x" of a genre does.
   final ValueChanged<String>? onRemove;
 
-  /// What a tap on a suggestion does.
   final ValueChanged<String>? onAdd;
 
-  /// What the button *+ Add genre* does.
   final VoidCallback? onAddNew;
 
   @override
@@ -58,7 +41,6 @@ class GenreEditor extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Figma: Body/12/Medium — 18, soft color.
         Text(
           'Music taste',
           style: AppText.body12Medium.copyWith(color: AppColors.textSoft),
@@ -83,7 +65,6 @@ class GenreEditor extends StatelessWidget {
         DashedButton(label: '+ Add genre', onPressed: onAddNew),
         if (suggestions.isNotEmpty) ...[
           const SizedBox(height: 16),
-          // Figma: Body/12/Regular — 18, soft color.
           Text(
             'Suggestions',
             style: AppText.body12.copyWith(color: AppColors.textSoft),
@@ -108,8 +89,6 @@ class GenreEditor extends StatelessWidget {
   }
 }
 
-/// A genre: the pill of the design in the chip color, with an "x" before the
-/// name when it can be removed.
 class _GenreChip extends StatelessWidget {
   const _GenreChip(
     this.name, {
@@ -121,10 +100,8 @@ class _GenreChip extends StatelessWidget {
   final String name;
   final bool showX;
 
-  /// What a screen reader says (*Remove Soul*, *Add Jazz*).
   final String semanticsLabel;
 
-  /// `null`: the chip does nothing.
   final VoidCallback? onTap;
 
   @override
@@ -143,7 +120,6 @@ class _GenreChip extends StatelessWidget {
       label: semanticsLabel,
       excludeSemantics: true,
       onTap: onTap,
-      // The hand of the mouse, and the Tab and Enter keys of a computer.
       child: AppTappable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),

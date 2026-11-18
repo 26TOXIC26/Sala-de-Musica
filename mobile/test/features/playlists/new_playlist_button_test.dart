@@ -7,11 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The cyan button *New Playlist* of the Library (mini phase 5.4). The numbers come from
-// the Figma frame "Music Room — Playlists Library" (`1:2093`), button `1:2103`: 36 high,
-// 131.5 wide, corners of 12, 16 at the sides and 8 above and under, a plus of 10.5, 4
-// between the plus and the words.
-
 Widget _button({VoidCallback? onPressed}) {
   return cardPage(
     Align(
@@ -30,7 +25,6 @@ void main() {
 
       final size = tester.getSize(find.byType(NewPlaylistButton));
       expect(size.height, 36);
-      // The width depends on the font: the words are 85 wide in Figma.
       expect(size.width, closeTo(131.5, 1.5));
     });
 

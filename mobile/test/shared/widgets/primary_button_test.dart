@@ -6,12 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers come from the Figma component "Primary button"
-// (`17:50727`). The 4 states are tested in `app_button_test.dart`.
-
-/// Puts the button in a page, in a box that is at most 350 pixels wide (the
-/// content of a phone page in Figma). A big button fills the box, a small one
-/// is as wide as its text.
 Widget _page(Widget button) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -39,7 +33,6 @@ TextStyle _textStyle(WidgetTester tester, String label) {
   return tester.widget<Text>(find.text(label)).style!;
 }
 
-/// The glow behind the button: a box with a shadow.
 Finder _glow() {
   return find.byWidgetPredicate((widget) {
     if (widget is! DecoratedBox) return false;
@@ -99,7 +92,6 @@ void main() {
       final shadow = (box.decoration as BoxDecoration).boxShadow!.single;
       expect(shadow.color, AppColors.effectTealGlow);
       expect(shadow.offset, const Offset(0, 5));
-      // Figma blur 14 is a sigma of 7 (see `AppShadows`).
       expect(shadow.blurSigma, closeTo(7, 0.01));
     });
   });
@@ -181,7 +173,6 @@ void main() {
           tester.widget<SvgPicture>(icon).colorFilter,
           const ColorFilter.mode(AppColors.textOnPrimary, BlendMode.srcIn),
         );
-        // The gap between the icon and the text.
         expect(
           find.byWidgetPredicate((w) => w is SizedBox && w.width == 6),
           findsOneWidget,

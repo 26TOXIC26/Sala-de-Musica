@@ -1,9 +1,6 @@
 import 'package:app/core/location/distance.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The numbers on the right were given by the BACKEND (`calculate_haversine_distance` in
-// `backend/apps/events/services.py`, run in the container on 2026-10-24), so the phone
-// and the server agree on how far somebody is from a venue.
 const _backend = <String, (double, double, double, double, double)>{
   'Paris to London': (48.8566, 2.3522, 51.5074, -0.1278, 343556.06034104165),
   'Eiffel Tower to Louvre': (
@@ -33,8 +30,6 @@ void main() {
       test(entry.key, () {
         final (lat1, lon1, lat2, lon2, expected) = entry.value;
 
-        // The same formula in Dart and in Python: the same number, to a millionth of
-        // a meter (the two languages round a little differently).
         expect(
           distanceInMeters(lat1, lon1, lat2, lon2),
           closeTo(expected, 0.000001),
@@ -71,7 +66,6 @@ void main() {
     });
 
     test('an event with a radius of 100 meters: 99 inside, 101 outside', () {
-      // 0.0009 degrees of latitude is about 100.08 meters.
       const venue = GeoPoint(48.8566, 2.3522);
       expect(
         venue.distanceTo(const GeoPoint(48.8566 + 0.00089, 2.3522)),

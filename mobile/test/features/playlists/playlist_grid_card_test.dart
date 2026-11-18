@@ -13,11 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// A playlist of the grid *Your Playlists* (mini phase 5.5): Figma `1:2196` (239 high, a title
-// of one line) and `1:2217` (259 high, a title of two lines), 171 wide. 8 inside and 8
-// between the parts, a cover of 155 x 155, the badge 8 from the top left, the play button
-// of 32 at 8 from the bottom right.
-
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -39,7 +34,6 @@ Widget _card({
     home: Scaffold(
       body: Align(
         alignment: Alignment.topLeft,
-        // A slot of the grid: (350 - 8) / 2.
         child: SizedBox(
           width: 171,
           child: PlaylistGridCard(
@@ -377,7 +371,6 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      // The card is not a button when it has no onTap.
       expect(
         find.ancestor(
           of: find.text('Morning Pour Over'),

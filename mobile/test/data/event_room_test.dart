@@ -3,9 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_backend.dart';
 
-// One event room as the backend writes it (mini phase 4.6). The row of the tests is
-// the seed event, as `GET events/` of the real backend gave it on 2026-10-25.
-
 EventRoom _event({DateTime? start, DateTime? end}) {
   return EventRoom(
     id: 'e1',
@@ -151,7 +148,7 @@ void main() {
     });
   });
 
-  group('the photo of the host (mini phase 8.5)', () {
+  group('the photo of the host', () {
     test('is the address of creator_avatar', () {
       final event = EventRoom.fromAnswer(
         sampleEvent(creatorAvatar: 'https://example.com/hanna.png'),

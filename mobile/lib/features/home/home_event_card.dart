@@ -8,25 +8,6 @@ import '../../shared/widgets/name_line.dart';
 import '../../shared/widgets/person_avatar.dart';
 import '../events/event_cover_placeholder.dart';
 
-/// One card of *Curated Active Events* on the Home page: a room that is live or that starts
-/// soon.
-///
-/// Figma: *Card 1: Lo-Fi Loft Sanctuary* (`1:908`) and *Card 2: Golden Hour Vinyl Club*
-/// (`1:943`), 350 wide: the chip color, corners of 12, 16 inside, the shadow of a floating
-/// thing, 8 between the two rows. **The first row** (16 apart): the cover of 80 (corners of 8,
-/// the small shadow; an event has no picture, so the music note) with a small badge at the
-/// bottom left (the page color, corners of 4, 6 and 2 inside): a green dot of 6 and *Live*
-/// (Inter Semi Bold 10, a line of 15, green), or a muted clock of 8.33 and *in 15m*; then the
-/// pill *PUBLIC* (the raised color) or *INVITE-ONLY* with a lock (Inter Semi Bold 10 in capital
-/// letters, soft), 4 under it the name (Plus Jakarta Sans Semi Bold 16, a line of 24), the line
-/// under it (Inter Regular 12, a line of 18, soft), and 8 under them the song that plays (the
-/// text field color, corners of 6, 8 and 4 inside: a cyan note of 6 x 9 and 6 after it the
-/// words in Inter Medium 12, a line of 16). **The second row** (4 above): the face of the
-/// host (16) and *Hosted by ...* (Inter Regular 12, soft), and the button *Tune In* (the raised
-/// color, corners of 8, 12 and 6 inside, Inter Semi Bold 12).
-///
-/// **Not drawn, because the backend has nothing for them:** the number of listeners (*42*)
-/// and *18 RSVP* (the button says *Tune In* for every room).
 class HomeEventCard extends StatelessWidget {
   const HomeEventCard({
     super.key,
@@ -45,32 +26,23 @@ class HomeEventCard extends StatelessWidget {
 
   final String title;
 
-  /// The line under the name (the description of the room). `null`: no line.
   final String? subtitle;
 
-  /// `true`: the badge says *Live* with a green dot; `false`: a clock and [timeText].
   final bool isLive;
 
-  /// The words of the badge when the room is not live (*in 15m*).
   final String timeText;
 
-  /// *PUBLIC*, or *INVITE-ONLY* with a lock.
   final bool isPublic;
 
-  /// The song that plays (*Melancholy Hill · Gorillaz*). `null`: no pill.
   final String? nowPlaying;
 
   final String hostName;
   final ImageProvider? hostAvatar;
 
-  /// `true` when the host is on the Premium offer (bonus VI.3): the ring around their picture.
   final bool hostPremium;
 
-  /// The id of the host. With it the picture and the name open the profile of the host
-  /// (mini phase 8.5); without it they are only a picture and words.
   final String? hostId;
 
-  /// What *Tune In* does.
   final VoidCallback? onTuneIn;
 
   @override
@@ -85,9 +57,6 @@ class HomeEventCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          // A wide Home page makes the cards of a row as high as each other: the free room
-          // of a lower card goes above the host row, so the hosts and the Tune In buttons
-          // of the row line up. On a phone there is no free room, so no change.
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Semantics(
@@ -135,7 +104,6 @@ class HomeEventCard extends StatelessWidget {
     );
   }
 
-  /// What a screen reader hears for the first row.
   String _summary() => [
     title,
     ?subtitle,
@@ -154,7 +122,6 @@ class HomeEventCard extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          // Figma writes this title with no tracking (the style has -0.45).
           style: AppText.title16.copyWith(letterSpacing: 0),
         ),
         if (subtitle != null)

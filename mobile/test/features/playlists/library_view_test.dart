@@ -4,9 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_backend.dart';
 
-// How the Library sorts the playlists into its sections (mini phase 5.6): mine, shared, the
-// library, the public ones, the newest first, and the playlist of the big card.
-
 Playlist _playlist(
   String id, {
   String? title,
@@ -216,7 +213,6 @@ void main() {
       expect(view.featured?.id, 'big');
       expect(_ids(view.mineWithoutFeatured), ['other']);
       expect(_ids(view.sharedWithoutFeatured), ['shared']);
-      // The full lists still have it (the other tabs show everything).
       expect(_ids(view.mine), ['big', 'other']);
     });
 

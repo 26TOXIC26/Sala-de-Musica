@@ -7,9 +7,6 @@ from apps.authentication.models import EmailVerificationToken
 
 User = get_user_model()
 
-# The "too many tries" limit counts the calls. These tests make many calls from one
-# address, so they count in memory (not in the Redis of the running backend) and
-# every test starts with empty counts.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 @override_settings(CACHES=MEMORY_CACHE)
@@ -22,7 +19,6 @@ class AuthenticationTests(TestCase):
         self.verify_url = '/api/auth/verify-email/'
 
     def test_registration_and_verification_flow(self):
-        # 1. Register unverified user
         data = {
             'email': 'testuser@42.fr',
             'password': 'SecurePassword123!',
@@ -34,14 +30,12 @@ class AuthenticationTests(TestCase):
         user = User.objects.get(email='testuser@42.fr')
         self.assertFalse(user.is_email_verified)
 
-        # 2. Login should be rejected because email is not verified
         login_res = self.client.post(self.login_url, {
             'email': 'testuser@42.fr',
             'password': 'SecurePassword123!'
         })
         self.assertEqual(login_res.status_code, status.HTTP_403_FORBIDDEN)
 
-        # 3. Verify email with token
         token_obj = EmailVerificationToken.objects.get(user=user)
         verify_res = self.client.post(self.verify_url, {'token': token_obj.token})
         self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
@@ -49,7 +43,6 @@ class AuthenticationTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.is_email_verified)
 
-        # 4. Login succeeds now
         login_res = self.client.post(self.login_url, {
             'email': 'testuser@42.fr',
             'password': 'SecurePassword123!'
@@ -66,7 +59,6 @@ class AuthenticationTests(TestCase):
             is_email_verified=True
         )
 
-        # 1. Login to get tokens
         login_res = self.client.post(self.login_url, {
             'email': 'logoutuser@42.fr',
             'password': 'Password123!'
@@ -75,13 +67,11 @@ class AuthenticationTests(TestCase):
         access_token = login_res.data['tokens']['access']
         refresh_token = login_res.data['tokens']['refresh']
 
-        # 2. Logout with refresh token
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token}')
         logout_res = self.client.post('/api/auth/logout/', {'refresh': refresh_token})
         self.assertEqual(logout_res.status_code, status.HTTP_200_OK)
         self.assertEqual(logout_res.data['message'], 'Logged out successfully.')
 
-        # 3. Trying to use that blacklisted refresh token must now fail
         refresh_res = self.client.post('/api/auth/refresh/', {'refresh': refresh_token})
         self.assertEqual(refresh_res.status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -97,7 +87,6 @@ class AuthenticationTests(TestCase):
         }
 
         with patch('apps.authentication.views.verify_google_token', return_value=mock_profile):
-            # 1. First time sign-in creates user and links Google
             res = self.client.post('/api/auth/social/', {
                 'provider': 'google',
                 'token': 'valid-fake-token'
@@ -106,12 +95,10 @@ class AuthenticationTests(TestCase):
             self.assertIn('tokens', res.data)
             self.assertEqual(res.data['user']['email'], 'socialuser@gmail.com')
 
-            # Verify user in DB
             user = User.objects.get(email='socialuser@gmail.com')
             self.assertTrue(user.is_email_verified)
             self.assertTrue(SocialAccount.objects.filter(user=user, provider='google', provider_user_id='google-123456789').exists())
 
-            # 2. Subsequent sign-in logs into the same user
             res_repeat = self.client.post('/api/auth/social/', {
                 'provider': 'google',
                 'token': 'valid-fake-token'
@@ -123,7 +110,6 @@ class AuthenticationTests(TestCase):
         from unittest.mock import patch
         from apps.authentication.models import SocialAccount
 
-        # Create an existing email/password user
         user = User.objects.create_user(
             email='existinguser@42.fr',
             password='Password123!',
@@ -145,7 +131,6 @@ class AuthenticationTests(TestCase):
         }
 
         with patch('apps.authentication.views.verify_google_token', return_value=mock_google):
-            # Link Google account while authenticated
             self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token}')
             link_res = self.client.post('/api/auth/social/', {
                 'provider': 'google',
@@ -154,10 +139,8 @@ class AuthenticationTests(TestCase):
             self.assertEqual(link_res.status_code, status.HTTP_200_OK)
             self.assertEqual(link_res.data['message'], 'Google account linked successfully.')
 
-            # Verify SocialAccount row belongs to this user
             self.assertTrue(SocialAccount.objects.filter(user=user, provider='google', provider_user_id='google-999888').exists())
 
-            # Log out or drop auth headers: now log in via Google -> resolves to existinguser@42.fr!
             self.client.credentials()
             social_login = self.client.post('/api/auth/social/', {
                 'provider': 'google',
@@ -198,26 +181,22 @@ class AuthenticationTests(TestCase):
         token = login_res.data['tokens']['access']
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
 
-        # 1. Test /api/auth/me/
         me_res = self.client.get('/api/auth/me/')
         self.assertEqual(me_res.status_code, status.HTTP_200_OK)
         self.assertEqual(me_res.data['email'], 'pwdchange@42.fr')
 
-        # 2. Test /api/auth/change-password/ with wrong old password
         bad_change = self.client.post('/api/auth/change-password/', {
             'old_password': 'WrongPassword!',
             'new_password': 'BrandNewPassword123!'
         })
         self.assertEqual(bad_change.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # 3. Test /api/auth/change-password/ with correct password
         good_change = self.client.post('/api/auth/change-password/', {
             'old_password': 'OldPassword123!',
             'new_password': 'BrandNewPassword123!'
         })
         self.assertEqual(good_change.status_code, status.HTTP_200_OK)
 
-        # 4. Old password fails, new password succeeds
         self.client.credentials()
         fail_login = self.client.post(self.login_url, {
             'email': 'pwdchange@42.fr',
@@ -230,4 +209,3 @@ class AuthenticationTests(TestCase):
             'password': 'BrandNewPassword123!'
         })
         self.assertEqual(ok_login.status_code, status.HTTP_200_OK)
-

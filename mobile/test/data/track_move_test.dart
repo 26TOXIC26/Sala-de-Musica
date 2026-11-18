@@ -2,9 +2,6 @@ import 'package:app/data/playlist.dart';
 import 'package:app/data/track_move.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The move of a song (mini phase 5.11): where it goes, which songs are above and below it
-// then, and the number it gets. Four songs, A B C D, with the numbers of the backend.
-
 List<PlaylistTrack> _songs([int count = 4]) => [
   for (var i = 0; i < count; i++)
     PlaylistTrack(

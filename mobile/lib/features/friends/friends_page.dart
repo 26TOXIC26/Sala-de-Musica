@@ -19,18 +19,6 @@ import 'friends_view.dart';
 import 'requests_view.dart';
 import 'sent_view.dart';
 
-/// The Friends page (`/profile/friends`): the accepted friends of the user.
-///
-/// Figma: "Music Room — Friends" (`17:48989`) and its empty state (`17:49185`). It
-/// is outside of the tabs (no bottom bar). It loads the friends the first time
-/// that it opens ([friendsProvider]): a cyan spinner while the call runs, the error
-/// banner with *Try again* when it fails (the same look as the Profile tab), and
-/// the open tab when the friends are there: [FriendsView], [RequestsView],
-/// [SentView] or [FindPeopleView].
-///
-/// On a wide window (bonus VI.1) the content is at most [FriendsLayout.maxWidth]
-/// wide, in the middle, with the buttons of the top bar at its edges; the tab
-/// that is open puts its cards in columns.
 class FriendsPage extends ConsumerStatefulWidget {
   const FriendsPage({super.key});
 
@@ -39,14 +27,11 @@ class FriendsPage extends ConsumerStatefulWidget {
 }
 
 class _FriendsPageState extends ConsumerState<FriendsPage> {
-  /// The tab that is open: 0 *Friends*, 1 *Requests*, 2 *Sent*, 3 *Find people*.
   int _tab = 0;
 
   @override
   void initState() {
     super.initState();
-    // The friends are kept in memory: read them again, so a request that was
-    // accepted or refused since the last visit shows now.
     ref.read(friendsProvider.notifier).refresh();
   }
 
@@ -54,8 +39,6 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
     if (index >= 0 && index <= 3) setState(() => _tab = index);
   }
 
-  /// Opens the page of a person. `push` keeps this page under it, so *back* comes
-  /// to the same tab (and the same search).
   void _openPerson(Person person) {
     context.push(AppRoutes.otherProfileOf(person.id));
   }
@@ -71,7 +54,6 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final wide = !WindowSize.forWidth(width).isCompact;
-            // Figma: 20 at the sides of a phone.
             final side = wide
                 ? AppLayout.sideInset(width, maxWidth: FriendsLayout.maxWidth)
                 : 20.0;
@@ -87,7 +69,6 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    // Figma: 20 above and at the sides, 32 under.
                     padding: EdgeInsets.fromLTRB(side, 20, side, 32),
                     child: friends.when(
                       data: (data) => _tabs(data, notifier, wide: wide),
@@ -117,7 +98,6 @@ class _FriendsPageState extends ConsumerState<FriendsPage> {
     );
   }
 
-  /// The tab that is open, for friends that are there ([wide]: on a wide window).
   Widget _tabs(
     FriendsData data,
     FriendsController notifier, {

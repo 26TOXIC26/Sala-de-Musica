@@ -17,30 +17,6 @@ import 'friends_layout.dart';
 import 'friends_tabs.dart';
 import 'person_card.dart';
 
-/// The tab *Find people* of the Friends page: a search box, and under it the people
-/// that the backend finds, each with a button to ask them to be a friend.
-///
-/// Figma: "Music Room — Find people" (`17:49097`). The tabs, 20, the search box
-/// (the magnifier on the left, a small x on the right while there is some text), 20,
-/// and the cards, 12 apart.
-///
-/// The search runs when the user stops typing for [debounce] (or presses the
-/// search key). A late answer of an older search is dropped. What the user sees on
-/// each card depends on [friends] (all the friendships of the user):
-///
-/// - nothing yet: *Add friend* ([onAdd]),
-/// - the user asked and waits: *Request sent*,
-/// - the user asked and the person refused: *Request declined*,
-/// - the person asked the user: *Accept* ([onAccept]),
-/// - friends: *Friends*.
-///
-/// Figma has no look for the empty box, for a search that finds nobody, for the
-/// loading and for the error: the app says it in one muted line, a spinner, and the
-/// error banner with *Try again* (like the other tabs).
-///
-/// On a [wide] window (bonus VI.1) the people found go in columns (the cards of a
-/// row are as high as each other), and the tabs and the box keep about the width
-/// of a phone (see [FriendsLayout]).
 class FindPeopleView extends StatefulWidget {
   const FindPeopleView({
     super.key,
@@ -54,28 +30,20 @@ class FindPeopleView extends StatefulWidget {
     this.wide = false,
   });
 
-  /// All the friendships of the user (for the numbers of the tabs and the action
-  /// of each card).
   final FriendsData friends;
 
-  /// Looks for people by the text of the box. It throws when it fails.
   final Future<List<UserProfile>> Function(String query) search;
 
-  /// Asks a person to be a friend. It throws when it fails.
   final Future<void> Function(Person person) onAdd;
 
-  /// Accepts a request that the person sent to the user. It throws when it fails.
   final Future<void> Function(Friendship request) onAccept;
 
   final ValueChanged<int>? onTabSelected;
 
-  /// What happens when the user taps a card (it opens the profile of the person).
   final ValueChanged<Person>? onOpenPerson;
 
-  /// How long the user must stop typing before the search runs.
   final Duration debounce;
 
-  /// `true` on a wide window.
   final bool wide;
 
   @override
@@ -86,17 +54,13 @@ class _FindPeopleViewState extends State<FindPeopleView> {
   final _box = TextEditingController();
   Timer? _timer;
 
-  /// The number of the last search that started. An answer of an older one is
-  /// dropped (plan 4.4, rule 16).
   int _searches = 0;
 
-  /// The text that was searched last ('' = nothing to search).
   String _query = '';
   bool _loading = false;
   Object? _error;
   List<UserProfile>? _results;
 
-  /// The people whose button waits for the answer of the backend.
   final Set<String> _busy = {};
 
   @override
@@ -115,8 +79,6 @@ class _FindPeopleViewState extends State<FindPeopleView> {
     _timer = Timer(widget.debounce, _searchNow);
   }
 
-  /// The box is empty: the first line shows again. (An answer that is still on its
-  /// way changes nothing that the user can see: the body reads [_query] first.)
   void _forget() => setState(() => _query = '');
 
   void _searchNow([String? _]) {
@@ -150,8 +112,6 @@ class _FindPeopleViewState extends State<FindPeopleView> {
     }
   }
 
-  /// Runs a button of a card: the button is pale while the backend answers, and a
-  /// problem is told in a snack bar.
   Future<void> _act(String personId, Future<void> Function() send) async {
     if (_busy.contains(personId)) return;
     setState(() => _busy.add(personId));
@@ -256,8 +216,6 @@ class _FindPeopleViewState extends State<FindPeopleView> {
     );
   }
 
-  /// The button or the pill on the right of a card, by how the user stands with
-  /// the person.
   Widget _action(UserProfile profile) {
     final person = profile.person;
     final waiting = _busy.contains(person.id);

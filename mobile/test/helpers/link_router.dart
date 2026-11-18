@@ -9,16 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-// A small router for the tests of the links to a profile (mini phases 8.4 to 8.6): a stub for
-// each page, so a test sees only the link.
-
 class FakeMe extends MyProfileController {
   @override
   Future<MyProfile> build() async =>
       const MyProfile(id: 'me-1', email: 'me@42.fr', displayName: 'Me');
 }
 
-/// A profile that is never there (it is still loading).
 class FakeLoadingMe extends MyProfileController {
   @override
   Future<MyProfile> build() => Completer<MyProfile>().future;
@@ -71,8 +67,6 @@ Future<GoRouter> pumpWithRouter(
   return router;
 }
 
-/// The address of the page on top (a page that was pushed counts: the address of the browser
-/// does not change for it, but the router knows it).
 String topLocation(GoRouter router) {
   return router.routerDelegate.currentConfiguration.last.matchedLocation;
 }

@@ -4,9 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_backend.dart';
 
-// The words of the editor (mini phase 5.9): the button of the members, who added a song, and
-// the length of a song.
-
 final _now = DateTime.utc(2026, 10, 27, 12);
 
 PlaylistTrack _track({
@@ -80,7 +77,7 @@ void main() {
     });
   });
 
-  group('addedByParts (mini phase 8.6)', () {
+  group('addedByParts', () {
     test('a recent song: the name and the time, with its space', () {
       expect(addedByParts(_track(addedAt: '2026-10-27T11:58:00Z'), now: _now), (
         name: 'Sara',

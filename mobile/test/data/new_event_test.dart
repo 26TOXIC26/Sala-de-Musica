@@ -1,9 +1,6 @@
 import 'package:app/data/new_event.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The body of `POST events/` (mini phase 4.12). The names are the ones of the backend
-// (`EventRoomSerializer`, read on 2026-10-25).
-
 NewEvent _event({
   String title = 'Midnight Grooves',
   String description = 'Soul all night',

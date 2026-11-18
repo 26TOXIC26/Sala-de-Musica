@@ -2,9 +2,6 @@ import 'package:app/features/devices/device_columns.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The cards of the devices page in columns (bonus VI.1): dealt one by one, each
-// column its own stack, so a tall card leaves no hole.
-
 Widget _card(String name, double height) {
   return SizedBox(key: ValueKey(name), height: height);
 }
@@ -52,7 +49,6 @@ void main() {
 
   testWidgets('a wide space: the cards go one by one into the columns, and '
       'the next one is 16 under the one of its column', (tester) async {
-    // 3 columns of 100 and 2 gaps of 24: 348.
     await _pump(
       tester,
       width: 348,
@@ -68,7 +64,6 @@ void main() {
     expect(_rect(tester, 'a'), const Rect.fromLTWH(0, 0, 100, 200));
     expect(_rect(tester, 'b'), const Rect.fromLTWH(124, 0, 100, 40));
     expect(_rect(tester, 'c'), const Rect.fromLTWH(248, 0, 100, 40));
-    // d is under a (a tall card), e under b: no hole under the short cards.
     expect(_rect(tester, 'd'), const Rect.fromLTWH(0, 216, 100, 40));
     expect(_rect(tester, 'e'), const Rect.fromLTWH(124, 56, 100, 40));
   });

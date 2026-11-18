@@ -6,10 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the small buttons of the request rows of Figma (`17:49050`)
-// and of the people rows (`17:49097`): 32 high, 12 at each side of the text (Inter 12
-// with a line of 20), fully round. *Accept* is 66 wide, *Reject* 60, *Add friend* 85.
-
 Widget _page(SmallPillButton button) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -51,7 +47,6 @@ void main() {
 
       final size = tester.getSize(find.byType(SmallPillButton));
       expect(size.height, 32, reason: label);
-      // Within 1.5 pixels: Figma measures a text a little wider.
       expect(size.width, closeTo(width, 1.5), reason: label);
       expect(
         tester.getRect(find.text(label)).left,

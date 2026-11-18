@@ -14,11 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The page of another user, without the top bar and the calls (mini phase 2.16). The
-// numbers come from the Figma frames "Music Room — Profile (someone else)"
-// (`17:49214`) and "(friend)" (`17:49266`), 390 wide: the view starts at (20, 88)
-// (64 for the top bar and 24 above).
-
 const _bio =
     'Bass player & record collector. Finding the groove between soul, jazz and '
     'late-night electronics.';
@@ -71,7 +66,7 @@ Finder _card(String title) {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('a stranger (Figma 17:49214)', () {
+  group('a stranger', () {
     testWidgets('the card of the person is 240 high with the big button: the '
         'ring of 104, the name, the button 318 x 52', (tester) async {
       await _open(tester, _stranger, action: _bigButton);
@@ -80,7 +75,6 @@ void main() {
         (widget) => widget.runtimeType.toString() == '_PersonaCard',
       );
       expect(tester.getRect(persona), const Rect.fromLTWH(20, 88, 350, 240));
-      // The ring: 104, in the middle (195), 16 under the top of the card.
       final ring = tester.getRect(
         find
             .ancestor(
@@ -251,8 +245,6 @@ void main() {
 
       final text = find.text('Become friends to see this.');
       expect(tester.getRect(text).left, 72);
-      // (The row starts at 762, with 12 above; the text of 22 is in the middle
-      // of the lock of 24.)
       expect(tester.getRect(text).top, 775);
       expect(tester.widget<Text>(text).style!.color, AppColors.textSoft);
       final lock = find.byWidgetPredicate(
@@ -274,7 +266,7 @@ void main() {
     });
   });
 
-  group('a friend (Figma 17:49266)', () {
+  group('a friend', () {
     testWidgets('the card of the person is 214 high with the pill Friends '
         '(80 x 26) in the middle', (tester) async {
       await _open(tester, _friend, action: _friendsPill);
@@ -477,7 +469,6 @@ void main() {
           (ring.decoration as BoxDecoration).color,
           AppColors.actionPrimary,
         );
-        // Under the name, above the big button.
         final name = tester.getRect(find.text('Julian K.'));
         final badge = tester.getRect(find.byType(PremiumBadge));
         expect(badge.top, greaterThanOrEqualTo(name.bottom));

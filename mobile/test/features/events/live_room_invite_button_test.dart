@@ -6,12 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The button *Invite* of the live room (mini phase 4.18). Figma `1:1461` (the second button of
-// *Section - Room Actions*): 129.67 x 48, the chip color, corners of 12, 14 at the sides, 8
-// between its parts, a number in Inter Semi Bold 14 (a line of 16, tracking 0.28).
-
 Widget _button({VoidCallback? onPressed}) {
-  // The page that holds the cards gives 350; the button takes only its own width.
   return Align(
     alignment: Alignment.topLeft,
     child: SizedBox(

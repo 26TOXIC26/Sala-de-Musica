@@ -2,8 +2,6 @@ import 'package:app/app/theme/app_layout.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The window sizes of the app (bonus VI.1): the window size classes of Material 3.
-
 void main() {
   group('WindowSize.forWidth', () {
     test('a phone is compact, up to 599 pixels', () {
@@ -79,7 +77,6 @@ void main() {
   test('the widths of the content grow from the form to the grid', () {
     expect(AppLayout.formMaxWidth, lessThan(AppLayout.readingMaxWidth));
     expect(AppLayout.readingMaxWidth, lessThan(AppLayout.wideMaxWidth));
-    // A form is still wider than a phone: on a phone nothing is cut.
     expect(AppLayout.formMaxWidth, greaterThan(430));
   });
 
@@ -108,7 +105,6 @@ void main() {
         () {
           expect(AppLayout.sideInset(1440, maxWidth: 760), (1440 - 760) / 2);
           expect(AppLayout.sideInset(1920, maxWidth: 1240), (1920 - 1240) / 2);
-          // The content between the two insets is the maximum width.
           const width = 1600.0;
           final inset = AppLayout.sideInset(width, maxWidth: 1000);
           expect(width - 2 * inset, 1000);
@@ -139,7 +135,6 @@ void main() {
   test('the account column fits the 400 pixels of the Google button, and is '
       'never narrower than a phone', () {
     expect(AppLayout.accountMaxWidth, 400);
-    // A phone of 440 has 400 between its two paddings of 20: nothing changes.
     expect(AppLayout.sideInset(440, maxWidth: AppLayout.accountMaxWidth), 20);
   });
 }

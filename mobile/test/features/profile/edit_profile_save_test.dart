@@ -20,23 +20,12 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Edit profile page does with the backend (mini phase 2.10): it checks
-// the two fields that have a rule, sends only what changed (`PATCH users/me/`),
-// shows the answer of the backend (a message under a field, or a banner), and
-// opens the Profile tab with the new profile. The places of everything are in
-// `edit_profile_form_test.dart`; the whole app and a fake backend are used here,
-// so the call, the screens and the router are the real ones.
-
-/// A fake backend that knows the login of the tests. Its profile is the Figma
-/// sample: Maya Lin, with 4 genres (Soul, Neo-Psychedelia, Japanese City Pop and
-/// Deep House) and no picture.
 FakeAuthBackend _backend() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
 }
 
-/// Opens the Edit profile page (a window tall enough to show the whole form).
 Future<GoRouter> _open(WidgetTester tester, FakeAuthBackend backend) async {
   tester.view.physicalSize = const Size(390, 1900);
   tester.view.devicePixelRatio = 1.0;
@@ -52,10 +41,8 @@ String _address(GoRouter router) {
   return router.routeInformationProvider.value.uri.path;
 }
 
-/// The field with this label (the whole box, label included).
 Finder _field(String label) => find.widgetWithText(AppTextField, label);
 
-/// The text input inside it.
 Finder _input(String label) {
   return find.descendant(of: _field(label), matching: find.byType(TextField));
 }
@@ -69,7 +56,6 @@ Future<void> _type(WidgetTester tester, String label, String text) async {
   await tester.pump();
 }
 
-/// The message under a field, or `null`.
 String? _messageOf(WidgetTester tester, String label) {
   return tester.widget<AppTextField>(_field(label)).errorText;
 }
@@ -87,17 +73,14 @@ Future<void> _tapTop(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// A chip of a genre (with an "x", or a suggestion).
 Finder _chip(String name) => find.widgetWithText(StatusPill, name);
 
-/// The message of the error banner of the bar, or `null`.
 String? _banner(WidgetTester tester) {
   final banners = find.byType(AppBanner);
   if (banners.evaluate().isEmpty) return null;
   return tester.widget<AppBanner>(banners).message;
 }
 
-/// The server is off: the call cannot be made.
 Future<ResponseBody> _serverIsOff(RequestOptions options) async {
   throw DioException.connectionError(
     requestOptions: options,
@@ -128,7 +111,6 @@ void main() {
       expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.text('A brand new bio'), findsOneWidget);
       expect(find.text('Profile saved.'), findsOneWidget);
-      // The Profile tab uses the answer of the PATCH: no second GET.
       expect(backend.profileCalls, 1);
     });
 
@@ -315,7 +297,6 @@ void main() {
         };
       await _open(tester, backend);
 
-      // The last one: removed, then added again from the suggestions.
       await tester.tap(_chip('Jazz'));
       await tester.pump();
       await tester.tap(_chip('Jazz'));
@@ -348,7 +329,6 @@ void main() {
       final router = await _open(tester, backend);
 
       await _type(tester, 'Display name', '');
-      // The cursor is somewhere else when the user presses Save.
       await tester.tap(_input('Public bio'));
       await tester.pump();
       expect(
@@ -457,7 +437,6 @@ void main() {
       expect(_address(router), AppRoutes.editProfile);
       expect(_textIn(tester, 'Display name'), 'Maya L.');
       expect(_textIn(tester, 'Public bio'), 'New bio');
-      // The big button is not busy any more.
       expect(tester.widget<PrimaryButton>(_bigButton).isLoading, isFalse);
     });
 
@@ -636,15 +615,11 @@ void main() {
       final backend = _backend();
       await _open(tester, backend);
       await _type(tester, 'Public bio', 'x');
-      // The backend forgets the tokens: the call is refused, and so is the
-      // renewal.
       backend
         ..validAccess = 'other-access'
         ..validRefresh = 'other-refresh';
 
       await tester.tap(_bigButton);
-      // The fake backend takes a moment to refuse the renewal (a timer), so the
-      // clock of the test must move.
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
 
@@ -654,7 +629,6 @@ void main() {
   });
 
   group('while it saves', () {
-    /// The backend answers when [answer] is completed.
     FakeAuthBackend slowBackend(Completer<void> answer) {
       final backend = _backend();
       backend.patchAnswer = (options) async {
@@ -712,7 +686,6 @@ void main() {
       await _type(tester, 'Public bio', 'Slow bio');
 
       await tester.tap(_bigButton);
-      // The call goes through the interceptors before the fake backend hears it.
       await tester.pump(const Duration(milliseconds: 50));
       expect(backend.patchBodies, hasLength(1));
       await tester.tap(_bigButton);
@@ -885,8 +858,6 @@ void main() {
       await tester.tap(_chip('Jazz'));
       await tester.pump();
 
-      // It is still a chip, but now a suggestion (lower on the page, and with no
-      // "x").
       expect(_chip('Jazz'), findsOneWidget);
       expect(tester.getRect(_chip('Jazz')).top, greaterThan(withX));
       expect(
@@ -907,7 +878,6 @@ void main() {
       await tester.tap(_chip('House'));
       await tester.pump();
 
-      // Now a chip with an "x", on the lines of the genres (higher on the page).
       expect(_chip('House'), findsOneWidget);
       expect(tester.getRect(_chip('House')).top, lessThan(inSuggestions));
       expect(

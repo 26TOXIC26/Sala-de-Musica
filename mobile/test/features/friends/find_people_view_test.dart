@@ -19,9 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The tab Find people (mini phase 2.15). The numbers come from the Figma frame "Music
-// Room — Find people" (`17:49097`), 390 wide: the view starts at (20, 84).
-
 UserProfile _profile(
   String id,
   String name, {
@@ -60,7 +57,6 @@ Friendship _row(
   );
 }
 
-/// Holds the friendships like the page does: a call to [onAdd] changes them.
 class _Harness {
   _Harness({FriendsData? friends, this.search, this.onAdd})
     : friends = ValueNotifier(friends ?? const FriendsData([]));
@@ -127,7 +123,6 @@ Future<void> _open(WidgetTester tester, _Harness harness) async {
   );
 }
 
-/// Types in the box, and waits for the search to run and its answer.
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump(const Duration(milliseconds: 450));
@@ -139,7 +134,7 @@ Finder get _snack => find.byType(SnackBar);
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the places (Figma 17:49097)', () {
+  group('the places', () {
     testWidgets('the tabs: Find people is the open one, with the numbers', (
       tester,
     ) async {
@@ -298,7 +293,6 @@ void main() {
       await tester.pump();
 
       expect(harness.searches, ['jul']);
-      // The wait that was running is over: no second search comes.
       await tester.pump(const Duration(seconds: 1));
       expect(harness.searches, ['jul']);
     });
@@ -361,7 +355,6 @@ void main() {
       expect(find.text('Sara Chen'), findsOneWidget);
 
       slow.complete([_julian]);
-      // (The answer sets the state in a microtask: wait for the next redraw.)
       await tester.pumpAndSettle();
 
       expect(find.text('Sara Chen'), findsOneWidget);
@@ -614,7 +607,6 @@ void main() {
       await tester.pump();
 
       expect(harness.accepted.single.id, '3');
-      // The person is a friend now: the pill replaces the button.
       expect(find.text('Friends'), findsWidgets);
       expect(find.byType(SmallPillButton), findsNothing);
     });
@@ -670,8 +662,6 @@ void main() {
       await tester.tap(find.text('Add friend').first, warnIfMissed: false);
       await tester.pump();
       expect(harness.added, hasLength(1));
-      // Even a second call of the same button (two taps before the redraw) sends
-      // nothing: the card knows that it waits.
       final press = tester
           .widget<SmallPillButton>(find.byType(SmallPillButton).last)
           .onPressed!;

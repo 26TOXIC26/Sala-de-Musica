@@ -23,14 +23,8 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Library on every size of window (bonus VI.1). A phone keeps the Figma frame (see
-// `playlists_page_test.dart`); a wider page puts its content in a column in the middle, at
-// most `AppLayout.wideMaxWidth` wide, with more columns of cards. The page is beside the
-// side bar of the tabs: 88 wide on a tablet, 248 on a computer.
-
 final _now = DateTime.utc(2026, 10, 26, 12);
 
-/// The big card, 11 more playlists of the user and 4 that friends shared.
 List<Map<String, Object?>> _manyPlaylists() => [
   samplePlaylist(
     id: 'late',
@@ -54,7 +48,6 @@ List<Map<String, Object?>> _manyPlaylists() => [
       creatorName: 'Julian K.',
       myRole: 'EDITOR',
       members: 3,
-      // Every other card has no green pill: it is lower than its neighbour.
       requiresLicense: i.isOdd,
       updatedAt: '2026-10-0${i + 1}T09:00:00Z',
     ),
@@ -79,8 +72,6 @@ Future<void> _open(
   );
 }
 
-/// Where the content column of the page starts, and how wide it is, for a page that
-/// starts at [pageLeft] and is [pageWidth] wide.
 ({double left, double width}) _content(double pageLeft, double pageWidth) {
   final side = AppLayout.sideInset(pageWidth, maxWidth: AppLayout.wideMaxWidth);
   return (left: pageLeft + side, width: pageWidth - 2 * side);
@@ -88,7 +79,6 @@ Future<void> _open(
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
-/// The scroll view of the page (the first one: the tabs scroll inside it).
 Finder get _pageScroll => find
     .descendant(
       of: find.byType(PlaylistsPage),
@@ -96,7 +86,6 @@ Finder get _pageScroll => find
     )
     .first;
 
-/// The width of a card in [columns] columns of a grid [width] wide.
 double _cardWidth(double width, int columns) =>
     (width - (columns - 1) * PlaylistGrid.wideSpacing) / columns;
 
@@ -104,7 +93,6 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('a tablet held upright (768 x 1024): one column in the middle', () {
-    // The rail of the tabs is 88 wide: the page is 680 wide.
     final content = _content(AppLayout.railWidth, 768 - AppLayout.railWidth);
 
     testWidgets(
@@ -118,7 +106,6 @@ void main() {
         expect(intro.left, content.left);
         expect(intro.width, content.width);
         expect(_rect(tester, find.text('Your Playlists')).left, content.left);
-        // The tabs stay as wide as the page (they scroll with the finger and the mouse).
         expect(_rect(tester, find.byType(LibraryTabs)).width, 768 - 88);
         expect(
           _rect(tester, find.byType(MyAvatar)).right,
@@ -141,7 +128,6 @@ void main() {
       expect(first.width, closeTo(_cardWidth(content.width, columns), 0.01));
       expect(third.right, closeTo(content.left + content.width, 0.01));
       expect(third.top, first.top);
-      // The second row starts under the first one.
       expect(_rect(tester, cards.at(3)).left, content.left);
     });
 
@@ -228,9 +214,7 @@ void main() {
       expect(prompt.top, featured.top);
       expect(prompt.height, featured.height);
       expect(prompt.left - featured.right, closeTo(16, 0.01));
-      // 3 parts for the big card, 2 for the other.
       expect(featured.width, closeTo((content.width - 16) * 3 / 5, 0.01));
-      // The big card has a bigger collage there.
       expect(
         tester.getSize(
           find.descendant(
@@ -240,7 +224,6 @@ void main() {
         ),
         const Size(88, 88),
       );
-      // The section of the user's playlists comes right after the row.
       expect(
         _rect(tester, find.text('YOUR PLAYLISTS')).top,
         featured.bottom + 24,
@@ -264,14 +247,12 @@ void main() {
       expect(first.width, closeTo((content.width - 16) / 2, 0.01));
       expect(second.right, closeTo(content.left + content.width, 0.01));
       expect(second.top, first.top);
-      // The second one has no green pill, and is as high as the first one all the same.
       expect(second.height, first.height);
       expect(_rect(tester, cards.at(2)).top, first.bottom + 16);
     });
   });
 
   group('a computer (1440 x 900)', () {
-    // The wide side bar of the tabs is 248 wide: the page is 1192 wide.
     final content = _content(
       AppLayout.sideBarWidth,
       1440 - AppLayout.sideBarWidth,
@@ -287,7 +268,6 @@ void main() {
       expect(find.text('View all (11)'), findsOneWidget);
       final card = _rect(tester, find.byType(PlaylistGridCard).first);
       expect(card.left, content.left);
-      // A card stays about as wide as on a phone: its cover stays a small square.
       expect(card.width, inInclusiveRange(180, 240));
 
       await tester.scrollUntilVisible(
@@ -363,7 +343,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_rect(tester, find.byType(LibraryIntro)).left, content.left);
       expect(PlaylistGrid.columnsFor(content.width), 3);
-      // The big card is alone (the content is narrower than 840).
       expect(
         _rect(tester, find.byType(RecentlyEditedCard)).width,
         content.width,
@@ -397,13 +376,11 @@ void main() {
         const Rect.fromLTWH(20, 226, 280, 228),
       );
       expect(_rect(tester, find.byType(PlaylistGridCard).first).width, 136);
-      // Two rows of two before View all, as before.
       expect(find.byType(PlaylistGridCard), findsNWidgets(4));
     });
 
     testWidgets('a mouse can drag the tabs to the last one', (tester) async {
       await _open(tester, const Size(320, 568));
-      // The last tab is out of sight, after the edge of the phone.
       expect(
         _rect(tester, find.text('Public Crates', skipOffstage: false)).left,
         greaterThan(320),
@@ -427,7 +404,6 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(LibraryTabs),
-          // (The last tab is out of sight at 320.)
           matching: find.byType(AppTappable, skipOffstage: false),
           skipOffstage: false,
         ),
@@ -444,8 +420,6 @@ void main() {
   });
 
   group('cards side by side line up', () {
-    /// The big card, then 5 playlists of the user: the second one has a long title (two
-    /// lines in its card).
     List<Map<String, Object?>> withLongTitle() => [
       samplePlaylist(
         id: 'late',
@@ -500,7 +474,6 @@ void main() {
         300,
         scrollable: _pageScroll,
       );
-      // The first two of a row: one has the green pill, the other has not.
       final cards = find.byType(SharedPlaylistCard);
       expect(
         find.descendant(
@@ -534,9 +507,6 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     }
 
-    // (The header of the tabs is 64 high and has the name of the app above the name of the
-    // page on a window under 1200: at x2 it is the header, not the Library, that is too
-    // low, so the 2 is tried on the wide side bar only.)
     for (final (scale, window) in const [
       (1.25, Size(1024, 768)),
       (1.5, Size(1024, 768)),

@@ -99,7 +99,6 @@ void main() {
         now: _now,
         events: [
           _room('started-2h', startsIn: const Duration(hours: -2)),
-          // No window: it went live when it was made, 30 minutes ago.
           _room('made-30m', madeAgo: const Duration(minutes: 30)),
           _room('started-1h', startsIn: const Duration(hours: -1)),
           _room('later', startsIn: const Duration(minutes: 5)),

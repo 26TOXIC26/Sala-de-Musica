@@ -5,26 +5,11 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import 'profile_layer_card.dart';
 
-/// The *Friends-Only Circle* card of the Profile page: what only the accepted
-/// friends can see (the second of the 3 layers of the subject).
-///
-/// Figma: "Section - LEVEL 2: Friends-Only Information" (`1:1681`), 350 wide: a
-/// title with a green icon and the green pill *Friends Only*. Under it Figma has
-/// a list of recent rooms and the switch *Nearby Proximity Radar*: the backend
-/// has no data for them, so the app puts the text of the layer (`friends_only_bio`)
-/// in the dark box instead, like the bio of the public card, and does not draw
-/// the switch.
-///
-/// Under the text the card has a row *Friends* that opens the Friends page (the
-/// place of the switch of Figma). Figma has no way in to that page, so the row is
-/// the choice of the app.
 class FriendsOnlyCard extends StatelessWidget {
   const FriendsOnlyCard({super.key, required this.bio, this.onOpenFriends});
 
-  /// The text that only the friends of the person can read.
   final String bio;
 
-  /// What the row *Friends* does. `null` hides the row.
   final VoidCallback? onOpenFriends;
 
   @override
@@ -53,9 +38,6 @@ class FriendsOnlyCard extends StatelessWidget {
   }
 }
 
-/// The row *Friends*: a small icon, the name of the row, a line that says what is
-/// behind it, and an arrow. It looks like the row *Account Security Email* of the
-/// Private Vault card (the same dark box), and all of it is the button.
 class _FriendsRow extends StatelessWidget {
   const _FriendsRow({required this.onTap});
 
@@ -64,7 +46,6 @@ class _FriendsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      // The row is one stop for a screen reader, not a part of the card.
       container: true,
       button: true,
       label: 'Friends. Your friends, requests and people to add.',
@@ -98,7 +79,6 @@ class _FriendsRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // The same two lines as the row of the Private Vault.
                         Text(
                           'Friends',
                           style: AppText.body14SemiBold.copyWith(

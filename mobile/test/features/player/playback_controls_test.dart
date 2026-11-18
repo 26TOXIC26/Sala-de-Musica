@@ -9,10 +9,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/shared/widgets/live_badge.dart';
 
-// The player row of the Now Playing page (Figma `1:1972`): 350 wide, 68 high with 4 of
-// room on top; shuffle 40, previous 44, play 64, next 44, repeat 40, with 25.5 between.
-// The row starts at (20, 20) here.
-
 Future<void> _open(
   WidgetTester tester, {
   bool isPlaying = true,
@@ -70,7 +66,6 @@ Finder _button(String label) => find.descendant(
   matching: find.byType(InkWell),
 );
 
-/// A size, up to a thousandth of a pixel (Figma writes 13.3333).
 Matcher _size(double width, double height) => predicate<Size>(
   (size) =>
       (size.width - width).abs() < 0.001 &&
@@ -84,7 +79,7 @@ Finder _icon(String file) => find.byWidgetPredicate(
 );
 
 void main() {
-  group('the look (Figma 1:1972)', () {
+  group('the look', () {
     testWidgets('the row is 350 x 68', (tester) async {
       await _openAll(tester);
 
@@ -109,8 +104,6 @@ void main() {
         ])
           tester.getRect(_button(label)),
       ];
-      // Figma (x from the row, y from its top): 8,16 40 | 73.5,14 44 | 143,4 64 |
-      // 232.5,14 44 | 302,16 40.
       expect(rects[0], const Rect.fromLTWH(28, 36, 40, 40));
       expect(rects[1], const Rect.fromLTWH(93.5, 34, 44, 44));
       expect(rects[2], const Rect.fromLTWH(163, 24, 64, 64));
@@ -256,7 +249,6 @@ void main() {
       expect(find.bySemanticsLabel('Previous song'), findsNothing);
       expect(find.bySemanticsLabel('Next song'), findsNothing);
       expect(find.bySemanticsLabel('Repeat'), findsNothing);
-      // The middle of the 350 (20 + 175 = 195).
       expect(tester.getRect(_button('Pause preview')).center.dx, 195);
       handle.dispose();
     });
@@ -358,7 +350,7 @@ void main() {
     });
   });
 
-  group('the song of a live room (2026-11-18)', () {
+  group('the song of a live room', () {
     testWidgets(
       'has no buttons, only the badge LIVE in the middle, and the row keeps its height',
       (tester) async {

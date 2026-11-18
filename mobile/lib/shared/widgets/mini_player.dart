@@ -7,22 +7,6 @@ import '../../app/theme/app_text.dart';
 import 'live_badge.dart';
 import 'track_artwork.dart';
 
-/// The small card that shows the song that plays: the cover, the title and the
-/// artist, a thin line that shows how far the preview is, and the round button
-/// that plays or pauses.
-///
-/// Figma: the card of the bottom bar of the frame "Music Room — Home & Discovery"
-/// (`1:1058`): 350 x 64, the card color, corners of 12, 8 inside, 16 between the
-/// parts. The cover is 44 (corners of 8). The title is Inter Semi Bold 14 with a
-/// line of 20, the artist Inter Regular 12 with a line of 18, and under them a line
-/// of 4 (the raised color, cyan for the part that is played). The round button is
-/// 44, cyan, with a dark pause icon of 14.
-///
-/// Figma also has a *Vote* thumb on the right. It is not drawn: a vote needs an
-/// event, and a preview that plays has none.
-///
-/// This widget only draws. The player ([MiniPlayerBar]) gives it the numbers and what
-/// the taps do.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
     super.key,
@@ -40,38 +24,24 @@ class MiniPlayer extends StatelessWidget {
   final String title;
   final String artist;
 
-  /// The address of the cover, or `null` for the music note.
   final String? artworkUrl;
 
-  /// How much of the preview was played, from 0 to 1. A number outside of that
-  /// is cut to it.
   final double progress;
 
-  /// `true`: the preview plays, so the button shows *pause*.
   final bool isPlaying;
 
-  /// `true`: the preview is being fetched, so the button shows a small spinner.
   final bool isPreparing;
 
-  /// What the round button does.
   final VoidCallback onPlayPause;
 
-  /// What a tap on the card (not on the round button) does: it opens Now Playing.
-  /// `null` makes the card only show.
   final VoidCallback? onTap;
 
-  /// `true`: the song is the one of a live room, which nobody can stop: the badge *LIVE* is shown instead of
-  /// the round button.
   final bool live;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      // What a screen reader says for the card ("Now playing: Sunset Flight, Arlo
-      // Parks"). The round button is its own stop, so it is not read as a part of
-      // the card.
       label: 'Now playing: $title, $artist',
-      // With [onTap] the whole card is a button that opens the player.
       button: onTap != null,
       onTapHint: onTap == null ? null : 'Open Now Playing',
       child: DecoratedBox(
@@ -80,7 +50,6 @@ class MiniPlayer extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           boxShadow: AppShadows.miniPlayer,
         ),
-        // `Material` is here so the card can show a touch effect on its color.
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -125,7 +94,6 @@ class MiniPlayer extends StatelessWidget {
   }
 }
 
-/// The title, the artist and the line of the progress: 48 high together.
 class _Texts extends StatelessWidget {
   const _Texts({
     required this.title,
@@ -139,8 +107,6 @@ class _Texts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Figma: a line of 20 and a letter spacing of 0.14 (the text style
-    // *Body/14/Semi Bold* has a line of 22).
     final titleStyle = AppText.body14SemiBold.copyWith(
       height: 20 / 14,
       letterSpacing: 0.14,
@@ -160,7 +126,6 @@ class _Texts extends StatelessWidget {
           style: titleStyle,
           strutStyle: _fixedLine(titleStyle),
         ),
-        // The artist has a line of 18 and 6 free under it.
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(
@@ -176,17 +141,10 @@ class _Texts extends StatelessWidget {
     );
   }
 
-  /// A line that is as high as [style] says, whatever the letters are.
-  ///
-  /// The card is 64 high and the three parts fill its 48 exactly. A title or an
-  /// artist in Arabic is drawn with another font of the phone (Inter has no Arabic
-  /// letters), and that font makes the line 1 pixel higher: the card overflowed.
-  /// A forced strut keeps every line at the height of Figma.
   static StrutStyle _fixedLine(TextStyle style) =>
       StrutStyle.fromTextStyle(style, forceStrutHeight: true);
 }
 
-/// The line of 4 that shows how much of the preview was played.
 class _ProgressLine extends StatelessWidget {
   const _ProgressLine({required this.progress});
 
@@ -203,7 +161,6 @@ class _ProgressLine extends StatelessWidget {
           width: double.infinity,
           child: Align(
             alignment: Alignment.centerLeft,
-            // A share of the width, from 0 to 1.
             child: FractionallySizedBox(
               widthFactor: progress.clamp(0.0, 1.0),
               heightFactor: 1,
@@ -216,7 +173,6 @@ class _ProgressLine extends StatelessWidget {
   }
 }
 
-/// The round cyan button: 44, a dark icon of 14, and a cyan glow under it.
 class _PlayPauseButton extends StatelessWidget {
   const _PlayPauseButton({
     required this.isPlaying,
@@ -231,7 +187,6 @@ class _PlayPauseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      // Its own stop, or it would merge into the card (rule 18 of plan 4.4).
       container: true,
       button: true,
       enabled: true,
@@ -254,8 +209,6 @@ class _PlayPauseButton extends StatelessWidget {
               height: 44,
               child: Center(
                 child: isPreparing
-                    // Figma has no look for the wait: a small dark spinner where
-                    // the icon is.
                     ? const SizedBox(
                         width: 16,
                         height: 16,

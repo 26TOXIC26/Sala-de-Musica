@@ -11,10 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// A playlist of *Shared With You* (mini phase 5.5): Figma `1:2253`, 350 x 135. 16 inside; the
-// picture of 64 and, 16 after it, the title with the three dots, the line *Curated by...*
-// and the green pill; the numbers at the right, 4 from the edge.
-
 final _pixel = MemoryImage(
   base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -49,7 +45,6 @@ Widget _card({
   );
 }
 
-/// The line *Curated by...* (a rich text).
 Finder _curated() => find.textContaining('Curated by', findRichText: true);
 
 void main() {
@@ -71,7 +66,6 @@ void main() {
       await tester.pumpWidget(_card(everyoneCanEdit: false));
 
       expect(find.text('Everyone can edit'), findsNothing);
-      // The top part is as high as the picture (64): 16 + 64 + 12 + 16 + 16.
       expect(tester.getSize(find.byType(SharedPlaylistCard)).height, 124);
     });
 
@@ -177,7 +171,6 @@ void main() {
       expect(line.top, 48);
       expect(line.height, 18);
       final text = tester.widget<RichText>(_curated());
-      // `Text.rich` puts our span inside the span of the default style.
       final root = (text.text as TextSpan).children!.single as TextSpan;
       final spans = root.children!.cast<TextSpan>();
       expect(spans.map((span) => span.text).toList(), [
@@ -235,7 +228,6 @@ void main() {
       final rect = tester.getRect(pill);
       expect(rect.left, 96);
       expect(rect.top, 70);
-      // 4 above and under the line of 16.5: Figma says 21 (the line is rounded up).
       expect(rect.height, 21);
       expect(
         tester.getRect(find.text('Everyone can edit')).left - rect.left,
@@ -295,7 +287,6 @@ void main() {
         TextOverflow.ellipsis,
       );
       expect(tester.getSize(find.text('12345 tracks · ' * 10)).height, 16);
-      // The three dots stay at the right end.
       expect(tester.getRect(iconNamed('dots_13.svg')).center.dx, 318);
     });
   });

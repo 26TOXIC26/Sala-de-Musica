@@ -1,11 +1,3 @@
-"""
-The demo accounts of `make backend-seed`: their passwords come only from .env, never from the
-code (the subject: no credential in git).
-
-`SEED_USER_PASSWORD` is the password of alice and bob, `SEED_ADMIN_PASSWORD` the one of the admin.
-The command stops before it writes anything when one of them is missing or unsafe, and it never
-prints them.
-"""
 import os
 from io import StringIO
 from pathlib import Path
@@ -52,7 +44,6 @@ class SeedPasswordTests(SimpleTestCase):
 
 class SeedCommandTests(TestCase):
     def run_seed(self, environ):
-        """Runs the command with exactly this environment for the two seed variables."""
         with mock.patch.dict(os.environ, environ):
             for name in ('SEED_USER_PASSWORD', 'SEED_ADMIN_PASSWORD'):
                 if name not in environ:
@@ -70,7 +61,6 @@ class SeedCommandTests(TestCase):
         self.assertTrue(alice.check_password(USER_PASSWORD))
         self.assertTrue(bob.check_password(USER_PASSWORD))
         self.assertTrue(admin.check_password(ADMIN_PASSWORD))
-        # The old passwords of the code are gone.
         self.assertFalse(alice.check_password('Password123!'))
         self.assertFalse(admin.check_password('AdminPassword123!'))
         self.assertTrue(admin.is_staff and admin.is_superuser)

@@ -42,7 +42,6 @@ void main() {
         durationShare(const Duration(seconds: 30), const Duration(seconds: 30)),
         1,
       );
-      // Milliseconds count too.
       expect(
         durationShare(
           const Duration(milliseconds: 7500),

@@ -6,17 +6,12 @@ import 'package:app/shared/widgets/social_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The 4 states of a button (normal, pressed, disabled, loading) are the same
-// for all the buttons, so the same tests run for each of them.
-
-/// Makes one kind of button, with the parts that a test changes.
 typedef _Make = Widget Function({
   required VoidCallback? onPressed,
   bool isLoading,
   WidgetStatesController? statesController,
 });
 
-/// All the buttons of the app, by name.
 final _buttons = <String, _Make>{
   'PrimaryButton large':
       ({required onPressed, isLoading = false, statesController}) =>
@@ -79,7 +74,6 @@ final _buttons = <String, _Make>{
       ),
 };
 
-/// Puts a button in a page, 350 pixels wide like the content of a phone page.
 Widget _page(Widget button) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -95,13 +89,10 @@ Widget _page(Widget button) {
   );
 }
 
-/// The text that tells a button apart in a test: the label of the button.
 String _labelOf(String name) => name == 'SocialButton' ? 'Google' : 'Save';
 
-/// The Flutter button inside, to read its style.
 Finder _flutterButton() => find.byType(FilledButton);
 
-/// How see-through the whole button is (1 = not at all).
 double _opacityOf(WidgetTester tester) {
   return tester
       .widgetList<Opacity>(
@@ -110,8 +101,6 @@ double _opacityOf(WidgetTester tester) {
           matching: find.byType(Opacity),
         ),
       )
-      // The first Opacity on the way down is the one that the engine of the
-      // buttons puts around the whole button.
       .first
       .opacity;
 }
@@ -141,7 +130,6 @@ void main() {
 
         expect(tester.widget<FilledButton>(_flutterButton()).onPressed, isNull);
         expect(_opacityOf(tester), 0.4);
-        // A screen reader says that it is a button that is off.
         expect(
           tester.getSemantics(_flutterButton()),
           isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
@@ -162,15 +150,12 @@ void main() {
         await tester.pump();
 
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        // The button did not change its size.
         expect(tester.getSize(_flutterButton()), normalSize);
-        // A loading button is busy, it is not pale like a disabled one.
         expect(_opacityOf(tester), 1);
 
         await tester.tap(find.byType(CircularProgressIndicator));
         expect(taps, 0);
 
-        // The text is still there (hidden), for a screen reader.
         final text = tester.widget<Opacity>(
           find
               .ancestor(of: find.text(label), matching: find.byType(Opacity))
@@ -201,9 +186,7 @@ void main() {
         expect(color(WidgetState.pressed), veil(0.12));
         expect(color(WidgetState.focused), veil(0.12));
         expect(color(WidgetState.hovered), veil(0.08));
-        // A disabled button has no veil.
         expect(color(WidgetState.disabled), normal);
-        // The veil is in the color, so there is no ink on top of it.
         expect(style.overlayColor!.resolve({WidgetState.pressed})!.a, 0);
       });
 
@@ -250,7 +233,6 @@ void main() {
       testWidgets('a text that is too long does not break the button', (
         tester,
       ) async {
-        // A narrow button: 80 pixels.
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.dark,
@@ -263,7 +245,6 @@ void main() {
           ),
         );
 
-        // No "overflowed by N pixels" error.
         expect(tester.takeException(), isNull);
       });
     });

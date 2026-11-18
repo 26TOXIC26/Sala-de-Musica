@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/offline_world.dart';
 
-// The app learns from its own calls whether the server can be reached (bonus VI.4), asks before it
-// believes that the server is gone, and follows the network of the device.
-
 void main() {
   final now = DateTime(2026, 11, 17, 9, 30);
 
@@ -45,7 +42,6 @@ void main() {
         serverReachabilityProvider,
         (_, next) => heard.add(next.online),
       );
-      // One call fails (a browser that refused it), and the server is there for the next one.
       world.backend.playlistsAnswer = (options) async =>
           throw DioException.connectionError(
             requestOptions: options,

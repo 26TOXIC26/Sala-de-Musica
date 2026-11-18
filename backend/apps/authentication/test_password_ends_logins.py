@@ -1,8 +1,3 @@
-"""
-A new password ends every login of the user (gap G19). Before, every refresh token made before a
-change of the password kept working (a stolen login or a lost phone stayed logged in), and
-`change-password` took tries without a limit.
-"""
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -16,7 +11,6 @@ from apps.authentication.models import PasswordResetToken
 
 User = get_user_model()
 
-# The calls of the account are limited ("too many tries"): these tests count in memory.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 REFRESH = '/api/auth/refresh/'
@@ -53,7 +47,6 @@ class NewPasswordEndsEveryLoginTests(TestCase):
         self.assertTrue(self.refresh_works(res.data['tokens']['refresh']))
 
     def test_a_login_that_was_refreshed_before_ends_too(self):
-        # A refresh makes a new refresh token: SimpleJWT records it, so it is not missed.
         laptop = self.log_in()
         refreshed = APIClient().post(REFRESH, {'refresh': laptop['refresh']}).data['refresh']
 

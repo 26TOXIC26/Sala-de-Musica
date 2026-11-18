@@ -13,12 +13,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The page *Can't reach the server* on every screen (bonus VI.1). It has the
-// frame of the account pages without the bar: on a phone the Figma frame (210
-// from the top); on a wider window a column of 400 in the middle, in the upper
-// third of the window; on a low window (a phone held sideways) 16 from the top.
-
-/// A user with a saved login, and a server that does not answer.
 Future<void> _start(WidgetTester tester, Size window) async {
   await pumpApp(
     tester,
@@ -30,7 +24,6 @@ Future<void> _start(WidgetTester tester, Size window) async {
   expect(find.byType(CantReachServerPage), findsOneWidget);
 }
 
-/// The box of the badge, the texts and the 2 buttons.
 Rect _content(WidgetTester tester) {
   final frame = tester.widget<AccountPageFrame>(find.byType(AccountPageFrame));
   return tester.getRect(find.byWidget(frame.child));
@@ -70,12 +63,10 @@ void main() {
       ]) {
         expect(tester.getRect(button).width, AppLayout.accountMaxWidth);
       }
-      // The scroll view keeps the whole window.
       expect(
         tester.getRect(find.byType(SingleChildScrollView)),
         Offset.zero & window,
       );
-      // A third of the free room above, two thirds under it.
       const gap = AccountPageFrame.bottomGap;
       final free = window.height - 2 * gap - content.height;
       expect(content.top - gap, closeTo(free / 3, 0.01));

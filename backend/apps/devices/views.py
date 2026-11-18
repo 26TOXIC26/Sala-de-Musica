@@ -19,10 +19,6 @@ from .services import (
 
 @extend_schema(tags=['Devices'])
 class DeviceListView(generics.GenericAPIView):
-    """
-    My devices (every copy of the app where I am logged in), with the friends who
-    control them. The app registers itself here after each login.
-    """
     serializer_class = DeviceSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -46,7 +42,6 @@ class DeviceListView(generics.GenericAPIView):
 
 @extend_schema(tags=['Devices'])
 class SharedWithMeView(generics.ListAPIView):
-    """The devices that friends gave me, with their owner and what I may do (my scope)."""
     serializer_class = SharedDeviceSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -56,7 +51,6 @@ class SharedWithMeView(generics.ListAPIView):
 
 @extend_schema(tags=['Devices'])
 class DeviceDetailView(APIView):
-    """One device, for its owner or for a friend who got it."""
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(responses={200: OpenApiResponse(
@@ -70,7 +64,6 @@ class DeviceDetailView(APIView):
 
     @extend_schema(responses={204: None})
     def delete(self, request, device_id):
-        """Removes a device and its delegations (only its owner)."""
         device = visible_device_or_404(request.user, device_id)
         if device.owner_id != request.user.id:
             return Response({'error': 'Only the owner can remove a device.'}, status=status.HTTP_403_FORBIDDEN)
@@ -81,7 +74,6 @@ class DeviceDetailView(APIView):
 
 @extend_schema(tags=['Devices'])
 class DelegateView(APIView):
-    """Gives the control of a device to an accepted friend, or changes their scope."""
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(
@@ -105,7 +97,6 @@ class DelegateView(APIView):
 
 @extend_schema(tags=['Devices'])
 class RevokeView(APIView):
-    """Takes the control back (the owner), or gives it back (the friend)."""
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(responses={204: None})
@@ -123,11 +114,6 @@ class RevokeView(APIView):
 
 @extend_schema(tags=['Devices'])
 class CommandView(APIView):
-    """
-    Plays, pauses or starts a song on a device: its owner, or a friend whose scope allows
-    it (PLAYBACK: play and pause; SONGS: play_track; FULL: all). The device must be
-    connected (its player socket open).
-    """
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'device_command'

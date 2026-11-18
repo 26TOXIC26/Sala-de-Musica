@@ -17,9 +17,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/live_badge.dart';
 
-// The mini player bar (mini phase 3.4): it reads the one player of the app, so it shows
-// the song that plays, and its button plays and pauses that same player.
-
 const _getLucky = Track(
   id: '1',
   title: 'Get Lucky',
@@ -35,7 +32,6 @@ const _oneMoreTime = Track(
 );
 const _noPreview = Track(id: '3', title: 'Digital Love', artist: 'Daft Punk');
 
-/// The login status of the tests: a test changes it to log out.
 class _Status extends Notifier<LoginStatus> {
   @override
   LoginStatus build() => LoginStatus.signedIn;
@@ -55,22 +51,18 @@ class _Bar {
   PlayerController get player =>
       container.read(playerControllerProvider.notifier);
 
-  /// Lets the events of the engine arrive and the bar draw them (the animation of the
-  /// bar ends too).
   Future<void> settle() async {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  /// Starts a song, as the track search does, and waits until it plays.
   Future<void> play(Track track) async {
     player.toggle(track).ignore();
     await settle();
   }
 
   Finder get miniPlayer => find.byType(MiniPlayer);
-  // The card is an InkWell too (it opens Now Playing); the round button is the last.
   Finder get button => find.byType(InkWell).last;
 
   Finder icon(String file) => find.byWidgetPredicate(
@@ -78,7 +70,6 @@ class _Bar {
         widget is SvgPicture && widget.bytesLoader.toString().contains(file),
   );
 
-  /// The width of the cyan part of the line.
   double get played => tester
       .getSize(
         find.descendant(
@@ -89,7 +80,6 @@ class _Bar {
       .width;
 }
 
-/// Puts the bar at the bottom of a page, in a column of 350, like the shell does.
 Future<_Bar> _open(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -149,7 +139,6 @@ void main() {
         );
         expect(tester.getSize(find.byType(MiniPlayerBar)), const Size(350, 68));
         expect(tester.getSize(bar.miniPlayer), const Size(350, 64));
-        // The 4 pixels are under the card.
         expect(
           tester.getRect(find.byType(MiniPlayerBar)).bottom -
               tester.getRect(bar.miniPlayer).bottom,
@@ -168,7 +157,6 @@ void main() {
       final middle = tester.getSize(find.byType(MiniPlayerBar)).height;
       expect(middle, greaterThan(0));
       expect(middle, lessThan(68));
-      // It grows from its bottom edge: the card keeps its 4 pixels of room under it.
       expect(
         tester.getRect(bar.miniPlayer).bottom,
         closeTo(tester.getRect(find.byType(MiniPlayerBar)).bottom - 4, 0.01),
@@ -243,7 +231,6 @@ void main() {
 
       bar.engine.emitPosition(const Duration(seconds: 15));
       await bar.settle();
-      // The line is 214 wide.
       expect(bar.played, closeTo(107, 0.01));
 
       bar.engine.emitPosition(const Duration(seconds: 24));
@@ -352,7 +339,6 @@ void main() {
       bar.player.toggle(_getLucky).ignore();
       await tester.pump();
       await tester.pump();
-      // The card has grown in (the preview is still being fetched).
       await tester.pump(const Duration(milliseconds: 300));
       expect(bar.miniPlayer, findsOneWidget);
 
@@ -364,7 +350,7 @@ void main() {
     });
   });
 
-  group('the song of a live room (2026-11-18)', () {
+  group('the song of a live room', () {
     testWidgets(
       'the card has the badge LIVE instead of the button, and a tap on the card still opens Now Playing',
       (tester) async {

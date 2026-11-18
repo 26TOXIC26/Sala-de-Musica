@@ -11,12 +11,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/offline_world.dart';
 
-// The card of the changes that the server refused (bonus VI.4, *Offline Mode*): the strip at the top
-// of the app says that the connection is back, and this card says what the user must read.
-//
-// A widget test runs in fake time: everything that talks to the fake network is done inside
-// `tester.runAsync` (real time), and the widgets are pumped outside of it.
-
 PendingChange _change(String id, [String title = 'Blinding Lights']) =>
     PendingChange.add(
       id: id,
@@ -26,7 +20,6 @@ PendingChange _change(String id, [String title = 'Blinding Lights']) =>
       createdAt: DateTime(2026, 11, 17),
     );
 
-/// A world where [titles] wait to be sent, and the server refuses all of them (`403`).
 Future<OfflineWorld> _worldWithRefusals(List<String> titles) async {
   final world = await startOfflineWorld();
   final queue = world.container.read(pendingQueueProvider.notifier);
@@ -94,7 +87,6 @@ void main() {
       final queue = world.container.read(pendingQueueProvider.notifier);
       await queue.add(_change('a', 'First'));
       await queue.add(_change('b', 'Second'));
-      // The server takes the first song and refuses the second.
       world.backend.addPlaylistTrackAnswer = (options) async {
         final body = options.data as Map<String, Object?>;
         if (body['title'] == 'Second') {

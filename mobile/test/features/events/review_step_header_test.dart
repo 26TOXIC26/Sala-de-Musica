@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The top block of the review page (mini phase 4.11). The numbers come from the Figma
-// frame "Music Room — Create Room Review" (`1:286`), block `1:290`: 350 x 105.
-
 const _sentence =
     'Verify democratic voting governance, physical hardware anchor, and '
     'access perimeter before going live.';
@@ -138,7 +135,6 @@ void main() {
 
       final rect = tester.getRect(find.text(_sentence));
       expect(rect.top, 66);
-      // Two lines of 19.5; Flutter rounds the paragraph up to 40.
       expect(rect.height, 40);
       final style = styleOf(tester, _sentence);
       expect(style.fontWeight, FontWeight.w400);
@@ -173,7 +169,7 @@ void main() {
     );
   });
 
-  group('more checks from the break run (4.11)', () {
+  group('more checks from the break run', () {
     testWidgets('with no numbers it is step 2 of 2 with its own words', (
       tester,
     ) async {

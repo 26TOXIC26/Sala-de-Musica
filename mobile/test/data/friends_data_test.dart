@@ -143,7 +143,6 @@ void main() {
   });
 
   group('how the user stands with a person', () {
-    // The ids of the rows are 'u-<id>' (see _row).
     test('an accepted row: friends, whoever sent it', () {
       expect(data.relationTo('u-1'), Relation.friends);
       expect(data.relationTo('u-2'), Relation.friends);
@@ -209,7 +208,6 @@ void main() {
       );
       expect(FriendsData([refused, asked]).relationTo('u-r'), Relation.asked);
       expect(FriendsData([asked, refused]).relationTo('u-r'), Relation.asked);
-      // And once the person is accepted, friends wins over the old refusal.
       final accepted = asked.withStatus(FriendshipStatus.accepted);
       expect(
         FriendsData([refused, accepted]).relationTo('u-r'),
@@ -251,7 +249,6 @@ void main() {
 
     final next = data.withRow(request);
 
-    // (Gus and Finn have a date; the new request has none, so it comes last.)
     expect(next.sent.map((row) => row.id), ['7', '6', 'n']);
     expect(next.relationTo('u-n'), Relation.requested);
     expect(data.relationTo('u-n'), Relation.none);

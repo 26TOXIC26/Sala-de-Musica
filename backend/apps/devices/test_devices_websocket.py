@@ -24,7 +24,6 @@ def make_user(name):
 
 @sync_to_async
 def call(user, method, address, body=None):
-    """A REST call of [user], from an async test."""
     client = APIClient()
     client.force_authenticate(user=user)
     return getattr(client, method)(address, body, format='json')
@@ -32,9 +31,6 @@ def call(user, method, address, body=None):
 
 @override_settings(CHANNEL_LAYERS=IN_MEMORY)
 class DeviceSocketTests(TransactionTestCase):
-    """The socket of a device (mini phase 7.2): who may open it, the player, the state,
-    the commands, and the end of a control."""
-
     def setUp(self):
         self.owner = make_user('owner')
         self.friend = make_user('friend')
@@ -47,14 +43,12 @@ class DeviceSocketTests(TransactionTestCase):
         return f'/ws/devices/{self.device.id}/'
 
     async def listen(self, user):
-        """A socket that only listens; its first message is the state of the device."""
         communicator, connected, _ = await connect(self.path(), token=access_token(user))
         self.assertTrue(connected)
         self.assertEqual(await communicator.receive_json_from(timeout=2), await self.state())
         return communicator
 
     async def play(self):
-        """The device itself (its player socket); its first message is the new state."""
         communicator, connected, _ = await connect(self.path(), token=access_token(self.owner), query='player=1')
         self.assertTrue(connected)
         self.assertEqual((await communicator.receive_json_from(timeout=2))['online'], True)
@@ -73,7 +67,6 @@ class DeviceSocketTests(TransactionTestCase):
         output = await communicator.receive_output(timeout=2)
         self.assertEqual(output, {'type': 'websocket.close', 'code': code})
 
-    # ------------------------------------------------------------------- who may open it
     async def test_no_token_or_a_wrong_one_is_refused_with_4401(self):
         expired = AccessToken.for_user(self.owner)
         expired.set_exp(lifetime=-timedelta(seconds=5))
@@ -81,8 +74,6 @@ class DeviceSocketTests(TransactionTestCase):
             communicator, connected, code = await connect(self.path(), token=token)
             self.assertFalse(connected, token)
             self.assertEqual(code, 4401, token)
-            # Nothing happens after the refusal: no second answer, and the socket did not
-            # go on and fail (it waits for the end of the connection).
             self.assertTrue(await communicator.receive_nothing(timeout=0.1), token)
             self.assertFalse(communicator.future.done(), token)
 
@@ -111,7 +102,6 @@ class DeviceSocketTests(TransactionTestCase):
         _, connected, code = await connect(self.path(), token=access_token(self.friend))
         self.assertEqual((connected, code), (False, 4404))
 
-    # ------------------------------------------------------------- the player, the state
     async def test_a_listener_gets_the_state_first(self):
         await sync_to_async(Device.objects.filter(id=self.device.id).update)(now_playing={'track': TRACK, 'playing': False})
         communicator, _, _ = await connect(self.path(), token=access_token(self.friend))
@@ -159,7 +149,6 @@ class DeviceSocketTests(TransactionTestCase):
         device = await self.device_now()
         self.assertEqual(device.now_playing, {'track': TRACK, 'playing': True})
         self.assertLess(timezone.now() - device.last_seen, timedelta(seconds=5))
-        # Nothing plays any more.
         await player.send_json_to({'action': 'state', 'now_playing': {'track': None, 'playing': False}})
         self.assertEqual((await friend.receive_json_from(timeout=2))['now_playing'], {'track': None, 'playing': False})
         await player.disconnect()
@@ -195,7 +184,6 @@ class DeviceSocketTests(TransactionTestCase):
         await player.disconnect()
         await friend.disconnect()
 
-    # ------------------------------------------------------------------- the commands
     async def test_a_command_reaches_the_player_only(self):
         player = await self.play()
         friend = await self.listen(self.friend)
@@ -220,7 +208,6 @@ class DeviceSocketTests(TransactionTestCase):
         response = await call(self.friend, 'post', f'/api/devices/{self.device.id}/command/', {'action': 'pause'})
         self.assertEqual(response.status_code, 409)
 
-    # --------------------------------------------------------------- the end of a control
     async def test_a_revoke_closes_the_sockets_of_that_friend_only(self):
         friend = await self.listen(self.friend)
         owner = await self.listen(self.owner)

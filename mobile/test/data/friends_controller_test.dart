@@ -20,10 +20,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 
-// The friends of the user who is logged in (mini phase 2.12): they load when a page
-// asks for them, they stay in memory, *Try again* loads them again, and a new
-// login starts again from nothing.
-
 const _alice = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 const _bob = AuthSession(accessToken: 'access-9', refreshToken: 'refresh-9');
 
@@ -35,7 +31,6 @@ class _App {
 
   AsyncValue<FriendsData> get friends => container.read(friendsProvider);
 
-  /// Waits until the friends are not loading any more.
   Future<void> loaded() async {
     final giveUp = DateTime.now().add(const Duration(seconds: 3));
     while (friends.isLoading && DateTime.now().isBefore(giveUp)) {
@@ -261,7 +256,6 @@ void main() {
 
       serverIsBack = true;
       await app.container.read(friendsProvider.notifier).reload();
-      // The profile that comes makes the friends load by themselves too.
       await app.loaded();
 
       expect(app.friends.value!.friends, hasLength(2));
@@ -280,7 +274,6 @@ void main() {
   });
 
   group('refresh (a page opens again)', () {
-    // The user (Maya) asked Gus and nobody answered yet.
     Map<String, Object?> gus(String status) => friendshipRow(
       id: 'f-9',
       senderId: sampleUserId,
@@ -297,7 +290,6 @@ void main() {
       final app = await _loaded(backend: backend);
       expect(app.friends.value!.relationTo('u-gus'), Relation.requested);
 
-      // Gus says no, on his phone.
       backend.friendships = [...sampleFriendships(), gus('REJECTED')];
       final refreshing = app.container.read(friendsProvider.notifier).refresh();
       expect(app.friends.isLoading, isFalse, reason: 'the old data stays');
@@ -365,13 +357,11 @@ void main() {
         'it', () async {
       final backend = FakeAuthBackend();
       final app = await _loaded(backend: backend);
-      // The quiet read waits for its answer (the old list, without Gus).
       final slow = Completer<ResponseBody>();
       backend.friendshipsAnswer = (options) => slow.future;
       final notifier = app.container.read(friendsProvider.notifier);
       final refreshing = notifier.refresh();
 
-      // Meanwhile the user asks Gus: the new row is in the data at once.
       await notifier.sendRequest(const Person(id: 'u-gus', name: 'Gus Hill'));
       expect(app.friends.value!.relationTo('u-gus'), Relation.requested);
 
@@ -398,7 +388,6 @@ void main() {
       await pumpEventQueue();
       await app.loaded();
 
-      // For Bob, the row f-1 (Maya -> Bob) is a friend: Maya.
       expect(app.friends.value!.friends.map((person) => person.name), [
         'Maya Lin',
       ]);
@@ -481,7 +470,6 @@ void main() {
         var calls = 0;
         backend.friendshipsAnswer = (options) async {
           calls++;
-          // The 2nd call is the reload of the first user: it answers late.
           if (calls == 2) await answer.future;
           return jsonAnswer(jsonEncode(backend.friendships), 200);
         };
@@ -515,7 +503,6 @@ void main() {
   });
 
   group('answering a request', () {
-    // The request of Cara (row f-3) waits for the user.
     Friendship cara(_App app) => app.friends.value!.received.single;
 
     test('accept: the backend is asked, and Cara is a friend at once, with no '
@@ -579,7 +566,6 @@ void main() {
     test('an answer that comes late for the first user is not put in the data '
         'of the second one', () async {
       final answer = Completer<void>();
-      // Bob asked the user (row f-9): the user is the receiver, and Bob the sender.
       final backend = FakeAuthBackend()
         ..friendships = [
           friendshipRow(
@@ -611,7 +597,6 @@ void main() {
       await app.container.read(authControllerProvider.notifier).signIn(_bob);
       await pumpEventQueue();
       await app.loaded();
-      // For Bob the same row is a request that he sent, and nobody answered.
       expect(app.friends.value!.sent.single.id, 'f-9');
       expect(app.friends.value!.friends, isEmpty);
 
@@ -619,13 +604,12 @@ void main() {
       await accepting;
       await pumpEventQueue();
 
-      // The answer of the first user did not make Maya a friend of Bob.
       expect(app.friends.value!.friends, isEmpty);
       expect(app.friends.value!.sent.single.id, 'f-9');
     });
   });
 
-  group('asking a person to be a friend (mini phase 2.15)', () {
+  group('asking a person to be a friend', () {
     const finn = Person(id: 'u-finn', name: 'Finn Park');
 
     test('the backend is asked, and the request is in the data at once (sent, '
@@ -741,7 +725,6 @@ void main() {
       await asking;
       await pumpEventQueue();
 
-      // The request of the first user is not a request of the second one.
       expect(app.friends.value!.relationTo('u-finn'), Relation.none);
       expect(app.friends.value!.sent, isEmpty);
     });

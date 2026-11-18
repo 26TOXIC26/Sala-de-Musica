@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Figma frame "Header" of the Profile page (`1:1844`):
-// 390 x 64, 20 at the sides; "Music Room" at (20, 12), 24 high; the name of the
-// page under it, 16 high; the picture of 32 at the right edge.
-
 Widget _page(Widget header, {double width = 390}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -89,7 +85,6 @@ void main() {
     final dot = tester.getRect(dotFinder);
     expect(dot.size, const Size(8, 8));
     expect(dot.left, closeTo(brand.right + 10.56, 0.01));
-    // 8 pixels down in a line of 24: the middle.
     expect(dot.center.dy, brand.center.dy);
     expect(
       (tester.widget<DecoratedBox>(dotFinder).decoration as BoxDecoration)

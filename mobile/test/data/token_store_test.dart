@@ -4,15 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// `SecureTokenStore` is tested on a fake secure storage (the one that the
-// package gives for tests), so nothing touches the real Keystore.
-
 const _session = AuthSession(
   accessToken: 'access-1',
   refreshToken: 'refresh-1',
 );
 
-/// A storage that fails at everything, and counts the calls to `deleteAll`.
 class _BrokenStorage implements FlutterSecureStorage {
   int deleteAllCalls = 0;
 

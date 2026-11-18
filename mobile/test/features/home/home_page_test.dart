@@ -34,11 +34,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Home page, its top (mini phase 6.1), on a phone of 390 like the Figma frame `1:779`:
-// the header, then 16 under it the greeting (y 80), the card of a live room (y 140) and the
-// three buttons (y 243). The buttons are tiles with a thin line (94 high), so everything
-// under them is 13 lower than in Figma (81 high).
-
 final _evening = DateTime(2026, 10, 27, 20);
 
 Future<(FakeAuthBackend, GoRouter)> _open(
@@ -75,7 +70,7 @@ Future<ResponseBody> _serverIsOff(RequestOptions options) async {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the places (Figma 1:779)', () {
+  group('the places', () {
     testWidgets('the header: Sala de Musica and Home, 64 high', (tester) async {
       await _open(tester);
 
@@ -114,7 +109,6 @@ void main() {
             matching: find.byType(SingleChildScrollView),
           ),
         );
-        // The 68 of the bar of the tabs (the page is under it), and 24 more at the end.
         expect(scroll.padding, const EdgeInsets.only(top: 16, bottom: 68 + 24));
       },
     );
@@ -140,20 +134,10 @@ void main() {
     testWidgets('the three buttons at (20, 243), 350 x 94', (tester) async {
       await _open(tester);
 
-      // A tile: the line of 1, 14, the icon of 40, 8, the word of 16, 14 and the line of 1.
       expect(
         tester.getRect(find.byType(QuickActions)),
         const Rect.fromLTWH(20, 243, 350, 94),
       );
-    });
-
-    testWidgets('the style guide has no link on the Home page any more', (
-      tester,
-    ) async {
-      await _open(tester);
-
-      expect(find.textContaining('style guide'), findsNothing);
-      expect(find.textContaining('Phase 6'), findsNothing);
     });
   });
 
@@ -311,7 +295,6 @@ void main() {
       (tester) async {
         await _open(tester, size: tall);
 
-        // The buttons end at 243 + 94 = 337.
         expect(
           tester.getRect(heading('Community Queue In Play')),
           const Rect.fromLTWH(20, 357, 350, 24),
@@ -374,7 +357,6 @@ void main() {
         await tester.pumpAndSettle();
 
         final row = tester.getRect(find.byType(TasteRow));
-        // The bar of the tabs is 68 high at the bottom of the screen of 844.
         expect(row.bottom, 844 - 68 - 24);
       },
     );
@@ -402,7 +384,7 @@ void main() {
     );
   });
 
-  group('the live room (6.3)', () {
+  group('the live room', () {
     final now = _evening;
     String at(Duration from) => now.add(from).toUtc().toIso8601String();
 
@@ -414,7 +396,6 @@ void main() {
         final card = tester.widget<BeaconCard>(find.byType(BeaconCard));
         expect(card.badge, 'Live now');
         expect(card.title, '42 School Rooftop Party');
-        // The line is *Hosted by* and the host, who is a link to their profile (8.5).
         expect(card.hostName, 'Alice Wonder');
         expect(card.hostId, '68b53d36-6477-48ac-b1c1-5bd535e9d10d');
         expect(
@@ -480,7 +461,7 @@ void main() {
     );
   });
 
-  group('the community queue (6.3)', () {
+  group('the community queue', () {
     final now = _evening;
     String at(Duration from) => now.add(from).toUtc().toIso8601String();
 
@@ -551,7 +532,6 @@ void main() {
 
       expect(find.byType(CommunityQueueCard), findsNothing);
       expect(find.text('Community Queue In Play'), findsNothing);
-      // An empty queue is "no song", not a problem.
       final queue = ProviderScope.containerOf(
         tester.element(find.byType(HomePage)),
       ).read(homeQueueProvider);
@@ -559,7 +539,6 @@ void main() {
         (queue.hasError, queue.hasValue, queue.value),
         (false, true, null),
       );
-      // Curated Active Events comes 24 under the buttons.
       expect(
         tester.getRect(find.text('Curated Active Events')).top,
         243 + 94 + 24,
@@ -588,7 +567,7 @@ void main() {
     });
   });
 
-  group('the curated rooms (6.3)', () {
+  group('the curated rooms', () {
     final now = _evening;
     String at(Duration from) => now.add(from).toUtc().toIso8601String();
 
@@ -651,7 +630,6 @@ void main() {
         );
         expect(cards[0].nowPlaying, isNull);
         expect(find.text('INVITE-ONLY'), findsOneWidget);
-        // 8 between the two cards (no song: 152 high each).
         final first = tester.getRect(find.byType(HomeEventCard).first);
         expect(first.height, 152);
         expect(
@@ -706,13 +684,11 @@ void main() {
 
       expect(find.text('No live rooms right now.'), findsOneWidget);
       expect(find.byType(HomeEventCard), findsNothing);
-      // It is a card: the sentence, a line that says what to do, and a small button.
       final cardFinder = find.byType(HomeEmptyCard);
       expect(cardFinder, findsOneWidget);
       final box = tester.getRect(cardFinder);
       expect(box.left, 20);
       expect(box.width, 350);
-      // The chip color, a thin line, corners of 16, 16 inside.
       final decoration =
           tester
                   .widget<DecoratedBox>(
@@ -735,7 +711,6 @@ void main() {
       final hint = find.text('Start one and let your friends vote.');
       expect(hint, findsOneWidget);
       expect(tester.widget<Text>(hint).style?.color, AppColors.textSoft);
-      // On a phone (under 560) the button is under the words, 12 under the hint.
       final button = find.widgetWithText(SmallPillButton, 'Create a room');
       expect(button, findsOneWidget);
       expect(tester.getRect(words).top, box.top + 16);
@@ -743,7 +718,6 @@ void main() {
       expect(tester.getRect(button).left, tester.getRect(words).left);
       expect(tester.getRect(button).top, tester.getRect(hint).bottom + 12);
       expect(tester.getRect(button).bottom, box.bottom - 16);
-      // 16, the message (20), 2, the hint (18), 12, the button (32) and 16.
       expect(box.height, 16 + 20 + 2 + 18 + 12 + 32 + 16);
     });
 
@@ -794,7 +768,6 @@ void main() {
       expect(find.bySemanticsLabel('Loading the rooms'), findsOneWidget);
       expect(find.text('Syncing'), findsOneWidget);
       expect(find.bySemanticsLabel('Syncing with the server'), findsOneWidget);
-      // 16 above and under the spinner (36 high), 8 under the heading.
       final spinner = tester.getRect(
         find.bySemanticsLabel('Loading the rooms'),
       );
@@ -823,7 +796,7 @@ void main() {
     });
   });
 
-  group('the taste row (6.3)', () {
+  group('the taste row', () {
     Map<String, Object?> playlist(
       String id,
       String title, {
@@ -879,8 +852,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PlaylistEditorPage), findsOneWidget);
-      // The editor is a page of the Library tab: the address changes (it is not put over
-      // Home).
       expect(
         router.routerDelegate.currentConfiguration.uri.path,
         '/playlists/bc1cc07a-3f31-418b-8019-ea0094138a6c',

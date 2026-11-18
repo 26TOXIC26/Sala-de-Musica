@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The rounded button of the Events cards (mini phase 4.5): corners of 12, a text
-// with an optional icon. The three buttons of Figma (*Join Room*, *Accept*,
-// *Decline*) are made with it; their own numbers are tested with their cards.
-
 EventButton _button({
   String label = 'Go',
   VoidCallback? onPressed,
@@ -39,7 +35,6 @@ EventButton _button({
   );
 }
 
-/// The button in a row, so that it is as wide as its content (like *Decline*).
 Widget _inRow(Widget button) => cardPage(Row(children: [button]));
 
 void main() {

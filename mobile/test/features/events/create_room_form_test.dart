@@ -27,11 +27,6 @@ import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// What the user can do on the Create Room form (mini phase 4.10): the values are kept,
-// the problems show with their sentences, the times and the place can be changed, and
-// the button at the bottom goes on to the review page only when everything is fine.
-
-/// Sunday 25 October 2026, 8:30 PM: the event starts at 9:00 PM and closes at 2:00 AM.
 final _now = DateTime(2026, 10, 25, 20, 30);
 const _paris = GeoPoint(48.8966, 2.3184);
 
@@ -76,7 +71,6 @@ Future<_Page> _open(
   return _Page(router, container, service);
 }
 
-/// The address of the page on top (a pushed page is not the first of the stack).
 String _where(_Page page) =>
     page.router.routerDelegate.currentConfiguration.last.matchedLocation;
 
@@ -128,7 +122,6 @@ void main() {
       await tester.pump();
 
       expect(page.draft.isPublic, isFalse);
-      // The rule and the radius are kept, but a private room does not use them.
       expect(page.draft.rule, VotingRule.locationAndTime);
       expect(page.draft.radiusMeters, 110);
       expect(page.draft.effectiveRule, VotingRule.everyone);
@@ -215,7 +208,6 @@ void main() {
       await tester.pump();
       expect(find.text('Public Room · Invited only'), findsOneWidget);
 
-      // A private room has no rule: everyone invited votes.
       await tester.tap(find.text('Private (Invite)'));
       await tester.pump();
       expect(
@@ -223,7 +215,6 @@ void main() {
         findsOneWidget,
       );
 
-      // The rule that was chosen is back with the public room.
       await tester.tap(find.text('Public (Nearby)'));
       await tester.pump();
       expect(find.text('Public Room · Invited only'), findsOneWidget);
@@ -327,7 +318,6 @@ void main() {
       expect(find.byType(CreateRoomPage), findsOneWidget);
       expect(find.byType(CreateRoomReviewPage), findsNothing);
       expect(_where(page), AppRoutes.createRoom);
-      // The sentence is the message of the title box (a line in the error color).
       final field = tester.widget<AppTextField>(
         find.byType(AppTextField).first,
       );
@@ -354,7 +344,6 @@ void main() {
       await _type(tester, 'x');
       await tester.tap(_reviewButton());
       await tester.pumpAndSettle();
-      // The review page opens; go back to the form.
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(find.text('Give your room a name.'), findsNothing);
@@ -486,7 +475,6 @@ void main() {
         final heading = tester.getRect(find.text('Time & Spatial Anchor'));
         expect(heading.top, greaterThan(64));
         expect(heading.bottom, lessThan(700));
-        // It is put high on the screen (about 30 percent down), not left at the bottom.
         expect(heading.top, lessThan(300));
       },
     );
@@ -539,7 +527,6 @@ void main() {
           find.byType(DatePickerDialog),
         );
         expect(calendar.firstDate, DateTime(2026, 10, 25));
-        // The close of the draft is 2:00 AM of the 26th.
         expect(calendar.initialDate, DateTime(2026, 10, 26));
       },
     );
@@ -589,8 +576,6 @@ void main() {
         'button', (tester) async {
       final page = await _open(tester);
 
-      // The user changes the close (a real calendar and a real clock): the 25th, at
-      // the same hour as the start is not after it.
       await tester.tap(find.text('Closes'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('25'));
@@ -599,7 +584,6 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      // The close is the 25th at 2:00 AM, before the start (9:00 PM).
       expect(page.draft.end, DateTime(2026, 10, 25, 2));
       expect(find.text('It must close after it starts.'), findsOneWidget);
     });
@@ -757,7 +741,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        // The position was not put in the draft: the user left before it came.
         expect(page.draft.position, isNull);
       },
     );

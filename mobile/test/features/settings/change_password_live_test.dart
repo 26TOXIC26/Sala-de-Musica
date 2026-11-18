@@ -18,13 +18,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Change password sheet does (mini phase 2.3): it sends the current and
-// the new password, closes itself, and shows what the backend refuses. The look
-// is tested in `change_password_sheet_test.dart`.
-
-// What the real backend answers when a field is refused (checked on the real
-// backend in 2.3). The answers for a good change and for a wrong current
-// password come from `FakeAuthBackend`.
 const _shortPassword =
     '{"new_password": ["Ensure this field has at least 8 characters."]}';
 const _blankCurrent = '{"old_password": ["This field may not be blank."]}';
@@ -33,7 +26,6 @@ Finder get _sheet => find.byType(ChangePasswordSheet);
 
 Finder _inSheet(Finder finder) => find.descendant(of: _sheet, matching: finder);
 
-/// The 3 fields of the sheet, from the top: current, new, confirm.
 Finder _box(int index) => _inSheet(find.byType(TextField)).at(index);
 Finder _field(int index) => _inSheet(find.byType(AppTextField)).at(index);
 Finder get _button => _inSheet(find.byType(PrimaryButton));
@@ -41,20 +33,16 @@ Finder get _banner => _inSheet(find.byType(AppBanner));
 
 Finder _text(String text) => _inSheet(find.text(text));
 
-/// A fake backend with the login of a test user (`fakeLogin`).
 FakeAuthBackend _backendOfTheLogin() {
   return FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
     ..validRefresh = fakeLogin.refreshToken;
 }
 
-/// The calls that went to `auth/change-password/`.
 List<String> _changeCalls(FakeAuthBackend backend) => backend.log
     .where((line) => line.contains('auth/change-password/'))
     .toList();
 
-/// Opens Settings as a user who is signed in (in the window of Figma, 390 x 844)
-/// and taps the row *Change password*.
 Future<GoRouter> _openSheet(
   WidgetTester tester,
   HttpClientAdapter adapter, {
@@ -76,8 +64,6 @@ Future<GoRouter> _openSheet(
   return router;
 }
 
-/// Types the 3 values. The right current password of the fake backend is
-/// `OldSecret123`.
 Future<void> _fill(
   WidgetTester tester, {
   String current = 'OldSecret123',
@@ -90,15 +76,11 @@ Future<void> _fill(
   await tester.pump();
 }
 
-/// Taps the big button and waits until everything is quiet.
 Future<void> _update(WidgetTester tester) async {
   await tester.tap(_button);
   await tester.pumpAndSettle();
 }
 
-/// A fake backend whose `auth/change-password/` waits until the test says
-/// "answer now". Everything else (the check of the login when the app starts)
-/// is answered at once.
 ({FakeHttpAdapter adapter, Completer<void> answerNow, List<String> sent})
 _slowBackend(FakeAuthBackend backend, {bool fails = false}) {
   final answerNow = Completer<void>();
@@ -107,7 +89,6 @@ _slowBackend(FakeAuthBackend backend, {bool fails = false}) {
     if (options.path == 'auth/change-password/') {
       sent.add(options.path);
       await answerNow.future;
-      // The server goes off while we wait.
       if (fails) {
         throw DioException.connectionError(
           requestOptions: options,
@@ -121,7 +102,6 @@ _slowBackend(FakeAuthBackend backend, {bool fails = false}) {
 }
 
 void main() {
-  // The texts need the real width of the fonts (see `loadAppFonts`).
   setUpAll(loadAppFonts);
 
   group('a good change', () {
@@ -143,9 +123,6 @@ void main() {
       expect(backend.password, 'NewSecret456');
       expect(_sheet, findsNothing);
       expect(find.text('Password updated.'), findsOneWidget);
-      // The user stays where they were, and stays logged in: the change ended
-      // every login of the user (gap G19), and this phone keeps the new login of
-      // the answer (no refresh, no log out).
       expect(
         router.routeInformationProvider.value.uri.path,
         AppRoutes.settings,
@@ -166,8 +143,6 @@ void main() {
         'one is the one of its own field', (tester) async {
       final backend = _backendOfTheLogin();
       await _openSheet(tester, backend.adapter);
-      // The second field has other spaces: the spaces at the ends do not count
-      // for the comparison, but the backend must get what is in the new field.
       await _fill(
         tester,
         current: ' OldSecret123 ',
@@ -206,7 +181,6 @@ void main() {
       await _update(tester);
 
       expect(_sheet, findsOneWidget);
-      // The message is a part of the first field (it is 24 higher).
       expect(
         find.descendant(
           of: _field(0),
@@ -217,7 +191,6 @@ void main() {
       expect(tester.getRect(_field(0)).height, 72 + 24);
       expect(_banner, findsNothing);
       expect(find.byType(SnackBar), findsNothing);
-      // Nothing was lost: the 3 texts and the login are still there.
       expect(
         tester.widget<TextField>(_box(0)).controller!.text,
         'not-my-password',
@@ -232,7 +205,6 @@ void main() {
       );
       expect(store.session, fakeLogin);
       expect(backend.password, 'OldSecret123', reason: 'nothing was changed');
-      // The button works again.
       expect(tester.widget<PrimaryButton>(_button).isLoading, isFalse);
       expect(tester.widget<PrimaryButton>(_button).onPressed, isNotNull);
       expect(tester.widget<TextField>(_box(0)).enabled, isTrue);
@@ -288,7 +260,6 @@ void main() {
         findsOneWidget,
       );
       expect(_banner, findsNothing);
-      // The message takes the place of the helper.
       expect(_text('At least 8 characters'), findsNothing);
       expect(find.text('Incorrect current password.'), findsNothing);
     });
@@ -330,8 +301,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      // Figma has no banner in this sheet: ours is under the last field (28 as
-      // the gap to the button before) and 20 above the button.
       final banner = tester.getRect(_banner);
       expect(
         banner.top,
@@ -339,7 +308,6 @@ void main() {
       );
       expect(tester.getRect(_button).top - banner.bottom, 20);
       expect(tester.widget<AppBanner>(_banner).kind, AppBannerKind.error);
-      // The texts are still there, and the button works again.
       expect(
         tester.widget<TextField>(_box(1)).controller!.text,
         'NewSecret456',
@@ -380,8 +348,6 @@ void main() {
       final backend = _backendOfTheLogin();
       final store = MemoryTokenStore(fakeLogin);
       await _openSheet(tester, backend.adapter, store: store);
-      // The backend does not know the tokens any more (and the refresh token is
-      // refused too), so the login cannot be renewed.
       backend
         ..validAccess = 'other-access'
         ..validRefresh = 'other-refresh';
@@ -535,8 +501,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(SnackBar), findsNothing);
-      // The new login of the answer is saved anyway: without it, this phone
-      // would be logged out at its next refresh (gap G19).
       expect(
         store.session,
         AuthSession(

@@ -9,9 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../helpers/fake_my_profile.dart';
 import '../../helpers/load_fonts.dart';
 
-// The sheet *Add a track* (Figma `17:49452`): 390 x 744 at the bottom of an 844 high
-// screen, so 100 of the page stay above it.
-
 const _childKey = Key('inside the sheet');
 
 Future<void> _open(
@@ -78,7 +75,6 @@ void main() {
       '20 from the sides', (tester) async {
     await _open(tester);
 
-    // 100 + 12 (above the handle) + 4 + 6 + 64 + 6 = 192, and 12 more.
     expect(
       tester.getRect(find.byKey(_childKey)),
       const Rect.fromLTWH(20, 204, 350, 100),

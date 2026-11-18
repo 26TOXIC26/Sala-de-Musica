@@ -6,21 +6,11 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import 'devices_buttons.dart';
 
-/// The top of the devices page: a small green label, the title and one sentence.
-///
-/// Figma: *Section - Warm Introduction Banner* (`1:2363`): 16 above, 8 under, 20 at the
-/// sides, 4 between the three. The label is a green round of 20 with a small screen that
-/// sends sound (11.7 x 9.3) and *SPATIAL AUDIO MESH* (Inter Medium 12, a line of 16,
-/// tracking 0.6, green), 4 apart; the title is Plus Jakarta Sans **Bold** 28 (a line of
-/// 36, tracking -0.42); the sentence is Inter Regular 14 (a line of 22, soft).
 class DevicesIntro extends StatelessWidget {
   const DevicesIntro({super.key, this.padding = phonePadding});
 
-  /// The space around it. A wide page gives none at the sides: its content column
-  /// has its own (bonus VI.1).
   final EdgeInsets padding;
 
-  /// Figma: 16 above, 8 under, 20 at the sides.
   static const EdgeInsets phonePadding = EdgeInsets.fromLTRB(20, 16, 20, 8);
 
   @override
@@ -78,12 +68,6 @@ class DevicesIntro extends StatelessWidget {
   }
 }
 
-/// The line above the devices: *Active Sound Systems* with how many there are, and
-/// *Rescan* on the right.
-///
-/// Figma: `1:2375`, 20 high. The title is Inter Semi Bold 14 (a line of 20, tracking
-/// 0.14); the number is in a round pill of the card color (8 at the sides, 2 above and
-/// under, Inter Medium 12, soft), 4 after it.
 class DevicesHeading extends StatelessWidget {
   const DevicesHeading({
     super.key,
@@ -93,17 +77,12 @@ class DevicesHeading extends StatelessWidget {
     this.rescan = true,
   });
 
-  /// The words of the heading (*Shared with me* for the devices of the friends).
   final String title;
 
-  /// `false`: no *Rescan* (the heading of the devices of the friends: the one above
-  /// loads both lists).
   final bool rescan;
 
-  /// How many devices there are. `null` means: not known yet (no pill).
   final int? count;
 
-  /// What *Rescan* does.
   final VoidCallback? onRescan;
 
   @override
@@ -156,23 +135,11 @@ class DevicesHeading extends StatelessWidget {
   }
 }
 
-/// The note at the end of the page: a shield in a round of 36, a title and three lines.
-///
-/// Figma: *Section - Reassuring Security Footer Note* (`1:2468`): 24 above, centered, 4
-/// between the parts (and 4 more under the round). The round is the card color with a
-/// light lift and a shield with a heart (13.3 x 16.7, light cyan); the title is Inter
-/// Semi Bold 14 (a line of 20, tracking 0.14); the lines are Inter Regular 12 (a line of
-/// 18, tracking 0.12, soft), cut where Figma cuts them (all shorter than its 320). Figma
-/// says *queue authority*: the app has no queue on a device, so it says *playback
-/// control*.
 class DevicesSafetyNote extends StatelessWidget {
   const DevicesSafetyNote({super.key, this.padding = phonePadding});
 
-  /// The space around it. A wide page gives none at the sides: its content column
-  /// has its own (bonus VI.1).
   final EdgeInsets padding;
 
-  /// Figma: 24 above, 20 at the sides.
   static const EdgeInsets phonePadding = EdgeInsets.fromLTRB(20, 24, 20, 0);
 
   @override

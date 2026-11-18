@@ -10,10 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// One voting rule of the Create Room form (mini phase 4.9). The numbers come from the
-// Figma frame "Music Room — Create Room" (`1:1098`), cards `1:1253`, `1:1267` and
-// `1:1281`: 350 wide, corners of 12, 14 inside, a radio of 13, then 12, then the text.
-
 const _description =
     'Unrestricted queue submission and voting rights for all guests.';
 
@@ -136,7 +132,6 @@ void main() {
       expect(style.height, closeTo(18 / 12, 0.001));
       expect(style.letterSpacing, 0.12);
       expect(style.color, AppColors.textSoft);
-      // 297 wide: the text goes on a second line, 18 each.
       expect(rect.height, 36);
     });
 
@@ -220,7 +215,6 @@ void main() {
             tester.widget<DecoratedBox>(boxes.last).decoration as BoxDecoration;
         expect(dot.color, AppColors.actionPrimary);
         expect(dot.shape, BoxShape.circle);
-        // 13 - 1 on each side for the line, then 1.6 on each side.
         final size = tester.getSize(boxes.last);
         expect(size.width, closeTo(13 - 2 - 3.2, 0.001));
         expect(size.height, closeTo(13 - 2 - 3.2, 0.001));
@@ -351,8 +345,6 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(cardPage(_card(selected: true)));
 
-        // The label is the name and the small word, and nothing more: the texts
-        // inside are not added to it.
         final node = tester.getSemantics(
           find.bySemanticsLabel('Everyone in Room, Open'),
         );

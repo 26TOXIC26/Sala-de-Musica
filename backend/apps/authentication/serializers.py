@@ -21,8 +21,6 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
     def validate_email(self, value):
-        # The same person whatever the capital letters (gap G18): an email that only differs by them
-        # is taken (the sentence of Django, which the app knows). `create_user` keeps it in lower case.
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError('user with this email already exists.')
         return value
@@ -49,20 +47,12 @@ class SocialAuthSerializer(serializers.Serializer):
     token = serializers.CharField(help_text="Google ID token or Facebook access token")
 
 class LinkedAccountSerializer(serializers.Serializer):
-    """One social account that is linked to the user."""
     provider = serializers.CharField(help_text='`google` (or `facebook`).')
     email = serializers.EmailField(allow_null=True, help_text='The email of that account, or null when it is not known.')
 
 
 class UserSummarySerializer(serializers.ModelSerializer):
-    # The social accounts that are linked to this user, for example ['google']: every
-    # provider once, in alphabetical order. The Settings page of the phone reads it to
-    # show "Linked" (gap G16 in plan.md). The same field is in every answer that
-    # carries the user (register, verify-email, login, social, me), so a phone can
-    # read the new list right after it links an account.
     linked_providers = serializers.SerializerMethodField()
-    # The same accounts one by one, with their own email (the Settings page writes it under *Linked*), the
-    # oldest first.
     linked_accounts = serializers.SerializerMethodField()
     avatar_url = AvatarAddressField()
 
@@ -72,7 +62,6 @@ class UserSummarySerializer(serializers.ModelSerializer):
                   'linked_accounts']
 
     def _linked(self, user):
-        """The social accounts of [user] (provider, email), the oldest first: one query for both fields."""
         rows = getattr(self, '_linked_rows', None)
         if rows is None:
             rows = self._linked_rows = {}
@@ -96,4 +85,3 @@ class ResendVerificationSerializer(serializers.Serializer):
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True, min_length=8)
-

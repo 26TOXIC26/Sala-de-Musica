@@ -14,21 +14,6 @@ import '../../shared/widgets/primary_button.dart';
 import 'account_page_frame.dart';
 import 'form_input.dart';
 
-/// The Reset password page: the user writes the code from the email and a new
-/// password (twice), and the backend changes the password.
-///
-/// Figma: "Music Room — Reset password" (`17:48821`). A good reset opens the
-/// *Password updated* page (`17:48854`).
-///
-/// - The code is the *Token* of the email that Forgot password sent. *Paste*
-///   takes it from the clipboard.
-/// - The big button is pale until the 3 values are fine: a code is written, the
-///   password has 8 characters, and the second password is the same.
-/// - A tap sends them (`POST auth/reset-password/`). The backend uses the code
-///   once, so a second try with the same code is refused.
-/// - A code that the backend refuses (*Invalid reset token.*, *Password reset
-///   token expired.*) shows under the code field. Any other problem (no network,
-///   a crash) shows an error banner.
 class ResetPasswordPage extends ConsumerStatefulWidget {
   const ResetPasswordPage({super.key});
 
@@ -37,29 +22,20 @@ class ResetPasswordPage extends ConsumerStatefulWidget {
 }
 
 class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
-  // The 3 fields, each with its rule (the rules are in `field_rules.dart`). The
-  // second password is compared with the first one, so its rule is read when it
-  // is used (`late`).
   final _code = FormInput(resetCodeError);
   final _password = FormInput(passwordError);
   late final _confirm = FormInput(
     (text) => confirmPasswordError(text, _password.controller.text),
   );
 
-  /// Moves the page up and down. We need it to go back to the top when a banner
-  /// shows.
   final _scroll = ScrollController();
 
-  /// `true` while we wait for the answer of the backend.
   bool _isLoading = false;
 
-  /// The sentence of a problem that is not about a field (no network...). It
-  /// shows in an error banner.
   String? _problemMessage;
 
   List<FormInput> get _inputs => [_code, _password, _confirm];
 
-  /// Can the user press the big button? Only when the 3 values are fine.
   bool get _isValid => _inputs.every((input) => input.isValid);
 
   @override
@@ -80,15 +56,11 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   }
 
   void _onFocusChanged(FormInput input) {
-    // The user left the field. From now on it shows its message (if it has one).
-    // `mounted` is false when the page is closing: then there is nothing to draw.
     if (mounted && !input.focusNode.hasFocus && !input.left) {
       setState(() => input.left = true);
     }
   }
 
-  /// The user wrote in a field: the banner and the messages of the backend are
-  /// not true any more, and the big button may change.
   void _onChanged() {
     setState(() {
       _problemMessage = null;
@@ -98,13 +70,10 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     });
   }
 
-  /// The *Paste* action: puts the text of the clipboard in the code field.
   Future<void> _paste() async {
     final text = await readClipboardText();
-    // The user may have left the page while we waited for the clipboard.
     if (!mounted || text == null) return;
 
-    // The cursor goes to the end of the text, like after a normal paste.
     _code.controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -112,15 +81,11 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     _onChanged();
   }
 
-  /// The user pressed *done* (or Enter) in the last field. It is the same as the
-  /// big button, but only when the 3 values are fine.
   void _onSubmitted(String text) {
     if (_isValid) _resetPassword();
   }
 
-  /// What the big button does: sends the code and the new password.
   Future<void> _resetPassword() async {
-    // A second tap (or the keyboard) while we wait must not send it twice.
     if (_isLoading) return;
 
     setState(() {
@@ -139,8 +104,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
             newPassword: _password.controller.text,
           );
     } catch (error) {
-      // The user may have left the page while we waited. Then we do nothing:
-      // the answer is not for anybody. (A page that is gone cannot use `ref`.)
       if (!mounted) return;
       final problem = ApiException.from(error);
       setState(() {
@@ -155,28 +118,20 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
       return;
     }
 
-    // The password is changed. The user may have left the page while we waited:
-    // then there is nothing to open.
     if (!mounted) return;
     context.go(AppRoutes.passwordUpdated);
   }
 
-  /// Puts what the backend refused under the right field.
   void _showFieldProblems(ApiException problem) {
     final codeProblem = problem.fieldErrors['token'];
     final passwordProblem = problem.fieldErrors['new_password'];
     _code.serverError = codeProblem;
     _password.serverError = passwordProblem;
     if (codeProblem == null && passwordProblem == null) {
-      // `{"error": "Invalid reset token."}` or `"...token expired."`: it is
-      // about the code, so it goes under the code.
       _code.serverError = problem.message;
     }
   }
 
-  /// The banner is in the top part of the page, and the user may have scrolled
-  /// down to press the big button. So go back to the top, once the page is drawn
-  /// with the banner.
   void _showBanner() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -192,14 +147,9 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        // Figma: the Top bar, with the back arrow and no profile button. The
-        // user came from the Forgot password page. On a wide window the form
-        // stays in a column in the middle (see `AccountPageFrame`).
         child: AccountPageFrame(
           title: 'Reset password',
           onBack: () => context.go(AppRoutes.forgotPassword),
-          // Figma: 48 pixels under the top bar, 28 pixels between the title
-          // and the fields, and 20 pixels between the fields.
           phoneTopGap: 48,
           controller: _scroll,
           child: Column(
@@ -207,12 +157,10 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
             children: [
               const PageIntroduction(title: 'A fresh ', accent: 'start'),
               const SizedBox(height: 28),
-              // The banner sits between the title and the fields.
               if (_problemMessage != null) ...[
                 AppBanner(kind: AppBannerKind.error, message: _problemMessage!),
                 const SizedBox(height: 28),
               ],
-              // While we wait for the backend the fields are pale.
               AppTextField(
                 controller: _code.controller,
                 focusNode: _code.focusNode,
@@ -233,7 +181,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                 enabled: !_isLoading,
                 label: 'New password',
                 hintText: 'Create a password',
-                // The message takes the place of this helper.
                 helperText: 'At least 8 characters',
                 errorText: _password.message,
                 isPassword: true,
@@ -254,9 +201,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                 onSubmitted: _onSubmitted,
               ),
               const SizedBox(height: 28),
-              // `onPressed: null` gives the pale look (Figma draws only the
-              // active button). `isLoading` shows a spinner and ignores taps
-              // while we wait for the backend.
               PrimaryButton(
                 label: 'Reset password',
                 isLoading: _isLoading,

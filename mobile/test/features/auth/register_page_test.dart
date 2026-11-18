@@ -14,7 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-/// The two lines of text at the end of the page.
 Finder get _logInLine =>
     find.text('Already have an account? Log in', findRichText: true);
 Finder get _termsLine => find.text(
@@ -22,8 +21,6 @@ Finder get _termsLine => find.text(
   findRichText: true,
 );
 
-/// Opens the Register page in a window of [size]. The default size is the
-/// size of the Figma frame (390 x 844).
 Future<void> _openRegister(
   WidgetTester tester, {
   Size size = const Size(390, 844),
@@ -35,8 +32,6 @@ Future<void> _openRegister(
   await pumpApp(tester, location: AppRoutes.register);
 }
 
-/// Checks the box of a widget. A number that is `null` is not checked (a text
-/// is only as wide as its letters, so we do not check its width).
 void _expectBox(
   String name,
   Rect box, {
@@ -60,18 +55,14 @@ void _expectBox(
 }
 
 void main() {
-  // The texts wrap like on a phone only with the real width of the letters.
   setUpAll(loadAppFonts);
 
   testWidgets('shows all the texts of the Figma page', (tester) async {
     await _openRegister(tester);
 
     expect(find.byType(RegisterPage), findsOneWidget);
-    // The top bar.
     expect(find.text('SALA DE MUSICA'), findsOneWidget);
-    // "Create account" is the title of the top bar and the text of the button.
     expect(find.text('Create account'), findsNWidgets(2));
-    // The introduction.
     expect(find.text('Join the room', findRichText: true), findsOneWidget);
     expect(
       find.text(
@@ -79,7 +70,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    // The 3 fields: label, hint and (for the password) the helper.
     for (final text in [
       'Display name',
       'Your name',
@@ -91,10 +81,8 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    // The social part and the 2 lines at the end.
     expect(find.text('OR CONNECT WITH'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
-    // The design also has a Facebook button; we dropped it (decision D2).
     expect(find.text('Facebook'), findsNothing);
     expect(_logInLine, findsOneWidget);
     expect(_termsLine, findsOneWidget);
@@ -105,7 +93,6 @@ void main() {
   ) async {
     await _openRegister(tester);
 
-    // A person who has no account yet has no profile.
     expect(find.byTooltip('Profile'), findsNothing);
     expect(find.byTooltip('Back'), findsOneWidget);
   });
@@ -113,9 +100,6 @@ void main() {
   testWidgets('every box is where Figma puts it (390 x 844)', (tester) async {
     await _openRegister(tester);
 
-    // The numbers come from the Figma frame `17:48555`. The frame starts with
-    // the top bar (64 pixels high), then 32 pixels of space, and the groups
-    // are 24 pixels apart.
     _expectBox(
       'title',
       tester.getRect(find.text('Join the room', findRichText: true)),
@@ -133,7 +117,7 @@ void main() {
       ),
       left: 20,
       top: 142,
-      height: 44, // 2 lines of 22
+      height: 44,
     );
 
     final fields = find.byType(AppTextField);
@@ -160,7 +144,7 @@ void main() {
       left: 20,
       top: 386,
       width: 350,
-      height: 96, // the helper text is under the box
+      height: 96,
     );
 
     _expectBox(
@@ -180,8 +164,6 @@ void main() {
       height: 15,
     );
 
-    // Figma has two buttons of 169 pixels; ours is alone, so it has the whole
-    // width.
     final social = find.byType(SocialButton);
     expect(social, findsOneWidget);
     _expectBox(
@@ -214,8 +196,6 @@ void main() {
   testWidgets('the words that Figma marks have their own look', (tester) async {
     await _openRegister(tester);
 
-    // The pieces of a text that has pieces (`Text.rich`). We read the `Text`
-    // itself: the `RichText` that it builds inside has one more wrapper.
     List<TextSpan> spansOf(String plainText) {
       final text = tester.widget<Text>(
         find.byWidgetPredicate(
@@ -226,20 +206,17 @@ void main() {
       return (text.textSpan! as TextSpan).children!.cast<TextSpan>();
     }
 
-    // "room": the italic title style, in the cyan color.
     final room = spansOf('Join the room').last;
     expect(room.text, 'room');
     expect(room.style!.fontStyle, FontStyle.italic);
     expect(room.style!.fontFamily, AppText.titleFont);
     expect(room.style!.color, AppColors.actionPrimary);
 
-    // "Log in": the Medium weight, in the cyan color.
     final logIn = spansOf('Already have an account? Log in').last;
     expect(logIn.text, 'Log in');
     expect(logIn.style!.fontWeight, FontWeight.w500);
     expect(logIn.style!.color, AppColors.accentCyan);
 
-    // "Terms" and "Privacy.": the main text color (the rest is soft).
     final terms = spansOf('By continuing, you agree to our Terms and Privacy.');
     expect(terms.map((s) => s.text), [
       'By continuing, you agree to our ',
@@ -271,7 +248,6 @@ void main() {
 
     expect(password.obscureText, isTrue);
     expect(password.textInputAction, TextInputAction.done);
-    // The eye of the password field shows the text.
     expect(find.bySemanticsLabel('Show password'), findsOneWidget);
   });
 
@@ -288,14 +264,12 @@ void main() {
       'overflow', (tester) async {
     await _openRegister(tester, size: const Size(360, 640));
 
-    // The last line is under the screen at first.
     expect(tester.getRect(_termsLine).bottom, greaterThan(640));
 
     await tester.ensureVisible(_termsLine);
     await tester.pumpAndSettle();
 
     expect(tester.getRect(_termsLine).bottom, lessThanOrEqualTo(640));
-    // Flutter reports an overflow as an exception, so there must be none.
     expect(tester.takeException(), isNull);
   });
 
@@ -304,7 +278,6 @@ void main() {
     (tester) async {
       await _openRegister(tester);
 
-      // Active: a disabled button has no action.
       for (final button in tester.widgetList<SocialButton>(
         find.byType(SocialButton),
       )) {

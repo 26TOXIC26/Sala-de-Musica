@@ -21,9 +21,6 @@ import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/recording_action_log.dart';
 
-// The player socket of this device (mini phase 7.5): it opens after the registration,
-// it obeys the commands with the player of the app, and it tells what it plays.
-
 const _login = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 const _song = {
@@ -46,11 +43,9 @@ class _App {
   RoomLinkStatus get status => container.read(deviceLinkProvider);
   PlayerState get player => container.read(playerControllerProvider);
 
-  /// What the app sent on the socket [index], read as JSON.
   List<Object?> sent([int index = 0]) =>
       sockets.sockets[index].sent.map(jsonDecode).toList();
 
-  /// The server sends [message] on the last socket.
   Future<void> receive(Map<String, Object?> message) async {
     sockets.last.receive(jsonEncode(message));
     await pumpEventQueue();
@@ -79,14 +74,12 @@ Future<_App> _start({bool signedIn = true, RecordingActionLog? log}) async {
   addTearDown(container.dispose);
   await container.read(authControllerProvider.future);
   container.listen(deviceLinkProvider, (_, _) {});
-  // The check of the login, the registration and its answer come first.
   for (var i = 0; i < 40 && sockets.sockets.isEmpty; i++) {
     await pumpEventQueue();
   }
   return _App(container, backend, sockets, engine);
 }
 
-/// Starts the app, and the server opens the player socket.
 Future<_App> _live() async {
   final app = await _start();
   app.sockets.last.open();
@@ -101,7 +94,6 @@ void main() {
     expect(app.backend.registerBodies, isEmpty);
     expect(app.sockets.sockets, isEmpty);
     expect(app.status, RoomLinkStatus.connecting);
-    // Not even the profile is asked for.
     expect(
       app.backend.log.where((line) => line.contains('users/me/')),
       isEmpty,
@@ -122,7 +114,6 @@ void main() {
     'play while it plays: nothing more; pause while it loads: it stops',
     () async {
       final app = await _live();
-      // The preview is still being fetched: the engine holds the loading.
       app.engine.loadGate = Completer<void>();
       await app.receive({
         'type': 'COMMAND',
@@ -235,7 +226,6 @@ void main() {
         ((app.sent().last! as Map)['now_playing'] as Map)['playing'],
         isTrue,
       );
-      // Only the changes: the same state is never sent twice in a row.
       final states = app.sent().skip(before).map(jsonEncode).toList();
       for (var i = 1; i < states.length; i++) {
         expect(states[i], isNot(states[i - 1]));
@@ -284,7 +274,6 @@ void main() {
       app.backend.devices.clear();
 
       await app.receive({'type': 'REMOVED'});
-      // The server closes the socket after REMOVED.
       app.sockets.last.lose();
       for (var i = 0; i < 40 && app.sockets.sockets.length < 2; i++) {
         await pumpEventQueue();
@@ -293,7 +282,6 @@ void main() {
       expect(app.backend.registerBodies, hasLength(2));
       expect(app.sockets.sockets, hasLength(2));
       expect(app.sockets.sockets.first.closed, isTrue);
-      // The new registration is a new device: the socket goes to its id.
       expect(app.sockets.last.address.path, '/ws/devices/device-2/');
       expect(app.sockets.last.address.queryParameters['player'], '1');
     },

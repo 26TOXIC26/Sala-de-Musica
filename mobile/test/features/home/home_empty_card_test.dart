@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// What a part of Home shows when it has nothing: an icon in a rounded square, the sentence, a
-// short line that says what to do, and a small button that does it.
-
 Widget _card({VoidCallback? onAction}) => HomeEmptyCard(
   iconAsset: 'assets/icons/broadcast_15.svg',
   message: 'No live rooms right now.',
@@ -18,7 +15,6 @@ Widget _card({VoidCallback? onAction}) => HomeEmptyCard(
   onAction: onAction ?? () {},
 );
 
-/// The card in a column of [width], on a window that is wide enough.
 Widget _inColumn(double width, {VoidCallback? onAction}) => MaterialApp(
   home: Scaffold(
     body: Align(
@@ -146,7 +142,6 @@ void main() {
       expect(card.size, const Size(700, 76));
       expect(button.right, card.right - 16);
       expect(button.center.dy, card.center.dy);
-      // The words are beside the icon, in the middle of its 44.
       final message = _rect(tester, find.text('No live rooms right now.'));
       expect(message.left, 16 + 44 + 14);
       expect(message.top, 18);

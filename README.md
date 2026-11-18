@@ -11,15 +11,16 @@ subject are built:
   room (it starts when the room starts, goes on until its end, and starts the list again when every song
   played), and nobody can pause or skip it.
 - **Music Playlist Editor:** a playlist that several friends edit at the same time, in real time,
-  with owners, editors and viewers.
+  with owners, editors and viewers. It can be played while it is modified: the songs that come next
+  follow the changes of the others.
 - **Music Control Delegation:** each copy of the app where you are logged in is a device. You give
   a friend the control of a device (play and pause, the choice of the song, or both) and take it
   back at any time; the friend plays and pauses its music live from the devices page (Profile →
   *Manage Delegated Control*).
 
-Around them: accounts (email or Google), email check and password reset, profiles with three privacy
-levels and a photo, friends (every name and picture of a person opens their profile, with *Add friend*),
-the search of songs (Deezer), and the 30-second previews.
+Around them: accounts (email or Google, and a Google account linked to an email account), email check and
+password reset, profiles with three privacy levels and a photo, friends, the search of songs (Deezer), and
+the 30-second previews.
 
 | Part | Technology | Folder |
 |---|---|---|
@@ -27,8 +28,6 @@ the search of songs (Deezer), and the 30-second previews.
 | Backend | Django 5.1, Django REST Framework, Channels (WebSockets), JWT | `backend/` |
 | Data | PostgreSQL 16, Redis 7 | Docker |
 | Emails (development) | Mailhog | Docker |
-
-The choices, and why: [`DEFENSE.md`](DEFENSE.md). The whole plan, with every step: [`plan.md`](plan.md).
 
 ## What you need
 
@@ -56,25 +55,19 @@ Then:
 | The emails that the backend sends (Mailhog) | http://localhost:8025 |
 | The admin of Django (every table, every log row) | http://localhost:8000/admin/ |
 
-**A new account:** the app says *Check your inbox* and waits. Open the email in Mailhog and open its
-link in the browser: the page says *Email verified*. The app (which asks the backend every few seconds)
-shows the same *Email verified* for two seconds, and then signs in by itself.
-
-**The profile photo:** a user chooses it in *Profile → Edit profile*. The backend keeps the picture (a
-square of 512 pixels at most) in the Docker volume `media_data` and sends it at `/media/avatars/…`;
-`make clean` deletes it with the data. Every answer that has a person gives the full address of the
-picture, built with the host that the app used (`localhost`, `10.0.2.2` or the IP of the computer).
-
-**Who can reach what:** only the backend (port 8000) is open to the network (a real phone on the same
-Wi-Fi needs it). The database (5433), Redis (6379) and Mailhog (1025, 8025) answer only on this computer.
-
 **The demo accounts** of `make backend-seed` (only for the demo, never for a real server):
 `alice@42.fr` and `bob@42.fr`, and the admin `admin@musicroom.local`. Their passwords are **not in the
 code**: they are in your `.env` (`SEED_USER_PASSWORD` for Alice and Bob, `SEED_ADMIN_PASSWORD` for the
 admin). `make env` writes random ones, and `make backend-seed` adds them to an older `.env`. Read them
-with `grep '^SEED_' .env`. The command stops with a clear sentence if one is missing or too short.
+with `grep '^SEED_' .env`.
 
-**The app:**
+**A new account:** the app says *Check your inbox* and waits. Open the email in Mailhog and open its
+link in the browser: the page says *Email verified*, and the app signs in by itself.
+
+**Who can reach what:** only the backend (port 8000) is open to the network (a real phone on the same
+Wi-Fi needs it). The database (5433), Redis (6379) and Mailhog (1025, 8025) answer only on this computer.
+
+## The app
 
 ```sh
 make mobile-deps        # the Dart packages (the first time)
@@ -85,67 +78,139 @@ make ios                # or: the backend + the app in the iPhone Simulator (a M
 make mobile-xcode       # or: open the project in Xcode, to use its own Run button
 ```
 
-The iPhone rules need Xcode (free, App Store); without it they stop at once and say what to install:
-`make check-xcode`. Everything else, the layout for every screen size included, can be tried in a
-browser with `make web`.
+**One command for everything:** `make up` (also plain `make`) starts the backend, opens the virtual
+Android phone (`musicroom_pixel`, or else the first virtual Android phone of the computer) and runs the
+app in it; `make down` closes the phone and stops the backend (the data stays). `make clean` also deletes
+the data, and `make fclean` deletes everything of this project (containers, volumes, network, images and
+the build files of the app); `make re` builds it all again. The Android emulator crashes now and then by
+itself (more often when the computer is short of memory): `make up` then starts the phone again and runs
+the app again (3 tries; `PHONE_TRIES=5` changes it). The rules that start with `backend-` touch only the
+backend, and the rules that start with `mobile-` touch only the app.
 
-**Any screen (bonus VI.1, multi-platform):** the same app runs on Android, in a browser and in the
-iPhone Simulator (`make ios`), and its layout follows the size of the window, from a 320-pixel
-phone to a big computer screen. A phone has the Figma layout with the tabs at the bottom; a tablet or a phone held sideways has the tabs in a rail on the left; a computer has a
-side bar with the name of the app. The pages use the room: cards in columns, two panes side by side
-(the live room, the playlist editor, Now Playing, the profile), forms in a readable column, and the
-sheets become windows in the middle of the screen. To see it, run `make web` and resize the browser
-window (or use the phone and tablet sizes of the developer tools). How it is built: `plan.md`, Phase 9.
-
-The app finds the backend by itself: `http://localhost:8000` in Chrome, `http://10.0.2.2:8000` in the
-Android emulator. On a real phone, open **Profile → the gear (Settings) → Server** and write the
-address of your computer on the same Wi-Fi (for example `http://192.168.1.20:8000`), then *Test
+**The server address:** the app finds the backend by itself (`http://localhost:8000` in Chrome,
+`http://10.0.2.2:8000` in the Android emulator). On a real phone, open **Settings → Server** (from the
+gear of the Profile tab, or *Open Settings* at the bottom of the Welcome page of a debug build) and write
+the address of your computer on the same Wi-Fi (for example `http://192.168.1.20:8000`), then *Test
 connection* and *Save*.
 
-**Google sign-in (optional):** write `GOOGLE_CLIENT_ID=...` in `.env` (an OAuth *web* client of Google
-Cloud). Without it the app shows the Google button with a development token, which the backend accepts
-only when `DEBUG=True`. **The profile picture of somebody who signs in with Google is the picture of the Google
-account** (the same as in Gmail), read again at every sign in; a photo that the user uploads in the app wins
-over it. **An account made with an email links its Google account** in *Settings → Linked accounts → Link*; the card then says
-*Linked*, with the email of the Google account. (A phone needs its own client in Google Cloud: until then, Google is tried in Chrome.)
-
-**One command for everything:** `make up` (also plain `make`) starts the backend, opens the virtual
-Android phone (`musicroom_pixel`, or else the first virtual Android phone of the computer) and runs the app in it; `make down` closes the phone and stops the backend (the data
-stays). `make clean` also deletes the data. `make re` deletes everything and builds it again (slow). They touch only this
-project: the other Docker data of the computer is never deleted.
-The Android emulator has a bug that kills it now and then, at random (more often when the computer is
-short of memory). When it does, `make up` and `make mobile-run-phone` start the phone again, from
-zero, and run the app again (3 tries in all; `PHONE_TRIES=5` changes it, see `plan.md` section 2.5).
-The rules that start with `backend-` touch only the backend (`backend-up`, `backend-down`,
-`backend-seed`, `backend-test`, `backend-logs`...), and the rules that start with `mobile-` touch only
-the app (`mobile-run`, `mobile-run-phone`, `mobile-down`, `mobile-test`...).
+**Google sign-in:** write `GOOGLE_CLIENT_ID=...` in `.env` (an OAuth *web* client of Google Cloud).
+Without it the app shows the Google button with a development token, which the backend accepts only when
+`DEBUG=True`. The profile picture of somebody who signs in with Google is the picture of the Google account,
+unless the user uploaded a photo. An account made with an email links its Google account in **Settings →
+Linked accounts → Link**; the card then says *Linked*, with the email of the Google account. A phone needs
+its own client in Google Cloud (Android: the package `com.musicroom.app` and the SHA-1 of the computer
+that builds the app).
 
 ## The settings (`.env`)
 
-Every key and password is only in `.env`, which git ignores (`.env.example` shows every setting, with
-no secret). The backend does not start without `SECRET_KEY` and `DB_PASSWORD`. `DEBUG=True` is for your
-computer only; with `DEBUG=False` the backend also wants a long `SECRET_KEY`, closes CORS and refuses the
-development login tokens.
+Every key and password is only in `.env` (`.env.example` shows every setting, with no secret). The backend
+does not start without `SECRET_KEY` and `DB_PASSWORD`. `DEBUG=True` is for your computer only; with
+`DEBUG=False` the backend also wants a long `SECRET_KEY`, closes CORS and refuses the development login
+tokens.
+
+## The technical choices
+
+- **Flutter** (one code base for Android, iOS and the web) with **Riverpod** (the shared state lives in
+  providers that the pages watch), **go_router** (every page has an address, and one guard decides who may
+  open what) and **Dio** (one HTTP client whose interceptors add the login and the log headers, renew an old
+  token once, and turn every failure into one sentence).
+- **Django + Django REST Framework**: a proven framework with an ORM, migrations, an admin and the
+  permissions of DRF. **REST + JSON** for the API: simple, understood by every client, documented by
+  Swagger (drf-spectacular). **Channels** (WebSockets) only for the live parts: the queue and the clock of a
+  room, the playlist that is being edited, the devices, and the heartbeat of the offline mode.
+- **PostgreSQL** for the data that belongs together (transactions, row locks), **Redis** to pass the live
+  messages between the backend processes and to count the tries of the limits.
+- **Concurrency:** a vote locks the row of the song (`select_for_update`, one vote per user and song); a move
+  in a playlist sends the version of the order that the phone saw, and an older one is a **409** (the app
+  loads the list again); positions are fractions, so a move changes one row; the clock of a room locks the
+  row of the room.
+- **Licenses:** a room can be invite-only, and/or open only inside a place (a circle on the map, the
+  haversine distance) and a time window; the server checks them at every vote. A playlist can let only its
+  invited editors edit. A device is controlled only by the friends who got its license, with its scope,
+  checked at every command.
+
+## Security
+
+The protections: JWT tokens (an access token of 60 minutes, a refresh token that changes at each use and is
+refused after), Argon2 passwords, the email checked before the first login, limits against brute force, the
+privacy decided on the server (a field is never sent to somebody who may not see it), a private room or
+playlist answers 404 to the others, only the creator changes or deletes, and only the backend is open to the
+network.
+
+The other hazards, and what protects from them:
+
+| Hazard | What protects from it | What a real server adds |
+|---|---|---|
+| **Brute force** of the login and the forms | Limits counted in Redis for each address: 5 log ins and 5 registers a minute, 3 *Forgot password* and 3 *Resend* a minute, 5 changes of the password a minute; `X-Forwarded-For` is not believed for the limits. | A lock of the account or a captcha after many failures; limits at the proxy too. |
+| **Session theft** (a stolen token) | Short access tokens; the refresh token changes at each use and the old one is refused; *Log out* blocks it; a new password ends every other login. The phone keeps the tokens in its secure storage (Keychain, Keystore). | HTTPS everywhere, shorter access tokens, the list of the logins of a user with a button to end one. |
+| **Listening on the network** (man in the middle) | Nothing on the computer of the demo: the app talks `http://` on the local network. | The backend behind HTTPS (a reverse proxy with TLS, `wss://` for the sockets, HSTS), and a release app that refuses `http://`. |
+| **The token in the address of a WebSocket** (`?token=`) | A browser cannot put a header on a WebSocket; the token is a short access token, checked before the socket opens. | The proxy does not log the query strings, or the token goes in the first message. |
+| **Reading the data of others** (another id in an address) | Every list and object is filtered on the server by who asks; a private room or playlist is a 404 for the others; only the creator changes or deletes; the friends-only and private parts of a profile are never sent to who may not see them; a friend request cannot be accepted by its sender. | — |
+| **SQL injection** | Only the ORM of Django (parameterized queries), no raw SQL. | — |
+| **Script injection** (XSS) | The app draws text with Flutter widgets, never HTML; the pages of the backend are Django templates that escape every value; a picture address is an uploaded file of the backend or an `http(s)` address (never `javascript:` or `data:`). | A Content-Security-Policy on the pages of the backend. |
+| **A file that attacks** (the profile photo) | Pillow opens it and the backend keeps only a new drawing of it (512 pixels, no EXIF, a random name); 5 MB and 5000 x 5000 pixels at most, 20 an hour; `/media/` serves only these files. | A CDN for the files. |
+| **A flood** (denial of service) | Limits on the costly calls (60 commands to a device a minute, 120 logged actions a minute, 20 photos an hour); the live socket reads at most 1 KB and closes a connection that is silent for 60 seconds. | Limits at the proxy, more server processes and a connection pool (measured in `backend/benchmarks/REPORT.md`), a CDN. |
+| **Finding who has an account** | *Forgot password* and *Resend* answer the same whether the email exists or not; *Log in* says *Invalid email or password.* in both cases. | A captcha on Register. |
+| **Secrets in the code** | Keys and passwords in `.env` only; `make env` makes random ones; the CI makes its own key; `DEBUG` off by default; the dev Google token works only with `DEBUG=True`; a Google token must be made for our client ID, by Google, with a verified email. | A secret manager. |
+| **The database or Redis open on the network** | Only the backend (8000) is open; Postgres, Redis and Mailhog answer only on this computer, with a random database password. | A private network between the servers. |
+| **False headers in the log** | The platform, the device and the version are what the app says: the log is a trace, not a proof. | The proxy writes the real IP; a check of the app by the store (Play Integrity, App Attest). |
+| **Old libraries with known holes** | Exact versions (`requirements.txt`, `pubspec.lock`). | Dependabot and `pip-audit` in the CI. |
+| **CSRF** | The API reads the login from the header `Authorization`, never from a cookie; the admin of Django has its own CSRF check. | — |
+
+## Every action is logged
+
+Every request of the app carries the platform, the device and the version of the app in three headers
+(`X-Client-Platform`, `X-Device-Model`, `X-App-Version`), and the backend writes one row per request
+(`/admin/` → *Audit logs*; `GET /api/logs/` gives a user their own rows). The actions that make no call of
+their own (the player: play, pause, next, previous, a move in the song; the look; the address of the
+server; the opening of the app) are sent to `POST /api/logs/` and have their name in the column *action*.
 
 ## Tests and checks
 
 ```sh
-make backend-test             # the backend tests (in Docker; the backend must run: make backend-up)
+make backend-test     # the backend tests (in Docker; the backend must run: make backend-up)
 make mobile-test      # the tests of the app
 make mobile-analyze   # flutter analyze
 ```
 
 The backend in Docker **does not reload by itself**: after you change or pull backend code, run
-`make backend-up` (or `docker restart musicroom_backend`, which also applies the new migrations). An old
-backend answers 404 to the new calls (for example the clock of a room, so a live room plays nothing).
+`make backend-up` (or `docker restart musicroom_backend`, which also applies the new migrations).
 
 **CI:** every push to `main` and every pull request runs the backend tests (with Postgres and Redis),
-`dart format`, `flutter analyze` and `flutter test` on GitHub (`.github/workflows/ci.yml`, the tab
-*Actions*).
+`dart format`, `flutter analyze` and `flutter test` (`.github/workflows/ci.yml`, the tab *Actions*).
 
 **Load test** (subject V.7): `backend/benchmarks/run_load_test.sh` (after `make backend-up`). The machine, the
-method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md). The test covers the 3
-services; `LOADTEST_SERVICES=vote,editor` runs the first test (two services).
+method and the results are in [`backend/benchmarks/REPORT.md`](backend/benchmarks/REPORT.md).
+
+## Bonuses
+
+**Any screen (VI.1, multi-platform):** the same app runs on Android, in a browser and in the iPhone
+Simulator, and its layout follows the size of the window, from a 320-pixel phone to a big computer screen:
+the tabs at the bottom on a phone, in a rail on a tablet, in a side bar on a computer; cards in columns and
+two panes side by side where there is room. Try it with `make web` and resize the window.
+
+**Free and Premium (VI.3):** every account is **Free** or **Premium** and switches in **Settings >
+Subscription** (no payment: it is a demo of the two offers). Premium adds **choosing who can edit** a
+playlist (the switch *Only invited people can edit* and the role *Editor*). The backend checks it (a 403
+with the code `premium_required`); the app offers **Switch to Premium**. A new account is Free; the demo
+accounts are Premium. A Premium account has the badge **Premium account** and a ring of the primary color
+around its picture.
+
+**Offline mode (VI.4):** the app keeps a copy of the last playlists and events, so the Library and the
+Events tab still open, and a song that you add, remove or move in a playlist is kept on the phone and shown
+at once (*Waiting to sync*). A red strip says *You're offline* as long as the server cannot be reached (a
+WebSocket with a ping every 4 seconds), and a green one *Back online* when it comes back; then the changes
+are sent in order, and if somebody changed the order of the same playlist meanwhile, the other person wins
+and the editor says so. Voting and rooms need the server. To try it: open a playlist, `make backend-down`,
+add a song, then `make backend-up`.
+
+## Known limits
+
+- A room plays the 30-second previews of Deezer (the only sound that the app may play), one after the
+  other; the phones are in sync within a fraction of a second.
+- The Google sign-in and the link of Google work in a browser; a phone needs its own client in Google Cloud.
+- The load test measures the REST calls, not the WebSockets.
+- The iBeacon bonus (VI.2) is not built.
 
 ## The folders
 
@@ -157,68 +222,16 @@ mobile/             Flutter: lib/app (theme, router), lib/core (API, sockets, au
                     lib/shared (widgets), test/
 docker-compose.yml  The backend, Postgres, Redis and Mailhog
 Makefile            Every command above
-plan.md             The plan, the decisions, the gaps found, and a note for every mini phase
-DEFENSE.md          The notes for the defense: the choices, the limits, how AI was used
-mini-phases-darija.md   Every mini phase explained in Darija
-en.subject.pdf      The subject
 ```
 
-## The icon and the start screens
+The icon of the app, its start screens and the icons of the web page come from one picture,
+`mobile/assets/icons/logo.png`; on a Mac, `cd mobile && swift tool/make_app_icons.swift` makes every size
+again.
 
-The icon of the app (Android, iOS), its start screens and the icons of the web page (the tab icon
-too) all come from one picture: `mobile/assets/icons/logo.png`. To change the logo, replace that
-file and run, on a Mac (it uses the picture tools of macOS):
+## How AI was used
 
-```sh
-cd mobile && swift tool/make_app_icons.swift
-```
-
-It makes every size again (the files are in git, so the other computers do not need to run it).
-`mobile/test/app_icons_test.dart` checks the sizes and the files.
-
-## Free and Premium (bonus VI.3)
-
-Every account is on one of two offers, **Free** or **Premium**, and switches in **Settings > Subscription**
-(there is no payment: it is a demo of the two offers). Premium adds one thing: **choosing who can edit** a
-playlist, that is the switch *Only invited people can edit* and the role *Editor*. A Free user can listen, vote,
-make playlists, add and move songs, and share a playlist with a friend as a *viewer*. The backend checks it (a
-403 with the code `premium_required`); the app shows the sentence with a link **Switch to Premium**, and makes the
-call again when it worked.
-
-A new account is **Free**. The demo accounts of `make backend-seed` are **Premium**, so nothing of the mandatory part
-is behind the offer: to see the Free side, log in as one of them, open Settings > Subscription and press *Switch to
-Free*. Going back to Free takes nothing away. Details: `plan.md`, *Free and Premium*.
-
-**A Premium account is easy to see.** Its profile has the badge **Premium account** under the name, and its picture
-has a **ring of the primary color** of the app: big with a soft halo on the Profile tab, on the Edit Profile page and
-on the profile of that person when somebody else opens it, and a thin ring on **every small picture of that person**
-in the app (the small picture at the top of every tab, the friends and their requests, the notifications, the members
-of a playlist, the host of a room and of an invitation, the people of the devices and the lists to choose friends). The
-backend says only `is_premium`, a yes or no, next to every picture (the name of the offer stays private). A Free
-account has no ring and no badge.
-
-## Offline mode (bonus VI.4)
-
-The app works without the server. It keeps a copy of the last playlists and events, so the Library and
-the Events tab still open, and a song that you add, remove or move in a playlist is kept on the phone and
-shown at once (*Waiting to sync*). A small **red strip** says *You're offline* (at the bottom of a phone, at the top of a
-wide window; a tablet and a computer have it at the top) and stays as long as the connection is lost; when it is back the
-strip turns **green** (*Back online*) and goes away five seconds later. It is **live**: the app keeps a WebSocket
-(`ws/live/`, no login needed) open with a ping every 4 seconds, so the strip changes by itself, with nobody touching the
-app, as soon as the server stops (red) or comes back (green, in about a second). A failure is only a doubt: the app asks
-`GET /api/health/` once before it says that the server is gone, so the strip does not flash. In a browser it also follows the
-network of the device: **WiFi off = red**, even if the backend runs on the same computer.
-When the server answers again the changes are sent, in order; if somebody changed the order of the same
-playlist meanwhile, the other person wins and the editor tells you. Voting and rooms need the server.
-
-To try it: open the app, open a playlist, stop the backend (`make backend-down`), add a song, then start
-the backend again (`make backend-up`). Details and the rules of the conflicts: `plan.md`, *Offline mode*.
-
-## Every request is logged
-
-The subject asks that every action of the app is logged on the backend with the platform, the device
-and the version of the app. The app sends them in three headers (`X-Client-Platform`,
-`X-Device-Model`, `X-App-Version`) and the backend writes one row per request (`/admin/` → *Audit
-logs*; `GET /api/logs/` gives a user their own rows). The actions that make no call of their own (the
-player: play, pause, next, previous, a move in the song; the look; the address of the server; the opening
-of the app) are sent to `POST /api/logs/`, and have their name in the column *action*.
+The subject asks to be open about it. The first version of the backend came with the first commits. From
+then on, most of the code (the Flutter app and its tests, the later changes of the backend, the CI, the
+load test) and these documents were written with **Claude Code**, an AI coding assistant; the commits made
+with it say `Co-Authored-By: Claude`. The team asked for each change, checked it, tried the app, and took
+the decisions (for example Google only, the third service, how a live room plays).

@@ -9,15 +9,8 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump_app.dart';
 
-// The interceptor of the token (mini phase 1.13). The fake backend below acts
-// like the real one: an access token is good until the test says it is old, and
-// a refresh token is good **once** (the backend *rotates* it: it blocks the old
-// one as soon as it is used). So a second refresh with the same token is
-// refused, like for real, and a test fails if the app does it.
-
 const _first = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
-/// A login in memory, for the interceptor.
 class _MemorySession implements SessionAccess {
   _MemorySession(this.login);
 
@@ -41,7 +34,6 @@ class _MemorySession implements SessionAccess {
   }
 }
 
-/// A Dio client with the interceptor, on the fake backend.
 Dio _clientFor(FakeAuthBackend backend, _MemorySession session) {
   Dio make() => createDio(
     serverAddress: 'http://localhost:8000',
@@ -81,7 +73,6 @@ void main() {
 
     test('the public calls never carry a token, even when signed in', () async {
       final dio = _clientFor(backend, _MemorySession(_first));
-      // They are not about a token: any answer is fine here.
       backend.refreshAnswer = (_) async => jsonAnswer('{}', 200);
 
       for (final path in [
@@ -131,7 +122,7 @@ void main() {
     test(
       'one refresh, the new tokens are saved, and the call is repeated',
       () async {
-        backend.validAccess = 'access-0'; // the one of the user is old
+        backend.validAccess = 'access-0';
         final session = _MemorySession(_first);
         final dio = _clientFor(backend, session);
 
@@ -139,14 +130,11 @@ void main() {
 
         expect(response.statusCode, 200);
         expect(response.data, {'ok': true});
-        // The call, the refresh with the OLD refresh token, the call again with
-        // the NEW access token.
         expect(backend.log, [
           'GET things/ Bearer access-1',
           'POST auth/refresh/ -',
           'GET things/ Bearer access-2',
         ]);
-        // The new refresh token is saved (the old one is blocked now).
         expect(
           session.login,
           const AuthSession(accessToken: 'access-2', refreshToken: 'refresh-2'),
@@ -186,15 +174,11 @@ void main() {
         for (var i = 0; i < 5; i++) dio.get<Map<String, dynamic>>('things/$i/'),
       ]);
 
-      // All 5 worked in the end.
       expect(answers.map((r) => r.statusCode), everyElement(200));
-      // And the backend was asked once. (A second refresh with the same refresh
-      // token would have been refused: `Token is blacklisted`.)
       expect(backend.refreshCalls, 1);
       expect(session.saves, 1);
       expect(session.clears, 0);
       expect(session.login!.refreshToken, 'refresh-2');
-      // The 5 calls were repeated with the new token.
       final repeated = backend.log.where((c) => c.endsWith('Bearer access-2'));
       expect(repeated, hasLength(5));
     });
@@ -205,7 +189,6 @@ void main() {
       final session = _MemorySession(_first);
       final dio = _clientFor(backend, session);
 
-      // `slow` goes out with the old token, and its 401 comes late.
       final results = await Future.wait([
         dio.get<Map<String, dynamic>>('things/'),
         dio.get<Map<String, dynamic>>('things/slow/'),
@@ -228,29 +211,29 @@ void main() {
       expect(backend.refreshCalls, 1);
     });
 
-    test('a call is repeated once: a second 401 does not make a loop', () async {
-      // The backend gives new tokens, but it does not accept them (a user that
-      // was blocked, for example): the repeated call fails with 401 again.
-      backend.validAccess = 'access-0';
-      backend.refreshAnswer = (_) async =>
-          jsonAnswer('{"access": "access-7", "refresh": "refresh-7"}', 200);
-      final dio = _clientFor(backend, _MemorySession(_first));
+    test(
+      'a call is repeated once: a second 401 does not make a loop',
+      () async {
+        backend.validAccess = 'access-0';
+        backend.refreshAnswer = (_) async =>
+            jsonAnswer('{"access": "access-7", "refresh": "refresh-7"}', 200);
+        final dio = _clientFor(backend, _MemorySession(_first));
 
-      await expectLater(
-        dio.get<void>('things/'),
-        throwsA(
-          isA<DioException>().having(
-            (e) => e.response?.statusCode,
-            'statusCode',
-            401,
+        await expectLater(
+          dio.get<void>('things/'),
+          throwsA(
+            isA<DioException>().having(
+              (e) => e.response?.statusCode,
+              'statusCode',
+              401,
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(backend.refreshCalls, 1);
-      // call, refresh, call again, and nothing more.
-      expect(backend.log, hasLength(3));
-    });
+        expect(backend.refreshCalls, 1);
+        expect(backend.log, hasLength(3));
+      },
+    );
 
     test(
       'the refresh call has the 3 headers of the app and no token',
@@ -267,7 +250,6 @@ void main() {
         expect(refresh.headers['X-Device-Model'], 'Pixel 8');
         expect(refresh.headers['X-App-Version'], '0.1.0');
         expect(refresh.headers.containsKey('Authorization'), isFalse);
-        // The body is the refresh token of the user.
         expect(refresh.data, {'refresh': 'refresh-1'});
       },
     );
@@ -294,7 +276,7 @@ void main() {
   group('when the backend refuses the refresh', () {
     test('a refresh token that is too old signs the user out', () async {
       backend.validAccess = 'access-0';
-      backend.validRefresh = 'refresh-0'; // not the one of the user
+      backend.validRefresh = 'refresh-0';
       final session = _MemorySession(_first);
       final dio = _clientFor(backend, session);
 
@@ -311,7 +293,6 @@ void main() {
 
       expect(session.login, isNull);
       expect(session.clears, 1);
-      // The call is not repeated.
       expect(backend.log.where((c) => c.startsWith('GET')), hasLength(1));
     });
 
@@ -367,7 +348,6 @@ void main() {
         await dio.get<void>('things/');
         fail('the call should fail');
       } catch (error) {
-        // The user must read "can't reach the server", not "log in again".
         expect(ApiException.from(error).kind, ApiErrorKind.noNetwork);
       }
 
@@ -399,7 +379,7 @@ void main() {
           .catchError((_) => Response<void>(requestOptions: RequestOptions()));
       expect(backend.refreshCalls, 1);
 
-      fail = false; // the network is back
+      fail = false;
       final response = await dio.get<void>('things/');
 
       expect(response.statusCode, 200);
@@ -442,10 +422,7 @@ void main() {
           throwsA(isA<DioException>()),
         );
 
-        expect(
-          session.login,
-          _first,
-        ); // nothing was saved, nobody was signed out
+        expect(session.login, _first);
         expect(session.saves, 0);
         expect(session.clears, 0);
       },
@@ -466,8 +443,6 @@ void main() {
       final session = _MemorySession(_first);
       final dio = _clientFor(backend, session);
 
-      // `auth/login/` answers 401 here, because the token of the test is not
-      // sent (it is public) and the fake backend wants one.
       await expectLater(
         dio.post<void>('auth/login/', data: {}),
         throwsA(isA<DioException>()),
@@ -512,7 +487,7 @@ void main() {
 
         final call = dio.get<void>('things/slow/');
         await Future<void>.delayed(const Duration(milliseconds: 10));
-        session.login = null; // the user logs out now
+        session.login = null;
 
         await expectLater(call, throwsA(isA<DioException>()));
         expect(backend.refreshCalls, 0);

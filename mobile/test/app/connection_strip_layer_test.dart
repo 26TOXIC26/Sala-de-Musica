@@ -21,14 +21,8 @@ import '../helpers/memory_token_store.dart';
 import '../helpers/offline_world.dart';
 import '../helpers/pump_app.dart';
 
-// The strip at the edge of the app (bonus VI.4, *Offline Mode*): red *You're offline*, green *Back
-// online* for five seconds, at the bottom of a phone and at the top of a wide window, and the pages
-// are pushed away while it is there.
-
-/// A phone with a status bar of 47 and a bar of gestures of 34 (the numbers of an iPhone).
 const _phone = FakeViewPadding(top: 47, bottom: 34);
 
-/// The pages' view of the screen, written down each time the pages are laid out.
 class _Capture extends StatelessWidget {
   const _Capture({required this.onData, required this.child});
 
@@ -42,36 +36,28 @@ class _Capture extends StatelessWidget {
   }
 }
 
-/// What a test needs from the app that it drew.
 class _Harness {
   _Harness(this.tester, this.wait, this.server, this.sockets, this.device);
 
   final WidgetTester tester;
   final FakeWait wait;
 
-  /// The server, as the question *are you there?* finds it: away by default (the tests that want it
-  /// there say so).
   final FakeHealthServer server;
 
-  /// The network of the device.
   final FakeDeviceNetwork device;
 
-  /// The live connections that the layer opened (the heartbeat sockets).
   final FakeRoomSockets sockets;
 
-  /// What the pages saw last of the screen.
   MediaQueryData? page;
 
   ProviderContainer get container =>
       ProviderScope.containerOf(tester.element(find.byType(Scaffold)));
 
-  /// The first call that gets no answer, and the slide of the strip.
   Future<void> goOffline() async {
     container.read(serverReachabilityProvider.notifier).reportNoAnswer();
     await tester.pumpAndSettle();
   }
 
-  /// The first call that is answered, and the slide of the strip.
   Future<void> comeBack() async {
     container.read(serverReachabilityProvider.notifier).reportAnswer();
     await tester.pumpAndSettle();
@@ -112,12 +98,9 @@ Future<_Harness> _pump(
         clientInfoProvider.overrideWithValue(fakeClientInfo),
         httpClientAdapterProvider.overrideWithValue(server),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(offlineLogin)),
-        // The network of the device is a fake: the test turns the WiFi off and on.
         device.asOverride,
-        // The app asks the server every few seconds while it is offline: not in this test.
         offlineProbeIntervalProvider.overrideWithValue(const Duration(days: 1)),
         wait.override,
-        // The live connection of the layer is a fake: no test opens a real socket.
         sockets.override,
       ],
       child: MaterialApp(
@@ -171,13 +154,10 @@ void main() {
 
         expect(find.text("You're offline"), findsOneWidget);
         expect(_stripColor(tester), AppColors.statusOffline);
-        // At the bottom of the screen: the line (28) and, under it, the room of the bar of gestures (34).
         expect(
           app.stripRect,
           const Rect.fromLTWH(0, 800 - 28 - 34, 390, 28 + 34),
         );
-        // The pages end where the strip starts, and have the screen that is left, without a bar of
-        // gestures (the strip has it).
         expect(app.pageRect, const Rect.fromLTWH(0, 0, 390, 800 - 28 - 34));
         expect(app.page!.size, const Size(390, 800 - 28 - 34));
         expect(app.page!.padding.bottom, 0);
@@ -196,7 +176,6 @@ void main() {
         expect(find.text('Back online'), findsOneWidget);
         expect(find.text("You're offline"), findsNothing);
         expect(_stripColor(tester), AppColors.statusOnline);
-        // No *Retry* on the green one.
         expect(find.text('Retry'), findsNothing);
 
         app.wait.finish(const Duration(seconds: 5));
@@ -218,7 +197,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text("You're offline"), findsOneWidget);
-      // No countdown of the green strip (five seconds); the live connection has its own waits.
       expect(app.wait.asked, isNot(contains(const Duration(seconds: 5))));
     });
 
@@ -234,7 +212,6 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        // The question of the app: a call to the server (it gets no answer here).
         expect(app.server.missed, 1);
         final text = tester.widget<Text>(find.text("You're offline"));
         expect(text.style!.color, AppColors.textOnStatus);
@@ -253,8 +230,6 @@ void main() {
 
         await app.goOffline();
 
-        // The strip (28; the bar of gestures is under the keyboard now) is 28 high, and the keyboard
-        // covers it: of the 300 pixels of the keyboard, 28 are over the strip, not over the pages.
         expect(app.page!.viewInsets.bottom, 300 - 28);
         expect(app.page!.size.height, 800 - 28);
       },
@@ -316,15 +291,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ConnectionStrip), findsNothing);
 
-        // The server stops (or the network goes): the socket closes, the one question gets no answer,
-        // and the strip is red at once.
         app.server.there = false;
         app.sockets.last.lose();
         await tester.pumpAndSettle();
         expect(find.text("You're offline"), findsOneWidget);
         expect(_stripColor(tester), AppColors.statusOffline);
 
-        // The app tries again after a second; the server is back: the strip is green.
         app.server.there = true;
         app.wait.finish(const Duration(seconds: 1));
         await tester.pumpAndSettle();
@@ -334,11 +306,9 @@ void main() {
         expect(find.text('Back online'), findsOneWidget);
         expect(_stripColor(tester), AppColors.statusOnline);
 
-        // Five seconds later it goes.
         app.wait.finish(const Duration(seconds: 5));
         await tester.pumpAndSettle();
         expect(find.byType(ConnectionStrip), findsNothing);
-        // Not one call of the REST API was needed: only the one question, which got no answer.
         expect(app.server.missed, 1);
         expect(app.server.asked, isEmpty);
       },
@@ -353,7 +323,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text("You're offline"), findsOneWidget);
-        // Only the one question was asked, and nobody answered it.
         expect(app.server.missed, 1);
       },
     );
@@ -364,7 +333,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ConnectionStrip), findsNothing);
 
-      // The three seconds for the pong end, and the server said nothing (and it is away).
       app.wait.finish(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
@@ -383,7 +351,6 @@ void main() {
         app.wait.finish(const Duration(seconds: 3));
         await tester.pumpAndSettle();
 
-        // The connection was closed and opened again, but the question found the server: no news.
         expect(app.sockets.sockets.first.closed, isTrue);
         expect(app.server.asked, hasLength(1));
         expect(find.byType(ConnectionStrip), findsNothing);
@@ -472,7 +439,6 @@ void main() {
         expect(find.text("You're offline"), findsOneWidget);
         expect(_stripColor(tester), AppColors.statusOffline);
 
-        // A minute goes by, and the server (on the same computer) goes on answering: still red.
         await tester.pump(const Duration(minutes: 1));
         expect(find.text("You're offline"), findsOneWidget);
 
@@ -521,7 +487,6 @@ void main() {
       app.sockets.last.open();
       await tester.pumpAndSettle();
 
-      // The browser said nothing; the app looks again when it comes back to the screen.
       app.device.changeQuietly(on: false);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pumpAndSettle();
@@ -545,7 +510,6 @@ void main() {
       app.wait.finish(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
-      // Never built again: the strip only changes the numbers of the screen that the pages see.
       expect(built, 1);
     });
 
@@ -559,7 +523,6 @@ void main() {
             .read(serverReachabilityProvider.notifier)
             .reportNoAnswer();
         await tester.pump();
-        // Halfway through the slide the pages have a height between the two.
         await tester.pump(const Duration(milliseconds: 110));
         heights.add(app.pageRect.height);
         await tester.pumpAndSettle();
@@ -580,7 +543,6 @@ void main() {
 
         await app.goOffline();
 
-        // The strip is inside the piece that turns the filter of light mode back, as a photo is.
         expect(
           find.ancestor(
             of: find.byType(ColoredBox),
@@ -673,12 +635,10 @@ void main() {
       tester.getRect(find.byKey(const Key('page'))),
       const Rect.fromLTWH(0, 0, 390, 800),
     );
-    // And no live connection is made either.
     expect(sockets.sockets, isEmpty);
   });
 }
 
-/// A page with a state that counts how many times it was made.
 class _Counts extends StatefulWidget {
   const _Counts({required this.onInit});
 

@@ -20,11 +20,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The Library with the playlists of the real backend and with the cases that Figma does not
-// draw (mini phase 5.6): loading, a problem and *Try again*, a user with nothing, the seed
-// playlist as Bob (owner) and as Alice (editor), more than 4 playlists (*View all*), and
-// the three other tabs.
-
 final _now = DateTime.utc(2026, 10, 26, 12);
 
 Future<FakeAuthBackend> _open(
@@ -53,7 +48,6 @@ Future<FakeAuthBackend> _open(
   return fake;
 }
 
-/// A playlist that the user made, with the time of its last edit.
 Map<String, Object?> _mine(
   String id,
   String title, {
@@ -76,12 +70,10 @@ Map<String, Object?> _mine(
   updatedAt: updated,
 );
 
-/// Where a word is from the top, to see the order of the cards.
 double _top(WidgetTester tester, String text) =>
     tester.getRect(find.text(text)).top;
 
 Future<void> _tab(WidgetTester tester, String label) async {
-  // The last tab is cut by the edge of the phone: the row scrolls to it first.
   await tester.ensureVisible(find.text(label));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label));
@@ -112,7 +104,6 @@ void main() {
       );
       expect(find.byType(RecentlyEditedCard), findsNothing);
       expect(find.byType(CreatePlaylistPrompt), findsNothing);
-      // The spinner is in the middle, 32 under the place of the first section (y 198).
       final spinner = tester.getRect(find.byType(CircularProgressIndicator));
       expect(spinner.top, 198 + 32);
       expect(spinner.center.dx, 195);
@@ -134,7 +125,6 @@ void main() {
       await _open(tester, backend: backend);
 
       expect(find.byType(AppBanner), findsOneWidget);
-      // The banner has 20 at each side, like the sections.
       final banner = tester.getRect(find.byType(AppBanner));
       expect(banner.left, 20);
       expect(banner.width, 350);
@@ -194,7 +184,6 @@ void main() {
       expect(find.text('YOUR PLAYLISTS'), findsNothing);
       expect(find.text('SHARED WITH YOU'), findsNothing);
       expect(find.byType(CreatePlaylistPrompt), findsOneWidget);
-      // The card that asks is right under the tabs (24).
       expect(
         tester.getRect(find.byType(CreatePlaylistPrompt)).top,
         138 + 36 + 24,
@@ -240,7 +229,6 @@ void main() {
         expect(find.text('Collaborative crate · 2 members'), findsOneWidget);
         expect(find.text('3 tracks'), findsOneWidget);
         expect(find.text('12 min'), findsOneWidget);
-        // The playlist is in the big card; it is not repeated under it.
         expect(find.text('YOUR PLAYLISTS'), findsNothing);
         expect(find.byType(PlaylistGridCard), findsNothing);
         expect(find.byType(CreatePlaylistPrompt), findsOneWidget);
@@ -280,7 +268,6 @@ void main() {
         ],
       );
 
-      // The seed playlist is the newest: it is the big card; the older one is in the grid.
       expect(find.text('3 tracks'), findsOneWidget);
       expect(find.text('12 min'), findsOneWidget);
       expect(find.text('0 tracks'), findsOneWidget);
@@ -309,7 +296,6 @@ void main() {
         expect(find.text('RECENTLY EDITED'), findsNothing);
         expect(find.text('SHARED WITH YOU'), findsOneWidget);
         expect(find.byType(SharedPlaylistCard), findsOneWidget);
-        // With the license the pill *Everyone can edit* is not there.
         expect(find.text('Everyone can edit'), findsNothing);
       },
     );
@@ -379,7 +365,6 @@ void main() {
       expect(positions[2].dx, positions[0].dx);
       expect(find.text('Playlist 5'), findsOneWidget);
       expect(_top(tester, 'Playlist 5'), lessThan(_top(tester, 'Playlist 3')));
-      // Rows: (5, 4) then (3, 2).
       expect(_top(tester, 'Playlist 5'), _top(tester, 'Playlist 4'));
       expect(_top(tester, 'Playlist 3'), _top(tester, 'Playlist 2'));
     });
@@ -527,7 +512,6 @@ void main() {
       await _tab(tester, 'Recently Edited');
 
       expect(find.text('RECENTLY EDITED'), findsOneWidget);
-      // The icon of the heading is the one of the big card, in its light blue.
       expectSize(tester, iconNamed('laptop_check_17.svg'), 16.5, 13.5);
       expect(
         iconColor(tester, 'laptop_check_17.svg'),
@@ -535,7 +519,6 @@ void main() {
       );
       expect(find.byType(PlaylistGridCard), findsNWidgets(3));
       expect(find.byType(RecentlyEditedCard), findsNothing);
-      // The grid is 8 under the heading (20 high) that starts at y 198.
       expect(tester.getTopLeft(find.byType(PlaylistGridCard).first).dy, 226);
       expect(
         _top(tester, 'Mine, new'),
@@ -544,7 +527,6 @@ void main() {
       expect(find.text('Mine, old'), findsOneWidget);
       expect(find.text('Only seen'), findsNothing);
       expect(find.text('Hidden'), findsNothing);
-      // The three cards: new and shared on the first row, old on the second.
       final cards = find.byType(PlaylistGridCard);
       expect(
         tester.getTopLeft(cards.at(0)).dy,
@@ -575,7 +557,6 @@ void main() {
         '(the line under the title)', (tester) async {
       await _open(tester, playlists: mixed);
 
-      // 3 playlists of the user (2 made, 1 shared); the shared one has 3 people.
       expect(find.text('3 curated lists · 1 collaborative'), findsOneWidget);
     });
 

@@ -3,10 +3,6 @@ import 'package:app/shared/widgets/app_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The switch (mini phase 5.7): Figma `17:52433` (on) and `17:52446` (off): 44 x 24, corners
-// all round, 2 inside, a thumb of 20. On: the main cyan, a dark thumb at the right. Off:
-// the raised color, a soft thumb at the left.
-
 Widget _switch(bool value) {
   return MaterialApp(
     home: Scaffold(

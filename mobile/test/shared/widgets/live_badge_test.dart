@@ -6,9 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The badge LIVE of a live room (2026-11-18): it takes the place of the play button where the room plays by its
-// clock and nobody can stop it. It only tells.
-
 Future<void> _open(WidgetTester tester) {
   return tester.pumpWidget(
     MaterialApp(

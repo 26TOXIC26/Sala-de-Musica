@@ -1,8 +1,3 @@
-"""
-The two offers, Free and Premium (bonus VI.3, free vs paid): a new account is Free, the user switches
-with `POST users/me/plan/` (there is no payment), and the profile says which offer the user is on.
-What Premium adds (choosing who can edit a playlist) is tested in `apps/playlists/test_premium.py`.
-"""
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -43,7 +38,6 @@ class ThePlansTests(TestCase):
     def test_a_user_is_premium_only_on_the_premium_plan(self):
         self.assertFalse(plans.is_premium(make('free@42.fr')))
         self.assertTrue(plans.is_premium(make('paid@42.fr', plan=plans.PREMIUM)))
-        # Something that is not a user (an anonymous visitor) is not Premium.
         self.assertFalse(plans.is_premium(object()))
 
 
@@ -86,7 +80,6 @@ class SwitchTests(TestCase):
         self.assertEqual(res.data['plan'], 'PREMIUM')
         self.assertEqual(res.data['email'], 'maya@42.fr')
         self.assertEqual(res.data['display_name'], 'Maya')
-        # The private notes are in it too, like in `GET users/me/`: it is the profile of the user.
         self.assertIn('private_notes', res.data)
 
     def test_switching_to_the_plan_that_the_user_is_on_changes_nothing(self):
@@ -117,7 +110,6 @@ class SwitchTests(TestCase):
         self.assertEqual(other.plan, 'FREE')
 
     def test_the_profile_cannot_write_the_plan(self):
-        # The plan changes only through `POST users/me/plan/`: `PATCH users/me/` ignores it (a 200, like for the email).
         res = client_of(self.user).patch(
             '/api/users/me/', {'plan': 'PREMIUM', 'display_name': 'Maya Two'}, format='json')
 
@@ -127,7 +119,6 @@ class SwitchTests(TestCase):
         self.assertEqual(self.user.plan, 'FREE')
 
     def test_nobody_else_sees_the_name_of_the_offer_of_a_user(self):
-        # Others only get the public mark `is_premium` (see `PremiumMarkTests`), never `plan` itself.
         paid = make('paid@42.fr', plan='PREMIUM')
         friend = make('friend@42.fr')
         Friendship.objects.create(sender=friend, receiver=paid, status='ACCEPTED')
@@ -138,16 +129,10 @@ class SwitchTests(TestCase):
         self.assertEqual(as_stranger.status_code, status.HTTP_200_OK)
         self.assertNotIn('plan', as_stranger.data)
         self.assertNotIn('plan', as_friend.data)
-        # The user sees it on their own profile page.
         self.assertEqual(client_of(paid).get(f'/api/users/{paid.id}/').data['plan'], 'PREMIUM')
 
 
 class PremiumMarkTests(TestCase):
-    """
-    A Premium account is marked in its profile (the badge *Premium account* and the ring around the
-    picture, in the app): everybody who opens the profile gets `is_premium`, a yes or no and nothing more.
-    """
-
     def setUp(self):
         self.viewer = make('viewer@42.fr')
         self.paid = make('paid@42.fr', plan=plans.PREMIUM)
@@ -194,19 +179,11 @@ class PremiumMarkTests(TestCase):
         self.assertNotIn('email', res.data)
 
     def test_it_costs_no_query_more(self):
-        # The mark is read from the user that the call loaded already: the 3 queries are the user, the
-        # check of the friendship, and the line of the audit log.
         with self.assertNumQueries(3):
             client_of(self.viewer).get(f'/api/users/{self.paid.id}/')
 
 
 class PremiumMarkEverywhereTests(TestCase):
-    """
-    The mark is sent wherever a person comes with their name and picture, so the app can draw the ring
-    around the picture in every list: the friends, the members and the creator of a playlist, the host of a
-    room, and the people of the devices. Only a yes or no, and always there (`false` for a Free account).
-    """
-
     def setUp(self):
         self.paid = make('paid@42.fr', plan=plans.PREMIUM)
         self.free = make('free@42.fr')
@@ -311,7 +288,6 @@ class ApiDocsTests(TestCase):
         operation = docs['paths']['/api/users/me/plan/']['post']
         body = operation['requestBody']['content']['application/json']['schema']['$ref'].split('/')[-1]
         plan = docs['components']['schemas'][body]['properties']['plan']
-        # The choices are a named enum of the docs (a `$ref`, maybe inside `allOf`), or written in the field itself.
         if 'allOf' in plan:
             plan = plan['allOf'][0]
         if '$ref' in plan:

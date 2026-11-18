@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_clipboard.dart';
 
-// The text of the clipboard, for the *Paste* action (mini phase 1.16).
-
 void main() {
   testWidgets('gives the text, without the spaces around it', (tester) async {
     putOnClipboard(tester, '  Xk3-9fT_abc \n');

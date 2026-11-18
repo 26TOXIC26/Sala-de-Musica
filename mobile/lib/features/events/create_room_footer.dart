@@ -5,19 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 
-/// The bottom of the Create Room page: a line that sums the room up, and the big button
-/// that goes on to the review page.
-///
-/// Figma: `1:1325`. The line is 40 high (the text-field color, corners of 12, 12 inside):
-/// a cyan broadcast icon of 15, 8, the sentence (Inter Medium 12, a line of 16, tracking
-/// 0.24), and a dot of 8 on the right. 12 under it the button: 48 high, corners of 12,
-/// cyan with a glow, the text in Inter SemiBold 16 (a line of 22) in the page color and an
-/// arrow of 12, 8 after it.
-///
-/// The dot is green when the form is ready and muted when it is not. Figma says *Create
-/// Room & Open Queue* and writes the hardware (*Sonos Arc master*) in the line: the room is
-/// not made here (it is made after the review page), and the backend has no hardware, so
-/// the button says [buttonLabel] and the line has only what the user chose.
 class CreateRoomFooter extends StatelessWidget {
   const CreateRoomFooter({
     super.key,
@@ -27,16 +14,12 @@ class CreateRoomFooter extends StatelessWidget {
     this.buttonLabel = 'Review Room',
   });
 
-  /// The sentence of the line (`Public Room · 50 m geofence`).
   final String summary;
 
-  /// Is the form ready to go on? The dot of the line says it.
   final bool isReady;
 
-  /// The button.
   final VoidCallback onPressed;
 
-  /// The text of the button.
   final String buttonLabel;
 
   @override
@@ -136,7 +119,6 @@ class _Button extends StatelessWidget {
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          // Figma: Inter SemiBold 16, a line of 22, in the page color.
                           style: AppText.body16.copyWith(
                             color: AppColors.textOnPrimary,
                             fontWeight: FontWeight.w600,

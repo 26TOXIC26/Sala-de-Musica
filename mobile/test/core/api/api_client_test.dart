@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump_app.dart';
 
-/// The 3 headers that every request must carry.
 const _headers = {
   'X-Client-Platform': 'Android',
   'X-Device-Model': 'Pixel 8',
@@ -106,7 +105,6 @@ void main() {
   });
 
   group('the providers', () {
-    /// A box of providers like the one of the app.
     Future<ProviderContainer> container({
       Map<String, Object> saved = const {},
       HttpClientAdapter? adapter,

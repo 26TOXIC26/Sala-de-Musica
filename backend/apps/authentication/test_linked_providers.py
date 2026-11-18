@@ -12,8 +12,6 @@ from apps.authentication.models import SocialAccount
 
 User = get_user_model()
 
-# The login is limited ("too many tries"). These tests count in memory (not in the
-# Redis of the running backend) and every test starts with empty counts.
 MEMORY_CACHE = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 ME = '/api/auth/me/'
@@ -34,8 +32,6 @@ def link(user, provider, provider_user_id):
     return SocialAccount.objects.create(user=user, provider=provider, provider_user_id=provider_user_id)
 
 
-# Gap G16: `GET auth/me/` says which social accounts are linked, so that the
-# Settings page of the phone can show "Linked".
 @override_settings(CACHES=MEMORY_CACHE)
 class LinkedProvidersTests(TestCase):
     def setUp(self):
@@ -57,7 +53,6 @@ class LinkedProvidersTests(TestCase):
         self.assertEqual(self.me()['linked_providers'], ['google'])
 
     def test_every_provider_is_listed_once_in_alphabetical_order(self):
-        # Two Google accounts and one Facebook account: two names, not three.
         link(self.alice, 'google', 'google-1')
         link(self.alice, 'google', 'google-2')
         link(self.alice, 'facebook', 'facebook-1')
@@ -88,8 +83,6 @@ class LinkedProvidersTests(TestCase):
         self.assertNotIn('linked_providers', res.data)
 
     def test_linking_with_the_social_call_shows_the_new_list_at_once(self):
-        # The phone links Google with `POST auth/social/` and a Bearer token. The
-        # answer already carries the new list, and `auth/me/` says the same.
         profile = {'provider_user_id': 'google-link-1', 'email': 'someone@gmail.com', 'name': 'G', 'picture': None}
         self.client.force_authenticate(self.alice)
         with patch('apps.authentication.views.verify_google_token', return_value=profile):
@@ -98,7 +91,6 @@ class LinkedProvidersTests(TestCase):
             self.assertEqual(res.data['user']['linked_providers'], ['google'])
             self.assertEqual(self.me()['linked_providers'], ['google'])
 
-            # A second link of the same account changes nothing, and still says so.
             again = self.client.post(SOCIAL, {'provider': 'google', 'token': 'valid-fake-token'})
             self.assertEqual(again.status_code, status.HTTP_200_OK)
             self.assertEqual(again.data['user']['linked_providers'], ['google'])
@@ -121,20 +113,12 @@ class LinkedProvidersTests(TestCase):
         self.client.force_authenticate(self.alice)
         with CaptureQueriesContext(connection) as queries:
             self.client.get(ME)
-        # (The log of calls writes a row too: only the social accounts count here.)
         asked = [q['sql'] for q in queries if 'authentication_socialaccount' in q['sql']]
         self.assertEqual(len(asked), 1)
 
 
-
 @override_settings(CACHES=MEMORY_CACHE)
 class LinkedAccountEmailTests(TestCase):
-    """
-    The email of each linked social account (2026-11-18): the Settings page of the phone writes it under
-    *Linked*. It is the email of the Google account itself, which can be another one than the email of the
-    user, so the backend keeps it (`SocialAccount.email`) and gives it in `linked_accounts`.
-    """
-
     def setUp(self):
         cache.clear()
         self.client = APIClient()

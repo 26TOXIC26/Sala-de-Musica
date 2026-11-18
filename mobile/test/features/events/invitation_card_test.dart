@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The card of *Your Invitations* (mini phase 4.5). The numbers come from the Figma
-// frame "Music Room — Events Discovery" (`1:502`), card `1:613`: 350 x 145.5, 16 inside,
-// a photo of 40, three lines of text (20, 22 and 19.5), 8 and 4, then buttons of 40.
-
 const _photo = AssetImage('assets/images/event_invite_avatar.jpg');
 
 InvitationCard _card({
@@ -202,7 +198,6 @@ void main() {
       expect(rect.left, 16);
       expect(rect.top, 89.5);
       expect(rect.height, 40);
-      // 318 - 8 - the width of Decline (the word has 45.2 here, Figma draws 45).
       expect(rect.width, closeTo(233, 0.5));
       final material = tester.widget<Material>(
         find
@@ -217,7 +212,6 @@ void main() {
         tester.getRect(find.text('Accept')).left - tester.getRect(check).right,
         closeTo(6, 0.01),
       );
-      // The check and the word are in the middle together.
       final both = tester
           .getRect(check)
           .expandToInclude(tester.getRect(find.text('Accept')));

@@ -8,10 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The card of a layer of information (mini phase 2.16). The numbers come from the
-// Figma frames "Music Room — Profile (someone else)" (`17:49214`) and "(friend)"
-// (`17:49266`): the card is 350 wide and starts at (20, 20) here.
-
 Future<void> _open(
   WidgetTester tester, {
   List<Widget> children = const [],
@@ -81,7 +77,6 @@ void main() {
       of: find.byType(AccessLayerCard),
       matching: find.byType(SvgPicture),
     );
-    // (The row is 26 high: the icon of 20 is in its middle, 3 under the top.)
     expect(tester.getRect(icon.first), const Rect.fromLTWH(36, 39, 20, 20));
     expect(
       tester.widget<SvgPicture>(icon.first).colorFilter,
@@ -112,7 +107,6 @@ void main() {
       children: const [SizedBox(height: 22), SizedBox(height: 26)],
     );
 
-    // 98 (end of the title) + 16 = 114, then 22 + 16 = 152.
     expect(
       tester.getRect(find.byType(AccessLayerCard)),
       const Rect.fromLTWH(20, 20, 350, 94 + 16 + 22 + 16 + 26),

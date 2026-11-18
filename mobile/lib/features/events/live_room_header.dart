@@ -5,17 +5,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../shared/widgets/name_line.dart';
 
-/// The top of the live room page, under the bar: a chip (*LIVE ROOM*), the name of the
-/// room, who hosts it, and a line about the voting.
-///
-/// Figma: `1:1366`, 350 wide, 107 high: the chip (24: the card color, a cyan dot of 8,
-/// 4, the words in Inter SemiBold 12, tracking 0.3), 4, the title (Plus Jakarta Sans
-/// Bold 28, a line of 35, tracking -0.7), 4, then the meta lines (38): *Hosted by* and
-/// the name, a dot, *Public Room*; and under them the line *Voting active* with a small
-/// icon, in the warning color.
-///
-/// **Not drawn:** the number of listeners on the right of the chip (the backend does not
-/// count them), and *& Marcus* (a room has one host).
 class LiveRoomHeader extends StatelessWidget {
   const LiveRoomHeader({
     super.key,
@@ -27,22 +16,16 @@ class LiveRoomHeader extends StatelessWidget {
     this.votingLabel,
   });
 
-  /// The words of the chip.
   final String chipLabel;
 
-  /// The name of the room.
   final String title;
 
-  /// The name of the host.
   final String hostName;
 
-  /// The id of the host. With it the name is a link to their profile (mini phase 8.5).
   final String? hostId;
 
-  /// *Public Room* or *Private Room*.
   final bool isPublic;
 
-  /// The line with the icon (`Voting active`). `null` leaves it out.
   final String? votingLabel;
 
   @override
@@ -58,7 +41,6 @@ class LiveRoomHeader extends StatelessWidget {
           padding: const EdgeInsets.only(top: 2),
           child: Text(
             title,
-            // Plus Jakarta Sans Bold 28, a line of 35, tracking -0.7.
             style: AppText.title28.copyWith(
               fontWeight: FontWeight.w700,
               height: 35 / 28,
@@ -77,7 +59,6 @@ class LiveRoomHeader extends StatelessWidget {
   }
 }
 
-/// The chip *LIVE ROOM*: the card color, 10 and 4 inside, a cyan dot.
 class _Chip extends StatelessWidget {
   const _Chip({required this.label});
 
@@ -109,7 +90,6 @@ class _Chip extends StatelessWidget {
             Text(
               label.toUpperCase(),
               maxLines: 1,
-              // Inter SemiBold 12, a line of 16, tracking 0.3, cyan.
               style: AppText.body12SemiBold.copyWith(
                 color: AppColors.actionPrimary,
                 height: 16 / 12,
@@ -123,7 +103,6 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// *Hosted by Name • Public Room*.
 class _Meta extends StatelessWidget {
   const _Meta({
     required this.hostName,
@@ -149,7 +128,6 @@ class _Meta extends StatelessWidget {
           child: NameLine(
             name: hostName,
             userId: hostId,
-            // Inter Medium 12, a line of 16, tracking 0.24.
             style: AppText.body12Medium.copyWith(
               height: 16 / 12,
               letterSpacing: 0.24,
@@ -171,7 +149,6 @@ class _Meta extends StatelessWidget {
   }
 }
 
-/// The small line *Voting active*, in the warning color, with an icon.
 class _Voting extends StatelessWidget {
   const _Voting({required this.label});
 
@@ -194,7 +171,6 @@ class _Voting extends StatelessWidget {
         Text(
           label,
           maxLines: 1,
-          // Inter Medium 12, a line of 16, tracking 0.24, in the warning color.
           style: AppText.body12Medium.copyWith(
             color: AppColors.textWarning,
             height: 16 / 12,

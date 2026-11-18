@@ -9,10 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The third block of the Create Room form (mini phase 4.9). The numbers come from the
-// Figma frame "Music Room — Create Room" (`1:1098`), block `1:1227`: a heading of 24,
-// 16, the switch of 48, 16, the three rules 10 apart.
-
 class _Calls {
   final publics = <bool>[];
   final rules = <VotingRule>[];
@@ -179,7 +175,6 @@ void main() {
       privateRoomVotingText,
       'Everyone in the room can vote on upcoming tracks, with no exception.',
     );
-    // 16 under the switch, and 4 in from the sides.
     final rect = tester.getRect(sentence);
     expect(rect.top, 40 + 48 + 16);
     expect(rect.left, 4);

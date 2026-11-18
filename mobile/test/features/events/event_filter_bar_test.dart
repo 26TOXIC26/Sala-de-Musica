@@ -10,11 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The row of filter chips of the Events tab (mini phase 4.4). The numbers come from
-// the Figma frame "Music Room — Events Discovery" (`1:502`): the row is 36 high, each
-// chip is 32 high, a pill, 12 at the sides, 6 apart, and the row starts 20 from the
-// left edge.
-
 Widget _page(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -27,7 +22,6 @@ Widget _page(Widget child) {
   );
 }
 
-/// The chip with the word [label] (the part that has the color).
 Finder _chip(String label) {
   return find.ancestor(of: find.text(label), matching: find.byType(Material));
 }
@@ -51,7 +45,6 @@ void main() {
         [for (final filter in EventFilter.values) filter.label],
         ['Live now', 'Nearby', 'Starting soon', 'Public', 'Invite-only'],
       );
-      // The first four are on the screen (the last one is cut by the edge).
       for (final label in ['Live now', 'Nearby', 'Starting soon', 'Public']) {
         expect(find.text(label), findsOneWidget);
       }
@@ -116,7 +109,6 @@ void main() {
         AppColors.textSoft,
       );
 
-      // Only the chip that is on has the light shadow.
       BoxDecoration decorationOf(String label) {
         final box = tester.widget<DecoratedBox>(
           find
@@ -184,7 +176,6 @@ void main() {
         _page(EventFilterBar(selected: const {}, onToggle: (_) {})),
       );
 
-      // The dot: 8 x 8, green, 6 before the word.
       final dot = find.byWidgetPredicate(
         (widget) =>
             widget is DecoratedBox &&
@@ -202,7 +193,6 @@ void main() {
         6,
       );
 
-      // The radar: 13.33 x 13.33, 4 before the word.
       final radar = find.byType(SvgPicture);
       expect(radar, findsOneWidget);
       expect(tester.getSize(radar), const Size.square(13.3333));
@@ -219,7 +209,6 @@ void main() {
         tester.getRect(find.text('Nearby')).left - tester.getRect(radar).right,
         closeTo(4, 0.01),
       );
-      // The other chips have nothing before the word.
       final soon = tester.getRect(_chip('Starting soon').first);
       expect(tester.getRect(find.text('Starting soon')).left - soon.left, 12);
     });
@@ -269,7 +258,6 @@ void main() {
         _page(EventFilterBar(selected: const {}, onToggle: (_) {})),
       );
 
-      // At the start the last chip is cut by the right edge of the screen.
       final before = tester.getRect(_chip('Invite-only').first);
       expect(before.right, greaterThan(390));
       expect(tester.getRect(_chip('Live now').first).left, 20);
@@ -277,10 +265,8 @@ void main() {
       await tester.drag(find.byType(EventFilterBar), const Offset(-300, 0));
       await tester.pumpAndSettle();
 
-      // At the end the last chip is whole, with 20 pixels to the edge.
       final after = tester.getRect(_chip('Invite-only').first);
       expect(after.right, 370);
-      // The first chip is cut by the left edge now.
       expect(tester.getRect(_chip('Live now').first).left, lessThan(0));
     });
 

@@ -8,9 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The title block of the Library (mini phase 5.4): Figma `1:2097`, 350 x 42 — the title
-// of 24, the line of 18 under it, and the button of 36 in the middle of the 42.
-
 Widget _intro({
   String title = 'Crate Library',
   String subtitle = '14 curated lists · 4 collaborative',
@@ -109,7 +106,6 @@ void main() {
       expect(tester.getSize(find.byType(LibraryIntro)).height, 42);
       final button = tester.getRect(find.byType(NewPlaylistButton));
       expect(button.right, 350);
-      // The words are cut with … and keep 12 away from the button.
       final title = find.text('A' * 200);
       final line = find.text('B ' * 100);
       expect(tester.widget<Text>(title).overflow, TextOverflow.ellipsis);

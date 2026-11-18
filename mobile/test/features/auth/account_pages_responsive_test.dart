@@ -11,20 +11,8 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/pending_verification_override.dart';
 import '../../helpers/pump_app.dart';
 
-// The 6 account pages on every screen (bonus VI.1), in their shared frame
-// (`AccountPageFrame`):
-// - a phone keeps the Figma frame: the bar at the top, the content 20 pixels
-//   from the sides and the gap of Figma under the bar;
-// - a wider window keeps the content `AppLayout.accountMaxWidth` wide in the
-//   middle, with the back button at its left edge, in the upper third of the
-//   room under the bar; the scroll view keeps the whole width;
-// - a low window (a phone held sideways) scrolls the bar away with the content,
-//   which starts 16 pixels under it.
-
 const _email = 'maya@studio.cc';
 
-/// An account page: the title of its bar, its address, and the gap of Figma
-/// between the bar and its content on a phone.
 class _Page {
   const _Page(
     this.title,
@@ -37,8 +25,6 @@ class _Page {
   final String location;
   final double phoneTopGap;
 
-  /// The page counts down (Verify email), so the test cannot wait until
-  /// nothing moves.
   final bool counts;
 }
 
@@ -51,7 +37,6 @@ final _pages = [
   const _Page('Password updated', AppRoutes.passwordUpdated, 160),
 ];
 
-/// The windows of a tablet or a computer: wide and high enough.
 const _wideWindows = [
   Size(768, 1024),
   Size(1024, 768),
@@ -64,7 +49,6 @@ Future<void> _open(WidgetTester tester, _Page page, Size window) async {
     tester,
     location: page.location,
     window: window,
-    // Verify email waits for the link of this email (what Register left).
     overrides: [
       pendingVerification(
         const PendingVerification(email: _email, waitToken: 'secret'),
@@ -75,7 +59,6 @@ Future<void> _open(WidgetTester tester, _Page page, Size window) async {
   );
 }
 
-/// The box of the content of the page (the child of the frame).
 Rect _content(WidgetTester tester) {
   final frame = tester.widget<AccountPageFrame>(find.byType(AccountPageFrame));
   return tester.getRect(find.byWidget(frame.child));
@@ -101,7 +84,6 @@ void main() {
         expect(content.left, 20);
         expect(content.width, 320 - 2 * 20);
         expect(content.top, 64 + page.phoneTopGap);
-        // The bar stays at the top of the screen, out of the scroll view.
         expect(_barInScrollView, findsNothing);
         expect(tester.getTopLeft(find.byTooltip('Back')).dx, 20);
         expect(tester.takeException(), isNull);
@@ -115,23 +97,17 @@ void main() {
           final content = _content(tester);
           expect(content.width, AppLayout.accountMaxWidth);
           expect(content.left, (window.width - AppLayout.accountMaxWidth) / 2);
-          // The back button stands at the left edge of the column, and the
-          // title stays in the middle of the window.
           expect(tester.getTopLeft(find.byTooltip('Back')).dx, content.left);
           expect(
             tester.getCenter(find.text(page.title).first).dx,
             window.width / 2,
           );
 
-          // One scroll view, as wide as the window, under the bar (which
-          // stays at the top).
           expect(_scrollView, findsOneWidget);
           expect(_barInScrollView, findsNothing);
           final room = tester.getRect(_scrollView);
           expect(room, Rect.fromLTRB(0, 64, window.width, window.height));
 
-          // A third of the free room above the content, two thirds under it.
-          // A content higher than the room starts at the gap, and scrolls.
           const gap = AccountPageFrame.bottomGap;
           final free = room.height - 2 * gap - content.height;
           if (free > 0) {
@@ -160,8 +136,6 @@ void main() {
           expect(content.top, bar.bottom + AccountPageFrame.shortGap);
           expect(tester.getTopLeft(find.byTooltip('Back')).dx, content.left);
 
-          // The main button (Verify email shows a waiting line instead while
-          // it waits) is reachable: a scroll brings it whole on the screen.
           final button = find.byType(PrimaryButton);
           if (button.evaluate().isNotEmpty) {
             await tester.ensureVisible(button.first);
@@ -193,7 +167,6 @@ void main() {
     final content = _content(tester);
     expect(content.width, AppLayout.accountMaxWidth);
     expect(content.left, (1024 - AppLayout.accountMaxWidth) / 2);
-    // Higher than the room left by the keyboard: it starts at the gap.
     expect(content.top, 64 + AccountPageFrame.bottomGap);
     expect(tester.takeException(), isNull);
   });
@@ -220,7 +193,6 @@ void main() {
 
     final line = tester.getRect(find.text('Waiting for you to open the link…'));
     expect(line.right, lessThanOrEqualTo(320 - 20));
-    // Body/14 has lines of 22: with big text the sentence takes 2 of them.
     expect(line.height, greaterThan(22 * 1.3));
     expect(tester.takeException(), isNull);
   });

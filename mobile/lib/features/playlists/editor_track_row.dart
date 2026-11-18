@@ -8,21 +8,6 @@ import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/name_line.dart';
 import '../events/event_cover_placeholder.dart';
 
-/// One song in the list of the editor: a handle to drag, the cover, the title with its
-/// length, the artist, who added it, and the three dots.
-///
-/// Figma: *Track 1* (`1:89`): the card color, corners of 12, 8 inside and 8 between the
-/// parts, a very light shadow. **The handle** is a box of 32 x 48 with the grip of 8.3 x 13.3
-/// in the middle. **The cover** is 48 (the raised color, corners of 8). **The words:** the
-/// title (Inter Semi Bold 14, a line of 20, tracking 0.14) and 4 after it the length in a
-/// small box (the page color, corners of 4, 6 at the sides; Inter 12, a line of 18, soft);
-/// under them the artist (Inter 12, a line of 18, soft); and the line *Added by Sara 2m ago*
-/// (Inter 12, a line of 18). A song that was added **a short while ago** has a green dot of 6
-/// before the line, 2 of space above it, and the line is green; the others have the line in
-/// the soft color, with no dot. **The three dots** are a round button of 40.
-///
-/// **Not drawn, because the backend has nothing for them:** the album after the artist, the
-/// bar *Elena moved this up from #6*, *Julian listening now*, and the pending-sync badge.
 class EditorTrackRow extends StatelessWidget {
   const EditorTrackRow({
     super.key,
@@ -47,50 +32,30 @@ class EditorTrackRow extends StatelessWidget {
   final String title;
   final String artist;
 
-  /// The length of the song, for example *4:18*. `null` draws no box for it.
   final String? lengthText;
 
-  /// The line about who added the song, for example *Added by Sara 2m ago*. `null` draws no
-  /// line.
   final String? addedText;
 
-  /// The name in that line, what comes after it (` 2m ago`) and the id of the person: with
-  /// the name and the id the line is *Added by* and the name as a link to their profile
-  /// (mini phase 8.6), and [addedText] is only the words for the tests and the screen reader
-  /// of a row without them. Leave the id out for the user's own songs (*You*).
   final String? addedName;
   final String addedAfter;
   final String? addedById;
 
-  /// `true`: the line is green, with a dot (the song was added a short while ago).
   final bool isRecent;
 
-  /// The cover. `null` shows the music note.
   final ImageProvider? cover;
 
-  /// What the three dots do. `null` means that it does nothing yet.
   final VoidCallback? onMore;
 
-  /// `false`: the three dots are not drawn (the user cannot change the songs of this
-  /// playlist). Their room stays empty, so the words keep the same width.
   final bool showMore;
 
-  /// The place of the row in a `SliverReorderableList`. When it is given, the handle starts
-  /// the drag of the row (the cursor is a hand that grabs). `null`: the handle is only a
-  /// picture.
   final int? dragIndex;
 
-  /// `false`: no handle (the user cannot move the songs of this playlist), and the row
-  /// starts 8 from the edge.
   final bool showGrip;
 
-  /// Called when the track or its play button is tapped.
   final VoidCallback? onTap;
 
-  /// Whether this song is currently playing.
   final bool isPlaying;
 
-  /// Whether this song is the active song in the player.
   final bool isCurrent;
 
   @override
@@ -124,8 +89,6 @@ class EditorTrackRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              // A tap on the words plays the song too: the mouse shows a hand there. (The
-              // keyboard plays it with the button on the cover.)
               child: MouseRegion(
                 cursor: onTap == null
                     ? MouseCursor.defer
@@ -144,7 +107,6 @@ class EditorTrackRow extends StatelessWidget {
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              // Inter Semi Bold 14, a line of 20, tracking 0.14.
                               style: AppText.body14SemiBold.copyWith(
                                 color: isCurrent
                                     ? AppColors.accentCyan
@@ -239,8 +201,6 @@ class EditorTrackRow extends StatelessWidget {
   }
 }
 
-/// The handle on the left: a box of 32 x 48 with the grip of 8.3 x 13.3 in the middle. With a
-/// [dragIndex] it starts the drag of its row.
 class _Grip extends StatelessWidget {
   const _Grip({this.dragIndex});
 
@@ -369,7 +329,6 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// The three dots: a round button of 40 with no color.
 class _MoreButton extends StatelessWidget {
   const _MoreButton({required this.title, required this.onPressed});
 

@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_backend.dart';
 
-// The words and the pictures that a playlist gives to a card (mini phase 5.6).
-
 Playlist _playlist({
   int? tracksCount,
   String? description = '',

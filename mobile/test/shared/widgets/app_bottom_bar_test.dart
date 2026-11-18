@@ -9,7 +9,6 @@ import '../../helpers/load_fonts.dart';
 
 const _labels = ['Home', 'Events', 'Playlists', 'Profile'];
 
-/// Puts the bar at the bottom of a page, like the app does.
 Widget _page({
   int currentIndex = 0,
   ValueChanged<int>? onTap,
@@ -40,7 +39,6 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
       xs.add(tester.getCenter(find.text(label)).dx);
     }
-    // Each tab is more to the right than the one before.
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]), reason: _labels[i]);
     }
@@ -51,7 +49,6 @@ void main() {
   ) async {
     await tester.pumpWidget(_page(currentIndex: 2));
 
-    // The names.
     Color? labelColor(String label) =>
         tester.widget<Text>(find.text(label)).style?.color;
     expect(labelColor('Playlists'), AppColors.actionPrimary);
@@ -59,7 +56,6 @@ void main() {
       expect(labelColor(other), AppColors.textSoft, reason: other);
     }
 
-    // The icons follow the same rule.
     final icons = tester
         .widgetList<SvgPicture>(find.byType(SvgPicture))
         .toList();
@@ -81,7 +77,6 @@ void main() {
         .widgetList<SvgPicture>(find.byType(SvgPicture))
         .map((icon) => (icon.width, icon.height))
         .toList();
-    // Home 16x18, Events 18x20, Playlists 19x14, Profile 16x16.
     expect(sizes, [(16.0, 18.0), (18.0, 20.0), (19.0, 14.0), (16.0, 16.0)]);
   });
 
@@ -115,7 +110,6 @@ void main() {
   ) async {
     await tester.pumpWidget(_page());
 
-    // Figma: the wrapper has 4 pixels on top, and the `Nav` is 64 pixels high.
     expect(tester.getSize(find.byType(AppBottomBar)).height, 68);
   });
 
@@ -263,8 +257,7 @@ void main() {
     });
   });
 
-  group('with a mini player above the tabs (3.4)', () {
-    // A card of 64 with 4 of room under it, as `MiniPlayerBar` makes it.
+  group('with a mini player above the tabs', () {
     const player = Padding(
       padding: EdgeInsets.only(bottom: 4),
       child: SizedBox(key: Key('player'), height: 64),
@@ -281,7 +274,6 @@ void main() {
       expect(tester.getSize(find.byType(AppBottomBar)).height, 136);
       final card = tester.getRect(find.byKey(const Key('player')));
       expect(card.top, tester.getRect(find.byType(AppBottomBar)).top + 4);
-      // The card is as wide as the bar inside its 20 pixels of room.
       expect(card.left, 20);
       expect(card.width, 350);
     });
@@ -300,7 +292,6 @@ void main() {
       ];
 
       expect(after, before);
-      // The card is above the first line of the tabs.
       expect(
         tester.getRect(find.byKey(const Key('player'))).bottom,
         lessThan(tester.getRect(find.byType(InkWell).first).top),

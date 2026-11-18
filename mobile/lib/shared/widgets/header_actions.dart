@@ -4,8 +4,6 @@ import '../../features/profile/my_avatar.dart';
 import 'notification_bell_button.dart';
 import 'theme_toggle_button.dart';
 
-/// The action buttons at the right of the header:
-/// Theme button (dark/light), Notification bell, and user avatar.
 class HeaderActions extends StatelessWidget {
   const HeaderActions({
     super.key,

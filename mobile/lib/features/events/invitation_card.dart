@@ -9,14 +9,6 @@ import '../../shared/widgets/name_line.dart';
 import '../../shared/widgets/person_avatar.dart';
 import 'event_button.dart';
 
-/// The card of *Your Invitations*: who invited you, the name of the event in cyan,
-/// when it starts, and the buttons *Accept* and *Decline*.
-///
-/// Figma: `1:613`, 350 wide, the card color, corners of 16, the shadow of a raised
-/// card, 16 inside and 8 between the text and the buttons. The photo is 40 wide with
-/// a small cyan badge (an envelope) on its bottom right corner, 2 pixels outside it.
-///
-/// **Not drawn, because the API has nothing for it:** the place (*Private Lounge*).
 class InvitationCard extends StatelessWidget {
   const InvitationCard({
     super.key,
@@ -31,32 +23,22 @@ class InvitationCard extends StatelessWidget {
     this.onTapRoom,
   });
 
-  /// The name of the person who invites: *Julian invited you*.
   final String inviterName;
 
-  /// The photo of that person. `null` shows the person on a dark disc.
   final ImageProvider? inviterAvatar;
 
-  /// `true` when that person is on the Premium offer (bonus VI.3): the ring around their photo.
   final bool inviterPremium;
 
-  /// The id of that person. With it the photo and the name open their profile (mini phase
-  /// 8.5); without it they are only a picture and words.
   final String? inviterId;
 
-  /// The name of the event (the card puts it between quotes).
   final String eventTitle;
 
-  /// When it starts, already written for the user (`Tonight at 10:00 PM`).
   final String when;
 
-  /// *Accept*. `null` means that it does nothing yet.
   final VoidCallback? onAccept;
 
-  /// *Decline*. `null` means that it does nothing yet.
   final VoidCallback? onDecline;
 
-  /// Tapping the event title to preview the room.
   final VoidCallback? onTapRoom;
 
   @override
@@ -96,7 +78,6 @@ class InvitationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            // Figma: the buttons have 4 more above them.
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(
@@ -131,12 +112,10 @@ class InvitationCard extends StatelessWidget {
     );
   }
 
-  /// Figma: Inter Medium 12, a line of 16, tracking 0.24.
   static TextStyle get _buttonText =>
       AppText.body12Medium.copyWith(height: 16 / 12, letterSpacing: 0.24);
 }
 
-/// The round photo of 40 with the cyan envelope badge of 14 on its corner.
 class _Photo extends StatelessWidget {
   const _Photo({
     required this.image,
@@ -202,8 +181,6 @@ class _Photo extends StatelessWidget {
   }
 }
 
-/// The three lines: who invites, the event, and the time with a small clock. 61.5
-/// high.
 class _Texts extends StatelessWidget {
   const _Texts({
     required this.inviterName,
@@ -229,13 +206,11 @@ class _Texts extends StatelessWidget {
           name: inviterName,
           after: ' invited you',
           userId: inviterId,
-          // Figma: Inter SemiBold 14, a line of 20, tracking 0.14.
           style: AppText.body14SemiBold.copyWith(
             height: 20 / 14,
             letterSpacing: 0.14,
           ),
         ),
-        // A link to the room: the hand of the mouse, the Tab key and Enter work too.
         AppTappable(
           onTap: onTapRoom,
           borderRadius: BorderRadius.circular(4),
@@ -248,7 +223,6 @@ class _Texts extends StatelessWidget {
             ),
           ),
         ),
-        // Figma: 1.5 above the line of the time.
         Padding(
           padding: const EdgeInsets.only(top: 1.5),
           child: Row(

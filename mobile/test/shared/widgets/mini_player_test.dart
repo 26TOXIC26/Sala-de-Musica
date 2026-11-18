@@ -15,10 +15,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/live_badge.dart';
 
-// The card of the mini player (Figma `1:1058`): 350 x 64, the card color, corners of
-// 12, 8 inside, 16 between the parts. The cover is 44, the text column is as wide as
-// what is left, the round button is 44. The card starts at (20, 20) here.
-
 Future<void> _open(
   WidgetTester tester, {
   String title = 'Sunset Flight',
@@ -66,7 +62,6 @@ Finder _icon(String file) => find.byWidgetPredicate(
       widget is SvgPicture && widget.bytesLoader.toString().contains(file),
 );
 
-/// The cyan part of the line: its width tells how much was played.
 Finder get _played => find.descendant(
   of: find.byType(FractionallySizedBox),
   matching: find.byType(ColoredBox),
@@ -75,7 +70,7 @@ Finder get _played => find.descendant(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the look (Figma 1:1058)', () {
+  group('the look', () {
     testWidgets('the card is 350 x 64, with the card color and corners of 12', (
       tester,
     ) async {
@@ -149,7 +144,6 @@ void main() {
       expect(artist.letterSpacing, 0.12);
       expect(artist.color, AppColors.textSoft);
 
-      // Title at 8 (inside the card), artist at 28, the line at 52: 20 + 18 + 6 + 4.
       expect(tester.getRect(find.text('Sunset Flight')).top, 28);
       expect(tester.getRect(find.text('Arlo Parks & Ezra')).top, 48);
     });
@@ -168,7 +162,6 @@ void main() {
           find.ancestor(of: _played, matching: find.byType(ColoredBox)).first,
         );
         expect(track.color, AppColors.surfaceRaised);
-        // The ends are round (the line is 4 high).
         final clip = tester.widget<ClipRRect>(
           find.ancestor(of: _played, matching: find.byType(ClipRRect)).first,
         );
@@ -254,7 +247,6 @@ void main() {
   });
 
   group('the progress line', () {
-    // The line is 214 wide (350 - 8 - 44 - 16 - 16 - 44 - 8).
     for (final (progress, width) in [
       (0.0, 0.0),
       (0.42, 89.88),
@@ -268,7 +260,6 @@ void main() {
 
         expect(tester.getSize(_played).width, closeTo(width, 0.01));
         expect(tester.getSize(_played).height, 4);
-        // It grows from the left.
         expect(tester.getTopLeft(_played).dx, 88);
       });
     }
@@ -317,7 +308,6 @@ void main() {
       await tester.tap(find.byType(InkWell).last);
       expect(taps, 1);
 
-      // A tap on the card itself does nothing when there is no onTap.
       await tester.tapAt(const Offset(150, 52));
       expect(taps, 1);
     });
@@ -332,8 +322,6 @@ void main() {
         find.bySemanticsLabel('Now playing: Sunset Flight, Arlo Parks & Ezra'),
         findsOneWidget,
       );
-      // The card is a stop of its own, the size of the card, and it is not read as a
-      // picture (the cover is left out, and so are the texts).
       final card = tester.getSemantics(
         find.bySemanticsLabel('Now playing: Sunset Flight, Arlo Parks & Ezra'),
       );
@@ -341,8 +329,6 @@ void main() {
       expect(card.getSemanticsData().flagsCollection.isImage, isFalse);
       expect(find.bySemanticsLabel('Play preview'), findsOneWidget);
       expect(find.bySemanticsLabel('Pause preview'), findsNothing);
-      // The button is a stop of its own (its node is the 44 round button, not the
-      // card).
       final node = tester.getSemantics(find.bySemanticsLabel('Play preview'));
       expect(node.rect.size, const Size(44, 44));
       final data = node.getSemanticsData();
@@ -360,7 +346,7 @@ void main() {
     });
   });
 
-  group('a tap on the card (3.6)', () {
+  group('a tap on the card', () {
     testWidgets(
       'onTap is called by a tap on the cover, on the texts and on the '
       'line, and not by the round button',
@@ -389,7 +375,6 @@ void main() {
       var taps = 0;
       await _open(tester, onTap: () => taps++);
 
-      // Just inside the 4 corners.
       for (final point in const [
         Offset(24, 24),
         Offset(366, 24),
@@ -415,7 +400,6 @@ void main() {
       final data = card.getSemanticsData();
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
-      // The reader tells what a tap does.
       expect(card.hintOverrides?.onTapHint, 'Open Now Playing');
       expect(card.rect.size, const Size(350, 64));
       expect(
@@ -445,7 +429,7 @@ void main() {
     );
   });
 
-  group('the song of a live room (2026-11-18)', () {
+  group('the song of a live room', () {
     Future<void> openLive(WidgetTester tester, {VoidCallback? onTap}) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -479,9 +463,7 @@ void main() {
         await openLive(tester);
 
         expect(find.byType(LiveBadge), findsOneWidget);
-        // The card is the only thing that can be tapped: the round button is not there.
         expect(find.byType(InkWell), findsOneWidget);
-        // The badge is at the right end of the card, in its middle.
         final card = tester.getRect(find.byType(MiniPlayer));
         final badge = tester.getRect(find.byType(LiveBadge));
         expect(card.right - badge.right, 8);
@@ -504,7 +486,6 @@ void main() {
         await _open(tester, isPlaying: true);
 
         expect(find.byType(LiveBadge), findsNothing);
-        // The card and the round button.
         expect(find.byType(InkWell), findsNWidgets(2));
       },
     );

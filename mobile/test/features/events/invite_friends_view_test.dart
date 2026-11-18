@@ -12,11 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The two parts of the sheet *Invite friends* (mini phase 4.18). The numbers come from the Figma
-// frame `17:49787`, the sheet `17:53344`: the sentence (Inter Regular 14, a line of 22), 20, the
-// search box (48), 20, the rows (72, 12 apart); and, at the bottom, *3 selected* (Inter Regular 12,
-// a line of 18), 12, and the big button (52).
-
 const _julian = Person(id: 'u-julian', name: 'Julian K.');
 const _sara = Person(id: 'u-sara', name: 'Sara Chen');
 const _devon = Person(id: 'u-devon', name: 'Devon Vance');
@@ -66,7 +61,6 @@ void main() {
         expect(rect.top, 0);
         expect(rect.left, 0);
         expect(rect.width, 350);
-        // 350 wide: the sentence takes two lines of 22.
         expect(rect.height, 44);
         final style = styleOf(tester, _intro);
         expect(style.fontSize, 14);
@@ -388,7 +382,7 @@ void main() {
     );
   });
 
-  group('more checks from the break run (4.18)', () {
+  group('more checks from the break run', () {
     testWidgets(
       'with no totalFriends given, an empty list says No friends yet',
       (tester) async {
@@ -488,7 +482,7 @@ void main() {
     );
   });
 
-  group('the options of the sheet of a playlist (mini phase 5.16)', () {
+  group('the options of the sheet of a playlist', () {
     Widget body({
       Widget? leading,
       String? problemMessage,

@@ -23,12 +23,6 @@ import '../../helpers/fake_location_service.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The top of the Events tab (mini phase 4.4): the header, the title with the radar
-// button, the search box and the filter chips. The numbers come from the Figma frame
-// "Music Room — Events Discovery" (`1:502`), 390 wide. The cards under the chips are
-// made in 4.5 and 4.6.
-
-/// Opens the Events tab in a window of the size of the Figma frame.
 Future<GoRouter> _open(
   WidgetTester tester, {
   Size size = const Size(390, 844),
@@ -44,7 +38,6 @@ Future<GoRouter> _open(
     location: AppRoutes.events,
     adapter: backend.adapter,
     settleTime: const Duration(milliseconds: 100),
-    // *Nearby* reads the position; no test asks the real phone.
     overrides: [
       locationServiceProvider.overrideWithValue(
         FakeLocationService(const GeoPoint(48.8966, 2.3184)),
@@ -53,7 +46,6 @@ Future<GoRouter> _open(
   );
 }
 
-/// The word [label] on a chip of the row (the cards have words like *Public* too).
 Finder _word(String label) {
   return find.descendant(
     of: find.byType(EventFilterBar),
@@ -61,7 +53,6 @@ Finder _word(String label) {
   );
 }
 
-/// The chip with the word [label].
 Finder _chip(String label) {
   return find.ancestor(of: _word(label), matching: find.byType(Material)).first;
 }
@@ -150,7 +141,6 @@ void main() {
         const Rect.fromLTWH(20, 146, 350, 48),
       );
       expect(find.text('Search events, hosts, styles...'), findsOneWidget);
-      // The magnifier of the search boxes of the app, before the text.
       final icon = find.descendant(
         of: find.byType(AppTextField),
         matching: find.byType(SvgPicture),
@@ -228,7 +218,6 @@ void main() {
       expect(_chipColor(tester, 'Starting soon'), AppColors.actionPrimary);
       expect(_chipColor(tester, 'Public'), AppColors.surfaceCard);
 
-      // Live now goes off and the others stay on.
       await tester.tap(_word('Live now'));
       await tester.pump();
       expect(_chipColor(tester, 'Live now'), AppColors.surfaceCard);
@@ -290,7 +279,6 @@ void main() {
     ) async {
       await _open(tester, size: const Size(390, 200));
 
-      // The header is fixed; under it the page scrolls.
       await tester.drag(find.text('Discover Events'), const Offset(0, -80));
       await tester.pump();
 
@@ -319,13 +307,10 @@ void main() {
       final bar = tester.getRect(find.byType(AppBottomBar));
       final last = find.byType(PopularEventCard).last;
 
-      // Before the scroll the last card is far under the bar...
       expect(tester.getRect(last).bottom, greaterThan(bar.bottom));
       await tester.drag(find.text('Discover Events'), const Offset(0, -3000));
       await tester.pumpAndSettle();
 
-      // ...at the end of the page there are 24 pixels and the room of the button
-      // Create Room (its 52 and 16 of air) between it and the bar.
       expect(
         bar.top - tester.getRect(last).bottom,
         closeTo(24 + EventsPage.createButtonRoom, 0.5),

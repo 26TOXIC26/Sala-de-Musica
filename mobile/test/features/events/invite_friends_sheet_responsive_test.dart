@@ -12,23 +12,14 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The sheet Invite friends on every size of window (bonus VI.1). `showAppBottomSheet`
-// shows it as the bottom sheet of Figma on a phone, at most AppLayout.sheetMaxWidth
-// wide on a tablet held upright, as a sheet where everything scrolls on a phone held
-// sideways, and as a window in the middle of a big screen (at most
-// AppLayout.dialogMaxWidth wide). The list, the search box and Send invites follow.
-
 class _Sheet {
   _Sheet(this.backend);
 
   final FakeAuthBackend backend;
 
-  /// What the sheet closed with, once it is closed.
   int? invited;
 }
 
-/// Opens the Events tab in a window of [size], then the sheet over it (the live room
-/// opens it the same way). The user has two friends: Bob and Dina.
 Future<_Sheet> _open(WidgetTester tester, Size size) async {
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -43,7 +34,6 @@ Future<_Sheet> _open(WidgetTester tester, Size size) async {
   final sheet = _Sheet(backend);
   showInviteFriendsSheet(
     tester.element(find.byType(EventsPage)),
-    // The seed event of the fake backend, made by the user.
     eventId: sampleEvent()['id']! as String,
     isPrivate: true,
   ).then((value) => sheet.invited = value);
@@ -54,8 +44,6 @@ Future<_Sheet> _open(WidgetTester tester, Size size) async {
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 
 Finder get _host => find.byType(InviteFriendsHost);
-// The button of the sheet. (The Events page under the sheet has its own PrimaryButton, *Create
-// Room*.)
 Finder get _send =>
     find.descendant(of: _host, matching: find.byType(PrimaryButton));
 

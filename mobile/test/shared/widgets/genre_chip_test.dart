@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the chips of "Signature Genre Palette" on the Profile
-// page of Figma (`1:1671`): 24 high, 10 at the sides, 6 between them.
-
 Widget _page(Widget child, {double width = 318}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -82,7 +79,6 @@ void main() {
     testWidgets('goes to the next line when there is no room, 6 below', (
       tester,
     ) async {
-      // The 3 first chips fill the line of Figma (46 + 122 + 131 + 2 x 6).
       await tester.pumpWidget(
         _page(
           const GenreChips([

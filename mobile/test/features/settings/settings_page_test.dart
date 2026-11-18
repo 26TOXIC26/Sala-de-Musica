@@ -26,21 +26,16 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-/// The text that is in the address field now.
 String _fieldText(WidgetTester tester) {
   return tester.widget<TextField>(find.byType(TextField)).controller!.text;
 }
 
-/// Lets a few frames pass while a test is still waiting for its answer.
-///
-/// `pumpAndSettle` cannot be used then: the spinner of "Testing…" never stops.
 Future<void> _letItRun(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
 
-/// Types [text] in the address field and taps the Save button.
 Future<void> _typeAndSave(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.tap(find.text('Save'));
@@ -48,24 +43,18 @@ Future<void> _typeAndSave(WidgetTester tester, String text) async {
 }
 
 void main() {
-  // The pills need the real width of the text (see `loadAppFonts`).
   setUpAll(loadAppFonts);
 
-  group('Log out (mini phase 2.2)', () {
-    /// What the backend got for the log out (the app also checks the login with
-    /// `GET auth/me/` when it starts).
+  group('Log out', () {
     List<String> logoutCalls(FakeAuthBackend backend) =>
         backend.log.where((line) => line.contains('auth/logout/')).toList();
 
-    /// The backend accepts the tokens that a test "is logged in" with.
     FakeAuthBackend backendOfTheLogin() {
       return FakeAuthBackend()
         ..validAccess = fakeLogin.accessToken
         ..validRefresh = fakeLogin.refreshToken;
     }
 
-    /// Opens Settings as a user who is signed in, in a window that shows the
-    /// whole page.
     Future<GoRouter> openSignedIn(
       WidgetTester tester, {
       required HttpClientAdapter adapter,
@@ -109,7 +98,6 @@ void main() {
       expect(store.session, isNull);
       expect(find.byType(WelcomePage), findsOneWidget);
       expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
-      // Everything went well: no message.
       expect(find.byType(SnackBar), findsNothing);
     });
 
@@ -122,7 +110,6 @@ void main() {
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
 
-      // The Home page needs a login: a signed-out user cannot open it.
       final router = GoRouter.of(tester.element(find.byType(WelcomePage)));
       router.go(AppRoutes.home);
       await tester.pumpAndSettle();
@@ -137,7 +124,6 @@ void main() {
       await openSignedIn(
         tester,
         adapter: FakeHttpAdapter((options) async {
-          // Only the log out is slow (the start of the app is not).
           if (options.path == 'auth/logout/') {
             logoutRequests++;
             await answerNow.future;
@@ -182,8 +168,6 @@ void main() {
         }),
       );
 
-      // No `pump` between the 2 taps: the page has not drawn the spinner yet, so
-      // the page itself must ignore the second tap.
       await tester.tap(find.text('Log out'));
       await tester.tap(find.text('Log out'));
       await tester.pump();
@@ -260,7 +244,7 @@ void main() {
 
       await tester.tap(find.text('Log out'));
       await tester.pump();
-      await tester.pump(const Duration(seconds: 4)); // after the 3 seconds
+      await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
 
       expect(google.signOutCalls, 1);
@@ -268,8 +252,7 @@ void main() {
     });
   });
 
-  group('the other cards (mini phase 2.1, Figma 17:49316)', () {
-    /// A window that is high enough for the whole page.
+  group('the other cards', () {
     void tallWindow(WidgetTester tester) {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -297,7 +280,6 @@ void main() {
       expect(security.top - linked.bottom, 16);
       expect(device.top - security.bottom, 16);
       expect(logOut.top - device.bottom, 16);
-      // Under the button there are 32 pixels (Figma).
       expect(
         tester.getRect(find.byType(Scaffold)).bottom,
         greaterThan(logOut.bottom + 32),
@@ -336,7 +318,7 @@ void main() {
       }
     });
 
-    testWidgets('have no Facebook (decision D2)', (tester) async {
+    testWidgets('have no Facebook', (tester) async {
       tallWindow(tester);
       await pumpApp(tester, location: AppRoutes.settings);
 
@@ -369,22 +351,19 @@ void main() {
       );
     });
 
-    testWidgets('This device shows what the app sends with every call (2.2)', (
+    testWidgets('This device shows what the app sends with every call', (
       tester,
     ) async {
       tallWindow(tester);
       await pumpApp(tester, location: AppRoutes.settings);
 
-      // `fakeClientInfo` is what the app says about itself in the tests.
       for (final text in ['Android', 'Pixel 8', '0.1.0']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      // Each value is on the row of its label.
       double top(String text) => tester.getTopLeft(find.text(text)).dy;
       expect(top('Android'), top('Platform'));
       expect(top('Pixel 8'), top('Device'));
       expect(top('0.1.0'), top('App version'));
-      // The sample values of Figma are gone.
       expect(find.text('1.0.0'), findsNothing);
     });
 
@@ -425,7 +404,6 @@ void main() {
               .onChangePassword,
           isNotNull,
         );
-        // A tap on each of them is harmless.
         await tester.tap(find.text('Link'), warnIfMissed: false);
         await tester.tap(find.text('Change password'));
         await tester.pumpAndSettle();
@@ -456,9 +434,9 @@ void main() {
   testWidgets('shows the Server card of the design', (tester) async {
     await pumpApp(tester, location: AppRoutes.settings);
 
-    expect(find.text('Settings'), findsOneWidget); // the title of the page
-    expect(find.text('Server'), findsOneWidget); // the title of the card
-    expect(find.text('Server address'), findsOneWidget); // the label
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Server'), findsOneWidget);
+    expect(find.text('Server address'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
     expect(find.text('Use default'), findsOneWidget);
     expect(find.text('Only change this for testing.'), findsOneWidget);
@@ -466,14 +444,11 @@ void main() {
 
   testWidgets('the field has the size of the Figma field, on a phone and on a '
       'computer', (tester) async {
-    // On a computer (and in Chrome) Flutter makes fields smaller by default.
-    // The field must stay the same, so we test both kinds of system.
     for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
       debugDefaultTargetPlatformOverride = platform;
       try {
         await pumpApp(tester, location: AppRoutes.settings);
 
-        // The box of the field: the dark rounded box around the text.
         final box = tester.getRect(
           find.byWidgetPredicate(
             (widget) =>
@@ -485,14 +460,11 @@ void main() {
         );
         final text = tester.getRect(find.byType(EditableText));
 
-        // Figma: the box is 48 pixels high, the text starts 16 pixels from the
-        // left edge and ends 14 pixels from the right edge.
         expect(box.height, 48, reason: '$platform: height');
         expect(text.left - box.left, 16, reason: '$platform: left');
         expect(box.right - text.right, 14, reason: '$platform: right');
         expect(text.top - box.top, 13, reason: '$platform: top');
       } finally {
-        // Flutter wants this back to `null` before the test ends.
         debugDefaultTargetPlatformOverride = null;
       }
     }
@@ -529,9 +501,7 @@ void main() {
 
     await _typeAndSave(tester, '  http://192.168.1.20:8000/  ');
 
-    // Saved without the spaces and without the / at the end...
     expect(preferences.getString(serverAddressKey), 'http://192.168.1.20:8000');
-    // ...and the field shows the clean address, with a good news under it.
     expect(_fieldText(tester), 'http://192.168.1.20:8000');
     expect(find.text('Saved.'), findsOneWidget);
   });
@@ -621,8 +591,6 @@ void main() {
       );
       await _typeAndSave(tester, 'http://192.168.1.20:8000');
 
-      // Close the app completely (an empty screen), then open it again with the
-      // same saved settings.
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpApp(
         tester,
@@ -659,7 +627,6 @@ void main() {
     testWidgets('says Connected when the backend answers, even with a 401', (
       tester,
     ) async {
-      // 401 = "who are you?". The server is there, so the app is connected.
       await pumpApp(
         tester,
         location: AppRoutes.settings,
@@ -708,7 +675,6 @@ void main() {
       await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
-      // The typed address was tested (cleaned), and it was not saved.
       final request = adapter.requests.single;
       expect(request.method, 'GET');
       expect(request.uri.toString(), 'http://192.168.1.20:8000/api/auth/me/');
@@ -726,7 +692,6 @@ void main() {
       await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
-      // The same problem as for Save, and nothing was sent.
       expect(
         find.text('The address must start with http:// or https://'),
         findsOneWidget,
@@ -746,7 +711,6 @@ void main() {
       await _letItRun(tester);
 
       expect(find.text('Testing…'), findsOneWidget);
-      // A second tap does nothing: only one question was sent.
       await tester.tap(find.text('Test connection'));
       await _letItRun(tester);
       expect(adapter.requests.length, 1);
@@ -772,8 +736,6 @@ void main() {
       await _letItRun(tester);
       expect(find.text('Testing…'), findsOneWidget);
 
-      // The user changes the address while the test waits. (It must be another
-      // address than the one in the field, or Flutter sends no "changed" event.)
       await tester.enterText(
         find.byType(TextField),
         'http://192.168.1.20:8000',
@@ -781,7 +743,6 @@ void main() {
       await tester.pump();
       expect(find.text('Testing…'), findsNothing);
 
-      // The old answer comes late. It is about the old address, so it is ignored.
       answer.complete(ResponseBody.fromString('{}', 200));
       await tester.pumpAndSettle();
       expect(find.text('Connected'), findsNothing);

@@ -8,11 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The box of the rule *Location + Time Restricted* (mini phase 4.9). The numbers come
-// from the Figma frame "Music Room — Create Room" (`1:1098`), box `1:1301`: the page
-// color, corners of 12, 12 inside; the bar is 298 wide, and 50 meters fill 119.19 of it.
-
-/// The box in a column of 322 (a card of 350 with 14 inside).
 Widget _box({
   double meters = 50,
   String window = '8:00 PM – 1:00 AM',
@@ -31,7 +26,6 @@ Widget _box({
   );
 }
 
-/// The track of the bar (8 high), and the green part in it.
 Finder _track() {
   return find.byWidgetPredicate(
     (widget) =>
@@ -229,7 +223,6 @@ void main() {
 
       final label = tester.getRect(find.text('Active Window'));
       expect(label.left, 12);
-      // 12 + 16 + 10 + 8 + 10 + 4.
       expect(label.top, 60);
       expect(label.height, 18);
       final style = tester.widget<Text>(find.text('Active Window')).style!;
@@ -275,7 +268,6 @@ void main() {
         final rect = tester.getRect(note);
         expect(rect.left, 12);
         expect(rect.width, 298);
-        // 10 under the line of the window.
         expect(rect.top, 60 + 18 + 10);
         final text = tester.getRect(find.textContaining('Listeners outside'));
         expect(text.left - tester.getRect(icon).right, closeTo(8, 0.01));
@@ -287,7 +279,6 @@ void main() {
         expect(style.height, closeTo(15 / 12, 0.001));
         expect(style.letterSpacing, 0.12);
         expect(style.color, AppColors.textSoft);
-        // Three lines of 15, 8 above and under.
         expect(text.height, 45);
         expect(rect.height, 45 + 16);
       },
@@ -376,7 +367,6 @@ void main() {
         final seen = <double>[];
         await tester.pumpWidget(cardPage(_box(onChanged: seen.add)));
 
-        // Over the bar is the first line: nothing moves there.
         await tester.tapAt(
           tester.getTopLeft(_track()) + const Offset(100, -12),
         );

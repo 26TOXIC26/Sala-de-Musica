@@ -13,12 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The places of the Friends page (mini phase 2.11). The numbers come from the Figma
-// frames "Music Room — Friends" (`17:48989`) and "Music Room — Friends (empty)"
-// (`17:49185`), 390 wide. The view starts at (20, 84): 64 for the top bar and 20
-// above the tabs. (The top bar is tested with the page.)
-
-/// The friends of the Figma frame (the look tests use them).
 const sampleFriends = [
   Person(id: 'sample-1', name: 'Julian K.'),
   Person(id: 'sample-2', name: 'Sara Chen'),
@@ -27,7 +21,6 @@ const sampleFriends = [
   Person(id: 'sample-5', name: 'Marcus'),
 ];
 
-/// Shows the view where the page puts it: 20 from the edges, 84 from the top.
 Future<void> _open(
   WidgetTester tester, {
   List<Person> friends = sampleFriends,
@@ -61,7 +54,7 @@ Future<void> _open(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the list (Figma 17:48989)', () {
+  group('the list', () {
     testWidgets('the tabs are 84 from the top, and the first one is open', (
       tester,
     ) async {
@@ -191,7 +184,7 @@ void main() {
     });
   });
 
-  group('the empty state (Figma 17:49185)', () {
+  group('the empty state', () {
     testWidgets('the tabs stay, there is no search box, and the empty state is '
         '56 under the tabs', (tester) async {
       await _open(tester, friends: const [], friendsCount: 0);
@@ -199,7 +192,6 @@ void main() {
       expect(find.byType(AppTabBar), findsOneWidget);
       expect(find.byType(AppTextField), findsNothing);
       expect(find.byType(PersonRow), findsNothing);
-      // 84 + 30 + 56 = 170, and it is 350 x 336.
       expect(
         tester.getRect(find.byType(EmptyState)),
         const Rect.fromLTWH(20, 170, 350, 336),
@@ -364,7 +356,6 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Marcus');
       await tester.pump();
 
-      // (The text is also in the box: tap the one in the row.)
       await tester.tap(find.byType(PersonRow));
       await tester.pump();
 

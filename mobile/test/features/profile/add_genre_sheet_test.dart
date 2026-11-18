@@ -9,20 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The *Add genre* sheet of the Edit profile page (mini phase 2.10). Figma has no
-// sheet for it, so the sheet uses the frame and the look of the Change password
-// sheet: a field, 28 under it a big button. A user who writes a genre that is not
-// in the suggestions uses it.
-
-/// What the sheet gave back: `null` when it was closed, or the name.
 String? _result;
 
-/// `true` once the sheet is closed (so that `null` can be told from "still
-/// open").
 bool _closed = false;
 
-/// Opens the sheet from a page with a button, in the window of Figma (390 x
-/// 844).
 Future<void> _open(
   WidgetTester tester, {
   List<String> existing = const ['Soul', 'Neo-Psychedelia'],
@@ -63,7 +53,6 @@ Finder get _button =>
 PrimaryButton _buttonWidget(WidgetTester tester) =>
     tester.widget<PrimaryButton>(_button);
 
-/// The message under the field, or `null`.
 String? _message(WidgetTester tester) {
   return tester
       .widget<AppTextField>(

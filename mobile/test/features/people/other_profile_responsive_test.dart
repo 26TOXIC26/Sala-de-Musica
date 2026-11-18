@@ -10,16 +10,10 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The page of another user on every size of window (bonus VI.1): the frame of the
-// Profile tab. A phone keeps Figma; a tablet has the column of the phone in the middle
-// with Add friend about as wide as on a phone; from 760 of content the card of the
-// person is a column of 340 on the left and the layers are on the right.
-
 FakeAuthBackend _backend() => FakeAuthBackend()
   ..validAccess = fakeLogin.accessToken
   ..validRefresh = fakeLogin.refreshToken;
 
-/// Opens the page of Finn, a stranger (the big button Add friend).
 Future<void> _open(WidgetTester tester, Size window) async {
   await pumpApp(
     tester,
@@ -29,7 +23,6 @@ Future<void> _open(WidgetTester tester, Size window) async {
   );
 }
 
-/// The card of the person: the card (corners of 12) around the picture.
 Rect _persona(WidgetTester tester) => tester.getRect(
   find
       .ancestor(
@@ -77,7 +70,6 @@ void main() {
         tester.getTopLeft(find.text('PRIVACY ARCHITECTURE')).dy,
         persona.top,
       );
-      // The big button fills the card of the person, as on a phone.
       expect(tester.getSize(_addFriend).width, ProfileFrame.personaWidth - 32);
       expect(tester.getRect(find.byTooltip('Back')).left, side);
       expect(tester.takeException(), isNull);

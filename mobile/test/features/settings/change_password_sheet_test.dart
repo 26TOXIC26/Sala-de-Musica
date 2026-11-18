@@ -10,18 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The look and the checks of the Change password sheet (mini phase 2.3). The
-// numbers come from the Figma frame "Music Room — Change password (sheet)"
-// (`17:49383`): the sheet starts 200 from the top of an 844 high screen. What
-// the sheet does with the backend is in `change_password_live_test.dart`.
-
-/// The part of the tree that is the sheet (the Settings page is behind it, with
-/// its own fields).
 Finder get _sheet => find.byType(ChangePasswordSheet);
 
 Finder _inSheet(Finder finder) => find.descendant(of: _sheet, matching: finder);
 
-/// The 3 fields of the sheet, from the top: current, new, confirm.
 Finder _box(int index) => _inSheet(find.byType(TextField)).at(index);
 Finder _field(int index) => _inSheet(find.byType(AppTextField)).at(index);
 
@@ -29,8 +21,6 @@ PrimaryButton _button(WidgetTester tester) {
   return tester.widget<PrimaryButton>(_inSheet(find.byType(PrimaryButton)));
 }
 
-/// Opens Settings as a user who is signed in (in the window of Figma, 390 x 844)
-/// and taps the row *Change password*.
 Future<void> _openSheet(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -41,7 +31,6 @@ Future<void> _openSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Types the 3 values, one after the other.
 Future<void> _fill(
   WidgetTester tester, {
   String current = 'OldSecret123',
@@ -54,8 +43,6 @@ Future<void> _fill(
   await tester.pump();
 }
 
-/// Moves the cursor into the field and then to the next one, like a user who
-/// leaves a field. From then on the field shows its message.
 Future<void> _leave(WidgetTester tester, int index) async {
   await tester.tap(_box(index));
   await tester.pump();
@@ -64,7 +51,6 @@ Future<void> _leave(WidgetTester tester, int index) async {
 }
 
 void main() {
-  // The texts need the real width of the fonts (see `loadAppFonts`).
   setUpAll(loadAppFonts);
 
   group('opening', () {
@@ -80,7 +66,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_sheet, findsOneWidget);
-      // The page is still there, behind the dimmed layer.
       expect(find.text('Server address'), findsOneWidget);
     });
 
@@ -145,7 +130,6 @@ void main() {
         'labels and hints of Figma', (tester) async {
       await _openSheet(tester);
 
-      // Figma: Content at 92 in the sheet, the fields 24 under it: 200 + 92 + 24.
       expect(tester.getRect(_field(0)), const Rect.fromLTWH(20, 316, 350, 72));
       expect(tester.getRect(_field(1)), const Rect.fromLTWH(20, 408, 350, 96));
       expect(tester.getRect(_field(2)), const Rect.fromLTWH(20, 524, 350, 72));
@@ -165,8 +149,6 @@ void main() {
           reason: text,
         );
       }
-      // Figma: the label is the first 18 pixels of a field, the helper is 78
-      // under its top.
       expect(
         tester.getTopLeft(_inSheet(find.text('Current password'))),
         const Offset(20, 316),
@@ -205,7 +187,7 @@ void main() {
       (tester) async {
         await _openSheet(tester);
 
-        await _leave(tester, 0); // the current password is empty
+        await _leave(tester, 0);
         await tester.pump();
 
         expect(
@@ -215,8 +197,6 @@ void main() {
           ),
           findsOneWidget,
         );
-        // The message takes 24 pixels: the fields under it go down, the sheet does
-        // not become taller than its smallest height.
         expect(
           tester.getRect(find.byType(AppBottomSheet)),
           const Rect.fromLTWH(0, 200, 390, 644),
@@ -294,27 +274,22 @@ void main() {
       Finder message(String text) =>
           find.descendant(of: _sheet, matching: find.text(text));
 
-      // Nothing yet.
       expect(message('Write your current password.'), findsNothing);
       expect(message('Use at least 8 characters.'), findsNothing);
       expect(message('The passwords do not match.'), findsNothing);
 
-      // The cursor is in the first field: still nothing, the user is not done.
       await tester.tap(_box(0));
       await tester.pump();
       expect(message('Write your current password.'), findsNothing);
 
-      // Left the first field with nothing in it.
       await _leave(tester, 0);
       expect(message('Write your current password.'), findsOneWidget);
 
-      // The new password is short: its message takes the place of the helper.
       await tester.enterText(_box(1), 'short');
       await _leave(tester, 1);
       expect(message('Use at least 8 characters.'), findsOneWidget);
       expect(message('At least 8 characters'), findsNothing);
 
-      // The second one is not the same as the first one.
       await tester.enterText(_box(2), 'other');
       await _leave(tester, 2);
       expect(message('The passwords do not match.'), findsOneWidget);
@@ -342,7 +317,6 @@ void main() {
         ),
         findsNothing,
       );
-      // The helper is back.
       expect(
         find.descendant(
           of: _sheet,

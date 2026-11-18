@@ -11,10 +11,6 @@ import '../../helpers/load_fonts.dart';
 
 import 'package:app/shared/widgets/premium_ring.dart';
 
-// A friend in the sheet *Invite friends* (mini phase 4.18). The numbers come from the Figma
-// frame `17:49787`, the List row of `17:53344`: 350 x 72, the text field color, corners of 12, 14
-// inside, a picture of 44, 12, the name, 12, and a check circle of 24.
-
 Widget _row({
   String name = 'Julian K.',
   bool selected = false,
@@ -220,7 +216,6 @@ void main() {
   });
 }
 
-/// The round box on the right of the row.
 Finder _circle() {
   return find.byWidgetPredicate(
     (widget) =>

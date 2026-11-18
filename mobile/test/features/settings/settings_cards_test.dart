@@ -12,12 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The cards of the Settings page (mini phase 2.1). The numbers come from the
-// frame "Music Room — Settings" of Figma (`17:49316`): each card is 350 wide,
-// has 16 pixels of padding, and a title of 28 pixels with 16 under it. A position
-// is written as the distance from the left and the top of its card.
-
-/// Shows [card] 350 pixels wide at the top left, and gives its rectangle.
 Future<Rect> _show(WidgetTester tester, Widget card) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -45,14 +39,12 @@ Future<Rect> _show(WidgetTester tester, Widget card) async {
   );
 }
 
-/// The arrow of the row *Change password* (the pill has an icon too).
 final _chevron = find.byWidgetPredicate(
   (widget) =>
       widget is SvgPicture &&
       widget.bytesLoader.toString().contains('chevron_right'),
 );
 
-/// A rectangle given as distances from the card [card].
 Rect _in(Rect card, Rect inner) => inner.shift(-card.topLeft);
 
 void main() {
@@ -74,17 +66,14 @@ void main() {
       expect(find.text('Linked'), findsNothing);
       expect(find.byType(StatusPill), findsNothing);
 
-      // Figma (the Facebook row, with the logo of Google): the logo 16 x 16 at
-      // 16 from the left, the name 28 further, the button 49 x 32 on the right.
       final logo = _in(card, tester.getRect(find.byType(SvgPicture)));
       expect(logo.left, 16);
       expect(logo.size, const Size(16, 16));
-      expect(logo.center.dy, 60 + 16); // the middle of the row of 32
+      expect(logo.center.dy, 60 + 16);
       final name = _in(card, tester.getRect(find.text('Google')));
       expect(name.left, 16 + 16 + 12);
       expect(name.height, 22);
       final button = _in(card, tester.getRect(find.byType(PrimaryButton)));
-      // (Figma says 49: it measures the text of the button 1 pixel wider.)
       expect(button.height, 32);
       expect(button.width, closeTo(49, 1));
       expect(button.right, 350 - 16);
@@ -106,8 +95,6 @@ void main() {
       expect(find.text('Link'), findsNothing);
       expect(find.byType(PrimaryButton), findsNothing);
 
-      // Figma (`17:52093`): a row of 26 (the pill), the logo and the name in
-      // its middle, then 6 pixels, then the email (18).
       final pill = _in(card, tester.getRect(find.byType(StatusPill)));
       expect(pill.top, 60);
       expect(pill.size.height, 26);
@@ -168,8 +155,6 @@ void main() {
       expect(find.text('Change password'), findsOneWidget);
       expect(find.text('Email verified'), findsOneWidget);
 
-      // Figma: the row is 22 high at 60, the arrow (18) at its right end, and
-      // the pill (26) at 98.
       final row = _in(card, tester.getRect(find.text('Change password')));
       expect(row.left, 16);
       expect(row.top, 60);
@@ -205,10 +190,8 @@ void main() {
 
       await tester.tap(find.text('Change password'));
       expect(taps, 1);
-      // 8 pixels under the text still counts: the finger is not exact.
       await tester.tapAt(card.topLeft + const Offset(100, 60 + 22 + 8));
       expect(taps, 2);
-      // The title is not the row.
       await tester.tap(find.text('Security'));
       expect(taps, 2);
     });
@@ -272,7 +255,6 @@ void main() {
         expect(l.top, top, reason: label);
         expect(l.height, 18, reason: label);
         expect(v.right, 350 - 16, reason: value);
-        // The text itself (not only its box) ends at the right edge.
         final paragraph = tester.renderObject<RenderParagraph>(
           find.text(value),
         );
@@ -288,9 +270,6 @@ void main() {
         expect(v.height, 17, reason: value);
         top += 34;
       }
-      // Figma: the text "Android" is 52 wide. (The box of the text is wider: it
-      // takes all the room that is left, and the text is written against its
-      // right edge.)
       final paragraph = tester.renderObject<RenderParagraph>(
         find.text('Android'),
       );

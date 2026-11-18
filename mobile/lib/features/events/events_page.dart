@@ -29,66 +29,21 @@ import 'invitation_card.dart';
 import 'live_near_you_card.dart';
 import 'popular_event_card.dart';
 
-/// The Events tab: the header, the title with the radar button, the search box, the
-/// filter chips, and under them the sections *Live Near You*, *Your Invitations* and
-/// *Popular Tonight*, 24 apart.
-///
-/// Figma: the frame "Music Room — Events Discovery" (`1:502`). The cast icon of the
-/// header and the green dot on the picture are not drawn (the app has nothing behind
-/// them yet).
-///
-/// The events come from the backend ([eventsProvider]): a cyan spinner while the
-/// calls run, the error banner with *Try again* when they fail. Everything below is
-/// filtered on the phone: the chips and the search box ([buildSections] has the
-/// rules). *Nearby* (the chip, and the radar button) asks for the position **when the
-/// user turns it on**, never before (plan 4.4, rule 7).
-///
-/// The buttons *Join Room*, *Accept* and the speaker do nothing yet: the room page
-/// comes later. *Decline* hides the invitation on this phone.
-///
-/// **A wide page** (a tablet, a computer, a phone held sideways: [WindowSize.medium] and
-/// more, bonus VI.1) keeps the same parts in a column in the middle, at most
-/// [AppLayout.wideMaxWidth] wide, and uses the room:
-/// - the search box goes in the line of the title when there is room for it;
-/// - the chips stand in a line, from the left (nothing to scroll);
-/// - *Live Near You* lies down (see [LiveNearYouCard]) and, on a big screen, *Your
-///   Invitations* stand beside it;
-/// - the cards of the invitations and of *Popular Tonight* go in columns
-///   ([ResponsiveGrid]): two on a tablet, three on a computer.
-///
-/// The button *Create Room* floats over the list, at the bottom right: it opens the
-/// Create Room page ([AppRoutes.createRoom]), like the tile of Home.
-///
-/// The page decides from its own width (inside the tabs the side bar takes a part of the
-/// window), never from the window. A phone keeps the Figma frame.
 class EventsPage extends ConsumerStatefulWidget {
   const EventsPage({super.key});
 
-  /// The narrowest that a card of a column gets: two cards stand side by side in the
-  /// 616 pixels of a tablet held upright, three on a computer.
   static const double cardMinWidth = 296;
 
-  /// The narrowest content that puts *Your Invitations* beside *Live Near You* (the
-  /// live card then still gets the [LiveNearYouCard.wideMinWidth] that it needs to lie
-  /// down). Narrower, the invitations come under it.
   static const double bandMinWidth = 1024;
 
-  /// The shares of the width of *Live Near You* and of *Your Invitations* side by side.
   static const int liveFlex = 3;
   static const int invitationsFlex = 2;
 
-  /// The widest that the search box gets in the line of the title, and the narrowest:
-  /// with less room it goes under the title, as on a phone.
   static const double searchMaxWidth = 400;
   static const double searchMinWidth = 300;
 
-  /// The space between two sections on a wide page (24 on a phone).
   static const double wideSectionGap = 32;
 
-  /// The button *Create Room*: it floats over the list at the bottom right (on the right
-  /// edge of the content), 16 above the bottom bar (or the mini player). The list keeps
-  /// the room of the button (52 high and 16 of air) at its end, so its last card is
-  /// never under it.
   static const double createButtonWidth = 188;
   static const double createButtonGap = 16;
   static const double createButtonRoom = 52 + createButtonGap;
@@ -100,20 +55,14 @@ class EventsPage extends ConsumerStatefulWidget {
 class _EventsPageState extends ConsumerState<EventsPage> {
   final _search = TextEditingController();
 
-  /// The search box moves into the line of the title when the page gets wide (a phone
-  /// turned sideways): this key keeps the same box, so the keyboard stays open.
   final _searchKey = GlobalKey();
 
-  /// The filters that are on. Figma has *Live now* on.
   final Set<EventFilter> _filters = {EventFilter.liveNow};
 
-  /// Where the user is. It is known only while *Nearby* is on.
   GeoPoint? _position;
 
-  /// Is the position being read now?
   bool _locating = false;
 
-  /// The sentence of the last problem with the position, or `null`.
   String? _locationProblem;
 
   @override
@@ -132,9 +81,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     });
   }
 
-  /// *Nearby* off: forget the position. *Nearby* on: ask for the position now. A
-  /// problem (the user said no, the location is off...) is shown in a banner and the
-  /// chip stays off.
   Future<void> _toggleNearby() async {
     if (_filters.contains(EventFilter.nearby)) {
       setState(() {
@@ -171,15 +117,11 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     final events = ref.watch(eventsProvider);
     final now = ref.watch(clockProvider)();
     return SafeArea(
-      // The bottom bar (see `MainShell`) is under the page: the page scrolls behind
-      // it, and keeps its own space at the end of the list.
       bottom: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
           final wide = !WindowSize.forWidth(width).isCompact;
-          // A phone: 20 on the sides (Figma). Wider: the content in the middle, at
-          // most wideMaxWidth wide; the list still scrolls from edge to edge.
           final side = wide
               ? AppLayout.sideInset(width, maxWidth: AppLayout.wideMaxWidth)
               : 20.0;
@@ -199,8 +141,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                   ),
                   Expanded(
                     child: SingleChildScrollView(
-                      // 24 at the end of the list, and the room of the button *Create Room*
-                      // that floats over it.
                       padding: EdgeInsets.only(
                         bottom: 24 + EventsPage.createButtonRoom + bottom,
                       ),
@@ -288,9 +228,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     );
   }
 
-  /// The banner that says why the events did not come. On a [wide] page it is a short
-  /// sentence: it stays in the middle, as wide as a form, like the spinner and the
-  /// empty state (a phone: from side to side).
   Widget _loadProblem(String message, {required bool wide}) {
     final banner = AppBanner(
       kind: AppBannerKind.error,
@@ -302,9 +239,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     return ContentWidth(maxWidth: AppLayout.formMaxWidth, child: banner);
   }
 
-  /// The width of the search box in the line of the title, for a content [width]
-  /// pixels wide, or `null` when the line has no room for it (it then goes under the
-  /// title, as on a phone). The texts of the title keep their whole width.
   static double? _searchWidthInTitle(double width) {
     final room =
         width -
@@ -328,8 +262,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     );
   }
 
-  /// The sections for the events that are there at [now]: the Figma list on a
-  /// phone, the columns of [_wideSections] on a [wide] page.
   Widget _sections(EventsData data, DateTime now, {required bool wide}) {
     final sections = buildSections(
       data,
@@ -389,9 +321,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     );
   }
 
-  /// The sections of a wide page: *Live Near You* and *Your Invitations* side by side
-  /// when the content is [EventsPage.bandMinWidth] wide (one under the other when it
-  /// is narrower), then *Popular Tonight*. The cards of a section go in columns.
   Widget _wideSections(EventsSections sections, DateTime now) {
     final live = sections.live;
     final liveSection = live == null
@@ -440,7 +369,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     );
   }
 
-  /// A section of a wide page: its [header], 8, and its [content].
   Widget _section(Widget header, Widget content) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -449,8 +377,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     );
   }
 
-  /// The headers of the three sections, and the cards (the same on a phone and on a
-  /// wide page).
   static const _liveHeader = EventsSectionHeader(
     title: 'Live Near You',
     leadingIconAsset: 'assets/icons/navigation_13.svg',
@@ -516,7 +442,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     );
   }
 
-  /// Opens the live room of [event]: its arrow comes back to this tab.
   void _openRoom(EventRoom event) {
     context.push(AppRoutes.eventRoomFor(event.id));
   }

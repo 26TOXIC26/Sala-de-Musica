@@ -20,11 +20,6 @@ import '../../helpers/fake_photo_picker.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// The photo on the Edit profile page (mini phase 8.3): a tap on the photo or on the field
-// *Profile photo* opens a sheet (gallery, camera, remove); the photo that is chosen shows at
-// once but is sent only with *Save* (before the texts); a refusal stays on the page. The whole
-// app and a fake backend are used, with a fake gallery.
-
 FakeAuthBackend _backend({String? photo}) {
   final backend = FakeAuthBackend()
     ..validAccess = fakeLogin.accessToken
@@ -58,7 +53,6 @@ Finder get _photoField => find.byType(PhotoField);
 Finder get _sheet => find.byType(PhotoSheet);
 Finder _row(String label) => find.bySemanticsLabel(label);
 
-/// What the picture in the ring is.
 ImageProvider? _shown(WidgetTester tester) {
   return tester.widget<AppAvatar>(find.byType(AppAvatar).first).image;
 }
@@ -74,7 +68,6 @@ String _status(WidgetTester tester) {
       .label!;
 }
 
-/// The words of the field *Profile photo* for a screen reader.
 String _fieldWords(WidgetTester tester) => _status(tester);
 
 Future<void> _chooseFromSheet(WidgetTester tester, String label) async {
@@ -113,7 +106,6 @@ void main() {
         tester.getRect(find.byType(AppAvatar).first),
         const Rect.fromLTWH(147, 92, 96, 96),
       );
-      // The camera is drawn at the lower right of the ring (36 wide, 4 out of it).
       final camera = find.descendant(
         of: _ring,
         matching: find.byType(DecoratedBox),
@@ -182,7 +174,6 @@ void main() {
       tester.view.physicalSize = const Size(390, 1900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      // The form alone, with no gallery.
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -196,7 +187,6 @@ void main() {
           ),
         ),
       );
-      // (The pale field and the missing camera are in `edit_profile_form_test.dart`.)
       expect(find.byType(PhotoSheet), findsNothing);
     });
   });
@@ -211,10 +201,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_sheet, findsOneWidget);
-      expect(
-        find.text('Profile photo'),
-        findsNWidgets(2),
-      ); // the field and the title
+      expect(find.text('Profile photo'), findsNWidgets(2));
       expect(_row('Choose from gallery'), findsOneWidget);
       expect(_row('Take a photo'), findsOneWidget);
       expect(_row('Remove photo'), findsNothing);
@@ -511,9 +498,7 @@ void main() {
       );
       expect(_address(router), AppRoutes.profile);
       expect(find.text('Profile saved.'), findsOneWidget);
-      // The Profile tab uses the answer of the PUT: no second GET.
       expect(backend.profileCalls, 1);
-      // The picture of the user is the new address, everywhere (the header too).
       final pictures = tester
           .widgetList<AppAvatar>(find.byType(AppAvatar))
           .map((avatar) => avatar.image)
@@ -610,7 +595,6 @@ void main() {
       expect(_address(router), AppRoutes.editProfile);
       expect(_fieldWords(tester), 'Profile photo, New photo selected');
 
-      // The user chooses a good photo and saves again: it works.
       picker.next = FakePhotoPicker.photo('good.jpg');
       await tester.tap(_ring);
       await tester.pumpAndSettle();
@@ -676,7 +660,6 @@ void main() {
             .errorText,
         'Nope.',
       );
-      // The photo is saved: the field says what the backend has now.
       expect(_fieldWords(tester), 'Profile photo, Change photo');
 
       backend.patchAnswer = null;
@@ -706,7 +689,6 @@ void main() {
 
       expect(backend.photoCalls, ['removed']);
       expect(_address(router), AppRoutes.editProfile);
-      // The backend has no photo now: the field says so.
       expect(_fieldWords(tester), 'Profile photo, Add a photo');
 
       backend.patchAnswer = null;
@@ -735,7 +717,6 @@ void main() {
 
       await tester.tap(find.widgetWithText(PrimaryButton, 'Save changes'));
       await tester.pump();
-      // The ring (with its camera) and the field are pale, like the other fields.
       expect(
         tester
             .widget<Opacity>(

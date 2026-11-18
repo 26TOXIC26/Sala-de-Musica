@@ -2,9 +2,6 @@ import 'package:app/core/audio/audio_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 
-// What the state of just_audio means for the app (mini phase 3.3). (The real player
-// needs a phone: only this small translation is tested.)
-
 void main() {
   group('engineStateOf', () {
     test('idle', () {

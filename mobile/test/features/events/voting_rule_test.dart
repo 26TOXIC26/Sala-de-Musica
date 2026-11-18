@@ -1,8 +1,6 @@
 import 'package:app/features/events/voting_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The three voting rules of the Create Room form (mini phase 4.9).
-
 void main() {
   test('there are three rules, in the order of Figma', () {
     expect(VotingRule.values, [

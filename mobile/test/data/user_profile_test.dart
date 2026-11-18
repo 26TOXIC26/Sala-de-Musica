@@ -2,9 +2,6 @@ import 'package:app/data/person.dart';
 import 'package:app/data/user_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The profile of another user (mini phase 2.15): what `GET users/search/` and
-// `GET users/{id}/` answer.
-
 void main() {
   Map<String, Object?> row({Map<String, Object?> more = const {}}) => {
     'id': 'u-bob',

@@ -13,9 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
-// The numbers come from the Figma component "Top bar" (`17:51830`): 390 x 64.
-
-/// Puts the bar at the top of a page that is [width] pixels wide.
 Widget _page(Widget bar, {double width = 390}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -36,7 +33,6 @@ AppTopBar _bar({
   return AppTopBar(title: title, onBack: onBack, trailing: trailing);
 }
 
-/// The square box of the back button: dark grey, round corners of 12.
 Finder _backBox() {
   return find.byWidgetPredicate(
     (widget) =>
@@ -48,7 +44,6 @@ Finder _backBox() {
   );
 }
 
-/// The round box of the profile button: a cyan circle.
 Finder _profileCircle() {
   return find.byWidgetPredicate(
     (widget) =>
@@ -67,7 +62,6 @@ Color? _colorOf(WidgetTester tester, Finder box) {
 }
 
 void main() {
-  // The real fonts, so a title has its real width (the test font is wider).
   setUpAll(loadAppFonts);
 
   group('the layout', () {
@@ -98,7 +92,6 @@ void main() {
         ),
       );
 
-      // 20 + 44 + 10 = 74 on the left, 390 - 74 = 316 on the right.
       final title = tester.getRect(find.text('Create account'));
       expect(title.left, greaterThanOrEqualTo(74));
       expect(title.right, lessThanOrEqualTo(316));
@@ -145,8 +138,6 @@ void main() {
       expect(brand.letterSpacing, 0.6);
       expect(brand.height! * brand.fontSize!, closeTo(16, 0.001));
 
-      // The brand is above the title: 16 and 28 pixels, 44 in all, in the
-      // middle of the 64.
       final brandRect = tester.getRect(find.text('SALA DE MUSICA'));
       final titleRect = tester.getRect(find.text('Create account'));
       expect(brandRect.height, 16);
@@ -168,7 +159,6 @@ void main() {
       final text = tester.widget<Text>(find.text('Now Playing'));
       expect(text.style, style);
       expect(tester.getSize(find.text('Now Playing')).height, 24);
-      // The others are not touched.
       expect(
         tester.widget<Text>(find.text('SALA DE MUSICA')).style!.fontSize,
         12,
@@ -207,10 +197,8 @@ void main() {
       final text = tester.widget<Text>(find.text(long));
       expect(text.maxLines, 1);
       expect(text.overflow, TextOverflow.ellipsis);
-      // The text really did not fit, so Flutter cut it with "…".
       final paragraph = tester.renderObject<RenderParagraph>(find.text(long));
       expect(paragraph.didExceedMaxLines, isTrue);
-      // Still 28 high: one line. And no "overflowed by N pixels" error.
       expect(tester.getRect(find.text(long)).height, 28);
       expect(tester.takeException(), isNull);
     });
@@ -288,7 +276,6 @@ void main() {
       var taps = 0;
       await tester.pumpWidget(_page(_bar(onBack: () => taps++)));
 
-      // The corner of the square (the arrow is in the middle).
       await tester.tapAt(const Offset(22, 12));
       expect(taps, 1);
     });
@@ -307,8 +294,6 @@ void main() {
       final normal = _colorOf(tester, _backBox());
 
       final finger = await tester.startGesture(tester.getCenter(_backBox()));
-      // The tooltip also listens to this finger (for a long press), so the
-      // button hears it after 100 ms.
       await tester.pump(const Duration(milliseconds: 150));
       expect(_colorOf(tester, _backBox()), isNot(normal));
 
@@ -333,7 +318,6 @@ void main() {
       final circle = tester.getRect(_profileCircle());
       expect(circle.size, const Size(32, 32));
       expect(_colorOf(tester, _profileCircle()), AppColors.accentCyan);
-      // The place is 44 wide and ends 20 pixels before the edge: 326 to 370.
       expect(circle.center, const Offset(348, 32));
     });
 
@@ -394,7 +378,6 @@ void main() {
         ),
       );
 
-      // 3 pixels from the circle, still inside the place of 44.
       await tester.tapAt(const Offset(348 + 19, 32));
       expect(taps, 1);
     });
@@ -413,15 +396,13 @@ void main() {
       final finger = await tester.startGesture(
         tester.getCenter(_profileCircle()),
       );
-      // The tooltip also listens to this finger, so the button hears it after
-      // 100 ms.
       await tester.pump(const Duration(milliseconds: 150));
       expect(_colorOf(tester, _profileCircle()), isNot(normal));
       await finger.up();
     });
   });
 
-  group('the profile button with the picture of the user (2026-11-18)', () {
+  group('the profile button with the picture of the user', () {
     final pixel = MemoryImage(
       base64Decode(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -441,7 +422,6 @@ void main() {
           ),
         );
 
-    /// The veil over the picture: a round box, clear at rest.
     Finder veil() => find.descendant(
       of: find.byType(TopBarProfileButton),
       matching: find.byWidgetPredicate(
@@ -459,11 +439,8 @@ void main() {
 
       expect(find.byType(AppAvatar), findsOneWidget);
       expect(tester.getSize(find.byType(AppAvatar)), const Size(32, 32));
-      // The place of the circle: the right place of 44 starts 20 from the edge (326 to 370), the
-      // circle is in its middle.
       expect(tester.getCenter(find.byType(AppAvatar)), const Offset(348, 32));
       expect(tester.getSize(find.byTooltip('Profile')), const Size(44, 44));
-      // No cyan circle behind it.
       expect(
         find.byWidgetPredicate(
           (widget) =>
@@ -559,7 +536,6 @@ void main() {
       expect(style.fontSize, 14);
       expect(style.fontWeight, FontWeight.w600);
       expect(style.color, AppColors.accentCyan);
-      // The word is in the middle of its place (Figma: 5.5 from the left).
       final word = tester.getRect(find.text('Save'));
       expect(word.center.dx, closeTo(326 + 22, 0.6));
       expect(word.center.dy, closeTo(10 + 22, 0.6));
@@ -630,7 +606,6 @@ void main() {
 
       await tester.tap(find.text('Save'));
       expect(taps, 1);
-      // Anywhere in the 44 x 44 place.
       await tester.tapAt(const Offset(328, 12));
       expect(taps, 2);
     });

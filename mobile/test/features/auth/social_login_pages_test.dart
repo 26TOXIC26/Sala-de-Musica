@@ -23,15 +23,6 @@ import '../../helpers/load_fonts.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The Google button (mini phase 1.18), on the 3 pages that have it: Welcome,
-// Register and Log in. (The design also has a Facebook button; we dropped it,
-// decision D2.) Each page keeps its own way to show a problem: Register and Log
-// in have a banner, Welcome has none in its design, so it uses a snack bar.
-//
-// And the real Google sign-in (mini phase 1.20): with a Google client ID a phone
-// asks Google when our button is tapped, and the web shows the button that Google
-// draws (here a stand-in) and signs in with the ID token that it gives.
-
 const _answer = '''
 {
   "tokens": {"refresh": "refresh-social", "access": "access-social"},
@@ -45,14 +36,12 @@ const _session = AuthSession(
   refreshToken: 'refresh-social',
 );
 
-/// A page that has the 2 buttons, and how it shows a problem.
 class _Page {
   const _Page(this.name, this.location, {required this.showsInBanner});
 
   final String name;
   final String location;
 
-  /// `true`: an error banner under the title. `false`: a snack bar.
   final bool showsInBanner;
 }
 
@@ -62,7 +51,6 @@ const _pages = [
   _Page('Log in', AppRoutes.login, showsInBanner: true),
 ];
 
-/// Opens [page] in a window that is tall enough for the 2 buttons.
 Future<GoRouter> _open(
   WidgetTester tester,
   _Page page,
@@ -87,7 +75,6 @@ Future<GoRouter> _open(
   );
 }
 
-/// A fake backend that waits until the test says "answer now".
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _slowBackend() {
   final answerNow = Completer<void>();
   final adapter = FakeHttpAdapter((options) async {
@@ -97,8 +84,6 @@ Future<GoRouter> _open(
   return (adapter: adapter, answerNow: answerNow);
 }
 
-/// Taps a button and lets the request go out (not for ever: a spinner never
-/// stops).
 Future<void> _tap(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
   await tester.pump();
@@ -111,24 +96,19 @@ SocialButton _button(WidgetTester tester, SocialProvider provider) {
       .firstWhere((button) => button.provider == provider);
 }
 
-/// The button that Google draws (here: its stand-in).
 final _googleDraws = find.byKey(renderedGoogleButtonKey);
 
-/// Nothing is said to the user: no banner and no snack bar.
 void _expectNoMessage() {
   expect(find.byType(AppBanner), findsNothing);
   expect(find.byType(SnackBar), findsNothing);
 }
 
-/// The message of the problem, wherever the page shows it.
 Finder _message(_Page page, String text) {
   return page.showsInBanner
       ? find.descendant(of: find.byType(AppBanner), matching: find.text(text))
       : find.descendant(of: find.byType(SnackBar), matching: find.text(text));
 }
 
-/// The call of the sign-in. (Since 6.1 the Home page that opens after it loads the profile
-/// too, so the other calls are left out.)
 RequestOptions _socialCall(FakeHttpAdapter adapter) =>
     adapter.requests.where((request) => request.path == 'auth/social/').single;
 
@@ -164,7 +144,6 @@ void main() {
 
         expect(find.text('Facebook'), findsNothing);
         expect(find.byType(SocialButton), findsOneWidget);
-        // The Google button has the whole width of the block (350).
         expect(tester.getSize(find.byType(SocialButton)).width, 350);
       });
 
@@ -174,8 +153,6 @@ void main() {
         final backend = _slowBackend();
         await _open(tester, page, backend.adapter);
 
-        // No `pump` between the 2 taps: the page has not drawn the pale button
-        // yet, so the page itself must ignore the second tap.
         await tester.tap(find.text('Google'));
         await tester.tap(find.text('Google'));
         await tester.pump();
@@ -195,9 +172,7 @@ void main() {
           await _tap(tester, 'Google');
 
           expect(_button(tester, SocialProvider.google).isLoading, isTrue);
-          // The button ignores taps (it is given no action).
           expect(_button(tester, SocialProvider.google).onPressed, isNull);
-          // A tap on it sends nothing more.
           await tester.tap(find.text('Google'), warnIfMissed: false);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 50));
@@ -228,7 +203,6 @@ void main() {
           findsOneWidget,
         );
         expect(router.routeInformationProvider.value.uri.path, page.location);
-        // The user can try again.
         expect(_button(tester, SocialProvider.google).isLoading, isFalse);
         expect(_button(tester, SocialProvider.google).onPressed, isNotNull);
       });
@@ -303,7 +277,6 @@ void main() {
           expect(_button(tester, SocialProvider.google).isLoading, isFalse);
           expect(_button(tester, SocialProvider.google).onPressed, isNotNull);
 
-          // The second try works.
           google.signInError = null;
           await _tap(tester, 'Google');
           await tester.pumpAndSettle();
@@ -502,7 +475,6 @@ void main() {
         final router = await _open(tester, page, backend.adapter, store: store);
         await _tap(tester, 'Google');
 
-        // Another page.
         router.go(
           page.location == AppRoutes.login
               ? AppRoutes.register
@@ -527,7 +499,6 @@ void main() {
       ) async {
         final backend = _slowBackend();
         await _open(tester, page, backend.adapter);
-        // A form with good values: its big button would be active.
         final boxes = find.byType(TextField);
         if (page.location == AppRoutes.register) {
           await tester.enterText(boxes.at(0), 'Maya');
@@ -550,8 +521,6 @@ void main() {
         )) {
           expect(field.enabled, isFalse, reason: field.label);
         }
-        // The big button is not the one that works: no spinner on it, and no
-        // action.
         final big = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
         expect(big.isLoading, isFalse);
         expect(big.onPressed, isNull);
@@ -566,8 +535,6 @@ void main() {
         var up = false;
         final adapter = FakeHttpAdapter((options) async {
           if (!up) return jsonAnswer('{"error": "Failed to verify."}', 400);
-          // After the login, Home asks for its rooms and playlists: none, so it shows no
-          // banner of its own.
           if (options.path != 'auth/social/') return jsonAnswer('[]', 200);
           return jsonAnswer(_answer, 200);
         });

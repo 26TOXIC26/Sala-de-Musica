@@ -6,18 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 
-// The real service (`GeolocatorLocationService`) with a fake platform: no GPS, no
-// browser. It must ask the user only when it has to, and say what went wrong.
-
-/// A platform that does what the test tells it to, and remembers what it was asked.
 class _FakePlatform extends GeolocatorPlatform {
   bool servicesOn = true;
   LocationPermission permission = LocationPermission.whileInUse;
 
-  /// What the permission becomes after the user answers the question.
   LocationPermission afterRequest = LocationPermission.whileInUse;
 
-  /// What `getCurrentPosition` throws, or `null` for a position.
   Object? positionError;
 
   int checks = 0;
@@ -282,7 +276,6 @@ void main() {
     addTearDown(container.dispose);
     final service = container.read(locationServiceProvider);
     expect(service, isA<GeolocatorLocationService>());
-    // The wait for a position: 15 seconds.
     expect(
       (service as GeolocatorLocationService).timeout,
       const Duration(seconds: 15),

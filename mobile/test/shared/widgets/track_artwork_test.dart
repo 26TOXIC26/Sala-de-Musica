@@ -80,7 +80,6 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    // (The test window refuses every download: the same as a wrong address.)
     expect(find.byType(SvgPicture), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

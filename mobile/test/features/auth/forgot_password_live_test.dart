@@ -17,12 +17,6 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/load_fonts.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Forgot password page does (mini phase 1.15): it asks the backend for
-// the email with the reset code, and always says the same thing. The look is
-// tested in `forgot_password_page_test.dart`.
-
-// What the real backend answers (it is always 200 for a good address, even for
-// an email that has no account: nobody can find out who has an account).
 const _sent =
     '{"message": "If that email exists, a password reset link has been sent."}';
 const _notAnEmail = '{"email": ["Enter a valid email address."]}';
@@ -33,7 +27,6 @@ Finder get _emailBox => find.byType(TextField);
 Finder get _link => find.text('I already have a code');
 Finder get _banner => find.byType(AppBanner);
 
-/// A fake backend that waits until the test says "answer now".
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _slowBackend() {
   final answerNow = Completer<void>();
   final adapter = FakeHttpAdapter((options) async {
@@ -54,8 +47,6 @@ Future<GoRouter> _openForgot(
   return pumpApp(tester, location: AppRoutes.forgotPassword, adapter: adapter);
 }
 
-/// Taps the big button and lets a few frames pass (not for ever: a spinner never
-/// stops).
 Future<void> _tapSend(WidgetTester tester) async {
   await tester.tap(find.byType(PrimaryButton));
   await tester.pump();
@@ -75,7 +66,6 @@ void main() {
       final adapter = FakeHttpAdapter.answers(200, _sent);
       await _openForgot(tester, adapter);
 
-      // The spaces and the capital letters are on purpose.
       await tester.enterText(_emailBox, '  Alice@42.FR ');
       await tester.pump();
       await _tapSend(tester);
@@ -101,15 +91,12 @@ void main() {
       expect(banner.message, _sentBanner);
       expect(_link, findsOneWidget);
       expect(find.text('alice@42.fr'), findsOneWidget);
-      // The user can send again.
       expect(_bigButton(tester).onPressed, isNotNull);
     });
 
     testWidgets('says the same for any answer 200: the page does not read it', (
       tester,
     ) async {
-      // The backend says the same for an email that has no account. Even if
-      // the body were something else, the page must not tell the difference.
       await _openForgot(tester, FakeHttpAdapter.answers(200, '{}'));
       await tester.enterText(_emailBox, 'nobody@nowhere.cc');
       await tester.pump();
@@ -128,8 +115,6 @@ void main() {
 
       await tester.enterText(_emailBox, 'abc');
       await tester.testTextInput.receiveAction(TextInputAction.done);
-      // A request takes a few frames to reach the fake network: wait for them,
-      // or a request that was sent could not be seen yet.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(adapter.requests, isEmpty);
@@ -166,7 +151,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(_banner, findsOneWidget);
 
-      // The banner talks about the old email.
       await tester.enterText(_emailBox, 'bob@42.fr');
       await tester.pump();
 
@@ -244,8 +228,6 @@ void main() {
         tester.widget<AppTextField>(find.byType(AppTextField)).enabled,
         isFalse,
       );
-      // A second tap, and the keyboard, send nothing more. (The button ignores
-      // taps by itself while it works, so we also call what the keyboard calls.)
       await tester.tap(find.byType(PrimaryButton), warnIfMissed: false);
       _bigButton(tester).onPressed!();
       await tester.pump();
@@ -281,8 +263,6 @@ void main() {
   group('the backend says no', () {
     testWidgets('an address that it does not accept (400): its message shows '
         'under the field, and there is no banner', (tester) async {
-      // The phone is a bit more open than the backend: `maya@studio..cc` looks
-      // fine here (see `field_rules_test.dart`).
       await _openForgot(tester, FakeHttpAdapter.answers(400, _notAnEmail));
       await tester.enterText(_emailBox, 'maya@studio..cc');
       await tester.pump();
@@ -294,7 +274,6 @@ void main() {
       expect(_banner, findsNothing);
       expect(_link, findsNothing);
 
-      // The message goes away when the user writes again.
       await tester.enterText(_emailBox, 'maya@studio.cc');
       await tester.pump();
       expect(find.text('Enter a valid email address.'), findsNothing);
@@ -312,7 +291,6 @@ void main() {
       expect(banner.kind, AppBannerKind.error);
       expect(banner.message, startsWith("Can't reach the server"));
       expect(_link, findsNothing);
-      // The user can try again.
       expect(_bigButton(tester).onPressed, isNotNull);
       expect(_bigButton(tester).isLoading, isFalse);
     });
@@ -336,7 +314,6 @@ void main() {
       expect(banner.kind, AppBannerKind.error);
       expect(banner.message, 'Too many tries. Wait a minute.');
       expect(_link, findsNothing);
-      // The user can try again.
       expect(_bigButton(tester).onPressed, isNotNull);
       expect(_bigButton(tester).isLoading, isFalse);
     });

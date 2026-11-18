@@ -1,25 +1,4 @@
 #!/bin/sh
-# Starts the virtual Android phone (the emulator), and runs the app in it. It tries again
-# when the phone crashes.
-#
-# Why: the Android emulator dies by itself now and then, in its own graphics code (signal 11
-# in libgfxstream_backend, see plan.md, section 2.5). It is a bug of the emulator, not of
-# this project, and it is worse when the computer has little free memory. A `make up` that
-# stops there is not a good answer, so we start the phone again (this time from zero, with no
-# saved state) and run the app again.
-#
-# The Makefile calls this file and gives its settings in the environment:
-#   ADB FLUTTER AVD PHONE   what to talk to (see the top of the phone rules of the Makefile)
-#   PHONE_TRIES             how many tries in all (3)
-#   PHONE_COLD              1 = start the phone from zero, from the first try
-#   MAKE                    the make program, to run `mobile-run`
-#
-# Usage (from the folder of the Makefile):
-#   sh mobile/tool/phone.sh start   start the phone, and wait until Android is ready
-#   sh mobile/tool/phone.sh run     start the phone if it is off, and run the app in it
-#
-# It ends with 0 when all is good. Inside, the number 3 means: "the phone crashed while it
-# was starting".
 
 set -u
 
@@ -29,17 +8,14 @@ PHONE_TRIES=${PHONE_TRIES:-3}
 PHONE_COLD=${PHONE_COLD:-}
 MAKE=${MAKE:-make}
 
-# adb knows the phone (it may still be starting).
 phone_known() {
   "$ADB" -s "$PHONE" get-state >/dev/null 2>&1
 }
 
-# The phone is on and answers. (Right after a crash adb can say "offline" for a moment.)
 phone_on() {
   [ "$("$ADB" -s "$PHONE" get-state 2>/dev/null)" = device ]
 }
 
-# The virtual Android phones that Flutter knows on this computer, one id per line.
 android_phones() {
   ( cd mobile && "$FLUTTER" emulators 2>/dev/null ) |
     awk -F'•' 'NF >= 4 {
@@ -49,9 +25,6 @@ android_phones() {
     }'
 }
 
-# Chooses the phone to start: $AVD when this computer has it, or else the first virtual Android
-# phone that Flutter knows (the phone of another computer has another name: `make up` must not stop
-# there). With no phone at all it says how to make one, and gives 1.
 pick_phone() {
   phones=$(android_phones)
   if printf '%s\n' "$phones" | grep -qx "$AVD"; then
@@ -69,23 +42,16 @@ pick_phone() {
   return 1
 }
 
-# The emulator program of this phone is still alive. A phone that crashed stays alive for
-# some seconds more: the system writes a dump of about 1 GB.
 emulator_alive() {
   pgrep -f "[q]emu-system.* -avd $AVD" >/dev/null 2>&1
 }
 
-# Starts the phone and waits for it. The first argument is `1` to start it from zero.
-# Gives 0 (the phone is there), 3 (it crashed while it was starting) or 1 (it did not start).
 start_phone() {
-  # "offline" is normal while the phone starts, but then its program is alive. An "offline"
-  # phone without its program is only a leftover of a crash: adb forgets it after a moment.
   if phone_on || { phone_known && emulator_alive; }; then
     echo "The phone is already running (its window may be behind other windows)."
     return 0
   fi
 
-  # Android cannot open the same phone twice, so we wait for the old one to be gone.
   waited=0
   while emulator_alive && [ "$waited" -lt 60 ]; do
     [ "$waited" -eq 0 ] && echo "The old phone is still closing ..."
@@ -105,8 +71,6 @@ start_phone() {
   fi
   ( cd mobile && "$FLUTTER" emulators --launch "$AVD" ${1:+--cold} ) || return 1
 
-  # Up to 3 minutes. The phone starts as "offline", then adb says "device", then Android
-  # says it finished to start. A phone that was there and is gone again has crashed.
   seen=no
   checks=0
   while [ "$checks" -lt 90 ]; do
@@ -129,8 +93,6 @@ start_phone() {
   return 0
 }
 
-# Starts the phone and runs the app in it. When the app does not run and the phone is gone,
-# it starts again (from zero), up to PHONE_TRIES tries in all.
 run_app() {
   try=1
   cold=$PHONE_COLD
@@ -140,12 +102,7 @@ run_app() {
     if [ "$code" -eq 0 ]; then
       "$MAKE" --no-print-directory mobile-run DEVICE="$PHONE"
       code=$?
-      # 0: the user pressed q. (A phone that closes after the app started is a 0 too:
-      # Flutter says "Lost connection to device" and ends, so a phone that was closed on
-      # purpose does not come back.)
       [ "$code" -eq 0 ] && return 0
-      # The phone is still on, so it did not crash: a mistake in the code, for example.
-      # The messages above say what it is, and trying again would say it again.
       phone_on && return "$code"
       echo "The phone is gone: it crashed."
     elif [ "$code" -ne 3 ]; then
@@ -153,9 +110,9 @@ run_app() {
     fi
 
     if [ "$try" -ge "$PHONE_TRIES" ]; then
-      echo "The phone crashed $try times. This is a bug of the Android emulator, not of the app"
-      echo "(plan.md, section 2.5). Close other big programs (a browser with many tabs, for"
-      echo "example) to free memory, and run the command again."
+      echo "The phone crashed $try times. This is a bug of the Android emulator, not of the app."
+      echo "Close other big programs (a browser with many tabs, for example) to free memory,"
+      echo "and run the command again."
       return 1
     fi
     try=$((try + 1))

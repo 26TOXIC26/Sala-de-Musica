@@ -3,24 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 
-/// A few options in a dark track, one of them chosen (*Editor* | *Viewer*).
-///
-/// Figma: the Tabs component `04 Editor` (`17:51395`), as wide as the space it has and 48 high:
-/// the page color, round corners of 12, 4 inside, and the options 4 apart and as wide as each
-/// other. An option is 40 high with round corners of 8 and its words in the middle (Inter
-/// Medium 14). The chosen option has the raised color and cyan words; the others have no color
-/// and soft words.
-///
-/// ```dart
-/// AppSegmentedControl(
-///   labels: ['Editor', 'Viewer'],
-///   selectedIndex: _role,
-///   onSelected: (index) => setState(() => _role = index),
-/// )
-/// ```
-///
-/// Without [onSelected] a tap does nothing (the choice is fixed for now, for example while a
-/// call is on its way).
 class AppSegmentedControl extends StatelessWidget {
   const AppSegmentedControl({
     super.key,
@@ -29,13 +11,10 @@ class AppSegmentedControl extends StatelessWidget {
     this.onSelected,
   });
 
-  /// The words of the options.
   final List<String> labels;
 
-  /// The option that is chosen.
   final int selectedIndex;
 
-  /// What a tap on an option does (it gets the number of the option).
   final ValueChanged<int>? onSelected;
 
   @override

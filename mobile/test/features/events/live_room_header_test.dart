@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The top of the live room page (mini phase 4.13). The numbers come from the Figma frame
-// `1:1355`, block `1:1366`: 350 wide, 107 high.
-
 Widget _header({
   String chip = 'LIVE ROOM',
   String title = 'Sunday Rooftop Session',
@@ -36,7 +33,6 @@ void main() {
 
       final size = tester.getSize(find.byType(LiveRoomHeader));
       expect(size.width, 350);
-      // Figma: 107; the two meta lines are 18 + 3.75 + 16.
       expect(size.height, closeTo(106.75, 0.01));
     },
   );

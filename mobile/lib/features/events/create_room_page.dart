@@ -8,7 +8,6 @@ import '../../core/clock/clock.dart';
 import '../../core/format/event_time_text.dart';
 import '../../core/location/location_service.dart';
 import '../../shared/widgets/frosted_top_bar.dart';
-import 'create_room_draft.dart';
 import 'create_room_draft_provider.dart';
 import 'create_room_footer.dart';
 import 'create_room_layout.dart';
@@ -18,33 +17,6 @@ import 'room_time_picker.dart';
 import 'time_and_place_section.dart';
 import 'voting_rules_section.dart';
 
-/// The Create Room page, step 1 of 2 (`/events/create`): the user fills in the form of
-/// a new event: the title and the description, the time and the place, and the voting
-/// rules. At the bottom a button goes on to the review page.
-///
-/// Figma: "Music Room — Create Room" (`1:1098`), 390 wide. The page scrolls **under**
-/// the frosted top bar ([FrostedTopBar], 64 high): the content starts 64 down, with
-/// 20 on the sides, the step line (34), then 24, then the first block; the blocks are 24
-/// apart, and the page ends with 24 (and the home bar of the phone).
-///
-/// **The values are kept** in [createRoomDraftProvider], so the review page and *Edit*
-/// find them again. **The rules** (see [CreateRoomDraft.problems]): a title is needed,
-/// the event closes after it starts, and the rule *Location + Time Restricted* needs a
-/// place (the button *Use my position* reads it, only when the user taps it). The
-/// sentences of the problems show when the user presses the button at the bottom (and the
-/// one about the time also as soon as the user changes a time); the page then scrolls to
-/// the first one.
-///
-/// It is not a tab (no bottom bar) and it comes up from the bottom. The arrow of the
-/// top bar closes it: back to the page that opened it, or to the Events tab when the
-/// page was opened by its address.
-///
-/// **A wide window** (bonus VI.1, see [CreateRoomLayout]): a tablet keeps the column of
-/// the phone, in the middle, so the fields keep a width that is easy to read. A big
-/// tablet or a computer puts the blocks in two columns under the step line: the room
-/// and its time on the left, the voting rules and the button on the right. The top bar
-/// keeps its blur from edge to edge, and its buttons stand over the edges of the
-/// content.
 class CreateRoomPage extends ConsumerStatefulWidget {
   const CreateRoomPage({super.key});
 
@@ -56,21 +28,14 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
   late final TextEditingController _title;
   late final TextEditingController _description;
 
-  /// Has the user pressed the button at the bottom with something wrong? From then on
-  /// every problem shows (and goes away when it is fixed).
   bool _showProblems = false;
 
-  /// Has the user changed a time? The problem with the times shows from then on.
   bool _timesEdited = false;
 
-  /// Is the position being read now?
   bool _locating = false;
 
-  /// The sentence of the last problem with the position, or `null`.
   String? _locationProblem;
 
-  /// The title and the block of the time and the place: the page scrolls to the first
-  /// one that has a problem.
   final _titleKey = GlobalKey();
   final _timeAndPlaceKey = GlobalKey();
 
@@ -108,7 +73,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
       firstDay: now,
     );
     if (picked == null || !mounted) return;
-    // A new start moves the close with it, so it can never make the times wrong.
     _draft.setStart(picked);
   }
 
@@ -124,7 +88,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
     setState(() => _timesEdited = true);
   }
 
-  /// Reads the position of the phone, now (and only now: the user tapped the button).
   Future<void> _usePosition() async {
     if (_locating) return;
     setState(() {
@@ -145,8 +108,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
     }
   }
 
-  /// The button at the bottom: with a problem, show the sentences and go to the first
-  /// one; without a problem, go to the review page.
   void _continue() {
     final problems = ref.read(createRoomDraftProvider).problems;
     if (problems.isEmpty) {
@@ -155,7 +116,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
     }
     setState(() => _showProblems = true);
     final key = problems.title != null ? _titleKey : _timeAndPlaceKey;
-    // After the frame, when the sentences have made room.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = key.currentContext;
       if (target == null || !target.mounted) return;
@@ -198,8 +158,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
       timeProblem: (_showProblems || _timesEdited) ? problems.time : null,
       hasPlace: position != null,
       placeTitle: position == null ? 'No place yet' : 'My position',
-      // A private room has no rule that needs the place (everyone in the room votes), so
-      // the place is only a plus there.
       placeSubtitle: position == null
           ? (draft.isPublic
                 ? 'Add your position to keep the votes inside the venue.'
@@ -233,7 +191,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
         builder: (context, constraints) {
           final size = WindowSize.forWidth(constraints.maxWidth);
           final maxWidth = CreateRoomLayout.maxWidthFor(size);
-          // On a wide window the side room of the page (and of a notch on a side).
           final side = maxWidth == null
               ? null
               : AppLayout.sideInset(
@@ -244,8 +201,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
             children: [
               Positioned.fill(
                 child: SingleChildScrollView(
-                  // 64 for the top bar (and the notch), then the page. 24 at the end
-                  // (and the home bar of the phone).
                   padding: EdgeInsets.fromLTRB(
                     side == null ? 20 : inset.left + side,
                     64 + inset.top,
@@ -259,8 +214,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
                       const CreateRoomStepBar(),
                       const SizedBox(height: 24),
                       if (CreateRoomLayout.hasColumns(size))
-                        // The same blocks in two columns, in the same scroll view (so
-                        // the page can still scroll to a problem).
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -295,7 +248,6 @@ class _CreateRoomPageState extends ConsumerState<CreateRoomPage> {
                         timeAndPlace,
                         const SizedBox(height: 24),
                         votingRules,
-                        // Figma: 24 above the block, and 8 above the line.
                         const SizedBox(height: 32),
                         footer,
                       ],

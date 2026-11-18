@@ -12,7 +12,6 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/pump_app.dart';
 
-/// A [ProfileRepository] that talks to a fake network.
 ProfileRepository _repositoryWith(FakeHttpAdapter adapter) {
   final dio = createDio(
     serverAddress: 'http://localhost:8000',
@@ -380,12 +379,10 @@ void main() {
   });
 }
 
-/// The profile that the backend answers after a new photo.
 const _profileWithPhoto =
     '{"id": "u1", "email": "alice@42.fr", "display_name": "Alice", '
     '"avatar_url": "http://localhost:8000/media/avatars/aaaa.jpg"}';
 
-/// A photo of 3 bytes.
 class _Photo {
   const _Photo();
 

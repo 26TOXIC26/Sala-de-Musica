@@ -5,22 +5,6 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_text.dart';
 import '../../core/realtime/socket_link.dart';
 
-/// The bar under the header card of the editor that tells the state of the live link: while
-/// it is live the changes of the others come by themselves (a green pulse, *Real-time sync
-/// active*, and *Live* on the right).
-///
-/// Figma: *Real-Time Sync & Presence Banner* (`1:57`), 350 x 40: the text field color,
-/// corners of 8, 8 inside, a very light shadow. On the left a box of 24 with a green dot of
-/// 8 (and a ring of 12 at 75 percent), 8, and the words (Inter Medium 12, a line of 18,
-/// tracking 0.12, green). On the right a cyan dot of 8, 6, and *Live* (Inter Medium 12, a line
-/// of 16, tracking 0.24, soft).
-///
-/// Figma goes on with *· Sara is editing*; the backend does not say who is online, so the
-/// words are only [text]. **Figma draws only the live state.** The app also draws the two
-/// others with the same bar, so the page does not jump when the link opens: *Connecting…*
-/// (the first connection is on its way) and *Reconnecting…* (the link was lost): the pulse and
-/// the words are in the warning color, and *Live* is not there. A screen reader is told when
-/// the state changes.
 class EditorSyncBanner extends StatelessWidget {
   const EditorSyncBanner({
     super.key,
@@ -28,10 +12,8 @@ class EditorSyncBanner extends StatelessWidget {
     this.text,
   });
 
-  /// The state of the live link.
   final RoomLinkStatus status;
 
-  /// The words, when they are not the ones of [status].
   final String? text;
 
   @override
@@ -65,7 +47,6 @@ class EditorSyncBanner extends StatelessWidget {
                   words,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  // Inter Medium 12, a line of 18, tracking 0.12, green.
                   style: AppText.body12Medium.copyWith(
                     color: color,
                     letterSpacing: 0.12,
@@ -93,7 +74,6 @@ class EditorSyncBanner extends StatelessWidget {
   }
 }
 
-/// A green dot of 8 with a ring of 12 around it (at 75 percent), in a box of 24.
 class _Pulse extends StatelessWidget {
   const _Pulse({required this.color});
 

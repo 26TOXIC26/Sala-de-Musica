@@ -11,11 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The small parts of the devices page (mini phase 7.3): the row of a friend, the
-// buttons, the introduction, the heading and the note. The numbers come from the Figma
-// frame `1:2360`.
-
-/// Draws [child] [width] wide at the top left of the screen.
 Widget _box(Widget child, {double width = 318}) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -28,7 +23,6 @@ Widget _box(Widget child, {double width = 318}) {
   );
 }
 
-/// Draws [child] as small as it wants, at the top left.
 Widget _loose(Widget child) {
   return MaterialApp(
     theme: AppTheme.dark,
@@ -52,20 +46,16 @@ void _at(WidgetTester tester, Finder finder, double x, double y) {
   expect(topLeft.dy, closeTo(y, 0.01), reason: 'y');
 }
 
-/// The width of the text [text] as it is drawn.
 double _textWidth(WidgetTester tester, String text) {
   return tester.getSize(find.text(text)).width;
 }
 
-/// A box that holds a word is as wide as its parts, and about as wide as Figma (the
-/// fonts of Figma draw the words a little wider or narrower).
 void _width(WidgetTester tester, Finder finder, double parts, double figma) {
   final width = tester.getSize(finder).width;
   expect(width, closeTo(parts, 0.01), reason: 'its parts');
   expect(width, closeTo(figma, 1.5), reason: 'Figma');
 }
 
-/// The box (color, corners, shadow) of the button [finder].
 BoxDecoration _buttonBox(WidgetTester tester, Finder finder) {
   final box = tester.widget<DecoratedBox>(
     find.descendant(of: finder, matching: find.byType(DecoratedBox)).first,
@@ -84,7 +74,7 @@ double _opacity(WidgetTester tester, Finder finder) {
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the row of a friend (Figma 1:2405)', () {
+  group('the row of a friend', () {
     DelegateRow row({VoidCallback? onRevoke, String scope = 'Full playback'}) {
       return DelegateRow(
         name: 'Sara Chen',
@@ -140,7 +130,6 @@ void main() {
       expect(revoke.right, closeTo(310, 0.01));
       expect(revoke.top, closeTo(11, 0.01));
       expect(revoke.height, closeTo(28, 0.01));
-      // The texts take the room that is left, 8 before Revoke.
       final texts = find
           .ancestor(
             of: find.text('Full playback'),
@@ -217,7 +206,6 @@ void main() {
       );
       expect(name.maxLines, 1);
       expect(name.overflow, TextOverflow.ellipsis);
-      // No picture: a person on a dark disc.
       expect(tester.widget<AppAvatar>(find.byType(AppAvatar)).image, isNull);
     });
 
@@ -393,8 +381,6 @@ void main() {
     testWidgets('under a part that has its own words, each button keeps only '
         'its name', (tester) async {
       final semantics = tester.ensureSemantics();
-      // A part with words over one button alone: without a group of its own, the
-      // button would take these words too.
       Widget under(Widget button) => Semantics(label: 'A card', child: button);
       await tester.pumpWidget(
         _loose(
@@ -441,7 +427,7 @@ void main() {
     });
   });
 
-  group('the introduction (Figma 1:2363)', () {
+  group('the introduction', () {
     testWidgets('is 132 high: the label, the title and the sentence', (
       tester,
     ) async {
@@ -452,7 +438,6 @@ void main() {
         find.byType(DevicesIntro),
         const Rect.fromLTWH(0, 0, 390, 132),
       );
-      // 20 at each side: the parts are 350 wide.
       expect(
         tester
             .getRect(
@@ -502,7 +487,6 @@ void main() {
           'Share playback authority with friends without handing over your '
           'phone.';
       _at(tester, find.text(sentence), 20, 80);
-      // Two lines of 22, like Figma.
       expect(tester.getSize(find.text(sentence)).height, 44);
       final style = styleOf(tester, sentence);
       expect(style.color, AppColors.textSoft);
@@ -522,7 +506,7 @@ void main() {
     });
   });
 
-  group('the heading of the devices (Figma 1:2375)', () {
+  group('the heading of the devices', () {
     testWidgets('the title, the number in its pill, Rescan on the right', (
       tester,
     ) async {
@@ -600,7 +584,7 @@ void main() {
     });
   });
 
-  group('the note at the end (Figma 1:2468)', () {
+  group('the note at the end', () {
     testWidgets('the shield in its round, the title and the three lines', (
       tester,
     ) async {

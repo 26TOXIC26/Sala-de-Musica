@@ -23,18 +23,9 @@ import '../../helpers/memory_token_store.dart';
 import '../../helpers/pending_verification_override.dart';
 import '../../helpers/pump_app.dart';
 
-// What the Verify email page does: it waits for the user to open the link of the email,
-// and goes on by itself (the wait for the link replaced the code field on 2026-10-29,
-// decision D6). It asks the backend every 3 seconds, shows the good news (*Email
-// verified*) for about 2 seconds when the link was opened and then signs the user in,
-// shows the problems, and lets the user ask for a new email after a wait of 30 seconds.
-// The look of the page that waits is tested in `verify_email_page_test.dart`.
-
 const _email = 'maya@studio.cc';
 const _secret = 'secret-of-this-phone';
 
-// What the real backend answers to `POST auth/verification-status/` (tried on 2026-10-29):
-// not yet, the login once the link was opened, and a dead secret.
 const _notYet = '{"verified": false}';
 const _verified = '''
 {
@@ -62,13 +53,10 @@ Finder get _resendLink => find.widgetWithText(TextButton, 'Resend email');
 Finder get _waitingLine => find.text('Waiting for you to open the link…');
 Finder get _logInButton => find.byType(PrimaryButton);
 
-// The good news: the title is one text with two looks (*Email* and the italic *verified*).
 Finder get _goodNews => find.text('Email verified', findRichText: true);
 Finder get _goodNewsLine => find.text('Taking you to Sala de Musica…');
 Finder get _backArrow => find.byTooltip('Back');
 
-/// A fake backend that answers the two calls of the page. By default the link is not
-/// opened yet and the email is sent. A test gives a function to change an answer.
 FakeHttpAdapter _backend({
   FutureOr<ResponseBody> Function(RequestOptions options)? status,
   FutureOr<ResponseBody> Function(RequestOptions options)? resend,
@@ -84,8 +72,6 @@ FakeHttpAdapter _backend({
   });
 }
 
-/// A fake backend that waits until the test says "answer now" (for the call of [path]),
-/// and then gives [body].
 ({FakeHttpAdapter adapter, Completer<void> answerNow}) _slowBackend({
   String path = _statusPath,
   String body = _notYet,
@@ -98,9 +84,6 @@ FakeHttpAdapter _backend({
   return (adapter: adapter, answerNow: answerNow);
 }
 
-/// Opens the Verify page in a window of 390 x 844, as Register does: with the secret of
-/// this phone ([waitToken]; `null` gives a page that cannot go on by itself). `settle:
-/// false` and no waiting, because the page counts down and asks again and again.
 Future<GoRouter> _openVerify(
   WidgetTester tester,
   FakeHttpAdapter adapter, {
@@ -131,15 +114,12 @@ Future<GoRouter> _openVerify(
   );
 }
 
-/// Lets [seconds] pass, one second at a time, so every timer fires and the answers of the
-/// fake backend come in between.
 Future<void> _wait(WidgetTester tester, int seconds) async {
   for (var i = 0; i < seconds; i++) {
     await tester.pump(const Duration(seconds: 1));
   }
 }
 
-/// A few frames, to let an answer finish (not for ever: a spinner never stops).
 Future<void> _settleABit(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
@@ -160,7 +140,6 @@ ProviderContainer _container(WidgetTester tester) {
   );
 }
 
-/// The questions about the link, and the requests for a new email.
 Iterable<RequestOptions> _asks(FakeHttpAdapter adapter) =>
     adapter.requests.where((request) => request.path == _statusPath);
 Iterable<RequestOptions> _resends(FakeHttpAdapter adapter) =>
@@ -176,7 +155,6 @@ void main() {
       final adapter = _backend();
       await _openVerify(tester, adapter);
 
-      // Not at once: nobody can open the link in less than a moment.
       await _wait(tester, 2);
       expect(_asks(adapter), isEmpty);
 
@@ -204,7 +182,6 @@ void main() {
       expect(_waitingLine, findsOneWidget);
       expect(find.byType(AppBanner), findsNothing);
       expect(store.session, isNull);
-      // The secret is in memory only: it is not in the address.
       expect(_address(router), '/verify-email?email=maya%40studio.cc');
     });
 
@@ -223,28 +200,21 @@ void main() {
         expect(_goodNews, findsNothing);
         expect(store.session, isNull);
 
-        // The user opens the link of the email in a browser.
         linkOpened = true;
         await _wait(tester, 3);
         await _settleABit(tester);
 
-        // The page shows the good news, and stays on its address. The user is not signed
-        // in yet: the sign in would send them away from the page at once.
         expect(_goodNews, findsOneWidget);
         expect(_goodNewsLine, findsOneWidget);
         expect(_address(router), startsWith('/verify-email'));
         expect(store.session, isNull);
-        // The secret is used up: the page forgot it.
         expect(_container(tester).read(pendingVerificationProvider), isNull);
 
-        // A moment later the user is signed in, and the login is saved on the phone.
         await tester.pump(verifiedPause);
         await _settleABit(tester);
         expect(store.session, _loggedIn);
-        // And the app opens Home.
         expect(_address(router), AppRoutes.home);
         expect(find.byType(VerifyEmailPage), findsNothing);
-        // Home opens and asks for the profile (since 6.1): let it finish.
         await tester.pumpAndSettle();
       },
     );
@@ -264,7 +234,6 @@ void main() {
       final banner = tester.widget<AppBanner>(find.byType(AppBanner));
       expect(banner.kind, AppBannerKind.error);
       expect(banner.message, 'Something went wrong. Try again.');
-      // It asks again: the backend may be right the next time.
       await _wait(tester, 3);
       expect(_asks(adapter), hasLength(2));
     });
@@ -279,8 +248,6 @@ void main() {
       await tester.pump();
       await _wait(tester, 30);
 
-      // A question that came after the page was closed would try to draw a page
-      // that is gone, and Flutter would report it.
       expect(_asks(adapter), hasLength(2));
       expect(tester.takeException(), isNull);
     });
@@ -288,7 +255,6 @@ void main() {
     testWidgets('an answer that comes after the user left does nothing', (
       tester,
     ) async {
-      // The link is opened, but the user went back to Register before the answer.
       final backend = _slowBackend(body: _verified);
       final store = MemoryTokenStore();
       final router = await _openVerify(tester, backend.adapter, store: store);
@@ -300,8 +266,6 @@ void main() {
       backend.answerNow.complete();
       await _settleABit(tester);
 
-      // The email is verified, and the user can log in as usual: nothing is saved
-      // and nothing breaks.
       expect(store.session, isNull);
       expect(_address(router), AppRoutes.register);
       expect(tester.takeException(), isNull);
@@ -311,15 +275,13 @@ void main() {
       final backend = _slowBackend();
       await _openVerify(tester, backend.adapter);
       await _wait(tester, 3);
-      expect(_asks(backend.adapter), hasLength(1)); // on its way
+      expect(_asks(backend.adapter), hasLength(1));
 
-      // The app comes back to the front while the question is on its way.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       await _wait(tester, 10);
       expect(_asks(backend.adapter), hasLength(1));
 
-      // The answer comes: the next question is planned 3 seconds later.
       backend.answerNow.complete();
       await _settleABit(tester);
       await _wait(tester, 3);
@@ -328,14 +290,11 @@ void main() {
   });
 
   group('the good news', () {
-    // Opens the page, and lets the link be opened: it stops when the good news is on the
-    // screen, so the pause before Home is not over yet.
     Future<({FakeHttpAdapter adapter, MemoryTokenStore store, GoRouter router})>
     openGoodNews(WidgetTester tester) async {
       final adapter = _backend(status: (_) => jsonAnswer(_verified, 200));
       final store = MemoryTokenStore();
       final router = await _openVerify(tester, adapter, store: store);
-      // The page that waits has its back arrow.
       expect(_backArrow, findsOneWidget);
       await _wait(tester, 3);
       await _settleABit(tester);
@@ -348,10 +307,7 @@ void main() {
       await openGoodNews(tester);
 
       expect(_goodNewsLine, findsOneWidget);
-      expect(find.text('Verify email'), findsOneWidget); // the top bar stays
-      // Nothing of the page that waits stays: not the title with the mail, not the
-      // spinner, not the links, not a banner, not the Log in button, not the arrow
-      // (the user is on the way in).
+      expect(find.text('Verify email'), findsOneWidget);
       expect(find.text('Check your inbox.', findRichText: true), findsNothing);
       expect(_waitingLine, findsNothing);
       expect(_resendLink, findsNothing);
@@ -378,7 +334,6 @@ void main() {
                 );
       });
       expect(check, findsOneWidget);
-      // The mail is gone.
       expect(
         find.byWidgetPredicate((widget) {
           final loader = widget is SvgPicture ? widget.bytesLoader : null;
@@ -388,8 +343,6 @@ void main() {
         findsNothing,
       );
 
-      // The same place as the mail: 40 pixels, in the middle of the circle of 96 that
-      // is 60 pixels under the top bar.
       final box = tester.getRect(check);
       expect(box.size, const Size(40, 40));
       expect(box.center.dx, closeTo(195, 0.01));
@@ -428,12 +381,10 @@ void main() {
     ) async {
       final good = await openGoodNews(tester);
 
-      // The user can read the good news for a moment...
       await tester.pump(const Duration(milliseconds: 1500));
       expect(_goodNews, findsOneWidget);
       expect(good.store.session, isNull);
 
-      // ...and then the app opens Home.
       await tester.pump(const Duration(milliseconds: 600));
       await _settleABit(tester);
       expect(good.store.session, _loggedIn);
@@ -461,7 +412,6 @@ void main() {
     testWidgets('the back button of the phone does nothing until Home opens', (
       tester,
     ) async {
-      // Counts how many times the phone is told to close the app.
       var closed = 0;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -480,11 +430,9 @@ void main() {
       final adapter = _backend(status: (_) => jsonAnswer(_verified, 200));
       await _openVerify(tester, adapter);
 
-      // While the page waits, the button leaves the page as it does on any first page.
       await tester.binding.handlePopRoute();
       expect(closed, 1);
 
-      // The link is opened: the good news is on the screen, and the button does nothing.
       await _wait(tester, 3);
       await _settleABit(tester);
       expect(_goodNews, findsOneWidget);
@@ -502,14 +450,11 @@ void main() {
         'nothing breaks', (tester) async {
       final good = await openGoodNews(tester);
 
-      // The old page is removed when its leaving animation is over (a few frames, like
-      // on a real phone), and its timer goes with it. Then the pause passes.
       good.router.go(AppRoutes.register);
       await tester.pumpAndSettle();
       await tester.pump(verifiedPause);
       await _settleABit(tester);
 
-      // The email is verified, and the user can log in as usual.
       expect(good.store.session, isNull);
       expect(_address(good.router), AppRoutes.register);
       expect(tester.takeException(), isNull);
@@ -530,12 +475,8 @@ void main() {
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await _settleABit(tester);
-      expect(
-        _asks(adapter),
-        hasLength(2),
-      ); // at once, without waiting 3 seconds
+      expect(_asks(adapter), hasLength(2));
 
-      // And then it goes on, every 3 seconds.
       await _wait(tester, 3);
       expect(_asks(adapter), hasLength(3));
     });
@@ -550,7 +491,6 @@ void main() {
       final router = await _openVerify(tester, adapter, store: store);
       await _wait(tester, 3);
 
-      // The user opens their email app, taps the link in a browser, and comes back.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       linkOpened = true;
       await _wait(tester, 20);
@@ -559,7 +499,6 @@ void main() {
       await _settleABit(tester);
       await _settleABit(tester);
 
-      // The good news at once, and Home a moment later.
       expect(_goodNews, findsOneWidget);
       expect(store.session, isNull);
       await tester.pump(verifiedPause);
@@ -621,7 +560,6 @@ void main() {
       await _wait(tester, 120);
       expect(_asks(adapter), hasLength(fastAsks));
 
-      // The next question is 10 seconds after the last one, not 3.
       await _wait(tester, 9);
       expect(_asks(adapter), hasLength(fastAsks));
       await _wait(tester, 1);
@@ -655,7 +593,6 @@ void main() {
         "Can't reach the server. Check your connection and the server "
         'address.',
       );
-      // The page still waits, and still asks.
       expect(_waitingLine, findsOneWidget);
       serverIsOff = false;
       await _wait(tester, 3);
@@ -701,7 +638,6 @@ void main() {
 
       await _wait(tester, 6);
 
-      // The user can do nothing about it, and the next question may work.
       expect(find.byType(AppBanner), findsNothing);
       expect(_waitingLine, findsOneWidget);
       expect(_asks(adapter), hasLength(2));
@@ -731,11 +667,9 @@ void main() {
         findsOneWidget,
       );
       expect(_container(tester).read(pendingVerificationProvider), isNull);
-      // No more questions: the secret is dead.
       await _wait(tester, 30);
       expect(_asks(adapter), hasLength(1));
 
-      // The user opens the link, comes back, and logs in as usual.
       await tester.tap(_logInButton);
       await tester.pumpAndSettle();
       expect(_address(router), AppRoutes.login);
@@ -749,7 +683,6 @@ void main() {
       await _settleABit(tester);
       expect(find.text('A new email is on its way.'), findsOneWidget);
 
-      // A question that finds nothing new does not take the news away.
       await _wait(tester, 3);
 
       expect(find.text('A new email is on its way.'), findsOneWidget);
@@ -817,7 +750,6 @@ void main() {
 
       expect(_linkIsActive(tester), isTrue);
       expect(find.textContaining('You can resend in'), findsNothing);
-      // The place of the text stays, so the page does not jump.
       expect(tester.getRect(find.text('Use a different email')), before);
     });
 
@@ -835,15 +767,12 @@ void main() {
       await tester.tap(_resendLink);
       await _settleABit(tester);
 
-      // What was sent: the email, in lower case.
       final request = _resends(adapter).single;
       expect(request.path, 'auth/resend-verification/');
       expect(request.data, {'email': 'maya@studio.cc'});
-      // The good news, in a green banner.
       final banner = tester.widget<AppBanner>(find.byType(AppBanner));
       expect(banner.kind, AppBannerKind.success);
       expect(find.text('A new email is on its way.'), findsOneWidget);
-      // And the wait starts again.
       expect(find.text('You can resend in 0:30.'), findsOneWidget);
       expect(_linkIsActive(tester), isFalse);
     });
@@ -897,7 +826,6 @@ void main() {
         tester.widget<AppBanner>(find.byType(AppBanner)).kind,
         AppBannerKind.error,
       );
-      // No new wait: the email was not sent.
       expect(_linkIsActive(tester), isTrue);
       expect(find.textContaining('You can resend in'), findsNothing);
     });
@@ -919,7 +847,6 @@ void main() {
       final banner = tester.widget<AppBanner>(find.byType(AppBanner));
       expect(banner.kind, AppBannerKind.error);
       expect(banner.message, 'Too many tries. Wait a minute.');
-      // The email was not sent: no countdown starts, and the link works again.
       expect(find.textContaining('You can resend in'), findsNothing);
       expect(_linkIsActive(tester), isTrue);
     });
@@ -930,7 +857,6 @@ void main() {
       final adapter = _backend();
       await _openVerify(tester, adapter, email: null);
 
-      // No countdown to show, and the link stays pale, even after 30 seconds.
       expect(find.textContaining('You can resend in'), findsNothing);
       await tester.pump(const Duration(seconds: 31));
       expect(_linkIsActive(tester), isFalse);
@@ -948,8 +874,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 40));
 
-      // A countdown that went on after the page was closed would try to draw a
-      // page that is gone, and Flutter would report it.
       expect(tester.takeException(), isNull);
     });
   });

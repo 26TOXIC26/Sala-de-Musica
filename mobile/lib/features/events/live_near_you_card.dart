@@ -10,25 +10,6 @@ import '../../shared/widgets/person_avatar.dart';
 import 'event_button.dart';
 import 'event_cover_placeholder.dart';
 
-/// The big card of *Live Near You*: a photo with the badge *Live now · 120 m away*,
-/// the name of the event, who hosts it, the track that plays, and the buttons *Join
-/// Room* and *Preview track*.
-///
-/// Figma: `1:551`, 350 x 382, the card color, corners of 16, the shadow of a raised
-/// card. The photo is 176 high with a fade to the card color at the bottom, and the
-/// content starts at y 160 (it goes 16 over the photo), with 16 around it and 16
-/// between its blocks.
-///
-/// **Not drawn, because the API has nothing for them:** the badge *Lossless*, the
-/// number of listeners (*34*), the second host (*& Marcus*), and the line *Playing on
-/// Proximity Rig 02*. The block of the track is left out when [nowPlaying] is `null`.
-///
-/// **On a wide space** (a tablet, a computer: the card is [wideMinWidth] wide or more)
-/// the card lies down (bonus VI.1): the photo on the left, with its fade towards the
-/// texts, and the same texts and buttons on the right, in the middle of the height (a
-/// very wide card puts the buttons on the right of the texts). A photo of 176 over a
-/// card of 1000 would be a thin strip, and *Join Room* would be a bar across the
-/// screen. The card decides this from its own width.
 class LiveNearYouCard extends StatelessWidget {
   const LiveNearYouCard({
     super.key,
@@ -44,46 +25,28 @@ class LiveNearYouCard extends StatelessWidget {
     this.onPreview,
   });
 
-  /// The photo on top. `null` draws a dark tile with a music note (an event has no
-  /// picture in the backend).
   final ImageProvider? cover;
 
-  /// How far the event is, already written for the user (`120 m`). `null` means that
-  /// the app does not know (the badge then says only *Live now*).
   final String? distance;
 
-  /// The name of the event.
   final String title;
 
-  /// The name of the person who hosts it: *Maya Lin hosting*.
   final String hostName;
 
-  /// The photo of the host. `null` shows the person on a dark disc.
   final ImageProvider? hostAvatar;
 
-  /// `true` when the host is on the Premium offer (bonus VI.3): the ring around their picture.
   final bool hostPremium;
 
-  /// The id of the host. With it the picture and the name open the profile of the host
-  /// (mini phase 8.5); without it they are only a picture and words.
   final String? hostId;
 
-  /// The track that plays (`Daylight — Harry Styles`). `null` hides the block.
   final String? nowPlaying;
 
-  /// *Join Room*. `null` means that it does nothing yet.
   final VoidCallback? onJoin;
 
-  /// The speaker button. `null` means that it does nothing yet.
   final VoidCallback? onPreview;
 
-  /// From this width on the card lies down (see the class).
   static const double wideMinWidth = 600;
 
-  /// The card that lies down: its smallest height, the part of its width that the
-  /// photo takes (and the narrowest and widest photo), the space around the texts,
-  /// the widest that the row of the buttons gets, and the narrowest that the texts
-  /// get when the buttons stand on their right.
   static const double _wideMinHeight = 200;
   static const double _wideCoverShare = 0.4;
   static const double _wideCoverMinWidth = 240;
@@ -114,7 +77,6 @@ class LiveNearYouCard extends StatelessWidget {
     );
   }
 
-  /// The card of Figma: the photo on top, the texts under it.
   Widget _standing() {
     return Stack(
       children: [
@@ -125,7 +87,6 @@ class LiveNearYouCard extends StatelessWidget {
           height: 176,
           child: _Cover(cover: cover, distance: distance),
         ),
-        // The content starts 16 pixels over the end of the photo.
         Padding(
           padding: const EdgeInsets.only(top: 160),
           child: Padding(
@@ -155,10 +116,6 @@ class LiveNearYouCard extends StatelessWidget {
     );
   }
 
-  /// The card that lies down, [width] wide: the photo on the left (as high as the
-  /// card), the texts and the buttons on the right. The buttons are under the texts,
-  /// or on their right when the card is very wide (alone on a big screen), so the
-  /// card has no empty half.
   Widget _lying(double width) {
     final coverWidth = (width * _wideCoverShare).clamp(
       _wideCoverMinWidth,
@@ -197,7 +154,6 @@ class LiveNearYouCard extends StatelessWidget {
     } else {
       content = Column(
         mainAxisSize: MainAxisSize.min,
-        // A card higher than its texts keeps them in the middle.
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -223,7 +179,6 @@ class LiveNearYouCard extends StatelessWidget {
           child: _Cover(
             cover: cover,
             distance: distance,
-            // The photo fades into the card on the side of the texts.
             fadeFrom: Alignment.centerRight,
             fadeTo: Alignment.centerLeft,
           ),
@@ -243,7 +198,6 @@ class LiveNearYouCard extends StatelessWidget {
   }
 }
 
-/// The photo, the fade at its bottom and the badge on its top left.
 class _Cover extends StatelessWidget {
   const _Cover({
     required this.cover,
@@ -255,9 +209,6 @@ class _Cover extends StatelessWidget {
   final ImageProvider? cover;
   final String? distance;
 
-  /// Where the fade has the card color ([fadeFrom]) and where it is gone
-  /// ([fadeTo]): from the bottom to the top in Figma, from the right to the left
-  /// when the card lies down.
   final Alignment fadeFrom;
   final Alignment fadeTo;
 
@@ -270,8 +221,6 @@ class _Cover extends StatelessWidget {
           const EventCoverPlaceholder(noteHeight: 60)
         else
           AppImage(image: cover!, fit: BoxFit.cover),
-        // Figma: from the card color at the bottom, to nothing at the top, with 60 %
-        // in the middle.
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -292,10 +241,6 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// *Live now · 120 m away*: a pill with a green dot and a green signal.
-///
-/// Figma: 10 on the sides, 4 above and below, 6 between the parts, the page color
-/// and a very light shadow.
 class _LiveBadge extends StatelessWidget {
   const _LiveBadge({required this.distance});
 
@@ -349,7 +294,6 @@ class _LiveBadge extends StatelessWidget {
   }
 }
 
-/// The name of the event, and the host with a small photo under it. 52 high.
 class _Heading extends StatelessWidget {
   const _Heading({
     required this.title,
@@ -374,7 +318,6 @@ class _Heading extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          // Figma: Plus Jakarta Sans SemiBold 18, a line of 24.
           style: AppText.title18.copyWith(
             height: 24 / 18,
             letterSpacing: -0.09,
@@ -415,10 +358,6 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// The track that plays: a cyan note, its name, and three small bars on the right.
-///
-/// Figma: the chip color, corners of 12, 10 inside, a tile of 32 (cyan glow, corners
-/// of 8) and 10 between the tile and the text.
 class _NowPlaying extends StatelessWidget {
   const _NowPlaying({required this.track});
 
@@ -476,8 +415,6 @@ class _NowPlaying extends StatelessWidget {
   }
 }
 
-/// The three bars that say "it plays": 4 wide, 12, 16 and 8 high, 2 apart, with 4
-/// on each side.
 class _Bars extends StatelessWidget {
   const _Bars();
 
@@ -517,8 +454,6 @@ class _Bars extends StatelessWidget {
   }
 }
 
-/// *Join Room* (as wide as the space) and the square speaker button, 8 apart. 4 more
-/// above, like Figma.
 class _Buttons extends StatelessWidget {
   const _Buttons({required this.onJoin, required this.onPreview});
 
@@ -538,7 +473,6 @@ class _Buttons extends StatelessWidget {
               height: 48,
               background: AppColors.actionPrimary,
               foreground: AppColors.textOnPrimary,
-              // Figma: Inter SemiBold 14, a line of 20, tracking 0.14.
               textStyle: AppText.body14SemiBold.copyWith(
                 height: 20 / 14,
                 letterSpacing: 0.14,

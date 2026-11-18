@@ -13,10 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
-// The sheet *Remove song* (mini phase 5.10): the menu of the three dots of a song. Figma has
-// no frame for it: it is the sheet frame, the song, a sentence and the *danger* button.
-
-/// A page with one button that opens the sheet. [result] gets what the sheet closed with.
 Future<void> _open(
   WidgetTester tester, {
   required Future<void> Function() onRemove,
@@ -154,8 +150,6 @@ void main() {
       (tester) async {
         await _open(tester, onRemove: () async {});
 
-        // The handle's space, the top bar, 24 above the words, the words, the button, and the
-        // space under it.
         expect(tester.getSize(find.byType(AppBottomSheet)).height, 320);
       },
     );
@@ -196,9 +190,7 @@ void main() {
       expect(tester.widget<SecondaryButton>(_button).isLoading, isTrue);
       await tester.tap(_button, warnIfMissed: false);
       await tester.pump();
-      // The dimmed page and the back button do nothing.
       await tester.tapAt(const Offset(195, 20));
-      // (The spinner never settles: wait a fixed time.)
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Remove song'), findsOneWidget);
       expect(calls, 1);
@@ -245,7 +237,6 @@ void main() {
       );
       expect(find.text('Remove song'), findsOneWidget);
       expect(tester.widget<SecondaryButton>(_button).isLoading, isFalse);
-      // The banner is 20 above the button.
       expect(
         tester.getRect(_button).top -
             tester.getRect(find.byType(AppBanner)).bottom,

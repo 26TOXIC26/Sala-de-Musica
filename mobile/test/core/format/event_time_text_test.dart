@@ -1,10 +1,6 @@
 import 'package:app/core/format/event_time_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The small texts about when an event starts (mini phase 4.6). The dates are written
-// without a zone (the time of the phone), so the tests do not depend on the zone of
-// the computer.
-
 final _now = DateTime(2026, 10, 25, 20, 0);
 
 void main() {
@@ -213,7 +209,6 @@ void main() {
       'Nov',
       'Dec',
     ];
-    // A day that is not today or tomorrow, in each month of the next year.
     for (var month = 1; month <= 12; month++) {
       expect(
         invitationTimeText(start: DateTime(2027, month, 15, 10, 0), now: _now),
@@ -293,9 +288,8 @@ void main() {
     });
   });
 
-  group('weekdayText (4.11)', () {
+  group('weekdayText', () {
     test('the name of the weekday, Monday to Sunday', () {
-      // 19 to 25 October 2026 is Monday to Sunday.
       const names = [
         'Monday',
         'Tuesday',
@@ -316,7 +310,7 @@ void main() {
     });
   });
 
-  group('durationText (4.11)', () {
+  group('durationText', () {
     test('under an hour: minutes', () {
       expect(durationText(const Duration(minutes: 45)), '45 Minutes');
       expect(durationText(const Duration(minutes: 1)), '1 Minute');

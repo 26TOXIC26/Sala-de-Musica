@@ -11,10 +11,6 @@ import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/memory_token_store.dart';
 import '../../helpers/pump_app.dart';
 
-// The client of the app (`dioProvider`) with the real `AuthController` (mini
-// phase 1.13): the token comes from the saved login, a refresh saves the new
-// tokens where the app saves its login, and a refused refresh signs out.
-
 const _first = AuthSession(accessToken: 'access-1', refreshToken: 'refresh-1');
 
 Future<ProviderContainer> _container(
@@ -56,22 +52,24 @@ void main() {
     expect(backend.log, ['GET things/ -']);
   });
 
-  test('a refresh saves the new tokens in the controller and in the store', () async {
-    final backend = FakeAuthBackend()..validAccess = 'access-0';
-    final store = MemoryTokenStore(_first);
-    final container = await _container(backend, store);
+  test(
+    'a refresh saves the new tokens in the controller and in the store',
+    () async {
+      final backend = FakeAuthBackend()..validAccess = 'access-0';
+      final store = MemoryTokenStore(_first);
+      final container = await _container(backend, store);
 
-    final response = await container.read(dioProvider).get<void>('things/');
+      final response = await container.read(dioProvider).get<void>('things/');
 
-    expect(response.statusCode, 200);
-    const renewed = AuthSession(
-      accessToken: 'access-2',
-      refreshToken: 'refresh-2',
-    );
-    // The controller says it, and the phone has it saved (a restart keeps it).
-    expect(container.read(authControllerProvider).value, renewed);
-    expect(store.session, renewed);
-  });
+      expect(response.statusCode, 200);
+      const renewed = AuthSession(
+        accessToken: 'access-2',
+        refreshToken: 'refresh-2',
+      );
+      expect(container.read(authControllerProvider).value, renewed);
+      expect(store.session, renewed);
+    },
+  );
 
   test(
     '5 calls that fail together make 1 refresh, with the real controller',

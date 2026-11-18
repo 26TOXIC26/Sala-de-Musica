@@ -16,13 +16,6 @@ import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/secondary_button.dart';
 
-/// Shows the notifications bottom sheet.
-///
-/// Like the other sheets (`showAppBottomSheet`) it opens over the whole window: on a
-/// phone over the bottom bar, on a wide window over the side bar too (the dimmed
-/// layer covers everything, and the sheet stands in the middle of the window). A big
-/// tablet or a computer shows it as a window in the middle of the screen
-/// ([SheetLook.dialog]).
 void showNotificationsSheet(BuildContext context) {
   if (SheetLook.forWindow(MediaQuery.sizeOf(context)) == SheetLook.dialog) {
     showDialog<void>(
@@ -42,7 +35,6 @@ void showNotificationsSheet(BuildContext context) {
   );
 }
 
-/// The notifications bottom sheet: incoming friend requests and room invitations.
 class NotificationsSheet extends ConsumerStatefulWidget {
   const NotificationsSheet({super.key});
 
@@ -111,7 +103,6 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header row
               Row(
                 children: [
                   Text('Notifications', style: AppText.title18),
@@ -174,7 +165,6 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
               ),
               const SizedBox(height: 16),
 
-              // Empty state
               if (totalCount == 0) ...[
                 const SizedBox(height: 16),
                 Center(
@@ -208,7 +198,6 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
                 const SizedBox(height: 24),
               ],
 
-              // Friend requests section
               if (requests.isNotEmpty) ...[
                 Text(
                   'FRIEND REQUESTS (${requests.length})',
@@ -230,7 +219,6 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
                 const SizedBox(height: 16),
               ],
 
-              // Room invitations section
               if (invitations.isNotEmpty) ...[
                 Text(
                   'ROOM INVITATIONS (${invitations.length})',
@@ -265,7 +253,6 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
                 const SizedBox(height: 16),
               ],
 
-              // Direct link to Friends page
               SecondaryButton(
                 kind: SecondaryButtonKind.chip,
                 label: 'View all friends & requests',

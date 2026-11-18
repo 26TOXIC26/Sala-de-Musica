@@ -1,7 +1,3 @@
-/// One of the 4 tabs of the app: its name and its icon.
-///
-/// The bottom bar of a phone ([AppBottomBar]) and the side bar of a wide window
-/// ([AppSideNavigation]) show the same tabs, in the same order.
 class AppTab {
   const AppTab({
     required this.label,
@@ -12,16 +8,12 @@ class AppTab {
 
   final String label;
 
-  /// The SVG file of the icon (exported from Figma).
   final String icon;
 
-  /// The size of the icon in Figma. Each icon has its own size.
   final double iconWidth;
   final double iconHeight;
 }
 
-/// The 4 tabs, in the order of the bars: Home, Events, Playlists, Profile.
-/// The number of a tab in this list is its branch in the router.
 const List<AppTab> appTabs = [
   AppTab(
     label: 'Home',

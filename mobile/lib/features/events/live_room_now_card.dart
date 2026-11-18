@@ -10,34 +10,6 @@ import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/live_badge.dart';
 import 'event_cover_placeholder.dart';
 
-/// The big card of the live room: the song with the most votes, with its cover, a
-/// disc that peeks out behind it, its name, a progress line, and the buttons.
-///
-/// Figma: `1:1398`, 350 x 428, the chip color, corners of 12, 16 inside, 16 between its
-/// blocks, the shadow of a floating card. Two soft glows (cyan top right, light blue
-/// bottom left, 176 wide, blurred) sit behind the content and the card cuts what goes
-/// outside. The cover is 176 (corners of 8) in the middle, and a disc of 176 (four
-/// circles: the page color, the card color, the page color, cyan with a hole) comes out
-/// of it on the right. Under it: the title (Plus Jakarta Sans SemiBold 18) and the artist
-/// (Inter 14, soft); the progress line (8 high, a handle of 12) and the times; and the
-/// round buttons, a heart of 44 and a play button of 48, on the right.
-///
-/// **Not drawn, because the backend has nothing for them:** the badge *ON AIR*, the
-/// button *Suggest Skip 2/5* (no skip votes), and the button with the three dots. **The
-/// heart does nothing yet** (nothing in the backend stores a like). **The play button plays
-/// the preview of the song** (4.19) in a card that stands alone: it shows a pause while the
-/// preview plays and a small spinner while it is fetched, and the line and the two times
-/// follow the preview.
-///
-/// **In a live room there is no play button** ([playButton] `false`): the room plays by its clock and
-/// nobody can stop it, so the badge *LIVE* ([isLive]) is where the button was. The line and the two times
-/// follow the sound of the room.
-///
-/// **A wide card puts the cover beside the song** (bonus VI.1): from [sideMinWidth]
-/// (the column of a tablet) the cover and its disc are on the left and the song, the
-/// line and the buttons on the right, so the card is about half as high and the queue
-/// comes sooner. The card decides it from its own width, so a phone (350) always gets
-/// the Figma card. A low window asks for the [short] card.
 class LiveRoomNowCard extends StatelessWidget {
   const LiveRoomNowCard({
     super.key,
@@ -56,48 +28,32 @@ class LiveRoomNowCard extends StatelessWidget {
     this.short = false,
   });
 
-  /// The narrowest card that puts the cover beside the song. A narrower card (a
-  /// phone) has the cover on top, like Figma.
   static const double sideMinWidth = 520;
 
-  /// The cover of the [short] card: smaller, and with no disc.
   static const double shortCoverSize = 120;
 
   final String title;
   final String artist;
 
-  /// The cover. `null` shows a music note on a dark tile.
   final ImageProvider? cover;
 
-  /// How far the song is, from 0 to 1.
   final double progress;
 
-  /// The two times under the line.
   final String elapsed;
   final String length;
 
-  /// `true`: the preview plays, so the round button shows *pause*.
   final bool isPlaying;
 
-  /// `true`: the preview is being fetched, so the round button shows a small spinner.
   final bool isPreparing;
 
-  /// The heart. `null` means that it does nothing yet.
   final VoidCallback? onHeart;
 
-  /// The play button. `null` means that it does nothing yet.
   final VoidCallback? onPlay;
 
-  /// `false`: no play button (a live room plays by itself and nobody can stop it).
   final bool playButton;
 
-  /// `true`: the song plays in a live room, on the clock of the room: the badge *LIVE* is shown.
   final bool isLive;
 
-  /// `true`: the low card of a low window (bonus VI.1: a phone held sideways, or a
-  /// window of a computer too low for the Figma card): a smaller cover
-  /// ([shortCoverSize], no disc) on the left and the song beside it, whatever the
-  /// width, so the card leaves the height of the window to the rest of the room.
   final bool short;
 
   @override
@@ -133,7 +89,6 @@ class LiveRoomNowCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // The cover is in the middle of the 16 of each side.
                             _CoverStack(
                               cover: cover,
                               left:
@@ -156,15 +111,12 @@ class LiveRoomNowCard extends StatelessWidget {
     );
   }
 
-  /// The wide and the [short] card: the cover on the left, and beside it the
-  /// song, the line and the buttons, in the middle of the height of the cover.
   Widget _sideContent() {
     return Row(
       children: [
         if (short)
           _Cover(cover: cover, size: shortCoverSize)
         else
-          // The disc peeks out of the cover on the right, like in the Figma card.
           _CoverStack(
             cover: cover,
             left: 0,
@@ -203,17 +155,13 @@ class LiveRoomNowCard extends StatelessWidget {
     );
   }
 
-  /// The space between the cover and the song, side by side.
   static const double _sideGap = 24;
 
-  /// The space between the blocks of the [short] card (16 in the others): the low
-  /// card keeps its play button above the bottom of the window.
   static const double _shortGap = 8;
 }
 
 enum _GlowColor { cyan, blue }
 
-/// A soft round glow of 176, blurred (Figma: a blur of 32, which is a sigma of 16).
 class _Glow extends StatelessWidget {
   const _Glow({required this.color});
 
@@ -229,8 +177,6 @@ class _Glow extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            // Both are the main colors at 10 percent: the teal tint and the warning
-            // color at 10.
             color: color == _GlowColor.cyan
                 ? AppColors.surfaceTealTint
                 : AppColors.textWarning.withValues(alpha: 0.10),
@@ -241,11 +187,6 @@ class _Glow extends StatelessWidget {
   }
 }
 
-/// The cover, with the disc that peeks out from behind it on the right. 192 high: 8
-/// above and 8 under the cover.
-///
-/// [left] is where the cover starts (in the Figma card, the middle: 71 in a card of
-/// 350). [width] is needed only where the space has no width of its own (in a row).
 class _CoverStack extends StatelessWidget {
   const _CoverStack({required this.cover, required this.left, this.width});
 
@@ -253,7 +194,6 @@ class _CoverStack extends StatelessWidget {
   final double left;
   final double? width;
 
-  /// The cover is 176 square, and the disc comes out of it 24 on the right.
   static const double coverSize = 176;
   static const double discPeek = 24;
 
@@ -265,8 +205,6 @@ class _CoverStack extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // The disc is behind the cover: its middle is 112 from the left side of the
-          // cover and in the middle of its height, so it peeks out 24 on the right.
           Positioned(left: left + discPeek, top: 8, child: const _Disc()),
           Positioned(
             left: left,
@@ -279,19 +217,15 @@ class _CoverStack extends StatelessWidget {
   }
 }
 
-/// The cover itself: corners of 8, the card color behind it, a big soft shadow. A
-/// song with no cover (or a cover that cannot be loaded) shows a music note.
 class _Cover extends StatelessWidget {
   const _Cover({required this.cover, required this.size});
 
   final ImageProvider? cover;
 
-  /// The width and the height.
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    // The note keeps the size that it has in the Figma cover: 60 in 176.
     final note = size * 60 / _CoverStack.coverSize;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -309,7 +243,6 @@ class _Cover extends StatelessWidget {
               : AppImage(
                   image: cover!,
                   fit: BoxFit.cover,
-                  // A cover that cannot be loaded is the same as no cover.
                   errorBuilder: (context, error, stackTrace) =>
                       EventCoverPlaceholder(noteHeight: note),
                 ),
@@ -319,7 +252,6 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// The disc: four circles on top of each other (176, 144, 96, 48 and a hole of 12).
 class _Disc extends StatelessWidget {
   const _Disc();
 
@@ -362,7 +294,6 @@ class _Disc extends StatelessWidget {
   }
 }
 
-/// The title and the artist: 4 under the stack, 72 high with an artist of two lines.
 class _TrackInfo extends StatelessWidget {
   const _TrackInfo({required this.title, required this.artist});
 
@@ -380,7 +311,6 @@ class _TrackInfo extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            // Plus Jakarta Sans SemiBold 18, a line of 24, tracking -0.09.
             style: AppText.title18.copyWith(
               height: 24 / 18,
               letterSpacing: -0.09,
@@ -390,7 +320,6 @@ class _TrackInfo extends StatelessWidget {
             artist,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            // Inter Regular 14, a line of 22, soft.
             style: AppText.body14.copyWith(color: AppColors.textSoft),
           ),
         ],
@@ -399,7 +328,6 @@ class _TrackInfo extends StatelessWidget {
   }
 }
 
-/// The progress line (8 high) and, 6 under it, the two times.
 class _Progress extends StatelessWidget {
   const _Progress({
     required this.progress,
@@ -435,8 +363,6 @@ class _Progress extends StatelessWidget {
                       color: AppColors.actionPrimary,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    // The handle of 12 is at the right end of the cyan part, and the
-                    // line (8 high) cuts it, like in Figma.
                     child: OverflowBox(
                       alignment: Alignment.centerRight,
                       minWidth: 0,
@@ -471,7 +397,6 @@ class _Progress extends StatelessWidget {
   }
 }
 
-/// The heart (44) and the play button (48), on the right, in a row of 52 (4 above).
 class _Buttons extends StatelessWidget {
   const _Buttons({
     required this.onHeart,
@@ -498,7 +423,6 @@ class _Buttons extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            // The badge of a live room: it is where the play button was, and it is not a button.
             if (isLive) ...[const LiveBadge(), const Spacer()],
             _Round(
               size: 44,
@@ -524,8 +448,6 @@ class _Buttons extends StatelessWidget {
                 label: isPlaying ? 'Pause' : 'Play',
                 onPressed: onPlay,
                 child: isPreparing
-                    // Figma has no look for the wait: a small dark spinner where the icon
-                    // is (the mini player does the same).
                     ? const SizedBox(
                         width: 16,
                         height: 16,
@@ -553,7 +475,6 @@ class _Buttons extends StatelessWidget {
   }
 }
 
-/// A round button.
 class _Round extends StatelessWidget {
   const _Round({
     required this.size,

@@ -1,8 +1,6 @@
 import 'package:app/features/home/home_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The words of the top of the Home page (mini phase 6.1).
-
 void main() {
   group('greetingFor', () {
     test('the morning is from 5 to 11', () {
