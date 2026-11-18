@@ -185,7 +185,7 @@ class EventVotingTests(TestCase):
         self.assertEqual(res_pending.status_code, status.HTTP_403_FORBIDDEN)
 
         # User2 accepts invite
-        accept_res = client2.post(f'/api/events/{licensed_event.id}/accept_invite/')
+        accept_res = client2.post(f'/api/events/{licensed_event.id}/accept-invite/')
         self.assertEqual(accept_res.status_code, status.HTTP_200_OK)
 
         # 3. User2 votes successfully now
@@ -223,7 +223,7 @@ class EventVotingTests(TestCase):
         self.assertIn('accepting the invitation', res_pending.data['error'])
 
         # User2 accepts invite
-        accept_res = client2.post(f'/api/events/{priv_event.id}/accept_invite/')
+        accept_res = client2.post(f'/api/events/{priv_event.id}/accept-invite/')
         self.assertEqual(accept_res.status_code, status.HTTP_200_OK)
 
         # User2 votes successfully now
@@ -704,3 +704,41 @@ class OnlyFriendsAreInvitedTests(TestCase):
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertTrue(EventInvite.objects.filter(event=self.event, user=self.friend).exists())
+
+
+class InviteAddressTests(TestCase):
+    """
+    The answer to an invitation is at `accept-invite/` and `decline-invite/` (2026-11-18): the words of
+    an address are joined by `-` in the whole API (`forgot-password/`, `shared-with-me/`). The old
+    addresses with `_` are gone.
+    """
+
+    def setUp(self):
+        self.host = User.objects.create_user(email='host-address@42.fr', password='Password123!',
+                                             display_name='Host', is_email_verified=True)
+        self.guest = User.objects.create_user(email='guest-address@42.fr', password='Password123!',
+                                              display_name='Guest', is_email_verified=True)
+        Friendship.objects.create(sender=self.host, receiver=self.guest, status='ACCEPTED')
+        self.event = EventRoom.objects.create(title='Address Party', creator=self.host, is_public=False)
+        EventInvite.objects.create(event=self.event, user=self.guest)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.guest)
+
+    def test_accept_invite(self):
+        res = self.client.post(f'/api/events/{self.event.id}/accept-invite/')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(EventInvite.objects.get(event=self.event, user=self.guest).is_accepted)
+
+    def test_decline_invite(self):
+        res = self.client.post(f'/api/events/{self.event.id}/decline-invite/')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertFalse(EventInvite.objects.filter(event=self.event, user=self.guest).exists())
+
+    def test_the_old_addresses_are_gone(self):
+        for old in ('accept_invite', 'decline_invite'):
+            res = self.client.post(f'/api/events/{self.event.id}/{old}/')
+            self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND, old)
+        # Nothing changed: the invitation still waits.
+        self.assertFalse(EventInvite.objects.get(event=self.event, user=self.guest).is_accepted)

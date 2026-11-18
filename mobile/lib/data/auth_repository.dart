@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import 'auth_session.dart';
+import 'linked_accounts.dart';
 import 'pending_verification.dart';
 
 /// The calls of the account: Register, the wait for the link of the email, Resend
@@ -164,6 +165,43 @@ class AuthRepository {
       throw ApiException.fromResponse(statusCode: response.statusCode);
     }
     return session;
+  }
+
+  /// Links a social account to the user who is logged in: the same `POST auth/social/ {provider, token}`
+  /// as [socialLogin], but **with** the login (`AuthInterceptor` puts it on this call when the user is
+  /// signed in), so the backend links the account instead of signing in. It answers `{message, user}`, and
+  /// the user has the new list of the linked accounts.
+  ///
+  /// Throws an [ApiException] when it fails: `invalid` (400) says that the token was not accepted, or that
+  /// this social account is linked to another account of Music Room (the sentence of the backend says
+  /// *another profile*).
+  Future<LinkedAccounts> linkSocial({
+    required String provider,
+    required String token,
+  }) async {
+    final response = await _post('auth/social/', {
+      'provider': provider,
+      'token': token,
+    });
+    final body = response.data;
+    if (body is! Map || body['tokens'] != null || body['user'] is! Map) {
+      // A login, not a link: the call went without the login of the user. Nothing was linked to them.
+      throw ApiException.fromResponse(statusCode: response.statusCode);
+    }
+    return LinkedAccounts.fromUser(body['user']);
+  }
+
+  /// The social accounts that are linked to the user: `GET auth/me/` (`linked_providers` and
+  /// `linked_accounts`).
+  ///
+  /// Throws an [ApiException] when it fails.
+  Future<LinkedAccounts> fetchLinkedAccounts() async {
+    try {
+      final response = await _dio.get<Object?>('auth/me/');
+      return LinkedAccounts.fromUser(response.data);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
   }
 
   /// Cancels the login on the backend: `POST auth/logout/ {refresh}`. The backend

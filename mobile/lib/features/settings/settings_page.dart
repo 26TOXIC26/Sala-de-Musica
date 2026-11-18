@@ -10,11 +10,16 @@ import '../../core/api/api_client.dart';
 import '../../core/api/connection_check.dart';
 import '../../core/config/server_address.dart';
 import '../../core/config/server_address_provider.dart';
+import '../../data/auth_controller.dart';
+import '../../data/google_sign_in_service.dart';
+import '../../data/linked_accounts.dart';
 import '../../data/log_out.dart';
+import '../../data/my_profile_controller.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/google_web_button.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/secondary_button.dart';
@@ -31,7 +36,8 @@ import 'subscription_card.dart';
 /// The cards, from the top: Server (made in 0.8), Linked accounts, Security,
 /// This device, and the button *Log out* (made in 2.1). *This device* shows what
 /// the app sends with every call, and *Log out* really logs out (made in 2.2);
-/// *Change password* opens the sheet of 2.3, and *Link* comes in 2.5. Figma:
+/// *Change password* opens the sheet of 2.3, and *Link* links the Google account of the user
+/// (subject V.1, 2026-11-18: see [LinkedAccountsController]). Figma:
 /// "Music Room — Settings" (`17:49316`).
 ///
 /// `ConsumerStatefulWidget` is a `StatefulWidget` that can read providers (the
@@ -62,6 +68,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// `true` while *Log out* works (the button shows a spinner).
   bool _loggingOut = false;
+
+  /// `true` while the link of Google works (the button *Link* shows a spinner).
+  bool _linking = false;
 
   @override
   void initState() {
@@ -191,6 +200,70 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         const SnackBar(content: Text('Password updated.')),
       );
     }
+  }
+
+  /// What *Link* does: links the Google account of the user (the window of Google on a phone; on the web
+  /// the button that Google draws gives the [token] by itself), then says how it went.
+  Future<void> _linkGoogle({String? token}) async {
+    if (_linking) return;
+    // Taken now: after the wait this page may be gone.
+    final messenger = ScaffoldMessenger.of(context);
+    final links = ref.read(linkedAccountsProvider.notifier);
+    setState(() => _linking = true);
+
+    final result = await links.linkGoogle(
+      token: token,
+      myEmail: ref.read(myProfileProvider).value?.email,
+    );
+
+    if (mounted) setState(() => _linking = false);
+    final message = result.message;
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  /// The card *Linked accounts*: the state of Google, from the backend (`linked_accounts` of
+  /// `auth/me/`), and the button that links it. A user who is not signed in (Settings is open before the
+  /// log in) has nothing to link: the button is pale and the backend is not asked.
+  Widget _buildLinkedAccountsCard() {
+    final signedIn = ref.watch(
+      authControllerProvider.select((session) => session.value != null),
+    );
+    final accounts = ref.watch(linkedAccountsProvider);
+    final linked = accounts.value ?? LinkedAccounts.none;
+    // Pale while the backend has not said yet (a *Link* that turns into *Linked* a moment later would
+    // be a lie).
+    final canLink = signedIn && accounts.hasValue && !_linking;
+    final google = ref.watch(googleSignInServiceProvider);
+    final smallLink = Align(
+      alignment: Alignment.centerLeft,
+      child: PrimaryButton(
+        label: 'Link',
+        size: AppButtonSize.small,
+        isLoading: _linking,
+        onPressed: canLink ? _linkGoogle : null,
+      ),
+    );
+    return LinkedAccountsCard(
+      googleLinked: linked.google,
+      email: linked.googleEmail,
+      linking: _linking,
+      onLinkGoogle: canLink ? _linkGoogle : null,
+      // On the web only the button that Google draws can start the sign-in of Google: it gives the
+      // token by itself.
+      webLinkButton: canLink && google != null && google.needsRenderedButton
+          ? GoogleWebButton(
+              web: GoogleWebSignIn(
+                ready: google.ready,
+                tokens: google.tokens,
+                onToken: (token) => _linkGoogle(token: token),
+              ),
+              fallback: smallLink,
+              continueWith: true,
+            )
+          : null,
+    );
   }
 
   /// What *Log out* does: cancel the login on the backend, forget the Google
@@ -368,9 +441,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// The cards under the Server card, 16 apart, and *Log out*.
   List<Widget> _otherCards() {
     return [
-      // The state of the link comes from the backend (2.4 and 2.5); until then
-      // Google shows the button *Link*.
-      LinkedAccountsCard(onLinkGoogle: () {}),
+      // Google linked or not, and the button that links it (subject V.1).
+      _buildLinkedAccountsCard(),
       const SizedBox(height: 16),
       SecurityCard(onChangePassword: _openChangePassword),
       const SizedBox(height: 16),

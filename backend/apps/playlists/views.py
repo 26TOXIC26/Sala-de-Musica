@@ -40,6 +40,9 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, OnlyCreatorChanges]
     creator_change_message = 'Only the playlist creator can change this playlist.'
     creator_delete_message = 'Only the playlist creator can delete this playlist.'
+    # The id of the playlist is `{playlist_id}` in every address (`playlists/{playlist_id}/tracks/`
+    # too), so the API docs give one name to one thing.
+    lookup_url_kwarg = 'playlist_id'
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
@@ -80,7 +83,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
             description='Only the creator invites (`error` only); an EDITOR is Premium only (`code` is `premium_required`).'),
     })
     @action(detail=True, methods=['get', 'post'])
-    def members(self, request, pk=None):
+    def members(self, request, playlist_id=None):
         """
         `GET`: who is in the playlist (the owner first, then the editors, then the viewers),
         for anybody who can see the playlist. `POST`: invite somebody (or change their role
@@ -125,7 +128,7 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     })
     @extend_schema(methods=['DELETE'], responses={200: OpenApiResponse(MessageAnswer, description='The member is out of the playlist.')})
     @action(detail=True, methods=['patch', 'delete'], url_path=r'members/(?P<user_id>[0-9a-fA-F-]{36})', url_name='member')
-    def member(self, request, pk=None, user_id=None):
+    def member(self, request, playlist_id=None, user_id=None):
         """
         One member of the playlist. `PATCH {role}`: change the role to EDITOR or VIEWER (the
         creator only). `DELETE`: remove the member (the creator can remove anybody, and a
@@ -180,7 +183,7 @@ class AddTrackToPlaylistView(views.APIView):
     """
     The songs of a playlist: `GET` lists them in their order, `POST` appends one.
 
-    Both are at the same address, `playlists/{id}/tracks/`. (The list used to be an
+    Both are at the same address, `playlists/{playlist_id}/tracks/`. (The list used to be an
     `@action` of the viewset at this same address, but this route comes first in
     `urls.py`, so the `GET` always reached this view, which had no `get`: a 405.)
     """
@@ -188,7 +191,7 @@ class AddTrackToPlaylistView(views.APIView):
 
     @extend_schema(responses={200: PlaylistTrackSerializer(many=True)})
     def get(self, request, playlist_id):
-        # The same rule as `GET playlists/{id}/`: a playlist that the user cannot see (a
+        # The same rule as `GET playlists/{playlist_id}/`: a playlist that the user cannot see (a
         # private one, or one that does not exist) is a 404, so nobody learns that a
         # private playlist exists.
         playlist = get_object_or_404(playlists_visible_to(request.user), id=playlist_id)

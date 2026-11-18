@@ -51,7 +51,7 @@ Then:
 
 | What | Where |
 |---|---|
-| The API, every address documented and tried in the browser (Swagger) | http://localhost:8000/api/docs/ |
+| The API, every address documented and tried in the browser (Swagger), and the WebSockets (the text at the top) | http://localhost:8000/api/docs/ |
 | The addresses of the API (for example `/api/events/`) | under http://localhost:8000/api/ |
 | The emails that the backend sends (Mailhog) | http://localhost:8025 |
 | The admin of Django (every table, every log row) | http://localhost:8000/admin/ |
@@ -106,11 +106,13 @@ connection* and *Save*.
 Cloud). Without it the app shows the Google button with a development token, which the backend accepts
 only when `DEBUG=True`. **The profile picture of somebody who signs in with Google is the picture of the Google
 account** (the same as in Gmail), read again at every sign in; a photo that the user uploads in the app wins
-over it.
+over it. **An account made with an email links its Google account** in *Settings → Linked accounts → Link*; the card then says
+*Linked*, with the email of the Google account. (A phone needs its own client in Google Cloud: until then, Google is tried in Chrome.)
 
 **One command for everything:** `make up` (also plain `make`) starts the backend, opens the virtual
-Android phone and runs the app in it; `make down` closes the phone and stops the backend (the data
-stays). `make clean` also deletes the data. `make re` deletes everything and builds it again (slow).
+Android phone (`musicroom_pixel`, or else the first virtual Android phone of the computer) and runs the app in it; `make down` closes the phone and stops the backend (the data
+stays). `make clean` also deletes the data. `make re` deletes everything and builds it again (slow). They touch only this
+project: the other Docker data of the computer is never deleted.
 The Android emulator has a bug that kills it now and then, at random (more often when the computer is
 short of memory). When it does, `make up` and `make mobile-run-phone` start the phone again, from
 zero, and run the app again (3 tries in all; `PHONE_TRIES=5` changes it, see `plan.md` section 2.5).
@@ -217,4 +219,6 @@ the backend again (`make backend-up`). Details and the rules of the conflicts: `
 The subject asks that every action of the app is logged on the backend with the platform, the device
 and the version of the app. The app sends them in three headers (`X-Client-Platform`,
 `X-Device-Model`, `X-App-Version`) and the backend writes one row per request (`/admin/` → *Audit
-logs*; `GET /api/logs/` gives a user their own rows).
+logs*; `GET /api/logs/` gives a user their own rows). The actions that make no call of their own (the
+player: play, pause, next, previous, a move in the song; the look; the address of the server; the opening
+of the app) are sent to `POST /api/logs/`, and have their name in the column *action*.

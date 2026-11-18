@@ -25,6 +25,11 @@ class AuditLog(models.Model):
     status_code = models.IntegerField()
     ip_address = models.CharField(max_length=45, default='127.0.0.1')
     duration_ms = models.IntegerField(default=0)
+    # An action of the app that makes no call of its own (play, pause, the next song...: see
+    # `actions.py`), written by `POST /api/logs/`. Empty for the other calls: their method and their
+    # address say what they did.
+    action = models.CharField(max_length=40, blank=True, default='', help_text="e.g. player.pause")
+    detail = models.CharField(max_length=200, blank=True, default='', help_text="e.g. the song that was played")
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -33,4 +38,5 @@ class AuditLog(models.Model):
         verbose_name_plural = 'Audit Logs'
 
     def __str__(self):
-        return f"[{self.platform} | {self.device_model} | v{self.app_version}] {self.method} {self.endpoint} ({self.status_code})"
+        what = f" {self.action}" if self.action else ''
+        return f"[{self.platform} | {self.device_model} | v{self.app_version}] {self.method} {self.endpoint}{what} ({self.status_code})"

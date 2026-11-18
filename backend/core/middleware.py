@@ -37,8 +37,13 @@ class AuditLoggingMiddleware(MiddlewareMixin):
         user = getattr(request, 'user', None)
         user_id = user.id if (user and user.is_authenticated) else None
 
+        # An action of the app with no call of its own (`POST /api/logs/`) says what it was.
+        action = getattr(request, 'audit_action', '')
+        detail = getattr(request, 'audit_detail', '')
+
         # Print structured console log
-        print(f"[AUDIT] [{platform} | {device} | v{version}] {request.method} {request.path} -> {response.status_code} ({duration_ms}ms)")
+        what = f" {action}" if action else ''
+        print(f"[AUDIT] [{platform} | {device} | v{version}] {request.method} {request.path}{what} -> {response.status_code} ({duration_ms}ms)")
 
         # Asynchronously or safely persist to database if it's an API request
         if request.path.startswith('/api/'):
@@ -55,6 +60,8 @@ class AuditLoggingMiddleware(MiddlewareMixin):
                     app_version=version,
                     method=request.method,
                     endpoint=request.path,
+                    action=action,
+                    detail=detail,
                     status_code=response.status_code,
                     ip_address=ip,
                     duration_ms=duration_ms

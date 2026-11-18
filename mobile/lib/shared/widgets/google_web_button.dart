@@ -35,9 +35,17 @@ class GoogleWebSignIn {
 /// Until Google is ready (or if it cannot start) it shows [fallback], our own
 /// button, so the slot is never empty and a tap still says something.
 class GoogleWebButton extends StatefulWidget {
-  const GoogleWebButton({super.key, required this.web, required this.fallback});
+  const GoogleWebButton({
+    super.key,
+    required this.web,
+    required this.fallback,
+    this.continueWith = false,
+  });
 
   final GoogleWebSignIn web;
+
+  /// The button says *Continue with Google* instead of *Sign in with Google* (the link of Settings).
+  final bool continueWith;
 
   /// Shown while Google is not ready (or when it failed).
   final Widget fallback;
@@ -106,7 +114,10 @@ class _GoogleWebButtonState extends State<GoogleWebButton> {
               AppLayout.accountMaxWidth,
             );
             if (_button == null || _buttonWidth != width) {
-              _button = renderedGoogleButton(width);
+              _button = renderedGoogleButton(
+                width,
+                continueWith: widget.continueWith,
+              );
               _buttonWidth = width;
             }
             return Center(

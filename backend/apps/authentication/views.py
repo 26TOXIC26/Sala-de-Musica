@@ -16,7 +16,8 @@ from .serializers import (
 )
 from .services import (
     send_verification_email, send_password_reset_email, make_verification_wait,
-    verify_google_token, verify_facebook_token, end_every_login, adopt_social_picture, usable_picture
+    verify_google_token, verify_facebook_token, end_every_login, adopt_social_picture, usable_picture,
+    keep_social_email,
 )
 from core.api_docs import ErrorAnswer, MessageAnswer, TokensAnswer
 
@@ -333,6 +334,7 @@ class SocialAuthView(views.APIView):
             if social_acc:
                 if social_acc.user != request.user:
                     return Response({'error': 'This social account is already linked to another profile.'}, status=status.HTTP_400_BAD_REQUEST)
+                keep_social_email(social_acc, email)
                 adopt_social_picture(request.user, picture)
                 return Response({
                     'message': f'{provider.capitalize()} account is already linked to your profile.',
@@ -342,7 +344,8 @@ class SocialAuthView(views.APIView):
             SocialAccount.objects.create(
                 user=request.user,
                 provider=provider,
-                provider_user_id=provider_user_id
+                provider_user_id=provider_user_id,
+                email=email or '',
             )
             # The picture of the account that was just linked is the picture of the profile (if the user has no
             # photo of their own).
@@ -355,6 +358,7 @@ class SocialAuthView(views.APIView):
         # Case B: Unauthenticated user logging in or registering via social provider
         if social_acc:
             user = social_acc.user
+            keep_social_email(social_acc, email)
         else:
             if not email:
                 return Response({'error': 'Social account provided no email.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -372,7 +376,8 @@ class SocialAuthView(views.APIView):
             SocialAccount.objects.create(
                 user=user,
                 provider=provider,
-                provider_user_id=provider_user_id
+                provider_user_id=provider_user_id,
+                email=email or '',
             )
 
         # Every sign in with Google: the profile picture is the one of the Google account (unless the user

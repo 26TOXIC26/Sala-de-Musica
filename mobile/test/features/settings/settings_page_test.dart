@@ -406,28 +406,33 @@ void main() {
       expect(find.text('2.0.0'), findsOneWidget);
     });
 
-    testWidgets('the buttons Link and Change password look active, and do '
-        'nothing yet (2.3 and 2.5 give them their work)', (tester) async {
-      tallWindow(tester);
-      await pumpApp(tester, location: AppRoutes.settings);
+    testWidgets(
+      'Change password looks active; before the log in there is '
+      'nothing to link, so Link is pale (link_google_test.dart has the link)',
+      (tester) async {
+        tallWindow(tester);
+        await pumpApp(tester, location: AppRoutes.settings);
 
-      expect(
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'Link'))
-            .onPressed,
-        isNotNull,
-      );
-      expect(
-        tester.widget<SecurityCard>(find.byType(SecurityCard)).onChangePassword,
-        isNotNull,
-      );
-      // A tap on each of them is harmless.
-      await tester.tap(find.text('Link'));
-      await tester.tap(find.text('Change password'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SecurityCard), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(
+          tester
+              .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'Link'))
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<SecurityCard>(find.byType(SecurityCard))
+              .onChangePassword,
+          isNotNull,
+        );
+        // A tap on each of them is harmless.
+        await tester.tap(find.text('Link'), warnIfMissed: false);
+        await tester.tap(find.text('Change password'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SecurityCard), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('a short screen scrolls down to the button Log out', (
       tester,

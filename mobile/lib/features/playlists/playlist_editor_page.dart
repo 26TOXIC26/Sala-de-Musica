@@ -349,7 +349,14 @@ class PlaylistEditorPage extends ConsumerWidget {
           showGrip: canChange,
           dragIndex: canChange ? i : null,
           onTap: () {
-            playerController.playTrack(song, queue: playlistTracks, index: i);
+            // The queue follows the playlist while it plays: a song that somebody moves, adds or removes
+            // changes what comes next (`PlayerController.followQueue`).
+            playerController.playTrack(
+              song,
+              queue: playlistTracks,
+              index: i,
+              playlistId: playlistId,
+            );
           },
           isPlaying: isPlayingSong,
           isCurrent: isCurrentSong,
@@ -394,7 +401,11 @@ class PlaylistEditorPage extends ConsumerWidget {
                     playerController.resume();
                   }
                 } else {
-                  playerController.playQueue(playlistTracks, startIndex: 0);
+                  playerController.playQueue(
+                    playlistTracks,
+                    startIndex: 0,
+                    playlistId: playlistId,
+                  );
                 }
               },
         isPlaying: isPlaylistPlaying,

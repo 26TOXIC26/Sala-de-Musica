@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
+from drf_spectacular.utils import extend_schema_field
 from apps.users.avatars import AvatarAddressField
 from .models import User
 
@@ -47,6 +48,12 @@ class SocialAuthSerializer(serializers.Serializer):
     provider = serializers.ChoiceField(choices=['google', 'facebook'])
     token = serializers.CharField(help_text="Google ID token or Facebook access token")
 
+class LinkedAccountSerializer(serializers.Serializer):
+    """One social account that is linked to the user."""
+    provider = serializers.CharField(help_text='`google` (or `facebook`).')
+    email = serializers.EmailField(allow_null=True, help_text='The email of that account, or null when it is not known.')
+
+
 class UserSummarySerializer(serializers.ModelSerializer):
     # The social accounts that are linked to this user, for example ['google']: every
     # provider once, in alphabetical order. The Settings page of the phone reads it to
@@ -54,14 +61,31 @@ class UserSummarySerializer(serializers.ModelSerializer):
     # carries the user (register, verify-email, login, social, me), so a phone can
     # read the new list right after it links an account.
     linked_providers = serializers.SerializerMethodField()
+    # The same accounts one by one, with their own email (the Settings page writes it under *Linked*), the
+    # oldest first.
+    linked_accounts = serializers.SerializerMethodField()
     avatar_url = AvatarAddressField()
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'display_name', 'avatar_url', 'is_email_verified', 'linked_providers']
+        fields = ['id', 'email', 'display_name', 'avatar_url', 'is_email_verified', 'linked_providers',
+                  'linked_accounts']
+
+    def _linked(self, user):
+        """The social accounts of [user] (provider, email), the oldest first: one query for both fields."""
+        rows = getattr(self, '_linked_rows', None)
+        if rows is None:
+            rows = self._linked_rows = {}
+        if user.pk not in rows:
+            rows[user.pk] = list(user.social_accounts.order_by('created_at').values_list('provider', 'email'))
+        return rows[user.pk]
 
     def get_linked_providers(self, user) -> list[str]:
-        return sorted(set(user.social_accounts.values_list('provider', flat=True)))
+        return sorted({provider for provider, _ in self._linked(user)})
+
+    @extend_schema_field(LinkedAccountSerializer(many=True))
+    def get_linked_accounts(self, user):
+        return [{'provider': provider, 'email': email or None} for provider, email in self._linked(user)]
 
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField(help_text="The refresh token to be invalidated")

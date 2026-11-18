@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump_app.dart';
+import '../helpers/recording_action_log.dart';
 
 void main() {
   testWidgets('the app opens on the Home tab', (tester) async {
@@ -113,5 +114,30 @@ void main() {
 
     expect(await snackWidth(const Size(1440, 900)), AppLayout.sheetMaxWidth);
     expect(await snackWidth(const Size(390, 844)), lessThan(390));
+  });
+
+  testWidgets(
+    'the opening of the app is written once in the log of the backend (subject V.6)',
+    (tester) async {
+      final log = RecordingActionLog();
+      await pumpApp(tester, overrides: [log.asOverride]);
+      // The app draws itself again: the opening is not logged again.
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(log.names, ['app.open']);
+    },
+  );
+
+  testWidgets('a change of the look in the app is logged', (tester) async {
+    final log = RecordingActionLog();
+    await pumpApp(tester, overrides: [log.asOverride]);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomePage)),
+    );
+
+    container.read(themeControllerProvider.notifier).toggle();
+    await tester.pump();
+
+    expect(log.names, ['app.open', 'settings.theme']);
   });
 }

@@ -1091,7 +1091,7 @@ Found by reading the code (not by running it). **A** is security and privacy. Th
 |---|---|---|
 | C1 | **Fixed (mini phase 0.1).** There was no `.gitignore`, no `.env.example` and no `.env`. The subject fails the project if keys are public. | Now there is a root `.gitignore`, a `.env.example` (committed) and your own `.env` (ignored by git). |
 | C2 | **Half fixed (mini phase 0.1).** The two `.DS_Store` files are removed from git (staged, they leave the repo with your next commit). `backend/player.html` is still tracked, and `/player/` still serves the old web player. | **Fixed (backend check, 2026-10-28, your decision: remove it):** `backend/player.html` (a test page of the first version that nothing used; it had the demo password of Alice inside) is removed, and so are its address `/player/` and its view in `backend/core/urls.py`. A test says that `/player/` is a 404 (`test_safe_defaults.py`). |
-| C3 | The `Makefile` has macOS Docker paths. `fclean` and `re` prune **all** Docker data. | Keep the fallback to `which docker`. Warn people, or make prune project-only. |
+| C3 | The `Makefile` has macOS Docker paths. `fclean` and `re` prune **all** Docker data. | Keep the fallback to `which docker`. Warn people, or make prune project-only. **Fixed on 2026-11-18:** `backend-fclean` is `docker compose down -v --rmi local --remove-orphans` (the data, the containers and the image of the backend of this project only; never the other Docker data of the computer, nor the images of Postgres, Redis and Mailhog that other projects may use). |
 | C4 | No CI. | See 2.7. **Made in 6.10:** `.github/workflows/ci.yml` (backend tests with Postgres and Redis; `dart format`, `flutter analyze`, `flutter test`); the first green check comes with the next push. |
 | C5 | Email links use `APP_URL` and the reset link does not work in a browser. | See the notes in part 6. |
 | C6 | `docker-compose.yml` has the database password (`musicroom_password`) written in plain text. `settings.py` has a default `SECRET_KEY` text and the same default database password. The subject says every key and password must live only in `.env`, so a strict reader may call these public credentials. The demo passwords in `seed_data.py` are in git too. | Read them from `.env` (in compose: `${DB_PASSWORD}`), and stop the backend when `SECRET_KEY` is missing and `DEBUG=False`. Be ready to explain that the seed passwords are only for the demo. This changes backend files, so it needs your OK. Planned inside 6.8. **Fixed in 6.8** (your *go last 6*): the password is read from `.env` by Compose and by the backend; no password or key text is left in `docker-compose.yml`, `settings.py` or `.env.example`. The seed passwords stay (demo only). |
@@ -1720,6 +1720,53 @@ You asked for **one bonus of the subject: *Multi-platform support* (VI.1)**. The
 
 *The picture of the user in every top bar (2026-11-18, your report: the top right of Create Room showed a blue icon, though the picture of my Google account is my profile picture; fix it wherever it is).* The round profile button of the top bars of the design (`TopBarProfileButton`: Create Room and its review, Now Playing, Settings, the friends, the other profiles, and the sheets of the playlists, of the invitations and of the search) was a cyan circle with a person, drawn as Figma has it and never given a picture. **Now** `TopBarProfileButton` takes an `image` and a `premium` flag (the same 32 pixels in the same place of 44 x 44, the same veil of the finger, the ring of the primary color inside it for a Premium account, like `AppAvatar`), and **`MyProfileButton`** (`lib/features/profile/my_profile_button.dart`, the twin of `MyAvatar` for the tabs) reads the profile of the user (`myProfileProvider`) and gives it; the 11 top bars use it (`FrostedTopBar` too). The cyan person stays while the profile loads, when the user has no picture, when the profile cannot be loaded, and **before the log in** (Settings can be open to change the server: no call is made then, because only a signed in user has a profile). The same picture is now in the other two places where the user was drawn as a letter or a person: the face of *Hosted by* on the review page (`ReviewHeroCard`: `hostPicture`, `hostPremium`; no picture keeps the letters) and the faces of the collaborators in the header of a playlist (`EditorHeaderCard`: `pictures`, `premiums` in the order of `initials`; a collaborator with no picture keeps the letter). Tests: `my_profile_button_test.dart` (13: the real pages Create Room, Settings and the friends, loading held by the backend, an error, Free and Premium, a tap, the size, before the log in), `app_top_bar_test.dart` (6), `review_hero_card_test.dart` (3), `editor_header_card_test.dart` (3), `create_room_review_page_test.dart` (3); the tests that pump a bar alone (no `pumpApp`) now give it a `ProviderScope` with `test/helpers/fake_my_profile.dart`.
 
+*The check of the subject, group 1 (2026-11-18, your words: "go group 1", after the big check of what is still missing).* The
+check read the subject (version 6) and the correction sheet line by line against the code; the mandatory part must be **perfect** for
+the bonuses to count. Group 1 is what could be fixed in the code and the documents:
+
+- **Linking Google (V.1, mandatory).** The button *Link* of Settings did nothing (`onLinkGoogle: () {}`), and the card never showed
+  *Linked*. **Now** `LinkedAccountsController` (`lib/data/linked_accounts.dart`) reads what is linked with `GET auth/me/` (only for a
+  signed in user: Settings is open before the log in, and no call is made then) and links Google with the same `POST auth/social/` as
+  the log in, sent **with** the login (`AuthRepository.linkSocial`; an answer with tokens would be a log in, not a link, and is refused).
+  The token comes from the window of Google on a phone, from the button that Google draws on the web (shown in the card, *Continue with
+  Google*), and without a Google client ID from the dev token of the email of the user. The card says *Linked* with the email **of the
+  Google account**: the backend keeps it now (`SocialAccount.email`, migration `authentication/0006`, `keep_social_email` at every link
+  and sign in) and gives `linked_accounts: [{provider, email}]` next to `linked_providers` (one query for both). A Google account that
+  is linked to another account of Music Room is refused by the backend and the user is told; a closed window says nothing. Tests:
+  `link_google_test.dart` (13), `linked_accounts_test.dart` (9), backend `LinkedAccountEmailTests` (6).
+- **The playlist plays while it is modified (V.2.3, the correction sheet).** The queue of the player was a copy made when the user
+  pressed play: a song that somebody moved or removed did not change what came next. **Now** the player knows the playlist of its queue
+  (`PlayerState.queuePlaylistId`) and follows it (`PlayerController.followQueue`, fed by `playlistQueueProvider`): the song that plays
+  is never cut, a moved song keeps its place in the queue, a removed song plays to its end and the song that took its place comes next,
+  and a song that is twice keeps the nearest place. The live link of the playlist stays open as long as its songs play, even when the
+  editor is closed. Tests: `player_controller_test.dart` (18), `playlist_editor_live_test.dart` (3).
+- **Every action is logged, even with no call (V.6).** The backend logged every call of the API, but the player plays the previews
+  itself: play, pause, next made no call and so no row. **Now** the app sends them with `POST /api/logs/ {action, detail}`
+  (`ActionLog`, `lib/data/action_log.dart`): `player.play`, `pause`, `resume`, `next`, `previous`, `seek`, `stop`, `settings.theme`,
+  `settings.server` and `app.open`; the row is written by the middleware like any call, with the 3 headers (new columns `action` and
+  `detail`, migration `audit_logs/0003`; 120 actions a minute; open before the log in). Not logged on purpose: the end of a song, the
+  commands of a friend (the call of the friend is logged), the clock of a live room. A log that cannot be sent is dropped. The tests
+  never send it (`test/flutter_test_config.dart` gives a quiet log). Tests: `test_client_actions.py` (10), `action_log_test.dart` (8),
+  and the log tests of the player (8), the theme (3), the server (3), the remote control (1) and the app (2).
+- **The WebSockets are documented at the address of the docs (V.4).** The schema of Swagger has only the HTTP calls; the text at the
+  top of `/api/docs/` (`core/api_description.py`) now explains the login, the logs, the names, the errors and the 4 sockets with every
+  message (`PLAYBACK`, `QUEUE_UPDATED`, `PLAYLIST_SYNCED`, `COMMAND`, `STATE`, `REVOKED`, `REMOVED`, ping and pong, the close codes 4401
+  and 4404). A test fails when a socket of `core/routing.py` is not in it.
+- **One rule for the names of the API (the correction sheet: "a common logic in terms of naming").** `accept_invite/` and
+  `decline_invite/` are now `accept-invite/` and `decline-invite/` like every other address, and an id has the name of what it is
+  (`{event_id}`, `{playlist_id}`, `{user_id}`, `{friendship_id}`, never `{id}`): only the docs change for the ids, the addresses are the
+  same. A test checks the rule on every address.
+- **`make fclean` and `make re` touch only this project (C3).** They ran `docker system prune -af`, which deleted the unused Docker data
+  of the whole computer (the computer of an evaluator too). Now `docker compose down -v --rmi local --remove-orphans`.
+- **`make up` on a computer with no phone called `musicroom_pixel`** starts the first virtual Android phone of that computer
+  (`mobile/tool/phone.sh`, `pick_phone`), and with no phone at all it says how to make one and that `make web` needs none (tried with
+  a fake `flutter` and `adb`, and against the real list of this Mac).
+- **The other hazards of V.6** are now one table in `DEFENSE.md` (the hazard, what protects from it today, what a real server adds).
+
+Checked: the backend suite in its container (600 tests, on PostgreSQL), the app tests of every changed part (one process at a time, as
+always on this Mac), `dart format` and `flutter analyze`, a live `POST /api/logs/` on the running backend (restarted: Daphne does not
+reload).
+
 ## 9. Subject checklist
 
 The mandatory part of the subject (chapter V, and the general rules of chapter IV), line by line, as checked in **6.12** (2026-10-28).
@@ -1729,8 +1776,8 @@ the real backend (31 of 31). ✓ done, ⚠ done but not fully checked, ✗ missi
 | Subject | The line | | Made in | Checked |
 |---|---|---|---|---|
 | V.1 | A new user creates an account with an email and a password | ✓ | 1.5–1.7, 1.10 | check612 V1.1 |
-| V.1 | ... or with a social network (Google) | ⚠ | 1.18 (dev token), 1.20 (real Google) | V1.5 with the dev token; **a real Google account was never tried: it needs your Google client ID** (`GOOGLE_CLIENT_ID` in `.env`, for the app and the backend since 6.8) |
-| V.1 | A user with an account can link their Google account | ✗ | **2.5 not built** (skipped by your decision of 2026-10-22) | The backend links it (V1.6, and `linked_providers` since 2.4); **the app's button *Link* does nothing** |
+| V.1 | ... or with a social network (Google) | ✓ | 1.18 (dev token), 1.20 (real Google) | V1.5 with the dev token; **a real Google account signs in on the web since 2026-11-17** (the client ID of the team, only in `.env`; the picture of the account comes with it). A phone needs its own client in Google Cloud (Android: the package and the SHA-1 of the computer that builds it; iOS: an iOS client ID): not made yet |
+| V.1 | A user with an account can link their Google account | ✓ | **2026-11-18** (the check of the subject, group 1: see *Linking Google* below) | Settings → *Linked accounts* → *Link* (a phone: the window of Google; the web: the button that Google draws), then *Linked* with the email of the Google account; `link_google_test.dart` (13), `linked_accounts_test.dart` (9), backend `LinkedAccountEmailTests` (6) |
 | V.1 | The profile: public, friends only, private, music taste (state and update) | ✓ | 2.6–2.10, 2.16 | V1.7–V1.9 (a stranger sees the public part, a friend the friends part, nobody the private part) |
 | V.1 | An email account must check its email; forgot password | ✓ | 1.7–1.10, 1.15, 1.16 | V1.2–V1.4 (no login before the check; the emails in Mailhog) |
 | V.2 | At least 2 of the 3 services | ✓ | Phase 4 (Track Vote), Phase 5 (Playlist Editor), Phase 7 (Music Control Delegation) | All 3 are built (D3) |
@@ -1740,30 +1787,33 @@ the real backend (31 of 31). ✓ done, ⚠ done but not fully checked, ✗ missi
 | V.2.1 | License: by default everyone votes; only the invited; only at a place and a time | ✓ | 4.3, 4.8–4.10, 4.15 | V2.6–V2.8 |
 | V.2.1 | Competition: many votes at the same time | ✓ | backend (`select_for_update`), 4.16 (real time) | V2.9 (14 votes at once: 14), V2.10 |
 | V.2.2 | A license for each device; the control given to different friends | ✓ | 7.2–7.5 | `check707` (one device, two friends, two licenses: 202, 403, 404; a revoke at once), `check705` (two browsers) |
-| V.2.3 | Real-time playlist with several people | ✓ | 5.13 | Chrome checks of 5.13 and 5.18 (two windows) |
+| V.2.3 | Real-time playlist with several people | ✓ | 5.13; **2026-11-18: the playlist plays while it is modified** (the queue of the player follows it) | Chrome checks of 5.13 and 5.18 (two windows); `player_controller_test.dart` (18 tests of the queue that follows), `playlist_editor_live_test.dart` (3) |
 | V.2.3 | Public by default (everyone has access); private: only the invited | ✓ | 5.7, 5.14, 5.16 | V3.1–V3.3 |
 | V.2.3 | License: by default everyone edits; with it only the invited editors | ✓ | 5.14 (the app follows the same rule: a widget test) | V3.1, V3.4 |
 | V.2.3 | Competition: several people move songs | ✓ | 5.11, 5.12 (the version, 409, the app reloads) | V3.5 (two moves at once: one 200, one 409) |
 | V.3 | The backend keeps the truth | ✓ | the whole app: it keeps only the login and its settings | — |
-| V.4 | The API is documented (methods, inputs, outputs); REST and JSON, explained | ✓ | Swagger at `/api/docs/`; `DEFENSE.md` | V4.1 (36 addresses) |
+| V.4 | The API is documented (methods, inputs, outputs); REST and JSON, explained | ✓ | Swagger at `/api/docs/`; `DEFENSE.md`; **2026-11-18: the WebSockets in the text at the top of `/api/docs/`, and one rule for the names of the addresses** | V4.1 (36 addresses, 50 today); `test_api_docs.py` checks that every socket of `core/routing.py` is in the docs and that every address follows the rule |
 | V.5 | The app is a remote control; the address of the backend can be changed | ✓ | 0.8 (Settings, *Server*), 6.5 (*Can't reach the server*) | Chrome checks of 0.8 and 6.5 |
 | V.5 | Social sign-in in the app | ⚠ | 1.18, 1.20 | see V.1 above |
 | V.6 | A user reaches their own data, not the data of others | ✓ | 2.x (privacy on the server), G1, G3, G4, G5 | V1.8, V3.6, V6.2 |
-| V.6 | Protect the users: brute force, session theft; name the other hazards | ✓ | 1.19 (G6), JWT rotation and blacklist, Argon2, 6.8 (safe defaults), 8.8 (the photo), C8 (the network) | V6.3 (429 after 5 tries); `DEFENSE.md`; C8 fixed on 2026-10-30: from the network only the backend answers |
-| V.6 | Every action of the app is logged: platform, device, version | ✓ | 0.9 (the 3 headers), the audit middleware | V6.1 |
+| V.6 | Protect the users: brute force, session theft; name the other hazards | ✓ | 1.19 (G6), JWT rotation and blacklist, Argon2, 6.8 (safe defaults), 8.8 (the photo), C8 (the network) | V6.3 (429 after 5 tries); `DEFENSE.md` (**the table of the other hazards and their protections, 2026-11-18**); C8 fixed on 2026-10-30: from the network only the backend answers |
+| V.6 | Every action of the app is logged: platform, device, version | ✓ | 0.9 (the 3 headers), the audit middleware; **2026-11-18: the actions with no call of their own too** (`POST /api/logs/`: play, pause, next, the look, the server, the opening of the app) | V6.1; `test_client_actions.py` (10), `action_log_test.dart`, the log tests of the player, the theme and the server |
 | V.7 | Measure how many users it handles, with the machine | ✓ | 6.9 | `backend/benchmarks/REPORT.md` (the subject says *3 services*: the first measure has 2; the test has the third step since 2026-11-17, the run with 3 is still to do) |
-| V.8 | Tests for each layer, CI | ⚠ | every mini phase; 6.10 (`.github/workflows/ci.yml`) | About 4,960 app tests and 247 backend tests pass; **the first green check on GitHub comes with your next push** |
+| V.8 | Tests for each layer, CI | ✓ | every mini phase; 6.10 (`.github/workflows/ci.yml`) | About 6,000 app tests (362 files) and 600 backend tests (2026-11-18); the CI runs them at every push |
 | V.8 | Credentials only in `.env`, ignored by git | ✓ | 0.1 (C1), 6.8 (C6) | No `.env`, key or credential file was ever in git (6.12); the old database password of the history opens nothing since C8 (2026-10-30) |
 | IV.1 | The dependencies download from a clone (Makefile); no library we did not write in git | ✓ | 0.4, 6.11 (`make env`) | A fresh clone with the README only (6.11); no vendored library (6.12) |
-| IV.2 | The app does every action of the project | ⚠ | — | Every action, **except linking Google (2.5)** |
+| IV.2 | The app does every action of the project | ✓ | — | Every action, linking Google too (2026-11-18) |
 | VI.1 | Bonus: multi-platform support (the service on the web, responsive, any screen size) | ✓ | Phase 9 | 5758 tests; every page at 7 sizes; a real Chrome against the real backend (login, tabs, resize, sheets, drag and drop at 3 sizes); *only assessed if the mandatory part is perfect (2.5 above)* |
 | VI.4 | Bonus: offline mode (read, change and sync, with conflicts and old data) | ✓ | Phase 9 (*Offline mode*, 2026-11-17) | Saved copy + queue + sync; `test/core/offline`, `test/data/offline_*`, `test/data/connection_strip_test.dart`, `playlist_detail_offline`, `test/app/connection_strip_layer_test.dart`, `sync_problems_card_test`, `continue_offline`, `playlist_editor_offline` |
 | VI.3 | Bonus: free subscription vs. paid subscription | ✓ | Phase 9 (*Free and Premium*, 2026-11-17) | `User.plan`, `POST users/me/plan/`, the 403 `premium_required`; `core/plans.py`, `apps/playlists/test_premium.py`, `apps/users/test_plan.py`, `test/features/playlists/premium_offer_test.dart`, `test/features/settings/subscription_card_test.dart` |
 | VI.2 | Bonus (iBeacon) | — | 7.6 (the plan) | Planned in section 9.1; nothing built |
 
-**What is left for the mandatory part:** (1) **link Google in the app** (mini phase 2.5); (2) **try the Google sign-in with a real Google
-account** (your client ID in `.env`); (3) **push**, so that the CI shows its green check. (C8, the password of the local
-database and the open ports, was fixed on 2026-10-30.)
+**What is left for the mandatory part (2026-11-18):** (1) **the load test with the 3 services** (V.7: the script is ready,
+`backend/benchmarks/run_load_test.sh 10 25 50 100`, then the table in `REPORT.md` with the machine); (2) for a demo on a **phone**,
+the Android client of Google Cloud (the SHA-1 of the computer of the demo) so that the Google sign-in and the link work there too
+(the web works); (3) the parts of the correction sheet that only the team can write: **who did what** (the roles), the **tests with
+other users** (their remarks and what changed), and the **use of AI** (`DEFENSE.md` part 4). (Linking Google was made on 2026-11-18;
+C8, the password of the local database and the open ports, was fixed on 2026-10-30.)
 
 ---
 

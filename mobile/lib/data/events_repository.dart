@@ -163,19 +163,19 @@ class EventsRepository {
     }
   }
 
-  /// Accepts an invitation to an event: `POST events/{eventId}/accept_invite/`.
+  /// Accepts an invitation to an event: `POST events/{eventId}/accept-invite/`.
   Future<void> acceptInvite(String eventId) async {
     try {
-      await _dio.post<Object?>('events/$eventId/accept_invite/');
+      await _dio.post<Object?>('events/$eventId/accept-invite/');
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
     }
   }
 
-  /// Declines an invitation to an event: `POST events/{eventId}/decline_invite/`.
+  /// Declines an invitation to an event: `POST events/{eventId}/decline-invite/`.
   Future<void> declineInvite(String eventId) async {
     try {
-      await _dio.post<Object?>('events/$eventId/decline_invite/');
+      await _dio.post<Object?>('events/$eventId/decline-invite/');
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
     }

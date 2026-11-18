@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:app/data/login_status.dart';
 import 'package:app/data/player_controller.dart';
+import 'package:app/data/playlist_queue.dart';
 import 'package:app/data/track.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_audio_engine.dart';
+import '../helpers/recording_action_log.dart';
 
 // The one player of the app (mini phase 3.3): one preview at a time, play, pause and
 // play again, the position, a preview that cannot be played, and the log out.
@@ -35,6 +38,53 @@ class _Status extends Notifier<LoginStatus> {
 
 final _statusProvider = NotifierProvider<_Status, LoginStatus>(_Status.new);
 
+/// The songs of each playlist, as the backend says them now (a test changes them, like a message
+/// `PLAYLIST_SYNCED` of the socket does in the app).
+class _Playlists extends Notifier<Map<String, List<Track>>> {
+  @override
+  Map<String, List<Track>> build() => const {};
+
+  void set(String playlistId, List<Track> songs) =>
+      state = {...state, playlistId: songs};
+}
+
+final _playlistsProvider =
+    NotifierProvider<_Playlists, Map<String, List<Track>>>(_Playlists.new);
+
+/// The player of a test where the songs of the playlists come from [_playlistsProvider] (no backend).
+_App _startWithPlaylists() => _start(
+  overrides: [
+    playlistQueueProvider.overrideWith(
+      (ref, playlistId) => ref.watch(_playlistsProvider)[playlistId],
+    ),
+  ],
+);
+
+const _a = Track(
+  id: 'a',
+  title: 'A',
+  artist: 'X',
+  previewUrl: 'https://example.com/a.mp3',
+);
+const _b = Track(
+  id: 'b',
+  title: 'B',
+  artist: 'X',
+  previewUrl: 'https://example.com/b.mp3',
+);
+const _c = Track(
+  id: 'c',
+  title: 'C',
+  artist: 'X',
+  previewUrl: 'https://example.com/c.mp3',
+);
+const _d = Track(
+  id: 'd',
+  title: 'D',
+  artist: 'X',
+  previewUrl: 'https://example.com/d.mp3',
+);
+
 class _App {
   _App(this.container, this.engine);
 
@@ -52,12 +102,13 @@ class _App {
   Future<void> settle() => pumpEventQueue();
 }
 
-_App _start({FakeAudioEngine? engine}) {
+_App _start({FakeAudioEngine? engine, List<Override> overrides = const []}) {
   final fake = engine ?? FakeAudioEngine();
   final container = ProviderContainer(
     overrides: [
       audioEngineProvider.overrideWithValue(fake),
       loginStatusProvider.overrideWith((ref) => ref.watch(_statusProvider)),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);
@@ -1297,4 +1348,389 @@ void main() {
       expect(room.copyWith(status: PlayStatus.loading).synced, isTrue);
     });
   });
+
+  group('the queue follows its playlist (the playlist can be played while it is modified)', () {
+    /// Plays [songs] of the playlist `p` from [index], as the editor does.
+    Future<_App> playing(List<Track> songs, {int index = 0}) async {
+      final app = _startWithPlaylists();
+      app.container.read(_playlistsProvider.notifier).set('p', songs);
+      await app.controller.playQueue(songs, startIndex: index, playlistId: 'p');
+      app.engine.ready();
+      await app.settle();
+      return app;
+    }
+
+    void change(_App app, List<Track> songs, {String playlistId = 'p'}) =>
+        app.container.read(_playlistsProvider.notifier).set(playlistId, songs);
+
+    test('the queue knows its playlist', () async {
+      final app = await playing([_a, _b, _c]);
+
+      expect(app.player.queuePlaylistId, 'p');
+      expect(app.player.track, _a);
+      expect(app.player.status, PlayStatus.playing);
+    });
+
+    test('somebody moves a song: the next song is the one after the song that plays, now', () async {
+      final app = await playing([_a, _b, _c]);
+
+      change(app, [_a, _c, _b]);
+      await app.settle();
+
+      expect(app.player.queue, [_a, _c, _b]);
+      expect(app.player.queueIndex, 0);
+      expect(app.player.nextTrack, _c);
+      // What plays is not cut.
+      expect(app.player.track, _a);
+      expect(app.player.status, PlayStatus.playing);
+      expect(app.engine.loads, ['https://example.com/a.mp3']);
+    });
+
+    test('the song that plays is moved: it plays on, and the next one is the one after its new place', () async {
+      final app = await playing([_a, _b, _c], index: 1);
+
+      change(app, [_b, _a, _c]);
+      await app.settle();
+
+      expect(app.player.track, _b);
+      expect(app.player.queueIndex, 0);
+      expect(app.player.nextTrack, _a);
+      expect(app.player.hasPrevious, isFalse);
+    });
+
+    test('the song that plays is removed: it plays to its end, then the song that took its place', () async {
+      final app = await playing([_a, _b, _c], index: 1);
+
+      change(app, [_a, _c]);
+      await app.settle();
+
+      expect(app.player.track, _b);
+      expect(app.player.status, PlayStatus.playing);
+      expect(app.player.queue, [_a, _c]);
+      expect(app.player.nextTrack, _c);
+
+      app.engine.finish();
+      await app.settle();
+
+      expect(app.player.track, _c);
+      expect(app.player.queueIndex, 1);
+      expect(app.engine.loads.last, 'https://example.com/c.mp3');
+    });
+
+    test(
+      'the first song is removed while it plays: the new first song comes next',
+      () async {
+        final app = await playing([_a, _b, _c]);
+
+        change(app, [_b, _c]);
+        await app.settle();
+
+        expect(app.player.track, _a);
+        expect(app.player.queueIndex, -1);
+        expect(app.player.nextTrack, _b);
+        expect(app.player.hasPrevious, isFalse);
+
+        await app.controller.next();
+        await app.settle();
+
+        expect(app.player.track, _b);
+        expect(app.player.queueIndex, 0);
+      },
+    );
+
+    test('a song that is added comes in its place in the queue', () async {
+      final app = await playing([_a, _b]);
+
+      change(app, [_a, _d, _b]);
+      await app.settle();
+
+      expect(app.player.queue, [_a, _d, _b]);
+      expect(app.player.nextTrack, _d);
+    });
+
+    test(
+      'the last song is removed: nothing comes after the song that plays',
+      () async {
+        final app = await playing([_a, _b, _c], index: 2);
+
+        change(app, [_a, _b]);
+        await app.settle();
+
+        expect(app.player.track, _c);
+        expect(app.player.queueIndex, 1);
+        expect(app.player.hasNext, isFalse);
+      },
+    );
+
+    test(
+      'a song that is twice in the playlist: the nearest one keeps the place',
+      () async {
+        final app = await playing([_a, _b, _a], index: 2);
+
+        change(app, [_a, _a, _b]);
+        await app.settle();
+
+        expect(app.player.queueIndex, 1);
+        expect(app.player.nextTrack, _b);
+      },
+    );
+
+    test('every song is removed: the song that plays goes on, alone', () async {
+      final app = await playing([_a, _b]);
+
+      change(app, const []);
+      await app.settle();
+
+      expect(app.player.track, _a);
+      expect(app.player.queue, isEmpty);
+      expect(app.player.hasNext, isFalse);
+      expect(app.player.hasPrevious, isFalse);
+    });
+
+    test('the same list again changes nothing', () async {
+      final app = await playing([_a, _b, _c]);
+      final before = app.player;
+
+      change(app, [_a, _b, _c]);
+      await app.settle();
+
+      expect(identical(app.player, before), isTrue);
+    });
+
+    test('another playlist changes nothing', () async {
+      final app = await playing([_a, _b, _c]);
+
+      change(app, [_c, _b, _a], playlistId: 'q');
+      await app.settle();
+
+      expect(app.player.queue, [_a, _b, _c]);
+    });
+
+    test('a queue with no playlist does not follow one', () async {
+      final app = _startWithPlaylists();
+      change(app, [_a, _b]);
+      await app.controller.playQueue([_a, _b]);
+      await app.settle();
+
+      change(app, [_b, _a]);
+      await app.settle();
+
+      expect(app.player.queuePlaylistId, isNull);
+      expect(app.player.queue, [_a, _b]);
+      expect(app.container.exists(playlistQueueProvider('p')), isFalse);
+    });
+
+    test('the playlist is followed only while its queue plays', () async {
+      final app = await playing([_a, _b, _c]);
+      expect(app.container.exists(playlistQueueProvider('p')), isTrue);
+
+      // A friend sends a song to this device (the remote control): the queue goes, and the follow too.
+      await app.controller.ensurePlaying(_d);
+      await app.settle();
+
+      expect(app.player.queuePlaylistId, isNull);
+      expect(app.container.exists(playlistQueueProvider('p')), isFalse);
+      change(app, [_c, _b, _a]);
+      await app.settle();
+      expect(app.player.queue, isEmpty);
+    });
+
+    test('a live room takes the player: the follow stops', () async {
+      final app = await playing([_a, _b, _c]);
+
+      await app.controller.playSynced(_d, from: () => Duration.zero);
+      await app.settle();
+      change(app, [_c, _b, _a]);
+      await app.settle();
+
+      expect(app.player.queuePlaylistId, isNull);
+      expect(app.player.queue, isEmpty);
+      expect(app.container.exists(playlistQueueProvider('p')), isFalse);
+    });
+
+    test('the log out stops the follow', () async {
+      final app = await playing([_a, _b, _c]);
+
+      app.container.read(_statusProvider.notifier).set(LoginStatus.signedOut);
+      await app.settle();
+
+      expect(app.player.queuePlaylistId, isNull);
+      expect(app.container.exists(playlistQueueProvider('p')), isFalse);
+    });
+
+    test('playing another playlist follows that one', () async {
+      final app = await playing([_a, _b, _c]);
+      change(app, [_c, _d], playlistId: 'q');
+
+      await app.controller.playQueue([_c, _d], playlistId: 'q');
+      await app.settle();
+      change(app, [_d, _c], playlistId: 'q');
+      change(app, [_b, _a]);
+      await app.settle();
+
+      expect(app.player.queuePlaylistId, 'q');
+      expect(app.player.queue, [_d, _c]);
+      expect(app.container.exists(playlistQueueProvider('p')), isFalse);
+    });
+
+    test('playTrack with a playlist follows it too', () async {
+      final app = _startWithPlaylists();
+      change(app, [_a, _b, _c]);
+      await app.controller.playTrack(
+        _b,
+        queue: [_a, _b, _c],
+        index: 1,
+        playlistId: 'p',
+      );
+      await app.settle();
+
+      change(app, [_b, _c, _a]);
+      await app.settle();
+
+      expect(app.player.queuePlaylistId, 'p');
+      expect(app.player.queueIndex, 0);
+      expect(app.player.nextTrack, _c);
+    });
+
+    test('the playlist is part of what makes two states equal', () {
+      const free = PlayerState(queue: [_a]);
+      const followed = PlayerState(queue: [_a], queuePlaylistId: 'p');
+
+      expect(followed, isNot(free));
+      expect(free.copyWith(queuePlaylistId: 'p'), followed);
+      expect(followed.copyWith(queuePlaylistId: null), free);
+      expect(followed.copyWith(queueIndex: 0).queuePlaylistId, 'p');
+    });
+  });
+
+  group(
+    'what the user does with the player is written in the log of the backend',
+    () {
+      (_App, RecordingActionLog) start({FakeAudioEngine? engine}) {
+        final log = RecordingActionLog();
+        return (_start(engine: engine, overrides: [log.asOverride]), log);
+      }
+
+      test('a song that the user starts', () async {
+        final (app, log) = start();
+
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        expect(log.actions, [
+          (action: 'player.play', detail: 'Get Lucky - Daft Punk'),
+        ]);
+      });
+
+      test('a pause, and the song again', () async {
+        final (app, log) = start();
+        await app.controller.toggle(_getLucky);
+        app.engine.ready();
+        await app.settle();
+
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        expect(log.names, ['player.play', 'player.pause', 'player.resume']);
+        expect(log.actions.last.detail, 'Get Lucky - Daft Punk');
+      });
+
+      test(
+        'a move inside the song, the next song and the song before',
+        () async {
+          final (app, log) = start();
+          await app.controller.playQueue([_getLucky, _oneMoreTime]);
+          app.engine.ready();
+          await app.settle();
+
+          await app.controller.seek(const Duration(seconds: 12));
+          await app.controller.next();
+          await app.settle();
+          await app.controller.previous();
+          await app.settle();
+
+          expect(log.names, [
+            'player.play',
+            'player.seek',
+            'player.next',
+            'player.previous',
+          ]);
+          expect(log.actions[1].detail, 'Get Lucky - Daft Punk at 0:12');
+          expect(log.actions[2].detail, 'One More Time - Daft Punk');
+          expect(log.actions[3].detail, 'Get Lucky - Daft Punk');
+        },
+      );
+
+      test('the end of a song goes on to the next one, with no log', () async {
+        final (app, log) = start();
+        await app.controller.playQueue([_getLucky, _oneMoreTime]);
+        app.engine.ready();
+        await app.settle();
+
+        app.engine.finish();
+        await app.settle();
+
+        expect(app.player.track, _oneMoreTime);
+        expect(log.names, ['player.play']);
+      });
+
+      test('a song stopped while it loads', () async {
+        final engine = FakeAudioEngine()..loadGate = Completer<void>();
+        final (app, log) = start(engine: engine);
+        unawaited(app.controller.toggle(_getLucky));
+        await app.settle();
+
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        expect(log.names, ['player.play', 'player.stop']);
+      });
+
+      test('a command of a friend (the remote control) is not logged: the call of the friend is', () async {
+        final (app, log) = start();
+        await app.controller.toggle(_getLucky);
+        app.engine.ready();
+        await app.settle();
+        log.actions.clear();
+
+        await app.controller.pause(remote: true);
+        await app.settle();
+        await app.controller.resume(remote: true);
+        await app.settle();
+        await app.controller.ensurePlaying(_oneMoreTime);
+        await app.settle();
+
+        expect(app.engine.pauses, 1);
+        expect(app.player.track, _oneMoreTime);
+        expect(log.actions, isEmpty);
+      });
+
+      test('the clock of a live room is not logged', () async {
+        final (app, log) = start();
+
+        await app.controller.playSynced(_getLucky, from: () => Duration.zero);
+        app.engine.ready();
+        await app.settle();
+        await app.controller.syncSeek(const Duration(seconds: 5));
+        await app.controller.releaseRoom();
+        await app.settle();
+
+        expect(log.actions, isEmpty);
+      });
+
+      test('the log out stops the player with no log of the player', () async {
+        final (app, log) = start();
+        await app.controller.toggle(_getLucky);
+        await app.settle();
+
+        app.container.read(_statusProvider.notifier).set(LoginStatus.signedOut);
+        await app.settle();
+
+        expect(app.player.track, isNull);
+        expect(log.names, ['player.play']);
+      });
+    },
+  );
 }

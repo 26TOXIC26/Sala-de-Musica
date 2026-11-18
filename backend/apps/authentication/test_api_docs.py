@@ -47,6 +47,42 @@ class ApiDocsTests(TestCase):
                     missing.append(f'{method.upper()} {address}')
         self.assertEqual(missing, [])
 
+    def test_every_address_follows_the_same_logic(self):
+        # One logic for the whole API (the correction sheet: "a common logic in terms of naming and
+        # structure"): the words of an address are small letters joined by `-` (`forgot-password/`,
+        # `accept-invite/`, never `accept_invite/`), and an id has the name of what it is
+        # (`{event_id}`, `{user_id}`: never `{id}` or `{pk}`, so one thing has one name everywhere).
+        wrong = []
+        for address in schema()['paths']:
+            for part in address.strip('/').split('/'):
+                if part.startswith('{'):
+                    good = part.endswith('_id}') and part == part.lower()
+                else:
+                    good = part == part.lower() and '_' not in part
+                if not good:
+                    wrong.append(f'{address} ({part})')
+        self.assertEqual(wrong, [])
+
+    def test_the_websockets_are_documented_with_the_api(self):
+        # The schema has only the HTTP calls, so the WebSockets that the app relies on are in the text at the
+        # top of the docs (`core/api_description.py`), at the same address (the correction sheet: everything
+        # that the app relies on is documented, at a defined URL). A new socket must be written there.
+        import re
+
+        from core.routing import websocket_urlpatterns
+        from core.ws_auth import CLOSE_NOT_FOUND, CLOSE_UNAUTHORIZED
+
+        description = schema()['info']['description']
+        for route in websocket_urlpatterns:
+            address = re.sub(r'\(\?P<(\w+)>[^)]*\)', r'{\1}', route.pattern.regex.pattern).strip('^$')
+            self.assertIn(f'`{address}', description)
+        for message in ('PLAYBACK', 'QUEUE_UPDATED', 'PLAYLIST_SYNCED', 'COMMAND', 'STATE', 'REVOKED',
+                        'REMOVED', '"ping"', '"pong"', '"sync"', '"state"'):
+            self.assertIn(message, description)
+        self.assertIn(str(CLOSE_UNAUTHORIZED), description)
+        self.assertIn(str(CLOSE_NOT_FOUND), description)
+        self.assertEqual(APIClient().get('/api/docs/').status_code, 200)
+
     @override_settings(CACHES=MEMORY_CACHE)
     def test_the_answer_of_log_in_is_the_one_of_the_docs(self):
         cache.clear()

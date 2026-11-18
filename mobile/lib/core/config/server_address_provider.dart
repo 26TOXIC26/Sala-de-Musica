@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/action_log.dart';
 import 'server_address.dart';
 
 /// The name under which the address is saved on the device.
@@ -37,12 +38,21 @@ class ServerAddressNotifier extends Notifier<String> {
         .read(sharedPreferencesProvider)
         .setString(serverAddressKey, address);
     state = address;
+    _logged(address);
   }
 
   /// Forgets the saved address and goes back to the default one.
   Future<void> useDefault() async {
     await ref.read(sharedPreferencesProvider).remove(serverAddressKey);
     state = defaultServerAddressForThisDevice();
+    _logged('$state (the default)');
+  }
+
+  /// The new address is an action of the user: it is written in the log of the backend (of the new
+  /// server: the client follows the address), see [ActionLog].
+  void _logged(String detail) {
+    if (!ref.mounted) return;
+    ref.read(actionLogProvider).log(ActionNames.server, detail: detail);
   }
 }
 

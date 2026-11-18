@@ -10,6 +10,6 @@ urlpatterns = [
     path('me/avatar/', MyAvatarView.as_view(), name='user-me-avatar'),
     path('me/plan/', MyPlanView.as_view(), name='user-me-plan'),
     path('search/', UserSearchView.as_view(), name='user-search'),
-    path('<uuid:pk>/', UserProfileDetailView.as_view(), name='user-detail'),
+    path('<uuid:user_id>/', UserProfileDetailView.as_view(), name='user-detail'),
     path('', include(router.urls)),
 ]

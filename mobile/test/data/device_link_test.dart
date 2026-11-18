@@ -19,6 +19,7 @@ import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_room_socket.dart';
 import '../helpers/memory_token_store.dart';
 import '../helpers/pump_app.dart';
+import '../helpers/recording_action_log.dart';
 
 // The player socket of this device (mini phase 7.5): it opens after the registration,
 // it obeys the commands with the player of the app, and it tells what it plays.
@@ -56,7 +57,7 @@ class _App {
   }
 }
 
-Future<_App> _start({bool signedIn = true}) async {
+Future<_App> _start({bool signedIn = true, RecordingActionLog? log}) async {
   final backend = FakeAuthBackend();
   final sockets = FakeRoomSockets();
   final wait = FakeWait();
@@ -72,6 +73,7 @@ Future<_App> _start({bool signedIn = true}) async {
       audioEngineProvider.overrideWithValue(engine),
       sockets.override,
       wait.override,
+      ?log?.asOverride,
     ],
   );
   addTearDown(container.dispose);
@@ -317,5 +319,26 @@ void main() {
       )['playing'],
       isTrue,
     );
+  });
+
+  test('the commands of a friend are not actions of this user: they are not in its log (the call of the friend is)', () async {
+    final log = RecordingActionLog();
+    final app = await _start(log: log);
+    app.sockets.last.open();
+    await pumpEventQueue();
+
+    await app.receive({
+      'type': 'COMMAND',
+      'action': 'play_track',
+      'track': _song,
+    });
+    app.engine.ready();
+    await pumpEventQueue();
+    await app.receive({'type': 'COMMAND', 'action': 'pause', 'track': null});
+    await app.receive({'type': 'COMMAND', 'action': 'play', 'track': null});
+
+    expect(app.engine.pauses, 1);
+    expect(app.player.status, PlayStatus.playing);
+    expect(log.actions, isEmpty);
   });
 }

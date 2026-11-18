@@ -324,9 +324,9 @@ class ApiDocsTests(TestCase):
 
         for address, method in (
             ('/api/playlists/', 'post'),
-            ('/api/playlists/{id}/', 'patch'),
-            ('/api/playlists/{id}/members/', 'post'),
-            ('/api/playlists/{id}/members/{user_id}/', 'patch'),
+            ('/api/playlists/{playlist_id}/', 'patch'),
+            ('/api/playlists/{playlist_id}/members/', 'post'),
+            ('/api/playlists/{playlist_id}/members/{user_id}/', 'patch'),
         ):
             answers = docs['paths'][address][method]['responses']
             self.assertIn('403', answers, f'{method.upper()} {address}')

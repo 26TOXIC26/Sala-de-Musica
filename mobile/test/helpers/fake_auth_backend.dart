@@ -953,6 +953,35 @@ class FakeAuthBackend {
   /// `GET things/ Bearer access-1`.
   final List<String> log = [];
 
+  /// The social accounts linked to the user (`linked_accounts` of `GET auth/me/` and of a link):
+  /// `{provider, email}` each. A link with the login (`POST auth/social/`) adds one.
+  List<Map<String, Object?>> linkedAccounts = [];
+
+  /// How many times `GET auth/me/` was asked (with a good login).
+  int meCalls = 0;
+
+  /// The bodies of the links (`POST auth/social/` **with** the login), in order.
+  final List<Map<Object?, Object?>> linkBodies = [];
+
+  /// An answer for a link, instead of the normal one (a test of a failure, or of a slow link).
+  Future<ResponseBody> Function(RequestOptions options)? linkAnswer;
+
+  /// The user as `auth/me/` and a link give it, with the linked accounts.
+  Map<String, Object?> _me() => {
+    'id': profile['id'],
+    'email': profile['email'],
+    'display_name': profile['display_name'],
+    'avatar_url': profile['avatar_url'],
+    'is_email_verified': true,
+    'linked_providers': ({
+      for (final account in linkedAccounts) account['provider'],
+    }.toList()..sort((a, b) => '$a'.compareTo('$b'))),
+    'linked_accounts': [
+      for (final account in linkedAccounts)
+        {'provider': account['provider'], 'email': account['email']},
+    ],
+  };
+
   late final FakeHttpAdapter adapter = FakeHttpAdapter(_answer);
 
   /// The name and the picture of a person that the fake knows: the user, and the people of
@@ -1000,6 +1029,39 @@ class FakeAuthBackend {
       validRefresh = 'refresh-$number';
       return jsonAnswer(
         '{"access": "$validAccess", "refresh": "$validRefresh"}',
+        200,
+      );
+    }
+
+    // The user who is logged in, with the linked accounts (subject V.1).
+    if (options.path == 'auth/me/' &&
+        options.method == 'GET' &&
+        token == 'Bearer $validAccess') {
+      meCalls++;
+      return jsonAnswer(jsonEncode(_me()), 200);
+    }
+
+    // A link: the social call **with** the login links the account to the user (without the login it
+    // would be a log in, which this fake does not do). A dev token gives the email of its account.
+    if (options.path == 'auth/social/' && token == 'Bearer $validAccess') {
+      final data = options.data as Map;
+      linkBodies.add(data);
+      if (linkAnswer != null) return linkAnswer!(options);
+      final text = '${data['token']}';
+      final email = text.contains(':')
+          ? text.substring(text.indexOf(':') + 1)
+          : 'google.user@gmail.com';
+      if (!linkedAccounts.any((account) => account['email'] == email)) {
+        linkedAccounts = [
+          ...linkedAccounts,
+          {'provider': data['provider'], 'email': email},
+        ];
+      }
+      return jsonAnswer(
+        jsonEncode({
+          'message': 'Google account linked successfully.',
+          'user': _me(),
+        }),
         200,
       );
     }
@@ -1928,13 +1990,13 @@ class FakeAuthBackend {
       );
     }
 
-    final acceptInvitePath = RegExp(r'^events/([^/]+)/accept_invite/$')
+    final acceptInvitePath = RegExp(r'^events/([^/]+)/accept-invite/$')
         .firstMatch(options.path);
     if (acceptInvitePath != null && options.method == 'POST') {
       return jsonAnswer('{"message": "Invitation accepted."}', 200);
     }
 
-    final declineInvitePath = RegExp(r'^events/([^/]+)/decline_invite/$')
+    final declineInvitePath = RegExp(r'^events/([^/]+)/decline-invite/$')
         .firstMatch(options.path);
     if (declineInvitePath != null && options.method == 'POST') {
       return jsonAnswer('{"message": "Invitation declined."}', 200);

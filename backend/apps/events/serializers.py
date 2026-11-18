@@ -117,7 +117,7 @@ class EventRoomSerializer(serializers.ModelSerializer):
 class PlaybackAnswerSerializer(serializers.Serializer):
     """
     What plays in a room, on the clock of the server (see `apps/events/playback.py`). The same message
-    comes by `GET events/{id}/playback/` and by the WebSocket of the room (`type` is `PLAYBACK`).
+    comes by `GET events/{event_id}/playback/` and by the WebSocket of the room (`type` is `PLAYBACK`).
     All the times are in milliseconds since 1970, on the clock of the **server**: a phone plays the song
     from `position_ms` and takes `server_time` as the moment of the answer, so the small difference between
     its clock and the one of the server does not matter.

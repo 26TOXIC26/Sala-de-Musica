@@ -5,6 +5,6 @@ const renderedGoogleButtonKey = Key('rendered-google-button');
 
 /// There is no such button outside the web. This empty box stands for it (the
 /// tests look for [renderedGoogleButtonKey]).
-Widget renderedGoogleButton(double width) {
+Widget renderedGoogleButton(double width, {bool continueWith = false}) {
   return SizedBox(key: renderedGoogleButtonKey, width: width);
 }

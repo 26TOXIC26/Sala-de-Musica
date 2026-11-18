@@ -118,6 +118,8 @@ class UserProfileDetailView(generics.RetrieveAPIView):
     """
     queryset = User.objects.all()
     permission_classes = [permissions.IsAuthenticated]
+    # `users/{user_id}/`: the same name as in `playlists/{playlist_id}/members/{user_id}/`.
+    lookup_url_kwarg = 'user_id'
 
     def retrieve(self, request, *args, **kwargs):
         target_user = self.get_object()
@@ -177,6 +179,8 @@ class FriendshipViewSet(viewsets.ModelViewSet):
     # use them). PUT and PATCH are closed: with them the sender could write
     # `{"status": "ACCEPTED"}` and accept their own request (gap G2).
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
+    # `friendships/{friendship_id}/`: every id of the API has the name of what it is.
+    lookup_url_kwarg = 'friendship_id'
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
@@ -221,7 +225,7 @@ class FriendshipViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     @action(detail=True, methods=['post'])
-    def accept(self, request, pk=None):
+    def accept(self, request, friendship_id=None):
         friendship = self.get_object()
         if friendship.receiver != request.user:
             return Response({'error': 'Only the recipient can accept a friend request.'}, status=status.HTTP_403_FORBIDDEN)
@@ -230,7 +234,7 @@ class FriendshipViewSet(viewsets.ModelViewSet):
         return Response({'message': 'Friend request accepted.', 'friendship': FriendshipSerializer(friendship, context={'request': request}).data})
 
     @action(detail=True, methods=['post'])
-    def reject(self, request, pk=None):
+    def reject(self, request, friendship_id=None):
         friendship = self.get_object()
         if friendship.receiver != request.user:
             return Response({'error': 'Only the recipient can reject a friend request.'}, status=status.HTTP_403_FORBIDDEN)

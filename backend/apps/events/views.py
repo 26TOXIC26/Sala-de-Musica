@@ -30,6 +30,9 @@ class EventRoomViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, OnlyCreatorChanges]
     creator_change_message = 'Only the event host can change this event.'
     creator_delete_message = 'Only the event host can delete this event.'
+    # The id of the room is `{event_id}` in every address (`events/{event_id}/tracks/` too), so the
+    # API docs give one name to one thing.
+    lookup_url_kwarg = 'event_id'
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
@@ -42,7 +45,7 @@ class EventRoomViewSet(viewsets.ModelViewSet):
         serializer.save(creator=self.request.user)
 
     @action(detail=True, methods=['get'])
-    def queue(self, request, pk=None):
+    def queue(self, request, event_id=None):
         """Get the live ranked queue of tracks for this event."""
         event = self.get_object()
         tracks = event.tracks.select_related('added_by').order_by('-score', 'added_at')
@@ -50,7 +53,7 @@ class EventRoomViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     @action(detail=True, methods=['post'])
-    def invite(self, request, pk=None):
+    def invite(self, request, event_id=None):
         """Invite a friend to a private/licensed event."""
         event = self.get_object()
         if event.creator != request.user:
@@ -77,8 +80,10 @@ class EventRoomViewSet(viewsets.ModelViewSet):
         serializer = EventRoomSerializer(events, many=True, context={'request': request})
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
-    def accept_invite(self, request, pk=None):
+    # The words of an address are joined by `-`, like every other address of the API
+    # (`forgot-password/`, `shared-with-me/`); it was `accept_invite/` until 2026-11-18.
+    @action(detail=True, methods=['post'], url_path='accept-invite')
+    def accept_invite(self, request, event_id=None):
         """Accept an invitation to this event."""
         event = self.get_object()
         invite = EventInvite.objects.filter(event=event, user=request.user).first()
@@ -88,8 +93,8 @@ class EventRoomViewSet(viewsets.ModelViewSet):
         invite.save(update_fields=['is_accepted'])
         return Response({'message': 'Invitation accepted.', 'is_accepted': True})
 
-    @action(detail=True, methods=['post'])
-    def decline_invite(self, request, pk=None):
+    @action(detail=True, methods=['post'], url_path='decline-invite')
+    def decline_invite(self, request, event_id=None):
         """Decline/delete an invitation to this event."""
         event = self.get_object()
         EventInvite.objects.filter(event=event, user=request.user).delete()

@@ -651,10 +651,10 @@ class PlaylistMembersTests(TestCase):
     def test_swagger_shows_the_new_calls_and_fields(self):
         schema = self.client_of(self.owner).get('/api/schema/?format=json').data
 
-        members = schema['paths']['/api/playlists/{id}/members/']
+        members = schema['paths']['/api/playlists/{playlist_id}/members/']
         self.assertIn('get', members)
         self.assertIn('post', members)
-        member = schema['paths']['/api/playlists/{id}/members/{user_id}/']
+        member = schema['paths']['/api/playlists/{playlist_id}/members/{user_id}/']
         self.assertIn('patch', member)
         self.assertIn('delete', member)
         fields = schema['components']['schemas']['Playlist']['properties']

@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:app/core/clock/clock.dart';
+import 'package:app/data/player_controller.dart';
 import 'package:app/features/playlists/editor_queue_heading.dart';
 import 'package:app/features/playlists/editor_sync_banner.dart';
 import 'package:app/features/playlists/editor_track_row.dart';
 import 'package:app/shared/widgets/reconnecting_pill.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/editor_drag_helpers.dart';
+import '../../helpers/fake_audio_engine.dart';
 import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_room_socket.dart';
 import '../../helpers/load_fonts.dart';
@@ -67,6 +70,7 @@ Future<_Page> _open(
   FakeAuthBackend? backend,
   Map<String, Object?>? playlist,
   bool settle = true,
+  FakeAudioEngine? audioEngine,
 }) async {
   tester.view.physicalSize = const Size(390, 1400);
   tester.view.devicePixelRatio = 1.0;
@@ -86,6 +90,7 @@ Future<_Page> _open(
     settleTime: const Duration(milliseconds: 100),
     roomSockets: sockets,
     roomWait: wait,
+    audioEngine: audioEngine,
     overrides: [clockProvider.overrideWithValue(() => _now)],
   );
   return _Page(fake, sockets, wait);
@@ -519,5 +524,118 @@ void main() {
       expect(page.backend.playlistDetailCalls, 2);
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
+  });
+
+  group('the music of the playlist follows the others (it can be played while it is modified)', () {
+    Map<String, Object?> song(String id, String title, double position) =>
+        samplePlaylistTrack(
+          id: id,
+          trackId: id,
+          title: title,
+          artist: 'Artist',
+          position: position,
+          addedByName: 'Alice Wonder',
+          addedAt: '2026-10-27T11:59:30Z',
+          preview: 'https://example.com/$id.mp3',
+        );
+
+    final a = song('row-a', 'Song A', 1000);
+    final b = song('row-b', 'Song B', 2000);
+    final c = song('row-c', 'Song C', 3000);
+
+    Map<String, Object?> playlist() => samplePlaylist(
+      id: _id,
+      title: 'My Crate',
+      creatorName: 'Maya',
+      myRole: 'OWNER',
+      tracks: [a, b, c],
+    );
+
+    ProviderContainer container(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+    PlayerState player(WidgetTester tester) =>
+        container(tester).read(playerControllerProvider);
+
+    /// The editor is open and live, and the user plays [title] (a tap on its row).
+    Future<_Page> playing(WidgetTester tester, String title) async {
+      final engine = FakeAudioEngine();
+      final page = await _open(
+        tester,
+        playlist: playlist(),
+        audioEngine: engine,
+      );
+      page.sockets.last.open();
+      await _settle(tester);
+      await tester.tap(find.text(title));
+      await _settle(tester);
+      engine.ready();
+      await _settle(tester);
+      expect(player(tester).track?.title, title);
+      expect(player(tester).status, PlayStatus.playing);
+      expect(player(tester).queuePlaylistId, _id);
+      return page;
+    }
+
+    testWidgets(
+      'somebody moves a song: the song that comes next is the one after the song that plays, now',
+      (tester) async {
+        final page = await playing(tester, 'Song A');
+        expect(player(tester).nextTrack?.title, 'Song B');
+
+        page.sockets.last.receive(
+          _synced([a, song('row-c', 'Song C', 1500), b], version: 2),
+        );
+        await _settle(tester);
+
+        expect(rowTitles(tester), ['Song A', 'Song C', 'Song B']);
+        expect(player(tester).nextTrack?.title, 'Song C');
+        // What plays is not cut.
+        expect(player(tester).track?.title, 'Song A');
+        expect(player(tester).status, PlayStatus.playing);
+      },
+    );
+
+    testWidgets(
+      'somebody removes the song that plays: it plays to its end, and the song that took its place comes next',
+      (tester) async {
+        final page = await playing(tester, 'Song B');
+
+        page.sockets.last.receive(_synced([a, c], version: 2));
+        await _settle(tester);
+
+        expect(rowTitles(tester), ['Song A', 'Song C']);
+        expect(player(tester).track?.title, 'Song B');
+        expect(player(tester).status, PlayStatus.playing);
+        expect(player(tester).nextTrack?.title, 'Song C');
+      },
+    );
+
+    testWidgets(
+      'the live link stays open while the music of the playlist plays, even when the editor is closed',
+      (tester) async {
+        final page = await playing(tester, 'Song A');
+
+        // The Playlists tab of the bottom bar goes back to the Library.
+        await tester.tap(find.text('Playlists').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(EditorSyncBanner), findsNothing);
+        expect(page.sockets.last.closed, isFalse);
+
+        page.sockets.last.receive(
+          _synced([song('row-b', 'Song B', 500), a, c], version: 2),
+        );
+        await _settle(tester);
+
+        expect(player(tester).track?.title, 'Song A');
+        expect(player(tester).previousTrack?.title, 'Song B');
+        expect(player(tester).nextTrack?.title, 'Song C');
+
+        // The music stops: nothing needs the playlist any more, and its link closes.
+        await container(tester).read(playerControllerProvider.notifier).stop();
+        await _settle(tester);
+        expect(page.sockets.last.closed, isTrue);
+      },
+    );
   });
 }

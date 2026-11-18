@@ -94,12 +94,12 @@ class DeviceLink extends Notifier<RoomLinkStatus> {
     switch (action) {
       case 'play':
         if (now.track != null && now.status != PlayStatus.playing) {
-          unawaited(player.resume());
+          unawaited(player.resume(remote: true));
         }
       case 'pause':
         if (now.status == PlayStatus.playing ||
             now.status == PlayStatus.loading) {
-          unawaited(player.pause());
+          unawaited(player.pause(remote: true));
         }
       case 'play_track':
         final song = Track.fromAnswer(track);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/action_log.dart';
 import '../data/device_link.dart';
 import '../data/theme_controller.dart';
 import '../shared/widgets/connection_strip.dart';
@@ -34,6 +35,9 @@ class MusicRoomApp extends ConsumerWidget {
     // friend who got this device can play and pause its music. Only listened to: its
     // status does not draw the app again.
     ref.listen(deviceLinkProvider, (previous, next) {});
+    // The opening of the app is an action too: it is written once in the log of the backend, with the
+    // platform, the device and the version of the app (see `ActionLog`).
+    ref.listen(appOpenLogProvider, (previous, next) {});
 
     // `MaterialApp.router` is a `MaterialApp` that asks the router which page to show.
     return MaterialApp.router(

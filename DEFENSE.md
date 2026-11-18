@@ -74,11 +74,33 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
   profile cannot make the phones of others load a web address), and `/media/` gives only these pictures.
 - **Only the backend is open to the network** (C8, 2026-10-30): the database, Redis and Mailhog answer
   only on this computer, and the local database has a new random password (in `.env`).
-- **Every request is logged** (subject): platform, device and version of the app, in three headers.
+- **Every request is logged** (subject): platform, device and version of the app, in three headers, and the actions that make no
+  call of their own (play, pause, the next song...) are sent to `POST /api/logs/` (2026-11-18).
+
+**The other hazards, and what protects from them** (subject V.6: *identify other hazards and explain the practicable protections*)
+
+| Hazard | What protects from it today | What a real server adds |
+|---|---|---|
+| **Brute force** of the login and the forms | Limits counted in Redis for each address: 5 log ins and 5 registers a minute, 3 *Forgot password* and 3 *Resend* a minute, 5 changes of the password a minute; the header `X-Forwarded-For` is not believed for the limits (`NUM_PROXIES: 0`). Passwords hashed with Argon2. | A lock of the account or a captcha after many failures; limits at the proxy too. |
+| **Session theft** (a stolen token) | An access token lives 60 minutes; the refresh token changes at each use and the old one is refused; *Log out* blocks it; a new password ends every other login (G19). The phone keeps the tokens in its secure storage (Keychain, Keystore). | HTTPS everywhere (next line), shorter access tokens, the list of the logins of a user with a button to end one. |
+| **Listening on the network** (man in the middle) | Nothing on the computer of the demo: the app talks `http://` on the local network. | The backend behind HTTPS (a reverse proxy with TLS, `wss://` for the sockets, HSTS), and the release app refuses `http://` (decision D4). |
+| **The token in the address of a WebSocket** (`?token=`) | A browser cannot put a header on a WebSocket, so the token is in the address; it is an access token (60 minutes), checked before the socket opens. | The proxy does not log the query strings, or the token goes in the first message. |
+| **Reading the data of others** (another id in an address) | Every list and every object is filtered on the server by who asks (`events_visible_to`, `playlists_visible_to`, the rows of the log of the user only); a private room or playlist is a 404 for the others (nobody learns that it exists); only the creator changes or deletes (G1); the friends-only and private parts of a profile are never sent to who may not see them; a friend request cannot be accepted by its sender (G2). | — (the rules are in the backend, and tests cover each case). |
+| **SQL injection** | Only the ORM of Django (parameterized queries): no raw SQL in the code. | — |
+| **Script injection** (XSS) | The app draws text with Flutter widgets, never HTML; the pages of the backend (the link of the email) are Django templates that escape every value; a picture address is an uploaded file of the backend or an `http(s)` address (never `javascript:` or `data:`). | A Content-Security-Policy on the pages of the backend. |
+| **A file that attacks** (the profile photo) | Pillow opens it and the backend keeps only a new drawing of it (512 pixels, no EXIF, a random name); 5 MB and 5000 x 5000 pixels at most, 20 an hour; `/media/` serves only these files. | A CDN for the files. |
+| **A flood** (denial of service) | Limits on the costly calls (60 commands to a device a minute, 120 actions of the log a minute, 20 photos an hour); the live socket reads at most 1 KB and closes a connection that is silent for 60 seconds. | Limits at the proxy for every address, more server processes and a connection pool (D5, measured in `REPORT.md`), a CDN. |
+| **Finding who has an account** | *Forgot password* and *Resend* answer the same whether the email exists or not; *Log in* says *Invalid email or password.* in both cases. (*Register* must say that an email is taken.) | A captcha on Register. |
+| **Secrets in the code** | Every key and password in `.env` only (ignored by git; `.env.example` has none; `make env` makes random ones; the CI makes its own key); `DEBUG` off by default; the dev Google token works only with `DEBUG=True`; a Google token must be made for our client ID (`aud`), by Google (`iss`), with a verified email. | A secret manager. |
+| **The database or Redis open on the network** | Only the backend (8000) is open; Postgres, Redis and Mailhog answer only on this computer (C8), with a random database password. | A private network between the servers. |
+| **Two people at the same moment** | A vote locks the row of the song (`select_for_update`, one vote per user and song); a move sends the version of the order (409 for an older one); the clock of a room locks the row of the room. | — |
+| **False headers in the log** | The platform, the device and the version are what the app says: a modified client can lie, so the log is a trace, not a proof (the IP of a row believes `X-Forwarded-For`). | The proxy writes the real IP; a check of the app by the store (Play Integrity, App Attest) if the log must be trusted. |
+| **Old libraries with known holes** | Exact versions (`requirements.txt`, `pubspec.lock`): a build is the one that was tested. | A bot that proposes the updates (Dependabot) and `pip-audit` in the CI. |
+| **CSRF** | The API reads the login from the header `Authorization`, never from a cookie, so another site cannot use it; the admin of Django has its own CSRF check. | — |
 
 **Checks**
 
-- **Tests:** about 5,290 tests for the app (`flutter test`) and about 430 for the backend (`make backend-test`).
+- **Tests:** about 6,000 tests for the app (`flutter test`, 362 files) and 600 for the backend (`make backend-test`), on 2026-11-18.
 - **Deliberate breaks:** after each step, a small program changed the new code one line at a time
   (a number, a color, a condition) and ran the tests: a change that no test noticed meant a missing test
   (or a line that does nothing, which was removed).
@@ -112,10 +134,9 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **Offline** works for the Library and the events (read) and for adding, removing and moving songs in a playlist. A **vote** or a **room** needs the server on purpose (the backend checks the invitation, the place and the time).
 - A room plays **30-second previews** (the only sound that Deezer lets the app play), one after the other: it is not the whole song, and the sync is a **fraction of a second** (measured: 7 ms between two phones with clocks 5 seconds apart), not a sample-exact one. A browser that has never been touched may refuse to play a sound by itself (the user enters the room with a tap, which is enough in Chrome).
 - The backend does not give the **status of a room** or a server search (G12); the app computes them.
-- **Linking Google** to an existing account from Settings (mini phase 2.5) waits for the real Google
-  client ID.
-- `make fclean` (and `make re`) runs `docker system prune -af`, which deletes **all** the Docker data of
-  the computer, not only this project's (C3).
+- **Google on a phone:** the Google sign-in and the link of Google work in the browser (the client ID of the team, in `.env`). A
+  phone needs its own client in Google Cloud (Android: the package `com.musicroom.app` and the SHA-1 of the computer that builds
+  the app; iOS: an iOS client ID): not made yet, so a demo of Google is made in Chrome.
 - The load test measures the REST requests only, not the WebSockets.
 - The **load run with all 3 services** is not made yet: the first measure (2026-10-28) has Vote and Editor only.
   The script, the data and the summary already have the third step (`run_load_test.sh`, then paste the table in
@@ -128,6 +149,55 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 - **Is it sharp?** Google gives its pictures at 96 pixels (`...=s96-c`); the backend asks for 256 (`...=s256-c`), so the big picture of the profile is sharp on a screen of high density.
 - **Where does the user see their picture?** **Everywhere a person is drawn**: the round button at the top right of every page (Create Room and its review, Now Playing, Settings, the friends, the playlist sheets: `MyProfileButton`), the header of the tabs (`MyAvatar`), the Profile page, the lists, the *Hosted by* face of the review of a room and the collaborators of a playlist. It was a cyan icon in the top bars of the design until 2026-11-18: that button now reads the profile of the user, and it shows the cyan person only while the profile loads, when there is no picture, when the profile cannot be loaded, or before the log in (no call to the backend is made then). A Premium account has its ring on it, like everywhere.
 - **Is it safe?** Only a web address (`https://` or `http://`) of at most 1000 characters is kept (never `javascript:` or `data:`); the column was 200 long, and an address of Google that was longer answered 500 (now 1000). A Google account with no picture changes nothing: it never takes away the picture of the user.
+
+## Linking Google: the questions to expect (subject V.1)
+
+- **Where?** *Profile → the gear (Settings) → Linked accounts → Link.* On a phone the window of Google opens; in a browser the card
+  shows the button that Google draws (*Continue with Google*: on the web only that button can start a sign-in of Google). Then the
+  card says **Linked**, with the email of the Google account.
+- **How does the backend know that it is a link, not a log in?** It is the same `POST /api/auth/social/`, but sent **with** the login
+  of the user (`Authorization: Bearer`): the backend then links the Google account to that user and answers `{message, user}`, with no
+  new tokens. Without the login the same call is a log in.
+- **And the email under *Linked*?** It is the email **of the Google account**, which can be another one than the email of the user: the
+  backend keeps it (`SocialAccount.email`, updated at every link and sign in) and gives `linked_accounts: [{provider, email}]`.
+- **A Google account that is already linked to another account of Music Room?** The backend refuses it (one Google account belongs to
+  one account) and the app says *This Google account is already linked to another Music Room account.* The other account keeps it.
+- **Before the log in?** There is nothing to link: the button is pale, and the app does not ask the backend.
+- **And then?** The user can sign in with Google or with the password, the same account; the picture of Google becomes the picture of
+  the profile if the user has no photo of their own.
+
+## The logs: the questions to expect (subject V.6, *any action on the mobile application must generate logs*)
+
+- **What is logged?** Every call of the API, by a middleware, with the platform, the device and the version of the app (the headers
+  `X-Client-Platform`, `X-Device-Model`, `X-App-Version`), the user, the address, the answer and the time. **And** the actions that
+  make no call of their own, because the phone does them alone: the player (`player.play`, `pause`, `resume`, `next`, `previous`,
+  `seek`, `stop`), the look (`settings.theme`), the address of the server (`settings.server`) and the opening of the app (`app.open`).
+  The app sends them to `POST /api/logs/ {action, detail}`, and the middleware writes them like any call (the columns `action` and
+  `detail`).
+- **Where do I see them?** `/admin/` → *Audit logs* (a filter by action), or `GET /api/logs/` for the rows of the user.
+- **What is not logged, and why?** The end of a song that goes to the next one (the user did nothing), a command of a friend on a
+  device (the call of the friend is logged, with the friend), the clock of a live room, and the *are you there?* of the strip of the
+  offline mode (`/api/health/`, every few seconds: noise, not an action).
+- **Can a client fill the log with junk?** Only the actions of the list are taken (400 for another name), a detail has 200 letters at
+  most, and 120 actions a minute (429 after). A modified client can lie about its device: the log is a trace, not a proof.
+- **And without the network?** An action that cannot be sent is dropped (a queue for the log would cost more than it gives).
+
+## Playing a playlist while it is modified (the correction sheet: *the playlist can be played while it is modified*)
+
+- **What happens when somebody moves a song while I listen to the playlist?** The queue of the player **follows the playlist**: the
+  songs that come next are the ones of the playlist now. The song that plays is never cut. A song that was moved keeps its place in the
+  queue; a song that was removed plays to its end, then the song that took its place comes next; a song that is twice keeps the nearest
+  place (`PlayerController.followQueue`).
+- **And if I close the editor?** The live link of the playlist (its WebSocket) stays open as long as its songs play, so the queue goes
+  on following. It closes when the music of the playlist stops.
+
+## The API: the questions to expect
+
+- **Is it consistent?** One rule for every address: plural nouns, small letters joined by `-` (`forgot-password/`, `accept-invite/`),
+  and an id has the name of what it is (`{event_id}`, `{playlist_id}`, `{user_id}`); a test checks the rule on every address of the docs.
+- **Are the WebSockets documented?** Yes, in the text at the top of `/api/docs/` (the schema of Swagger can only describe the HTTP
+  calls): the 4 addresses, who may open them, every message with its fields, the ping and the close codes. A test fails when a socket of
+  the backend is not written there.
 
 ## Live room: the questions to expect (everybody hears the same song at the same moment)
 
@@ -206,5 +276,7 @@ work, with what was checked) is in [`plan.md`](plan.md). How to run it: [`README
 5. **Privacy:** Alice writes her three texts in Profile → *Edit*; then Bob (her friend) opens her
    profile: he sees the public and the friends-only parts, never her private notes.
 6. **The logs:** http://localhost:8000/admin/ (`admin@musicroom.local`) → *Audit logs*: the platform,
-   the device and the version of every request.
-7. **Load test and CI:** `backend/benchmarks/REPORT.md`, and the tab *Actions* on GitHub.
+   the device and the version of every request, and the actions of the player (`player.pause`...: a filter by action).
+7. **Link Google:** a new account (email and password), then *Settings → Linked accounts → Link*: the card says *Linked* with the
+   email of the Google account (in Chrome, with the client ID of the team in `.env`).
+8. **Load test and CI:** `backend/benchmarks/REPORT.md`, and the tab *Actions* on GitHub.

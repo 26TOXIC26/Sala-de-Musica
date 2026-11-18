@@ -17,13 +17,17 @@ import '../../shared/widgets/status_pill.dart';
 /// - A Google that is **linked** shows the green pill *Linked*, and under it the
 ///   email ([email]): 50 pixels high.
 /// - A Google that is **not linked** shows the small button *Link* ([onLinkGoogle])
-///   at the right, like the Facebook row of Figma: 32 pixels high.
+///   at the right, like the Facebook row of Figma: 32 pixels high. On the web only the
+///   button that Google draws can start the sign-in of Google: [webLinkButton] is then
+///   shown under the row, in place of *Link*.
 class LinkedAccountsCard extends StatelessWidget {
   const LinkedAccountsCard({
     super.key,
     this.googleLinked = false,
     this.email,
     this.onLinkGoogle,
+    this.linking = false,
+    this.webLinkButton,
   });
 
   /// Is the Google account linked to this account?
@@ -34,6 +38,12 @@ class LinkedAccountsCard extends StatelessWidget {
 
   /// What the button *Link* does. `null` makes it pale.
   final VoidCallback? onLinkGoogle;
+
+  /// `true` while the link works: the button *Link* shows a spinner.
+  final bool linking;
+
+  /// The button that Google draws (the web), shown under the row in place of *Link*.
+  final Widget? webLinkButton;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +58,11 @@ class LinkedAccountsCard extends StatelessWidget {
           if (googleLinked)
             _LinkedRow(email: email)
           else
-            _LinkRow(onLink: onLinkGoogle),
+            _LinkRow(
+              onLink: onLinkGoogle,
+              linking: linking,
+              webButton: webLinkButton,
+            ),
         ],
       ),
     );
@@ -107,20 +121,31 @@ class _LinkedRow extends StatelessWidget {
   }
 }
 
-/// Google is not linked: the name and the small button *Link*.
+/// Google is not linked: the name and the small button *Link* (or, on the web, the
+/// button that Google draws, under the name).
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.onLink});
+  const _LinkRow({required this.onLink, this.linking = false, this.webButton});
 
   final VoidCallback? onLink;
+  final bool linking;
+  final Widget? webButton;
 
   @override
   Widget build(BuildContext context) {
+    final web = webButton;
+    if (web != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [const _Provider(), const SizedBox(height: 12), web],
+      );
+    }
     return Row(
       children: [
         const Expanded(child: _Provider()),
         PrimaryButton(
           label: 'Link',
           size: AppButtonSize.small,
+          isLoading: linking,
           onPressed: onLink,
         ),
       ],

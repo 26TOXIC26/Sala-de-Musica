@@ -4019,6 +4019,39 @@ L-app déjà kat3red ghir s7abek f sheet dyal invite, ya3ni hadchi kaykhess Swag
 
 ---
 
+## Check dyal subject, group 1 (2026-11-18)
+
+Drna check kamel dyal l-project m3a `en.subject.pdf` (version 6) w m3a correction sheet. L-mandatory khasso ykoun **perfect**,
+sinon l-bonus ma-kayt7sebch. Group 1 howa li t-sla7 f l-code w f l-docs:
+
+- **Link Google (V.1, mandatory).** L-bouton *Link* f Settings kan `() {}`, ya3ni ma-kaydir walou. **Daba**
+  `LinkedAccountsController` kay9ra `GET auth/me/` (ghir ila l-user dakhel) bach y3ref wach Google mrbout, w kayrbet Google b nfs
+  `POST auth/social/` dyal login, walakin **m3a** token dyal l-user: l-backend kay3ref bli hada link machi login. F telifoun katt7ell
+  window dyal Google; f web, l-card kat-wri l-bouton li Google kayrsmo (*Continue with Google*), 7it f web ghir hadak li y9der
+  ybda sign-in. Mli kayrbet, l-card katgoul *Linked* w t7tha l-email **dyal Google account** (l-backend wla kay7fdo f
+  `SocialAccount.email`). Ila Google account mrbout b compte akhor: refus w message.
+- **Playlist kat-tsme3 w hiya kat-tbddel (correction sheet).** Qbel, l-player kan kaykhod copy dyal l-lista mli tdghat play. **Daba**
+  l-player kay3ref men ina playlist jat l-queue (`queuePlaylistId`) w kaytb3ha (`followQueue`): song li khddama ma-katt9ta3ch, song
+  li t7errkat kat-b9a f blasstha f queue, song li t7ydat kat-kmml 7ta l-lakher dyalha w mn b3d katji li khdat blasstha. W l-socket
+  dyal playlist kayb9a m7loul ma dam l-music dyalha khddama, 7ta ila sdditi l-editor.
+- **Logs dyal kol action (V.6).** L-backend kan kaysjjel ghir l-calls dyal API. Walakin player kaykhdem f telifoun bo7do: play, pause,
+  next ma-kan-dirou 7ta call. **Daba** l-app katsifthom l `POST /api/logs/ {action, detail}` (`ActionLog`), w l-middleware kaykteb
+  row b 3 headers b7al ay call. Ma-kantsjjlouch b niya: nihayat song (l-user ma-dar walou), command dyal sa7eb (call dyalo
+  mtsjjel), w l-clock dyal room. F tests, l-log "quiet" (`test/flutter_test_config.dart`) bach ta test ma ysift request.
+- **WebSockets documentés (V.4).** Swagger kaywri ghir HTTP; daba l-text li f l-fo9 dyal `/api/docs/` kaychr7 4 sockets b ga3 l-messages
+  w close codes. Test kayfail ila socket jdid ma-tktebch.
+- **Smiyat dyal API b qa3ida wa7da.** `accept_invite/` wlat `accept-invite/` (b `-` b7al l-b9iya), w kol id 3ndo smiya dyalo
+  (`{event_id}`, `{playlist_id}`...). Test kay-checki ga3 l-addresses.
+- **`make fclean` / `make re`** kanou kaydiro `docker system prune -af` (kaymse7 ga3 Docker dyal l-pc!). Daba ghir dyal had l-project.
+- **`make up`** f pc ma-fihch phone smito `musicroom_pixel` kayst3ml awel phone Android li kayn, w ila ma-kayn 7ta wa7ed kaygoul kifach
+  tdir wa7ed (wla `make web`).
+- **Jadwal dyal l-akhtar (V.6)** f `DEFENSE.md`: kol khatar, chno kay7mina daba, w chno kayzid server 7a9i9i.
+
+L-check: 600 test dyal backend f container (PostgreSQL), tests dyal l-app dyal kol joz' tbddel (process wa7d), format w analyze.
+
+**Ba9i (machi f group 1):** load test b 3 services (khasso run t9il 3la Mac), Android client dyal Google (SHA-1) ila demo f telifoun,
+w docs li ghir team y9der yktebhom: chkoun dar chno (roles), tests m3a users, w section dyal AI.
+
 ## L-7ajat li mazal khassha 9rar dyalk
 
 | # | Sou2al | Fin kayn |

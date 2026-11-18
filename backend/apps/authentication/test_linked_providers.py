@@ -77,7 +77,8 @@ class LinkedProvidersTests(TestCase):
         self.assertTrue(data['is_email_verified'])
         self.assertEqual(
             sorted(data.keys()),
-            ['avatar_url', 'display_name', 'email', 'id', 'is_email_verified', 'linked_providers'],
+            ['avatar_url', 'display_name', 'email', 'id', 'is_email_verified', 'linked_accounts',
+             'linked_providers'],
         )
 
     def test_me_still_needs_a_login(self):
@@ -123,3 +124,88 @@ class LinkedProvidersTests(TestCase):
         # (The log of calls writes a row too: only the social accounts count here.)
         asked = [q['sql'] for q in queries if 'authentication_socialaccount' in q['sql']]
         self.assertEqual(len(asked), 1)
+
+
+
+@override_settings(CACHES=MEMORY_CACHE)
+class LinkedAccountEmailTests(TestCase):
+    """
+    The email of each linked social account (2026-11-18): the Settings page of the phone writes it under
+    *Linked*. It is the email of the Google account itself, which can be another one than the email of the
+    user, so the backend keeps it (`SocialAccount.email`) and gives it in `linked_accounts`.
+    """
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.alice = make_user('alice-emails@42.fr')
+
+    def google(self, email, provider_user_id='google-emails-1', client=None):
+        profile = {'provider_user_id': provider_user_id, 'email': email, 'name': 'G', 'picture': None}
+        with patch('apps.authentication.views.verify_google_token', return_value=profile):
+            return (client or self.client).post(SOCIAL, {'provider': 'google', 'token': 'valid-fake-token'})
+
+    def me(self):
+        self.client.force_authenticate(self.alice)
+        return self.client.get(ME).data
+
+    def test_a_linked_google_account_keeps_its_own_email(self):
+        self.client.force_authenticate(self.alice)
+
+        res = self.google('alice.music@gmail.com')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        accounts = [{'provider': 'google', 'email': 'alice.music@gmail.com'}]
+        self.assertEqual(res.data['user']['linked_accounts'], accounts)
+        self.assertEqual(self.me()['linked_accounts'], accounts)
+        self.assertEqual(self.me()['email'], 'alice-emails@42.fr')
+
+    def test_an_account_linked_before_has_no_email_until_its_next_sign_in(self):
+        link(self.alice, 'google', 'google-emails-1')
+        self.assertEqual(self.me()['linked_accounts'], [{'provider': 'google', 'email': None}])
+
+        res = self.google('alice.music@gmail.com', client=APIClient())
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.me()['linked_accounts'], [{'provider': 'google', 'email': 'alice.music@gmail.com'}])
+
+    def test_a_new_email_of_the_google_account_comes_at_the_next_link_or_sign_in(self):
+        self.client.force_authenticate(self.alice)
+        self.google('old@gmail.com')
+
+        self.google('new@gmail.com')
+        self.assertEqual(SocialAccount.objects.get(user=self.alice).email, 'new@gmail.com')
+
+        self.google('newer@gmail.com', client=APIClient())
+        self.assertEqual(SocialAccount.objects.get(user=self.alice).email, 'newer@gmail.com')
+
+    def test_an_account_made_by_google_keeps_the_email(self):
+        res = self.google('newcomer-emails@gmail.com', provider_user_id='google-emails-2', client=APIClient())
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['user']['linked_accounts'],
+                         [{'provider': 'google', 'email': 'newcomer-emails@gmail.com'}])
+
+    def test_the_accounts_come_the_oldest_first(self):
+        first = link(self.alice, 'google', 'google-a')
+        second = link(self.alice, 'facebook', 'facebook-b')
+        SocialAccount.objects.filter(pk=first.pk).update(email='a@gmail.com')
+        SocialAccount.objects.filter(pk=second.pk).update(email='b@facebook.com')
+
+        self.assertEqual(self.me()['linked_accounts'], [
+            {'provider': 'google', 'email': 'a@gmail.com'},
+            {'provider': 'facebook', 'email': 'b@facebook.com'},
+        ])
+        self.assertEqual(self.me()['linked_providers'], ['facebook', 'google'])
+
+    def test_an_account_of_somebody_else_is_still_refused(self):
+        bob = make_user('bob-emails@42.fr')
+        SocialAccount.objects.create(user=bob, provider='google', provider_user_id='google-emails-1',
+                                     email='bob@gmail.com')
+        self.client.force_authenticate(self.alice)
+
+        res = self.google('bob@gmail.com')
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(SocialAccount.objects.get(provider_user_id='google-emails-1').user, bob)
+        self.assertEqual(self.me()['linked_accounts'], [])
