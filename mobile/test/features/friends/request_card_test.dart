@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/premium_ring.dart';
+
 // The card of a request of Figma (`17:49050`): 350 wide, the card color with corners of
 // 12, 16 inside; the person (44 high), and 16 under it the buttons (32 high).
 
@@ -237,5 +239,25 @@ void main() {
 
       expect(tester.getSize(find.byType(RequestCard)), const Size(350, 76));
     });
+  });
+
+  testWidgets(
+    'the picture of a Premium person has the ring of the primary color (bonus VI.3)',
+    (tester) async {
+      await tester.pumpWidget(
+        _page(
+          person: const Person(id: 'u', name: 'Elena', premium: true),
+        ),
+      );
+
+      expect(find.byType(PremiumRing), findsOneWidget);
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
+    },
+  );
+
+  testWidgets('a Free person has no ring', (tester) async {
+    await tester.pumpWidget(_page());
+
+    expect(find.byType(PremiumRing), findsNothing);
   });
 }

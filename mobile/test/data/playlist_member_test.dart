@@ -126,4 +126,28 @@ void main() {
       expect(member.role, PlaylistRole.editor);
     });
   });
+
+  group('the Premium mark (bonus VI.3)', () {
+    test('user_is_premium makes a Premium member, and the default is Free', () {
+      expect(
+        PlaylistMember.fromAnswer(samplePlaylistMember(premium: true))!.premium,
+        isTrue,
+      );
+      expect(
+        PlaylistMember.fromAnswer(samplePlaylistMember())!.premium,
+        isFalse,
+      );
+      final older = Map<String, Object?>.of(samplePlaylistMember())
+        ..remove('user_is_premium');
+      expect(PlaylistMember.fromAnswer(older)!.premium, isFalse);
+    });
+
+    test('a change of the role keeps the mark', () {
+      final member = PlaylistMember.fromAnswer(
+        samplePlaylistMember(premium: true, role: 'VIEWER'),
+      )!;
+
+      expect(member.withRole(PlaylistRole.editor).premium, isTrue);
+    });
+  });
 }

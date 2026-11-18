@@ -22,6 +22,7 @@ class InvitationCard extends StatelessWidget {
     super.key,
     required this.inviterName,
     this.inviterAvatar,
+    this.inviterPremium = false,
     this.inviterId,
     required this.eventTitle,
     required this.when,
@@ -35,6 +36,9 @@ class InvitationCard extends StatelessWidget {
 
   /// The photo of that person. `null` shows the person on a dark disc.
   final ImageProvider? inviterAvatar;
+
+  /// `true` when that person is on the Premium offer (bonus VI.3): the ring around their photo.
+  final bool inviterPremium;
 
   /// The id of that person. With it the photo and the name open their profile (mini phase
   /// 8.5); without it they are only a picture and words.
@@ -75,6 +79,7 @@ class InvitationCard extends StatelessWidget {
               children: [
                 _Photo(
                   image: inviterAvatar,
+                  premium: inviterPremium,
                   name: inviterName,
                   userId: inviterId,
                 ),
@@ -133,9 +138,15 @@ class InvitationCard extends StatelessWidget {
 
 /// The round photo of 40 with the cyan envelope badge of 14 on its corner.
 class _Photo extends StatelessWidget {
-  const _Photo({required this.image, required this.name, required this.userId});
+  const _Photo({
+    required this.image,
+    required this.premium,
+    required this.name,
+    required this.userId,
+  });
 
   final ImageProvider? image;
+  final bool premium;
   final String name;
   final String? userId;
 
@@ -157,6 +168,7 @@ class _Photo extends StatelessWidget {
               size: 40,
               image: image,
               userId: userId,
+              premium: premium,
             ),
           ),
           Positioned(

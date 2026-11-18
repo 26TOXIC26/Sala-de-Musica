@@ -474,6 +474,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       hostName: live.creatorName,
       hostId: live.creatorId,
       hostAvatar: avatarImage(live.creatorAvatarUrl),
+      hostPremium: live.creatorPremium,
       onJoin: () => _openRoom(live),
     );
   }
@@ -483,6 +484,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
       inviterName: event.creatorName,
       inviterId: event.creatorId,
       inviterAvatar: avatarImage(event.creatorAvatarUrl),
+      inviterPremium: event.creatorPremium,
       eventTitle: event.title,
       when: invitationTimeText(
         start: event.windowStart,

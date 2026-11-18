@@ -345,4 +345,21 @@ void main() {
       'duration_sec': 0,
     });
   });
+
+  group('the Premium mark of a person of the devices (bonus VI.3)', () {
+    test('is_premium is read, and the default is Free', () {
+      expect(
+        personFromAnswer({
+          'id': 'u-1',
+          'display_name': 'Ana',
+          'is_premium': true,
+        })!.premium,
+        isTrue,
+      );
+      expect(
+        personFromAnswer({'id': 'u-1', 'display_name': 'Ana'})!.premium,
+        isFalse,
+      );
+    });
+  });
 }

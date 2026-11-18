@@ -38,6 +38,7 @@ class HomeEventCard extends StatelessWidget {
     this.nowPlaying,
     required this.hostName,
     this.hostAvatar,
+    this.hostPremium = false,
     this.hostId,
     this.onTuneIn,
   });
@@ -61,6 +62,9 @@ class HomeEventCard extends StatelessWidget {
 
   final String hostName;
   final ImageProvider? hostAvatar;
+
+  /// `true` when the host is on the Premium offer (bonus VI.3): the ring around their picture.
+  final bool hostPremium;
 
   /// The id of the host. With it the picture and the name open the profile of the host
   /// (mini phase 8.5); without it they are only a picture and words.
@@ -107,6 +111,7 @@ class HomeEventCard extends StatelessWidget {
                   size: 16,
                   image: hostAvatar,
                   userId: hostId,
+                  premium: hostPremium,
                 ),
                 const SizedBox(width: 6),
                 Expanded(

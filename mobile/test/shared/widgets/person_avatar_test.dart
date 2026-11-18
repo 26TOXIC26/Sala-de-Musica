@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/link_router.dart';
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/premium_ring.dart';
+
 // The round picture of a person that opens their profile (mini phase 8.5).
 
 void main() {
@@ -76,6 +78,47 @@ void main() {
       );
 
       expect(tester.widget<AppAvatar>(find.byType(AppAvatar)).image, image);
+    });
+  });
+
+  group('a Premium account (bonus VI.3)', () {
+    testWidgets('has the ring around the picture, with or without an id', (
+      tester,
+    ) async {
+      await pumpWithRouter(
+        tester,
+        const Center(
+          child: PersonAvatar(
+            name: 'Maya',
+            size: 40,
+            userId: 'u-maya',
+            premium: true,
+          ),
+        ),
+      );
+      expect(find.byType(PremiumRing), findsOneWidget);
+      expect(find.byType(ProfileLink), findsOneWidget);
+
+      await pumpWithRouter(
+        tester,
+        const Center(
+          child: PersonAvatar(name: 'Maya', size: 40, premium: true),
+        ),
+      );
+      expect(find.byType(PremiumRing), findsOneWidget);
+      expect(find.byType(ProfileLink), findsNothing);
+    });
+
+    testWidgets('a Free account has none, and the size does not change', (
+      tester,
+    ) async {
+      await pumpWithRouter(
+        tester,
+        const Center(child: PersonAvatar(name: 'Maya', size: 40)),
+      );
+
+      expect(find.byType(PremiumRing), findsNothing);
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(40, 40));
     });
   });
 }

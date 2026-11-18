@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/premium_ring.dart';
+
 // The card of a person in the tab Find people (mini phase 2.15). The numbers come from
 // the Figma frame "Music Room — Find people" (`17:49097`): the card is 350 wide and
 // starts at (20, 20) here.
@@ -394,5 +396,34 @@ void main() {
       );
       handle.dispose();
     });
+  });
+
+  testWidgets(
+    'the picture of a Premium person has the ring of the primary color (bonus VI.3)',
+    (tester) async {
+      await _open(
+        tester,
+        profile: const UserProfile(
+          person: Person(id: 'u-bob', name: 'Bob Dylan', premium: true),
+          publicBio: 'Rock',
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(PersonCard),
+          matching: find.byType(PremiumRing),
+        ),
+        findsOneWidget,
+      );
+      // The picture is still 44 in the card.
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
+    },
+  );
+
+  testWidgets('a Free person has no ring', (tester) async {
+    await _open(tester);
+
+    expect(find.byType(PremiumRing), findsNothing);
   });
 }

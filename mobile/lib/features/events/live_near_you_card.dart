@@ -37,6 +37,7 @@ class LiveNearYouCard extends StatelessWidget {
     required this.title,
     required this.hostName,
     this.hostAvatar,
+    this.hostPremium = false,
     this.hostId,
     this.nowPlaying,
     this.onJoin,
@@ -59,6 +60,9 @@ class LiveNearYouCard extends StatelessWidget {
 
   /// The photo of the host. `null` shows the person on a dark disc.
   final ImageProvider? hostAvatar;
+
+  /// `true` when the host is on the Premium offer (bonus VI.3): the ring around their picture.
+  final bool hostPremium;
 
   /// The id of the host. With it the picture and the name open the profile of the host
   /// (mini phase 8.5); without it they are only a picture and words.
@@ -134,6 +138,7 @@ class LiveNearYouCard extends StatelessWidget {
                   title: title,
                   hostName: hostName,
                   hostAvatar: hostAvatar,
+                  hostPremium: hostPremium,
                   hostId: hostId,
                 ),
                 if (nowPlaying != null) ...[
@@ -165,6 +170,7 @@ class LiveNearYouCard extends StatelessWidget {
         title: title,
         hostName: hostName,
         hostAvatar: hostAvatar,
+        hostPremium: hostPremium,
         hostId: hostId,
       ),
       if (nowPlaying != null) ...[
@@ -349,12 +355,14 @@ class _Heading extends StatelessWidget {
     required this.title,
     required this.hostName,
     required this.hostAvatar,
+    required this.hostPremium,
     required this.hostId,
   });
 
   final String title;
   final String hostName;
   final ImageProvider? hostAvatar;
+  final bool hostPremium;
   final String? hostId;
 
   @override
@@ -385,6 +393,7 @@ class _Heading extends StatelessWidget {
                 size: 24,
                 image: hostAvatar,
                 userId: hostId,
+                premium: hostPremium,
               ),
             ),
             const SizedBox(width: 8),

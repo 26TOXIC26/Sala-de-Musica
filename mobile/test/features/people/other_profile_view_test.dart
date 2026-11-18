@@ -439,17 +439,15 @@ void main() {
 
   group('a Premium account (bonus VI.3)', () {
     const premiumStranger = UserProfile(
-      person: Person(id: 'u-julian', name: 'Julian K.'),
+      person: Person(id: 'u-julian', name: 'Julian K.', premium: true),
       publicBio: _bio,
       genres: ['Soul', 'Jazz', 'House'],
-      premium: true,
     );
     const premiumFriend = UserProfile(
-      person: Person(id: 'u-julian', name: 'Julian K.'),
+      person: Person(id: 'u-julian', name: 'Julian K.', premium: true),
       publicBio: _bio,
       genres: ['Soul', 'Jazz', 'House'],
       friendsOnlyBio: 'Playing bass at weekend jams.',
-      premium: true,
     );
 
     testWidgets(

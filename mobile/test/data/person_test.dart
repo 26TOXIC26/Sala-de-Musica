@@ -33,4 +33,20 @@ void main() {
   test('toString has the name only', () {
     expect(const Person(id: 'u1', name: 'Bob').toString(), 'Person(Bob)');
   });
+
+  group('the Premium mark (bonus VI.3)', () {
+    test('is off unless the backend says that the person is Premium', () {
+      expect(const Person(id: 'u', name: 'A').premium, isFalse);
+      expect(const Person(id: 'u', name: 'A', premium: true).premium, isTrue);
+    });
+
+    test('is part of what makes two people equal, and of the hash', () {
+      const free = Person(id: 'u', name: 'A');
+      const paid = Person(id: 'u', name: 'A', premium: true);
+
+      expect(paid, const Person(id: 'u', name: 'A', premium: true));
+      expect(paid, isNot(free));
+      expect(paid.hashCode, isNot(free.hashCode));
+    });
+  });
 }

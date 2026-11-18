@@ -6,6 +6,7 @@ import 'package:app/shared/widgets/app_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/shared/widgets/premium_ring.dart';
 
 // A picture of 1 pixel (a red dot), so that the test needs no file.
 final Uint8List _onePixel = Uint8List.fromList(const [
@@ -120,6 +121,105 @@ void main() {
       () {
         expect(avatarImage(null), isNull);
         expect(avatarImage(''), isNull);
+      },
+    );
+  });
+
+  group('a Premium account (bonus VI.3)', () {
+    DecoratedBox ringOf(WidgetTester tester) => tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(PremiumRing),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+
+    testWidgets(
+      'has a ring of the primary color, inside the size that it is given',
+      (tester) async {
+        await tester.pumpWidget(
+          _page(const AppAvatar(size: 44, premium: true)),
+        );
+
+        expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
+        expect(tester.getSize(find.byType(PremiumRing)), const Size(44, 44));
+        expect(
+          (ringOf(tester).decoration as BoxDecoration).color,
+          AppColors.actionPrimary,
+        );
+        // The picture is smaller by the ring (2 on each side), and still round.
+        expect(
+          tester.getSize(
+            find.descendant(
+              of: find.byType(AppAvatar),
+              matching: find.byType(ClipOval),
+            ),
+          ),
+          const Size(40, 40),
+        );
+      },
+    );
+
+    testWidgets('has no halo (it would be too much in a list)', (tester) async {
+      await tester.pumpWidget(_page(const AppAvatar(size: 44, premium: true)));
+
+      expect((ringOf(tester).decoration as BoxDecoration).boxShadow, isNull);
+    });
+
+    testWidgets(
+      'the ring is thinner on a small picture: 1, 1.5, then 2 pixels',
+      (tester) async {
+        expect(AppAvatar.premiumRingWidth(16), 1);
+        expect(AppAvatar.premiumRingWidth(24), 1.5);
+        expect(AppAvatar.premiumRingWidth(32), 2);
+        expect(AppAvatar.premiumRingWidth(44), 2);
+        for (final size in [16.0, 24.0, 32.0, 40.0, 44.0]) {
+          await tester.pumpWidget(_page(AppAvatar(size: size, premium: true)));
+          expect(tester.getSize(find.byType(AppAvatar)), Size(size, size));
+          final ring = AppAvatar.premiumRingWidth(size);
+          expect(
+            tester.getSize(
+              find.descendant(
+                of: find.byType(AppAvatar),
+                matching: find.byType(ClipOval),
+              ),
+            ),
+            Size(size - 2 * ring, size - 2 * ring),
+            reason: 'size $size',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'a Free account has no ring and keeps its picture as big as the size',
+      (tester) async {
+        await tester.pumpWidget(_page(const AppAvatar(size: 44)));
+
+        expect(find.byType(PremiumRing), findsNothing);
+        expect(
+          tester.getSize(
+            find.descendant(
+              of: find.byType(AppAvatar),
+              matching: find.byType(ClipOval),
+            ),
+          ),
+          const Size(44, 44),
+        );
+      },
+    );
+
+    testWidgets(
+      'a Premium account without a picture keeps the person on a dark disc',
+      (tester) async {
+        await tester.pumpWidget(
+          _page(const AppAvatar(size: 44, premium: true)),
+        );
+
+        expect(find.byType(SvgPicture), findsOneWidget);
+        // The person takes about half of the picture (40), not of the 44.
+        expect(tester.getSize(find.byType(SvgPicture)), const Size(20, 20));
       },
     );
   });

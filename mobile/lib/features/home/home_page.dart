@@ -283,6 +283,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       hostName: room.creatorName,
       hostId: room.creatorId,
       hostAvatar: avatarImage(room.creatorAvatarUrl),
+      hostPremium: room.creatorPremium,
       onTuneIn: () => _openRoom(room),
     );
   }

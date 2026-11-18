@@ -21,6 +21,7 @@ class DelegateRow extends StatelessWidget {
     required this.scopeText,
     required this.onRevoke,
     this.picture,
+    this.premium = false,
     this.friendId,
   });
 
@@ -32,6 +33,9 @@ class DelegateRow extends StatelessWidget {
 
   /// The picture of the friend. `null` means: a person on a dark disc.
   final ImageProvider? picture;
+
+  /// `true` for a friend on the Premium offer (bonus VI.3): the ring of the primary color.
+  final bool premium;
 
   /// The id of the friend. With it the picture and the name open their profile (mini phase
   /// 8.6); without it they are only a picture and words.
@@ -91,6 +95,7 @@ class DelegateRow extends StatelessWidget {
                 size: 32,
                 image: picture,
                 userId: friendId,
+                premium: premium,
               ),
             ),
             const SizedBox(width: 8),

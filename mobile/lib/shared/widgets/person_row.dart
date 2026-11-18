@@ -18,14 +18,24 @@ import 'app_avatar.dart';
 /// ```
 ///
 /// Without [onTap] the row does nothing when it is tapped (the page that it
-/// opens is not built yet).
+/// opens is not built yet). A Premium account ([premium], bonus VI.3) has the ring of the primary
+/// color around the picture.
 class PersonRow extends StatelessWidget {
-  const PersonRow({super.key, required this.name, this.image, this.onTap});
+  const PersonRow({
+    super.key,
+    required this.name,
+    this.image,
+    this.onTap,
+    this.premium = false,
+  });
 
   final String name;
 
   /// The picture. `null` shows the person icon.
   final ImageProvider? image;
+
+  /// `true` for an account on the Premium offer: the ring of the primary color.
+  final bool premium;
 
   final VoidCallback? onTap;
 
@@ -51,7 +61,7 @@ class PersonRow extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  AppAvatar(size: 44, image: image),
+                  AppAvatar(size: 44, image: image, premium: premium),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(

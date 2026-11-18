@@ -65,6 +65,7 @@ class PersonCard extends StatelessWidget {
                         AppAvatar(
                           size: 44,
                           image: url == null ? null : NetworkImage(url),
+                          premium: person.premium,
                         ),
                         const SizedBox(width: 12),
                         Expanded(

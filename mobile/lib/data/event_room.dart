@@ -15,6 +15,7 @@ class EventRoom {
     required this.creatorId,
     required this.creatorName,
     this.creatorAvatarUrl,
+    this.creatorPremium = false,
     required this.isPublic,
     this.requiresInviteLicense = false,
     this.requiresGeoTimeLicense = false,
@@ -38,6 +39,9 @@ class EventRoom {
   final String creatorId;
   final String creatorName;
   final String? creatorAvatarUrl;
+
+  /// `true` when the host is on the Premium offer (bonus VI.3): the ring around their picture.
+  final bool creatorPremium;
 
   /// `true`: anybody can find the event. `false`: only the host and the people who
   /// are invited can see it.
@@ -128,6 +132,7 @@ class EventRoom {
       creatorId: _text(body['creator']).trim(),
       creatorName: host.isEmpty ? 'Someone' : host,
       creatorAvatarUrl: _address(body['creator_avatar']),
+      creatorPremium: body['creator_is_premium'] == true,
       isPublic: body['is_public'] != false,
       requiresInviteLicense: body['requires_invite_license'] == true,
       requiresGeoTimeLicense: body['requires_geo_time_license'] == true,

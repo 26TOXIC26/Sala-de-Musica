@@ -75,6 +75,7 @@ class Friendship {
         id: otherId,
         name: name.isEmpty ? 'Someone' : name,
         avatarUrl: picture.isEmpty ? null : picture,
+        premium: body['${side}_is_premium'] == true,
       ),
       status: _statusOf(body['status']),
       iAmSender: sender == myId,

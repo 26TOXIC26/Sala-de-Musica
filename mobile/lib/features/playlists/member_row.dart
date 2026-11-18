@@ -25,6 +25,7 @@ class MemberRow extends StatelessWidget {
     required this.name,
     required this.role,
     this.avatar,
+    this.premium = false,
     this.userId,
     this.onMore,
     this.menuOpen = false,
@@ -39,6 +40,9 @@ class MemberRow extends StatelessWidget {
 
   /// The picture of the person, or `null` for the default one.
   final ImageProvider? avatar;
+
+  /// `true` for a member on the Premium offer (bonus VI.3): the ring of the primary color.
+  final bool premium;
 
   /// The id of the person. With it the picture and the name open their profile (mini phase
   /// 8.6); without it they are only a picture and words.
@@ -76,6 +80,7 @@ class MemberRow extends StatelessWidget {
                   size: 44,
                   image: avatar,
                   userId: userId,
+                  premium: premium,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

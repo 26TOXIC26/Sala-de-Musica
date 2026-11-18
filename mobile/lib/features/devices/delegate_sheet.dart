@@ -135,6 +135,7 @@ class _DelegateSheetState extends ConsumerState<DelegateSheet> {
                 image: person.avatarUrl == null
                     ? null
                     : NetworkImage(person.avatarUrl!),
+                premium: person.premium,
                 selected: person.id == _friendId,
                 onTap: _busy
                     ? null

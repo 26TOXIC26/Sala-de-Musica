@@ -15,7 +15,6 @@ class UserProfile {
     this.publicBio = '',
     this.genres = const [],
     this.friendsOnlyBio,
-    this.premium = false,
   });
 
   final Person person;
@@ -23,7 +22,7 @@ class UserProfile {
   /// `true` when the account is on the Premium offer (bonus VI.3): the page draws the badge *Premium
   /// account* and the ring of the primary color around the picture. The backend only says yes or no
   /// (`is_premium`): the offer itself is for its owner. An older backend says nothing: `false`.
-  final bool premium;
+  bool get premium => person.premium;
 
   /// The text that everybody can read (empty when it was never written).
   final String publicBio;
@@ -53,6 +52,7 @@ class UserProfile {
         id: id,
         name: name.isEmpty ? 'Someone' : name,
         avatarUrl: picture.isEmpty ? null : picture,
+        premium: body['is_premium'] == true,
       ),
       publicBio: _text(body['public_bio']).trim(),
       genres: genres is List
@@ -64,7 +64,6 @@ class UserProfile {
       friendsOnlyBio: body.containsKey('friends_only_bio')
           ? _text(body['friends_only_bio']).trim()
           : null,
-      premium: body['is_premium'] == true,
     );
   }
 
@@ -76,18 +75,12 @@ class UserProfile {
         other.person == person &&
         other.publicBio == publicBio &&
         listEquals(other.genres, genres) &&
-        other.friendsOnlyBio == friendsOnlyBio &&
-        other.premium == premium;
+        other.friendsOnlyBio == friendsOnlyBio;
   }
 
   @override
-  int get hashCode => Object.hash(
-    person,
-    publicBio,
-    Object.hashAll(genres),
-    friendsOnlyBio,
-    premium,
-  );
+  int get hashCode =>
+      Object.hash(person, publicBio, Object.hashAll(genres), friendsOnlyBio);
 
   @override
   String toString() => 'UserProfile(${person.name})';

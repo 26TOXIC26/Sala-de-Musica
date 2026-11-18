@@ -8,6 +8,7 @@ class PlaylistMember {
     required this.userId,
     required this.name,
     this.avatarUrl,
+    this.premium = false,
     required this.role,
   });
 
@@ -22,6 +23,9 @@ class PlaylistMember {
   /// The address of the picture of the person, or `null` when there is none.
   final String? avatarUrl;
 
+  /// `true` when the person is on the Premium offer (bonus VI.3): the ring of the primary color.
+  final bool premium;
+
   final PlaylistRole role;
 
   /// The same person with another role (the owner changed it).
@@ -31,6 +35,7 @@ class PlaylistMember {
       userId: userId,
       name: name,
       avatarUrl: avatarUrl,
+      premium: premium,
       role: role,
     );
   }
@@ -58,6 +63,7 @@ class PlaylistMember {
       userId: _text(body['user']).trim(),
       name: name.isEmpty ? 'Someone' : name,
       avatarUrl: avatar.isEmpty ? null : avatar,
+      premium: body['user_is_premium'] == true,
       role: role,
     );
   }

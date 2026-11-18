@@ -216,4 +216,56 @@ void main() {
     }, myId: 'me');
     expect(a, isNot(b));
   });
+
+  group('the Premium mark of the other person (bonus VI.3)', () {
+    test('I sent it: the mark of the receiver is the one of the person', () {
+      final row = friendshipRow(
+        id: 'f1',
+        senderId: 'me',
+        senderName: 'Me Myself',
+        receiverId: 'bob',
+        receiverName: 'Bob Dylan',
+        senderPremium: false,
+        receiverPremium: true,
+      );
+
+      expect(Friendship.fromAnswer(row, myId: 'me')!.person.premium, isTrue);
+    });
+
+    test('I received it: the mark of the sender is the one of the person', () {
+      final row = friendshipRow(
+        id: 'f1',
+        senderId: 'bob',
+        senderName: 'Bob Dylan',
+        receiverId: 'me',
+        receiverName: 'Me Myself',
+        senderPremium: true,
+        receiverPremium: false,
+      );
+
+      expect(Friendship.fromAnswer(row, myId: 'me')!.person.premium, isTrue);
+    });
+
+    test('my own mark is not the mark of the other person', () {
+      final row = friendshipRow(
+        id: 'f1',
+        senderId: 'me',
+        senderName: 'Me Myself',
+        receiverId: 'bob',
+        receiverName: 'Bob Dylan',
+        senderPremium: true,
+        receiverPremium: false,
+      );
+
+      expect(Friendship.fromAnswer(row, myId: 'me')!.person.premium, isFalse);
+    });
+
+    test('an older backend that says nothing gives a Free person', () {
+      final row = Map<String, Object?>.of(_row())
+        ..remove('sender_is_premium')
+        ..remove('receiver_is_premium');
+
+      expect(Friendship.fromAnswer(row, myId: 'me')!.person.premium, isFalse);
+    });
+  });
 }

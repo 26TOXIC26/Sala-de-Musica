@@ -322,4 +322,14 @@ void main() {
       expect(event.createdAt, isNull);
     });
   });
+
+  group('the Premium mark of the host (bonus VI.3)', () {
+    test('creator_is_premium is read, and the default is Free', () {
+      expect(
+        EventRoom.fromAnswer(sampleEvent(creatorPremium: true))!.creatorPremium,
+        isTrue,
+      );
+      expect(EventRoom.fromAnswer(sampleEvent())!.creatorPremium, isFalse);
+    });
+  });
 }

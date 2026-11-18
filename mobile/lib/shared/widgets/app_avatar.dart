@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'app_image.dart';
+import 'premium_ring.dart';
 
 /// A round picture of a person.
 ///
@@ -14,8 +15,17 @@ import 'app_image.dart';
 /// The picture fills the circle (a wide picture is cut at the sides, like
 /// Figma). A person who has no picture, or whose picture cannot be loaded, gets a
 /// small person on a dark disc.
+///
+/// **A Premium account** (bonus VI.3, [premium]) has a ring of the primary color around its picture
+/// ([PremiumRing]), in every list of the app. The ring is **inside** [size]: the picture is that much
+/// smaller, so a page that has a Premium person keeps the sizes of a page that has none.
 class AppAvatar extends StatelessWidget {
-  const AppAvatar({super.key, required this.size, this.image});
+  const AppAvatar({
+    super.key,
+    required this.size,
+    this.image,
+    this.premium = false,
+  });
 
   /// The width and the height of the circle, in pixels.
   final double size;
@@ -23,23 +33,51 @@ class AppAvatar extends StatelessWidget {
   /// The picture, for example `NetworkImage(url)`. `null` means: no picture.
   final ImageProvider? image;
 
+  /// `true` for an account on the Premium offer: the ring of the primary color around the picture.
+  final bool premium;
+
+  /// How thick the ring of a Premium account is for a picture of [size] pixels: thin on the tiny
+  /// pictures (a host of 16 or 24), 2 pixels from 32 up (the picture at the top of a page is 34).
+  static double premiumRingWidth(double size) {
+    if (size < 20) return 1;
+    if (size < 32) return 1.5;
+    return 2;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ring = premium ? premiumRingWidth(size) : 0.0;
+    final inner = size - 2 * ring;
     Widget picture;
     if (image == null) {
-      picture = _NoPicture(size: size);
+      picture = _NoPicture(size: inner);
     } else {
       picture = AppImage(
         image: image!,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _NoPicture(size: size),
+        errorBuilder: (context, error, stackTrace) => _NoPicture(size: inner),
       );
     }
 
+    if (!premium) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: ClipOval(child: picture),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,
-      child: ClipOval(child: picture),
+      child: PremiumRing(
+        width: ring,
+        glow: false,
+        child: SizedBox(
+          width: inner,
+          height: inner,
+          child: ClipOval(child: picture),
+        ),
+      ),
     );
   }
 }

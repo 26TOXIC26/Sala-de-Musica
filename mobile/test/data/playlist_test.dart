@@ -666,4 +666,26 @@ void main() {
       expect(track.position, 0);
     });
   });
+
+  group('the Premium mark of the creator (bonus VI.3)', () {
+    test('creator_is_premium is read, and the default is Free', () {
+      expect(
+        Playlist.fromAnswer(samplePlaylist(creatorPremium: true))!
+            .creatorPremium,
+        isTrue,
+      );
+      expect(Playlist.fromAnswer(samplePlaylist())!.creatorPremium, isFalse);
+      expect(Playlist.fromAnswer({'id': 'p1'})!.creatorPremium, isFalse);
+    });
+
+    test('the copies of a playlist keep it', () {
+      final playlist = Playlist.fromAnswer(
+        samplePlaylist(creatorPremium: true),
+      )!;
+
+      expect(playlist.withTracks(const [], count: 0).creatorPremium, isTrue);
+      expect(playlist.withMembersCount(3).creatorPremium, isTrue);
+      expect(playlist.withSettingsOf(playlist).creatorPremium, isTrue);
+    });
+  });
 }

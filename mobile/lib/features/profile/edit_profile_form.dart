@@ -11,11 +11,13 @@ import '../../core/api/api_exception.dart';
 import '../../core/photos/photo_picker.dart';
 import '../../core/validation/field_rules.dart';
 import '../../data/my_profile.dart';
+import '../../data/plan.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_banner.dart';
 import '../../shared/widgets/app_tappable.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/app_top_bar.dart';
+import '../../shared/widgets/premium_ring.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/responsive_layout.dart';
 import '../../shared/widgets/status_pill.dart';
@@ -518,6 +520,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
   Widget _photoRing() {
     return _PhotoRing(
       image: _shownPhoto,
+      // A Premium account has the ring of the primary color here too (bonus VI.3).
+      premium: widget.profile.plan == Plan.premium,
       canChange: widget.pickPhoto != null,
       // Pale while we wait for the backend, like the fields.
       onTap: _isSaving ? null : _changePhoto,
@@ -669,12 +673,16 @@ class _EditProfileFormState extends State<EditProfileForm> {
 class _PhotoRing extends StatelessWidget {
   const _PhotoRing({
     required this.image,
+    this.premium = false,
     required this.canChange,
     required this.onTap,
   });
 
   /// The picture, or `null` for none.
   final ImageProvider? image;
+
+  /// `true` for a Premium account: the ring is the primary color, with its halo (the same 104).
+  final bool premium;
 
   /// `false`: the ring is only a picture (no camera).
   final bool canChange;
@@ -687,16 +695,18 @@ class _PhotoRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ring = DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceTealTint,
-        shape: BoxShape.circle,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: AppAvatar(size: 96, image: image),
-      ),
-    );
+    final ring = premium
+        ? PremiumRing(width: 4, child: AppAvatar(size: 96, image: image))
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceTealTint,
+              shape: BoxShape.circle,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: AppAvatar(size: 96, image: image),
+            ),
+          );
     if (!canChange) return Center(child: ring);
     return Center(
       child: Opacity(

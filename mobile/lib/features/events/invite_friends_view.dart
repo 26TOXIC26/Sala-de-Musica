@@ -181,6 +181,7 @@ class InviteFriendsBody extends StatelessWidget {
                 image: friends[index].avatarUrl == null
                     ? null
                     : NetworkImage(friends[index].avatarUrl!),
+                premium: friends[index].premium,
                 selected: selectedIds.contains(friends[index].id),
                 onTap: onToggle == null
                     ? null

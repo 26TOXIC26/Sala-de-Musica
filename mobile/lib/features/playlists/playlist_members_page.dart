@@ -310,6 +310,7 @@ class _PlaylistMembersPageState extends ConsumerState<PlaylistMembersPage> {
       name: isMe ? '${member.name} (You)' : member.name,
       role: member.role,
       avatar: avatar,
+      premium: member.premium,
       userId: member.userId,
       menuOpen: open,
       onMore: canChange && !_busy.contains(member.userId)

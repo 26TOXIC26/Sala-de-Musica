@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/events_card_helpers.dart';
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/premium_ring.dart';
+
 // A friend in the sheet *Invite friends* (mini phase 4.18). The numbers come from the Figma
 // frame `17:49787`, the List row of `17:53344`: 350 x 72, the text field color, corners of 12, 14
 // inside, a picture of 44, 12, the name, 12, and a check circle of 24.
@@ -201,4 +203,29 @@ Finder _circle() {
         widget.decoration is BoxDecoration &&
         (widget.decoration as BoxDecoration).shape == BoxShape.circle,
   );
+
+  testWidgets(
+    'a Premium friend has the ring of the primary color on the picture (bonus VI.3)',
+    (tester) async {
+      await tester.pumpWidget(
+        cardPage(
+          const InviteFriendRow(
+            name: 'Julian K.',
+            selected: false,
+            premium: true,
+          ),
+        ),
+      );
+
+      expect(find.byType(PremiumRing), findsOneWidget);
+      expectSize(tester, find.byType(InviteFriendRow), 350, 72);
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
+    },
+  );
+
+  testWidgets('a Free friend has no ring', (tester) async {
+    await tester.pumpWidget(cardPage(_row()));
+
+    expect(find.byType(PremiumRing), findsNothing);
+  });
 }

@@ -147,6 +147,7 @@ class _FriendsViewState extends State<FriendsView> {
                 PersonRow(
                   name: friend.name,
                   image: _pictureOf(friend),
+                  premium: friend.premium,
                   onTap: widget.onOpenPerson == null
                       ? null
                       : () => widget.onOpenPerson!(friend),

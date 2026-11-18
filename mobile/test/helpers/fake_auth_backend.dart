@@ -52,6 +52,7 @@ Map<String, Object?> sharedDeviceRow({
   required String name,
   String ownerId = 'u-bob',
   String ownerName = 'Bob Dylan',
+  bool ownerPremium = false,
   String scope = 'FULL',
   bool online = false,
   String? lastSeen,
@@ -63,7 +64,12 @@ Map<String, Object?> sharedDeviceRow({
   'is_online': online,
   'last_seen': lastSeen,
   'now_playing': nowPlaying,
-  'owner': {'id': ownerId, 'display_name': ownerName, 'avatar_url': null},
+  'owner': {
+    'id': ownerId,
+    'display_name': ownerName,
+    'avatar_url': null,
+    'is_premium': ownerPremium,
+  },
   'scope': scope,
   'created_at': '2026-10-28T09:00:00Z',
 };
@@ -74,8 +80,14 @@ Map<String, Object?> delegationRow(
   String name,
   String scope, {
   String? avatar,
+  bool premium = false,
 }) => {
-  'user': {'id': userId, 'display_name': name, 'avatar_url': avatar},
+  'user': {
+    'id': userId,
+    'display_name': name,
+    'avatar_url': avatar,
+    'is_premium': premium,
+  },
   'scope': scope,
   'created_at': '2026-10-28T09:00:00Z',
   'updated_at': '2026-10-28T09:00:00Z',
@@ -91,6 +103,7 @@ Map<String, Object?> sampleEvent({
   String creator = '68b53d36-6477-48ac-b1c1-5bd535e9d10d',
   String creatorName = 'Alice Wonder',
   String? creatorAvatar,
+  bool creatorPremium = false,
   bool isPublic = true,
   bool requiresInviteLicense = false,
   bool requiresGeoTimeLicense = false,
@@ -110,6 +123,7 @@ Map<String, Object?> sampleEvent({
   'creator': creator,
   'creator_name': creatorName,
   'creator_avatar': creatorAvatar,
+  'creator_is_premium': creatorPremium,
   'is_public': isPublic,
   'requires_invite_license': requiresInviteLicense,
   'requires_geo_time_license': requiresGeoTimeLicense,
@@ -159,6 +173,7 @@ Map<String, Object?> samplePlaylistMember({
   String user = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556',
   String userName = 'Bob Dylan',
   String? avatar,
+  bool premium = false,
   String role = 'OWNER',
   String joinedAt = '2026-10-18T17:33:58.545000Z',
 }) => {
@@ -166,6 +181,7 @@ Map<String, Object?> samplePlaylistMember({
   'user': user,
   'user_name': userName,
   'user_avatar': avatar,
+  'user_is_premium': premium,
   'role': role,
   'joined_at': joinedAt,
 };
@@ -181,6 +197,7 @@ Map<String, Object?> samplePlaylist({
   String creator = 'f6b3ed2d-f61d-49e6-876f-12e40ce11556',
   String creatorName = 'Bob Dylan',
   String? creatorAvatar,
+  bool creatorPremium = false,
   bool isPublic = true,
   bool requiresLicense = false,
   int version = 1,
@@ -217,6 +234,7 @@ Map<String, Object?> samplePlaylist({
     'creator': creator,
     'creator_name': creatorName,
     'creator_avatar': creatorAvatar,
+    'creator_is_premium': creatorPremium,
     'is_public': isPublic,
     'requires_license': requiresLicense,
     'version': version,
@@ -315,15 +333,19 @@ Map<String, Object?> friendshipRow({
   String status = 'ACCEPTED',
   String? senderAvatar,
   String? receiverAvatar,
+  bool senderPremium = false,
+  bool receiverPremium = false,
 }) {
   return {
     'id': id,
     'sender': senderId,
     'sender_name': senderName,
     'sender_avatar': senderAvatar,
+    'sender_is_premium': senderPremium,
     'receiver': receiverId,
     'receiver_name': receiverName,
     'receiver_avatar': receiverAvatar,
+    'receiver_is_premium': receiverPremium,
     'status': status,
     'created_at': '2026-10-18T17:33:58.522362Z',
   };
@@ -863,15 +885,23 @@ class FakeAuthBackend {
   /// Changes how a command answers.
   Future<ResponseBody> Function(RequestOptions options)? commandAnswer;
 
-  /// The name and the picture of an accepted friend of the user, or `null`.
+  /// The name, the picture and the Premium mark of an accepted friend of the user, or `null`.
   Map<String, Object?>? _friendById(String id) {
     for (final row in friendships) {
       if (row['status'] != 'ACCEPTED') continue;
       if (row['sender'] == id && row['receiver'] == profile['id']) {
-        return {'name': row['sender_name'], 'avatar': row['sender_avatar']};
+        return {
+          'name': row['sender_name'],
+          'avatar': row['sender_avatar'],
+          'premium': row['sender_is_premium'],
+        };
       }
       if (row['receiver'] == id && row['sender'] == profile['id']) {
-        return {'name': row['receiver_name'], 'avatar': row['receiver_avatar']};
+        return {
+          'name': row['receiver_name'],
+          'avatar': row['receiver_avatar'],
+          'premium': row['receiver_is_premium'],
+        };
       }
     }
     return null;
@@ -2019,6 +2049,7 @@ class FakeAuthBackend {
         receiverId: '$receiver',
         receiverName: '${person['display_name']}',
         receiverAvatar: person['avatar_url'] as String?,
+        receiverPremium: person['is_premium'] == true,
         status: 'PENDING',
       );
       friendships.add(row);
@@ -2301,6 +2332,7 @@ class FakeAuthBackend {
             'id': id,
             'display_name': person['name'],
             'avatar_url': person['avatar'],
+            'is_premium': person['premium'] == true,
           },
           'scope': body['scope'],
           'created_at': '2026-10-28T10:05:00Z',

@@ -309,7 +309,11 @@ class _FriendRequestCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            AppAvatar(size: 40, image: avatarImage(person.avatarUrl)),
+            AppAvatar(
+              size: 40,
+              image: avatarImage(person.avatarUrl),
+              premium: person.premium,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

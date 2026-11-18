@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/load_fonts.dart';
 
+import 'package:app/shared/widgets/premium_ring.dart';
+
 // The numbers come from the List row component of Figma (`17:48989`): 350 x 76, the
 // card color with corners of 12, 16 inside, the picture of 44 and the name (Inter
 // Semi Bold 14, a line of 22) 12 apart, and the arrow of 18 at the right edge.
@@ -191,5 +193,36 @@ void main() {
       isNot(isSemantics(isButton: true)),
     );
     handle.dispose();
+  });
+
+  testWidgets(
+    'a Premium account has the ring of the primary color on its picture (bonus VI.3)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: const Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 350,
+                child: PersonRow(name: 'Julian K.', premium: true),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(PremiumRing), findsOneWidget);
+      // The row and the picture keep their sizes: the ring is inside the 44.
+      expect(tester.getSize(find.byType(PersonRow)), const Size(350, 76));
+      expect(tester.getSize(find.byType(AppAvatar)), const Size(44, 44));
+    },
+  );
+
+  testWidgets('a Free account has no ring', (tester) async {
+    await tester.pumpWidget(_page());
+
+    expect(find.byType(PremiumRing), findsNothing);
   });
 }

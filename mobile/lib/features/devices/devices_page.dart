@@ -309,6 +309,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
             name: delegation.friend.name,
             scopeText: delegation.scope.words,
             picture: avatarImage(delegation.friend.avatarUrl),
+            premium: delegation.friend.premium,
             friendId: delegation.friend.id,
             onRevoke:
                 _busy.contains('revoke ${device.id} ${delegation.friend.id}')

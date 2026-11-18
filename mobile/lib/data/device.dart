@@ -252,7 +252,7 @@ Map<String, Object?> trackBody(Track track) => {
   'duration_sec': track.durationSec,
 };
 
-/// Reads a person of the devices API: `{"id", "display_name", "avatar_url"}`.
+/// Reads a person of the devices API: `{"id", "display_name", "avatar_url", "is_premium"}`.
 Person? personFromAnswer(Object? value) {
   if (value is! Map) return null;
   final id = _text(value['id']);
@@ -263,6 +263,7 @@ Person? personFromAnswer(Object? value) {
     id: id,
     name: name.isEmpty ? 'Unknown' : name,
     avatarUrl: picture.isEmpty ? null : picture,
+    premium: value['is_premium'] == true,
   );
 }
 

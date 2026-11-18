@@ -18,6 +18,7 @@ class InviteFriendRow extends StatelessWidget {
     super.key,
     required this.name,
     this.image,
+    this.premium = false,
     required this.selected,
     this.onTap,
   });
@@ -26,6 +27,9 @@ class InviteFriendRow extends StatelessWidget {
 
   /// The picture. `null` shows the person icon.
   final ImageProvider? image;
+
+  /// `true` for a friend on the Premium offer (bonus VI.3): the ring of the primary color.
+  final bool premium;
 
   /// Is the friend chosen?
   final bool selected;
@@ -56,7 +60,7 @@ class InviteFriendRow extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  AppAvatar(size: 44, image: image),
+                  AppAvatar(size: 44, image: image, premium: premium),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
