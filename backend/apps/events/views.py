@@ -8,8 +8,9 @@ from drf_spectacular.utils import extend_schema, inline_serializer
 from .models import EventRoom, EventTrack, EventInvite
 from apps.users.services import are_friends
 from core.api_docs import ErrorAnswer
+from . import playback
 from .serializers import (
-    EventRoomSerializer, EventTrackSerializer,
+    EventRoomSerializer, EventTrackSerializer, PlaybackAnswerSerializer,
     SuggestTrackSerializer, VotePayloadSerializer,
     InviteUserSerializer
 )
@@ -95,6 +96,24 @@ class EventRoomViewSet(viewsets.ModelViewSet):
         return Response({'message': 'Invitation declined.'})
 
 @extend_schema(tags=['Events & Live Voting'])
+class PlaybackView(views.APIView):
+    """
+    What plays in the room now, on the clock of the server: the song, since when, and how far it is.
+
+    Everybody in a room hears the same song at the same moment: a phone plays this song from this
+    position and does not choose by itself. The same message comes by the WebSocket of the room
+    (`type` `PLAYBACK`) every time the song changes. A room that does not exist, or a private one that the
+    user cannot see, is a 404.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(responses={200: PlaybackAnswerSerializer})
+    def get(self, request, event_id):
+        # The same rule as the other calls of an event: a private room that the user cannot see is a 404.
+        event = get_object_or_404(events_visible_to(request.user), id=event_id)
+        return Response(playback.state_payload(event.id))
+
+@extend_schema(tags=['Events & Live Voting'])
 class SuggestTrackView(views.APIView):
     """
     Suggest and add a new song to the live event queue.
@@ -133,6 +152,8 @@ class SuggestTrackView(views.APIView):
 
         # Broadcast queue update to all WebSocket listeners
         broadcast_queue_update(event.id)
+        # A room that waited for its first song starts now: everybody in it is told.
+        playback.after_queue_change(event.id)
 
         return Response(EventTrackSerializer(track, context={'request': request}).data, status=status.HTTP_201_CREATED)
 

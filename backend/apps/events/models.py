@@ -30,6 +30,21 @@ class EventRoom(models.Model):
     time_window_start = models.DateTimeField(null=True, blank=True)
     time_window_end = models.DateTimeField(null=True, blank=True)
 
+    # The clock of the room (`apps/events/playback.py`): everybody in the room hears the same song at the
+    # same moment. The backend keeps which song plays (`playback_track`), since when
+    # (`playback_started_at`, on the clock of the server) and how many times the list was played from the
+    # top (`playback_cycle`). Nothing here is written by a user: the clock moves it.
+    playback_track = models.ForeignKey(
+        'EventTrack', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="The song that plays now in the room (kept by the clock of the room)",
+    )
+    playback_started_at = models.DateTimeField(
+        null=True, blank=True, help_text="When the song that plays now started, on the clock of the server",
+    )
+    playback_cycle = models.PositiveIntegerField(
+        default=0, help_text="How many times the whole list was played already (it starts again from the top)",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -60,6 +75,10 @@ class EventTrack(models.Model):
     
     # Voting score (sum of upvotes/downvotes)
     score = models.IntegerField(default=0, db_index=True)
+
+    # The last turn of the list (`EventRoom.playback_cycle`) in which the room played this song: a song is
+    # played once in each turn, then the list starts again. -1: never played.
+    last_played_cycle = models.IntegerField(default=-1)
     
     added_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     added_at = models.DateTimeField(auto_now_add=True)

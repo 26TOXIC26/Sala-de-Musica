@@ -114,6 +114,33 @@ class EventRoomSerializer(serializers.ModelSerializer):
             return True
         return False
 
+class PlaybackAnswerSerializer(serializers.Serializer):
+    """
+    What plays in a room, on the clock of the server (see `apps/events/playback.py`). The same message
+    comes by `GET events/{id}/playback/` and by the WebSocket of the room (`type` is `PLAYBACK`).
+    All the times are in milliseconds since 1970, on the clock of the **server**: a phone plays the song
+    from `position_ms` and takes `server_time` as the moment of the answer, so the small difference between
+    its clock and the one of the server does not matter.
+    """
+    type = serializers.CharField(help_text='Always `PLAYBACK`.')
+    status = serializers.ChoiceField(
+        choices=['LIVE', 'UPCOMING', 'ENDED'],
+        help_text='`UPCOMING`: the room did not start. `LIVE`: it plays (or waits for its first song). `ENDED`: its time is over.',
+    )
+    server_time = serializers.IntegerField(help_text='The moment of this answer, on the clock of the server.')
+    window_start = serializers.DateTimeField(allow_null=True, help_text='The start of the room, or null.')
+    window_end = serializers.DateTimeField(allow_null=True, help_text='The end of the room, or null.')
+    track = EventTrackSerializer(allow_null=True, help_text='The song that plays now, or null when nothing plays.')
+    started_at = serializers.IntegerField(allow_null=True, help_text='When that song started.')
+    position_ms = serializers.IntegerField(allow_null=True, help_text='How far the song is at `server_time`.')
+    length_ms = serializers.IntegerField(help_text='How long each song plays (30 seconds, a preview).')
+    ends_at = serializers.IntegerField(allow_null=True, help_text='When that song ends (or the room, if it comes first).')
+    next_change_at = serializers.IntegerField(
+        allow_null=True, help_text='When this answer will not be true any more: ask again, or wait for the next message.',
+    )
+    cycle = serializers.IntegerField(help_text='How many times the whole list was played from the top before this song.')
+
+
 class SuggestTrackSerializer(serializers.Serializer):
     # The limits are the ones of the columns of `EventTrack`: a longer text must be a 400
     # with a sentence, not a 500 from the database.
