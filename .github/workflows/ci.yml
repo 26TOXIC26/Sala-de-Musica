@@ -1,9 +1,7 @@
 name: CI
 
+# Only by hand: core files are withheld in this repository (see the README), so these jobs cannot pass here.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
