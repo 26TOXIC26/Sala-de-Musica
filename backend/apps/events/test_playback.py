@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -13,7 +14,8 @@ from apps.events.models import EventInvite, EventRoom, EventTrack
 
 User = get_user_model()
 
-DAY = datetime(2026, 11, 20, tzinfo=dt_timezone.utc)
+# Always in the future: a song gets the real time as its added_at, and it must come before the room opens.
+DAY = (timezone.now() + timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def at(hours, minutes=0, seconds=0.0):
@@ -323,7 +325,7 @@ class PayloadTests(ClockTestCase):
         self.assertEqual(message['next_change_at'], playback.millis(at(17)))
 
     def test_the_time_of_the_server_is_a_whole_number_of_milliseconds(self):
-        self.assertEqual(playback.millis(DAY), 1_795_132_800_000)
+        self.assertEqual(playback.millis(datetime(2026, 11, 20, tzinfo=dt_timezone.utc)), 1_795_132_800_000)
         self.assertIsNone(playback.millis(None))
 
 

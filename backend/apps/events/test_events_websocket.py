@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import timedelta
 from unittest.mock import patch
 
 import msgpack
@@ -8,6 +8,7 @@ from asgiref.sync import sync_to_async
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth import get_user_model
 from django.test import TransactionTestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
@@ -293,7 +294,8 @@ class EventClockSocketTests(TransactionTestCase):
         self.host = User.objects.create_user(email='host@42.fr', password='Password123!', display_name='Host', is_email_verified=True)
         self.alice = User.objects.create_user(email='alice@42.fr', password='Password123!', display_name='Alice', is_email_verified=True)
         self.bob = User.objects.create_user(email='bob@42.fr', password='Password123!', display_name='Bob', is_email_verified=True)
-        self.start = datetime(2026, 11, 20, 17, tzinfo=dt_timezone.utc)
+        # Always in the future: a song gets the real time as its added_at, and it must come before the room opens.
+        self.start = (timezone.now() + timedelta(days=30)).replace(hour=17, minute=0, second=0, microsecond=0)
         self.clock = TheClock(self.start + timedelta(seconds=10))
         self.event = EventRoom.objects.create(
             title='Rooftop', creator=self.host, is_public=True,
