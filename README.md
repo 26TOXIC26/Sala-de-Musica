@@ -11,7 +11,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/elmahdidiab/Sala-De-Musica/actions/workflows/ci.yml"><img src="https://github.com/elmahdidiab/Sala-De-Musica/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Flutter-3.47-64ABB6?logo=flutter&logoColor=white&labelColor=16191D" alt="Flutter 3.47">
   <img src="https://img.shields.io/badge/Django-5.1-64ABB6?logo=django&logoColor=white&labelColor=16191D" alt="Django 5.1">
   <img src="https://img.shields.io/badge/PostgreSQL-16-64ABB6?logo=postgresql&logoColor=white&labelColor=16191D" alt="PostgreSQL 16">
@@ -23,6 +22,7 @@
   <a href="#what-it-does">What it does</a> ·
   <a href="#screens">Screens</a> ·
   <a href="#how-it-works">How it works</a> ·
+  <a href="#what-is-withheld">What is withheld</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#the-api">API</a> ·
   <a href="#security">Security</a> ·
@@ -35,6 +35,11 @@ Sala de Musica is our version of *Music Room*, a project of the 42 school. The s
 services: **Music Track Vote**, **Music Playlist Editor** and **Music Control Delegation**. All three are here,
 with accounts, friends, privacy levels, an offline mode, and Free and Premium plans around them. One code base runs
 on Android, on iOS and in the browser.
+
+> [!IMPORTANT]
+> **This repository does not run, on purpose.** Because of the rules of 42 / 1337, the code of 23 core files is removed,
+> and each of them holds only a notice. Everything else is here: the other code, the tests, and this page, which
+> describes the complete project. See [what is withheld](#what-is-withheld).
 
 Every animation on this page is made from recordings of the real app talking to the real backend.
 
@@ -85,7 +90,7 @@ meanwhile, their order wins and the app tells you.
 <img src="docs/media/screens.webp" width="100%" alt="The app grows from a phone to a tablet to a desktop window, and its layout follows">
 
 From a 320-pixel phone to a wide monitor: tabs at the bottom, then a rail, then a side bar, with cards in columns and two
-panes side by side where there is room. Try it with `make web`, and resize the window.
+panes side by side where there is room.
 
 ### And around it
 
@@ -289,7 +294,28 @@ erDiagram
 
 </details>
 
+## What is withheld
+
+*Music Room* is a project that students of 42 and 1337 still work on, and the rules of the school do not allow the full
+solution to be public. The code of these 23 files, about 3,900 lines, is therefore not in this repository, nor in its
+history. The files are still at their place, with a notice inside.
+
+| Part | Removed files | What they did |
+|---|---|---|
+| **Start of the backend** | `backend/core/`: `settings.py`, `asgi.py`, `routing.py` | The settings of Django, the entry point of the server, the addresses of the WebSockets |
+| **Accounts** | `backend/apps/authentication/`: `models.py`, `services.py` | The user and the tokens of the emails, the check of a Google login |
+| **Vote and room clock** | `backend/apps/events/`: `services.py`, `playback.py`, `consumers.py` | Who may vote, the vote itself, the clock of the room, its WebSocket |
+| **Playlist editor** | `backend/apps/playlists/`: `services.py`, `consumers.py` | The roles, the move of a song with its version, the WebSocket |
+| **Control of a device** | `backend/apps/devices/`: `services.py`, `consumers.py` | The permissions, the commands and the state of a device |
+| **Start of the app** | `mobile/lib/`: `main.dart`, `app/router/app_router.dart`, `core/api/api_client.dart` | The start, the addresses of the pages, the HTTP client |
+| **Live connection** | `mobile/lib/`: `core/realtime/socket_link.dart`, `core/offline/live_connection.dart`, `data/live_room_link.dart`, `data/live_room_sync.dart` | The WebSockets of the app, how they come back after a cut, the heartbeat |
+| **Music and playlists** | `mobile/lib/data/`: `player_controller.dart`, `room_playback.dart`, `playlist_detail_controller.dart`, `offline_sync.dart` | The player, the position in a live room, the shared editor, the changes made offline |
+
 ## Quick start
+
+> [!NOTE]
+> These are the steps of the **complete** project. In this repository the backend and the app do not start, because
+> [their core files are withheld](#what-is-withheld).
 
 You need **Docker** with Docker Compose, **make**, **git** and **python3** (only to make the keys). For the app, add
 **Flutter 3.47** (stable; the CI uses 3.47.7) and **Chrome**, or an Android emulator. The Makefile looks for Flutter in
@@ -297,9 +323,6 @@ your `PATH`, then in `~/develop/flutter/bin`. With Flutter 3.50, `make mobile-an
 `material.dart` as deprecated: use 3.47 for a clean result.
 
 ```sh
-git clone https://github.com/elmahdidiab/Sala-De-Musica.git
-cd Sala-De-Musica
-
 make env              # writes .env, with a new random SECRET_KEY and random passwords
 make backend-up       # builds and starts the backend, Postgres, Redis and Mailhog (a few minutes the first time)
 make backend-seed     # demo accounts, a live room and a playlist
@@ -467,14 +490,18 @@ pause, next, previous, a move in the song; the look; the address of the server; 
 
 ## Tests and CI
 
+All the tests pass on the complete project. They are all in this repository to read, but none of them can run without
+the [withheld files](#what-is-withheld).
+
 ```sh
 make backend-test     # 600 tests, in Docker (the backend must run: make backend-up)
 make mobile-test      # about 6,200 tests of the app
 make mobile-analyze   # flutter analyze
 ```
 
-Every push to `main` and every pull request runs the backend tests with Postgres and Redis, `dart format`,
-`flutter analyze` and `flutter test` ([`ci.yml`](.github/workflows/ci.yml)).
+In the complete project, every push to `main` and every pull request runs the backend tests with Postgres and Redis,
+`dart format`, `flutter analyze` and `flutter test` ([`ci.yml`](.github/workflows/ci.yml)). Here the workflow only starts
+by hand, because it cannot pass without the withheld files.
 
 The backend in Docker **does not reload by itself**: after you change or pull backend code, run `make backend-up` (or
 `docker restart musicroom_backend`, which also applies the new migrations).

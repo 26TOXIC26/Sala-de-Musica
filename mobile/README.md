@@ -3,6 +3,9 @@
 The Flutter app of Sala de Musica, for Android, iOS and the web. How to run it, with the backend that it needs, is in the
 [main README](../README.md#quick-start).
 
+Some core files of the app hold only a notice, because of the rules of 42 / 1337, so the app does not start from this
+repository. The list is in the main README, under [What is withheld](../README.md#what-is-withheld).
+
 | Folder | What is inside |
 |---|---|
 | `lib/app` | The theme and the router |
